@@ -1,0 +1,175 @@
+"""Portable binary bytecode format and stack virtual machine."""
+from __future__ import annotations
+
+import json
+import struct
+import zlib
+from pathlib import Path
+from typing import Any
+
+from lang import (
+    Assign, Binary, Call, ExprStmt, Function, LangError, Literal, Name, Program,
+    Return, VarDecl, INT_MAX, INT_MIN, runtime_type,
+)
+
+
+MAGIC = b"LANGLBC1"
+VERSION = 1
+HEADER = struct.Struct(">8sBII")  # magic, version, compressed size, crc32
+MAX_PAYLOAD = 64 * 1024 * 1024
+
+
+class BytecodeError(LangError):
+    pass
+
+
+def build_bytecode(program: Program) -> dict[str, Any]:
+    functions: dict[str, Any] = {}
+    overloads: dict[str, dict[str, str]] = {}
+    for fn in program.functions:
+        functions[fn.symbol] = _compile_function(fn, program)
+        signature = ",".join(t for _, t in fn.params)
+        overloads.setdefault(fn.name, {})[signature] = fn.symbol
+    return {"format": VERSION, "functions": functions, "overloads": overloads}
+
+
+def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
+    slots = {name: index for index, (name, _) in enumerate(fn.params)}
+    code: list[list[Any]] = []
+
+    def expression(expr):
+        if isinstance(expr, Literal):
+            code.append(["CONST", expr.type, expr.value])
+        elif isinstance(expr, Name):
+            code.append(["LOAD", slots[expr.name]])
+        elif isinstance(expr, Binary):
+            expression(expr.left); expression(expr.right)
+            code.append([{"+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV", "//": "MOD"}[expr.op]])
+        elif isinstance(expr, Call):
+            for arg in expr.args: expression(arg)
+            types = tuple(program.types[id(arg)] for arg in expr.args)
+            target = program.signatures[(expr.name, types)]
+            code.append(["CALL", target.symbol, len(expr.args)])
+        else:
+            raise BytecodeError(f"不支持的表达式节点：{type(expr).__name__}")
+
+    for stmt in fn.body:
+        if isinstance(stmt, VarDecl):
+            slot = len(slots); slots[stmt.name] = slot
+            if stmt.value is None: code.append(["CONST", stmt.type, None])
+            else: expression(stmt.value)
+            code.append(["STORE", slot])
+        elif isinstance(stmt, Assign):
+            expression(stmt.value); code.append(["STORE", slots[stmt.name]])
+        elif isinstance(stmt, Return):
+            expression(stmt.value); code.append(["RETURN"])
+        elif isinstance(stmt, ExprStmt):
+            expression(stmt.value); code.append(["POP"])
+    return {
+        "name": fn.name,
+        "return": fn.return_type,
+        "params": [typ for _, typ in fn.params],
+        "locals": len(slots),
+        "code": code,
+    }
+
+
+def encode_bytecode(bytecode: dict[str, Any]) -> bytes:
+    raw = json.dumps(bytecode, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    compressed = zlib.compress(raw, level=9)
+    checksum = zlib.crc32(compressed) & 0xFFFFFFFF
+    return HEADER.pack(MAGIC, VERSION, len(compressed), checksum) + compressed
+
+
+def decode_bytecode(data: bytes) -> dict[str, Any]:
+    if len(data) < HEADER.size: raise BytecodeError("文件太短，不是有效字节码")
+    magic, version, size, checksum = HEADER.unpack_from(data)
+    if magic != MAGIC: raise BytecodeError("无效的字节码文件标记")
+    if version != VERSION: raise BytecodeError(f"不支持的字节码版本 {version}")
+    payload = data[HEADER.size:]
+    if size != len(payload): raise BytecodeError("字节码长度损坏")
+    if size > MAX_PAYLOAD: raise BytecodeError("字节码文件过大")
+    if zlib.crc32(payload) & 0xFFFFFFFF != checksum: raise BytecodeError("字节码校验失败")
+    try:
+        decompressor = zlib.decompressobj()
+        raw = decompressor.decompress(payload, MAX_PAYLOAD + 1)
+        if len(raw) > MAX_PAYLOAD or decompressor.unconsumed_tail:
+            raise BytecodeError("解压后的字节码内容过大")
+        raw += decompressor.flush()
+        if len(raw) > MAX_PAYLOAD: raise BytecodeError("解压后的字节码内容过大")
+        value = json.loads(raw.decode("utf-8"))
+    except (zlib.error, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise BytecodeError(f"字节码内容损坏：{exc}") from exc
+    _validate(value)
+    return value
+
+
+def write_bytecode(program: Program, path: Path) -> None:
+    path.write_bytes(encode_bytecode(build_bytecode(program)))
+
+
+def read_bytecode(path: Path) -> dict[str, Any]:
+    try: return decode_bytecode(path.read_bytes())
+    except OSError as exc: raise BytecodeError(f"无法读取 {path}: {exc}") from exc
+
+
+def _validate(value):
+    if not isinstance(value, dict) or value.get("format") != VERSION: raise BytecodeError("字节码结构无效")
+    if not isinstance(value.get("functions"), dict) or not isinstance(value.get("overloads"), dict):
+        raise BytecodeError("字节码缺少函数表")
+
+
+class VirtualMachine:
+    def __init__(self, bytecode: dict[str, Any]):
+        _validate(bytecode)
+        self.functions = bytecode["functions"]
+        self.overloads = bytecode["overloads"]
+        self.max_depth = 1000
+
+    def call_entry(self, name: str, args: list[Any], arg_types: list[str] | None = None):
+        types = arg_types or [runtime_type(value) for value in args]
+        symbol = self.overloads.get(name, {}).get(",".join(types))
+        if symbol is None: raise BytecodeError(f"没有匹配的入口函数：{name}{tuple(types)}")
+        return self._call(symbol, args, 0)
+
+    def _call(self, symbol: str, args: list[Any], depth: int):
+        if depth >= self.max_depth: raise BytecodeError("函数调用层数过深")
+        fn = self.functions.get(symbol)
+        if not isinstance(fn, dict): raise BytecodeError(f"找不到函数符号 {symbol}")
+        if len(args) != len(fn["params"]): raise BytecodeError(f"函数 {symbol} 参数数量错误")
+        locals_ = list(args) + [None] * (fn["locals"] - len(args))
+        stack: list[Any] = []
+        for instruction in fn["code"]:
+            if not isinstance(instruction, list) or not instruction: raise BytecodeError("非法指令")
+            op = instruction[0]
+            try:
+                if op == "CONST": stack.append(instruction[2])
+                elif op == "LOAD": stack.append(locals_[instruction[1]])
+                elif op == "STORE": locals_[instruction[1]] = stack.pop()
+                elif op == "POP": stack.pop()
+                elif op in {"ADD", "SUB", "MUL", "DIV", "MOD"}:
+                    right, left = stack.pop(), stack.pop()
+                    if op == "ADD": value = left + right
+                    elif op == "SUB": value = left - right
+                    elif op == "MUL": value = left * right
+                    elif op == "DIV": value = left / right
+                    else: value = left % right
+                    stack.append(_checked(value))
+                elif op == "CALL":
+                    argc = instruction[2]
+                    call_args = stack[-argc:] if argc else []
+                    if argc: del stack[-argc:]
+                    stack.append(self._call(instruction[1], call_args, depth + 1))
+                elif op == "RETURN": return stack.pop()
+                else: raise BytecodeError(f"未知指令 {op}")
+            except (IndexError, TypeError, ZeroDivisionError) as exc:
+                raise BytecodeError(f"执行 {symbol} 的 {op} 指令失败：{exc}") from exc
+        raise BytecodeError(f"函数 {symbol} 执行结束但没有 RETURN")
+
+
+def _checked(value):
+    if type(value) is int and not INT_MIN <= value <= INT_MAX:
+        raise BytecodeError("int 超出 -2^32 到 2^32 的范围")
+    if type(value) is str and len(value) > 512:
+        raise BytecodeError("字符串超过 512 个字符")
+    return value
