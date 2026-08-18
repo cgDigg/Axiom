@@ -8,8 +8,9 @@ from pathlib import Path
 from typing import Any
 
 from lang import (
-    Assign, Binary, Call, ExprStmt, Function, LangError, Literal, Name, Program,
-    Return, VarDecl, INT_MAX, INT_MIN, runtime_type,
+    ArrayLiteral, Assign, Binary, Call, ExprStmt, Function, Index, InitTuple, LangError,
+    Literal, Member, MemberCall, Name, Program, Return, VarDecl, INT_MAX, INT_MIN,
+    canonical_type, runtime_type,
 )
 
 
@@ -28,13 +29,18 @@ def build_bytecode(program: Program) -> dict[str, Any]:
     overloads: dict[str, dict[str, str]] = {}
     for fn in program.functions:
         functions[fn.symbol] = _compile_function(fn, program)
-        signature = ",".join(t for _, t in fn.params)
-        overloads.setdefault(fn.name, {})[signature] = fn.symbol
-    return {"format": VERSION, "functions": functions, "overloads": overloads}
+        signature = ",".join(canonical_type(t) for _, t in fn.params)
+        key = (fn.owner + "." if fn.owner else "") + fn.name
+        overloads.setdefault(key, {})[signature] = fn.symbol
+    classes = {name: [member.name for member in item.members] for name, item in program.classes.items()}
+    return {"format": VERSION, "functions": functions, "overloads": overloads, "classes": classes}
 
 
 def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
     slots = {name: index for index, (name, _) in enumerate(fn.params)}
+    if fn.owner:
+        slots["self"] = len(slots)
+        for member in program.classes[fn.owner].members: slots[member.name] = len(slots)
     code: list[list[Any]] = []
 
     def expression(expr):
@@ -42,14 +48,39 @@ def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
             code.append(["CONST", expr.type, expr.value])
         elif isinstance(expr, Name):
             code.append(["LOAD", slots[expr.name]])
+        elif isinstance(expr, ArrayLiteral):
+            for value in expr.values: expression(value)
+            code.append(["ARRAY", len(expr.values)])
+        elif isinstance(expr, InitTuple):
+            for value in expr.values: expression(value)
+            types = tuple(program.types[id(value)] for value in expr.values)
+            target = program.signatures[(expr.owner + ".init", types)]
+            code.append(["NEW", expr.owner, target.symbol, len(expr.values)])
+        elif isinstance(expr, Index):
+            expression(expr.value); expression(expr.index); code.append(["INDEX"])
+        elif isinstance(expr, MemberCall):
+            expression(expr.value)
+            for arg in expr.args: expression(arg)
+            owner = program.types[id(expr.value)]
+            if expr.name == "size" and owner.endswith("[]"): code.append(["SIZE"])
+            else:
+                types = tuple(program.types[id(arg)] for arg in expr.args)
+                target = program.signatures[(owner + "." + expr.name, types)]
+                code.append(["MCALL", target.symbol, len(expr.args)])
+        elif isinstance(expr, Member):
+            expression(expr.value); code.append(["GETFIELD", expr.name])
         elif isinstance(expr, Binary):
             expression(expr.left); expression(expr.right)
-            code.append([{"+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV", "//": "MOD"}[expr.op]])
+            code.append([{"+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV", "//": "MOD", "%": "MOD"}[expr.op]])
         elif isinstance(expr, Call):
             for arg in expr.args: expression(arg)
             types = tuple(program.types[id(arg)] for arg in expr.args)
-            target = program.signatures[(expr.name, types)]
-            code.append(["CALL", target.symbol, len(expr.args)])
+            if expr.name in program.classes:
+                target = program.signatures[(expr.name + ".init", types)]
+                code.append(["NEW", expr.name, target.symbol, len(expr.args)])
+            else:
+                target = program.signatures[(expr.name, types)]
+                code.append(["CALL", target.symbol, len(expr.args)])
         else:
             raise BytecodeError(f"不支持的表达式节点：{type(expr).__name__}")
 
@@ -60,7 +91,12 @@ def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
             else: expression(stmt.value)
             code.append(["STORE", slot])
         elif isinstance(stmt, Assign):
-            expression(stmt.value); code.append(["STORE", slots[stmt.name]])
+            if isinstance(stmt.target, Name):
+                expression(stmt.value); code.append(["STORE", slots[stmt.target.name]])
+            elif isinstance(stmt.target, Member):
+                expression(stmt.target.value); expression(stmt.value); code.append(["SETFIELD", stmt.target.name])
+            else:
+                expression(stmt.target.value); expression(stmt.target.index); expression(stmt.value); code.append(["SETINDEX"])
         elif isinstance(stmt, Return):
             expression(stmt.value); code.append(["RETURN"])
         elif isinstance(stmt, ExprStmt):
@@ -69,6 +105,7 @@ def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
         "name": fn.name,
         "return": fn.return_type,
         "params": [typ for _, typ in fn.params],
+        "owner": fn.owner,
         "locals": len(slots),
         "code": code,
     }
@@ -124,6 +161,7 @@ class VirtualMachine:
         _validate(bytecode)
         self.functions = bytecode["functions"]
         self.overloads = bytecode["overloads"]
+        self.classes = bytecode.get("classes", {})
         self.max_depth = 1000
 
     def call_entry(self, name: str, args: list[Any], arg_types: list[str] | None = None):
@@ -132,12 +170,17 @@ class VirtualMachine:
         if symbol is None: raise BytecodeError(f"没有匹配的入口函数：{name}{tuple(types)}")
         return self._call(symbol, args, 0)
 
-    def _call(self, symbol: str, args: list[Any], depth: int):
+    def _call(self, symbol: str, args: list[Any], depth: int, self_obj=None):
         if depth >= self.max_depth: raise BytecodeError("函数调用层数过深")
         fn = self.functions.get(symbol)
         if not isinstance(fn, dict): raise BytecodeError(f"找不到函数符号 {symbol}")
         if len(args) != len(fn["params"]): raise BytecodeError(f"函数 {symbol} 参数数量错误")
-        locals_ = list(args) + [None] * (fn["locals"] - len(args))
+        locals_ = list(args)
+        if fn.get("owner"):
+            if self_obj is None: raise BytecodeError(f"空间函数 {symbol} 缺少对象")
+            locals_.append(self_obj)
+            locals_.extend(self_obj["fields"].get(name) for name in self.classes[fn["owner"]])
+        locals_ += [None] * (fn["locals"] - len(locals_))
         stack: list[Any] = []
         for instruction in fn["code"]:
             if not isinstance(instruction, list) or not instruction: raise BytecodeError("非法指令")
@@ -147,6 +190,22 @@ class VirtualMachine:
                 elif op == "LOAD": stack.append(locals_[instruction[1]])
                 elif op == "STORE": locals_[instruction[1]] = stack.pop()
                 elif op == "POP": stack.pop()
+                elif op == "ARRAY":
+                    count = instruction[1]; value = stack[-count:] if count else []
+                    if count: del stack[-count:]
+                    stack.append(value)
+                elif op == "INDEX":
+                    index, values = stack.pop(), stack.pop()
+                    if index < 0 or index >= len(values): raise BytecodeError(f"数组下标 {index} 越界")
+                    stack.append(values[index])
+                elif op == "SIZE": stack.append(len(stack.pop()))
+                elif op == "GETFIELD": stack.append(stack.pop()["fields"][instruction[1]])
+                elif op == "SETFIELD":
+                    value, obj = stack.pop(), stack.pop(); obj["fields"][instruction[1]] = value
+                elif op == "SETINDEX":
+                    value, index, values = stack.pop(), stack.pop(), stack.pop()
+                    if index < 0 or index >= len(values): raise BytecodeError(f"数组下标 {index} 越界")
+                    values[index] = value
                 elif op in {"ADD", "SUB", "MUL", "DIV", "MOD"}:
                     right, left = stack.pop(), stack.pop()
                     if op == "ADD": value = left + right
@@ -160,7 +219,22 @@ class VirtualMachine:
                     call_args = stack[-argc:] if argc else []
                     if argc: del stack[-argc:]
                     stack.append(self._call(instruction[1], call_args, depth + 1))
-                elif op == "RETURN": return stack.pop()
+                elif op == "MCALL":
+                    argc = instruction[2]
+                    call_args = stack[-argc:] if argc else []
+                    if argc: del stack[-argc:]
+                    obj = stack.pop(); stack.append(self._call(instruction[1], call_args, depth + 1, obj))
+                elif op == "NEW":
+                    argc = instruction[3]
+                    call_args = stack[-argc:] if argc else []
+                    if argc: del stack[-argc:]
+                    obj = {"__class__": instruction[1], "fields": {name: None for name in self.classes[instruction[1]]}}
+                    self._call(instruction[2], call_args, depth + 1, obj); stack.append(obj)
+                elif op == "RETURN":
+                    if fn.get("owner"):
+                        offset = len(fn["params"]) + 1
+                        for i, name in enumerate(self.classes[fn["owner"]]): self_obj["fields"][name] = locals_[offset + i]
+                    return stack.pop()
                 else: raise BytecodeError(f"未知指令 {op}")
             except (IndexError, TypeError, ZeroDivisionError) as exc:
                 raise BytecodeError(f"执行 {symbol} 的 {op} 指令失败：{exc}") from exc
