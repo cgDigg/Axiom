@@ -33,7 +33,8 @@ def build_bytecode(program: Program) -> dict[str, Any]:
         key = (fn.owner + "." if fn.owner else "") + fn.name
         overloads.setdefault(key, {})[signature] = fn.symbol
     classes = {name: [member.name for member in item.members] for name, item in program.classes.items()}
-    return {"format": VERSION, "functions": functions, "overloads": overloads, "classes": classes}
+    return {"format": VERSION, "functions": functions, "overloads": overloads, "classes": classes,
+            "imports": program.imports, "exported": program.exported}
 
 
 def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
@@ -106,6 +107,7 @@ def _compile_function(fn: Function, program: Program) -> dict[str, Any]:
         "return": fn.return_type,
         "params": [typ for _, typ in fn.params],
         "owner": fn.owner,
+        "native": fn.native,
         "locals": len(slots),
         "code": code,
     }
@@ -175,6 +177,8 @@ class VirtualMachine:
         fn = self.functions.get(symbol)
         if not isinstance(fn, dict): raise BytecodeError(f"找不到函数符号 {symbol}")
         if len(args) != len(fn["params"]): raise BytecodeError(f"函数 {symbol} 参数数量错误")
+        if fn.get("native"):
+            return self._native(fn["native"], self_obj, args)
         locals_ = list(args)
         if fn.get("owner"):
             if self_obj is None: raise BytecodeError(f"空间函数 {symbol} 缺少对象")
@@ -239,6 +243,37 @@ class VirtualMachine:
             except (IndexError, TypeError, ZeroDivisionError) as exc:
                 raise BytecodeError(f"执行 {symbol} 的 {op} 指令失败：{exc}") from exc
         raise BytecodeError(f"函数 {symbol} 执行结束但没有 RETURN")
+
+    def _native(self, name: str, obj: dict[str, Any] | None, args: list[Any]):
+        if obj is None: raise BytecodeError(f"原生成员 {name} 缺少空间实例")
+        state = obj.setdefault("native", {})
+        if name == "string.init": state["value"] = args[0]; return 0
+        if name == "string.size": return len(state.get("value", ""))
+        if name == "string.index":
+            value, index = state.get("value", ""), args[0]
+            if index < 0 or index >= len(value): raise BytecodeError(f"字符串下标 {index} 越界")
+            return value[index]
+        if name == "file.init":
+            path = Path(args[0]); path.touch(exist_ok=True); state["path"] = str(path); return 0
+        path = Path(state.get("path", ""))
+        if not state.get("path"): raise BytecodeError("file 尚未初始化")
+        if name == "file.read":
+            value = path.read_text(encoding="utf-8")
+            return {"__class__": "string", "fields": {}, "native": {"value": value}}
+        if name in {"file.write", "file.overwrite"}:
+            content = args[0].get("native", {}).get("value", "")
+            with path.open("a" if name.endswith("write") and not name.endswith("overwrite") else "w", encoding="utf-8") as stream: stream.write(content)
+            return len(content)
+        if name == "file.size": return path.stat().st_size
+        if name == "file.binary":
+            try: path.read_bytes().decode("utf-8"); return False
+            except UnicodeDecodeError: return True
+        if name == "file.bread": return list(path.read_bytes())
+        if name in {"file.bwrite", "file.boverwrite"}:
+            content = bytes(args[0])
+            with path.open("ab" if name == "file.bwrite" else "wb") as stream: stream.write(content)
+            return len(content)
+        raise BytecodeError(f"未知原生成员 {name}")
 
 
 def _checked(value):

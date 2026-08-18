@@ -15,7 +15,11 @@ def main() -> int:
     ns = parser.parse_args()
     try:
         args = [json.loads(item) for item in ns.args]
-        result = VirtualMachine(read_bytecode(ns.input)).call_entry(ns.entry, args)
+        bytecode = read_bytecode(ns.input)
+        for name in bytecode.get("imports", []):
+            if name != "std" and not (ns.input.parent / f"{name}.lbc").is_file():
+                raise BytecodeError(f"运行时缺少库 {name}.lbc（必须与主字节码位于同一目录）")
+        result = VirtualMachine(bytecode).call_entry(ns.entry, args)
         if result is not None: print(result)
         return 0
     except (OSError, LangError, BytecodeError, json.JSONDecodeError) as exc:

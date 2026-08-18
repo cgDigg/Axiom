@@ -26,7 +26,7 @@ class Token:
 
 TOKEN_RE = re.compile(
     r"(?P<WS>\s+)|(?P<COMMENT>\#[^\r\n]*)|(?P<FLOAT>\d+\.\d+)|"
-    r"(?P<BYTE>0b[01]+)|(?P<INT>\d+)|(?P<STRING>\"(?:\\.|[^\"\\])*\")|"
+    r"(?P<BYTE>0b[01]+)|(?P<INT>\d+)|(?P<STRING>\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*')|"
     r"(?P<ID>[A-Za-z_][A-Za-z_0-9]*)|(?P<OP>//|[+*/%=:\-,;(){}\[\].])"
 )
 
@@ -92,7 +92,7 @@ class ExprStmt: value: Expr
 @dataclass
 class Function:
     name: str; return_type: str; params: list[tuple[str, str]]; body: list[Any]
-    visibility: str = "public"; owner: str | None = None
+    visibility: str = "public"; owner: str | None = None; native: str | None = None
     @property
     def symbol(self) -> str:
         base = "_F" + self.name + "".join(type_code(t) for _, t in self.params) + type_code(self.return_type)
@@ -100,7 +100,7 @@ class Function:
 
 @dataclass
 class ClassDecl:
-    name: str; members: list[VarDecl]; methods: list[Function]
+    name: str; members: list[VarDecl]; methods: list[Function]; visibility: str = "public"
 
 def array_base(typ: str) -> str:
     return typ.split("[", 1)[0]
@@ -122,7 +122,10 @@ def canonical_type(typ: str) -> str:
 
 
 class Parser:
-    def __init__(self, source: str): self.tokens, self.i = lex(source), 0
+    def __init__(self, source: str):
+        self.tokens, self.i = lex(source), 0
+        self.imports: list[str] = []
+        self.exported = False
     @property
     def current(self): return self.tokens[self.i]
     def error(self, msg: str):
@@ -144,18 +147,25 @@ class Parser:
         return value
     def parse(self) -> tuple[list[Function], list[ClassDecl]]:
         functions, classes = [], []
+        if self.accept("export"):
+            self.exported = True; self.accept(";")
+        while self.accept("import"):
+            self.imports.append(self.ident()); self.expect(";")
         while self.current.kind != "EOF":
-            if self.current.text == "class": classes.append(self.class_decl())
+            if self.current.text == "class" or (self.current.text in {"public", "private", "static"} and self.tokens[self.i + 1].text == "class"):
+                classes.append(self.class_decl())
             else: functions.append(self.function())
         return functions, classes
     def class_decl(self) -> ClassDecl:
+        visibility = "public"
+        if self.current.text in {"public", "private", "static"}: visibility = self.ident()
         self.expect("class"); name = self.ident(); self.expect("{")
         members, methods = [], []
         while self.current.text != "}":
             if self.current.text == "value": members.append(self.variable_decl())
             else:
                 method = self.function(); method.owner = name; methods.append(method)
-        self.expect("}"); return ClassDecl(name, members, methods)
+        self.expect("}"); return ClassDecl(name, members, methods, visibility)
     def function(self) -> Function:
         if not (self.accept("func") or self.accept("function")): self.error("需要 'func' 或 'function'")
         name = self.ident()
@@ -169,7 +179,7 @@ class Parser:
             params = self.parameters()
             return self.function_body(name, ret, params, "public")
         visibility = "public"
-        if self.current.text in {"public", "private"}: visibility = self.ident()
+        if self.current.text in {"public", "private", "static"}: visibility = self.ident()
         ret = self.type_name(); self.expect("(")
         params = self.parameters()
         return self.function_body(name, ret, params, visibility)
@@ -268,19 +278,43 @@ class Parser:
 
 class Compiler:
     def __init__(self, source: str):
-        self.functions, self.classes = Parser(source).parse()
+        parser = Parser(source)
+        self.functions, self.classes = parser.parse()
+        self.imports, self.exported = parser.imports, parser.exported
+        if "std" in self.imports: self._install_std()
         self.class_table = {item.name: item for item in self.classes}
         for item in self.classes: self.functions.extend(item.methods)
         self.by_signature: dict[tuple[str, tuple[str, ...]], Function] = {}
         self.expression_types: dict[int, str] = {}
+    def _install_std(self):
+        def method(owner, name, ret, params, native):
+            return Function(name, ret, params, [], "public", owner, native)
+        string_methods = [
+            method("string", "init", "int", [("value", "str")], "string.init"),
+            method("string", "size", "int", [], "string.size"),
+            method("string", "index", "str", [("index", "int")], "string.index"),
+        ]
+        file_methods = [
+            method("file", "init", "int", [("name", "str")], "file.init"),
+            method("file", "read", "string", [], "file.read"),
+            method("file", "write", "int", [("content", "string")], "file.write"),
+            method("file", "overwrite", "int", [("content", "string")], "file.overwrite"),
+            method("file", "size", "int", [], "file.size"),
+            method("file", "binary", "bool", [], "file.binary"),
+            method("file", "bread", "byte[]", [], "file.bread"),
+            method("file", "bwrite", "int", [("content", "byte[]")], "file.bwrite"),
+            method("file", "boverwrite", "int", [("content", "byte[]")], "file.boverwrite"),
+        ]
+        self.classes.extend([ClassDecl("string", [], string_methods), ClassDecl("file", [], file_methods)])
     def compile(self) -> "Program":
         for fn in self.functions:
             key = ((fn.owner + "." if fn.owner else "") + fn.name, tuple(canonical_type(t) for _, t in fn.params))
             if key in self.by_signature: raise LangError(f"重复函数：{fn.name}{key[1]}")
             self.by_signature[key] = fn
         for fn in self.functions: self.check_function(fn)
-        return Program(self.functions, self.by_signature, self.expression_types, self.class_table)
+        return Program(self.functions, self.by_signature, self.expression_types, self.class_table, self.imports, self.exported)
     def check_function(self, fn: Function):
+        if fn.native: return
         env = {name: canonical_type(typ) for name, typ in fn.params}
         consts: set[str] = set()
         if fn.owner:
@@ -402,7 +436,9 @@ class ReturnSignal(Exception):
 
 
 class Program:
-    def __init__(self, functions, signatures, types, classes=None): self.functions, self.signatures, self.types, self.classes = functions, signatures, types, classes or {}
+    def __init__(self, functions, signatures, types, classes=None, imports=None, exported=False):
+        self.functions, self.signatures, self.types = functions, signatures, types
+        self.classes, self.imports, self.exported = classes or {}, imports or [], exported
     def symbols(self): return {fn.symbol: fn for fn in self.functions}
     def call(self, name: str, args: list[Any], arg_types: list[str] | None = None):
         types = tuple(canonical_type(t) for t in (arg_types or [runtime_type(v) for v in args]))

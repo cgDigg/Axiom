@@ -15,6 +15,8 @@
 - 空间变量可以先声明，再以 `a=(3,"4");` 调用其 `init(int,str)` 完成赋值；
 - 参数同时支持 `a:int` 和 `int a`；
 - `//` 表示行注释。为兼容旧文档，只有无空格紧邻操作数的 `7//4` 仍表示取模；建议新代码把注释与前文隔开。
+- `import`/`export`、`public/static` 顶层库边界、`.symbol` 符号表和 `-I` 库搜索路径；
+- `import std;` 提供原生 `string` 与 `file` 空间。
 
 ```text
 func add:int(a:int,b:int) {

@@ -1,4 +1,8 @@
 import unittest
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from bytecode import VirtualMachine, build_bytecode, decode_bytecode, encode_bytecode
 from lang import LangError, compile_source
 
@@ -110,6 +114,41 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(program.call("main", []), 11)
         vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
         self.assertEqual(vm.call_entry("main", []), 11)
+
+    def test_std_string(self):
+        source = "import std; func main:int(){value s:string=string('hello');return s.size();}"
+        program = compile_source(source)
+        vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
+        self.assertEqual(vm.call_entry("main", []), 5)
+
+    def test_std_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = (Path(directory) / "data.txt").as_posix()
+            source = f'import std; func main:int(){{value f:file=file("{target}");value s:string=string("hello");f.overwrite(s);return f.size();}}'
+            program = compile_source(source)
+            vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
+            self.assertEqual(vm.call_entry("main", []), 5)
+            self.assertEqual(Path(target).read_text(encoding="utf-8"), "hello")
+
+    def test_export_import_symbol_and_runtime_library(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "math.lang").write_text("export\nfunc helper:static int(int a,int b){return a+b;}\nfunc add:public int(int a,int b){return helper(a,b);}\n", encoding="utf-8")
+            (root / "main.lang").write_text("import math;\nfunc main:int(){return add(20,22);}\n", encoding="utf-8")
+            compiler = Path(__file__).with_name("compiler.py")
+            runner = Path(__file__).with_name("runner.py")
+            built = subprocess.run([sys.executable, str(compiler), str(root / "main.lang")], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            self.assertTrue((root / "math.symbol").is_file())
+            symbols = (root / "math.symbol").read_text(encoding="utf-8")
+            self.assertIn("add|函数|_Faddii", symbols)
+            self.assertNotIn("helper|函数", symbols)
+            ran = subprocess.run([sys.executable, str(runner), str(root / "main.lbc")], capture_output=True, text=True)
+            self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
+            self.assertEqual(ran.stdout.strip(), "42")
+            (root / "bad.lang").write_text("import math;\nfunc main:int(){return helper(1,2);}\n", encoding="utf-8")
+            rejected = subprocess.run([sys.executable, str(compiler), str(root / "bad.lang")], capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
 
 
 if __name__ == "__main__": unittest.main()
