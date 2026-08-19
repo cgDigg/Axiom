@@ -1,6 +1,6 @@
 # 实现说明
 
-`Lang.g4` 是 ANTLR4 正式语法；`lang.py` 负责解析和静态类型检查。`compiler.py` 把源文件编译为 `.lbc` 二进制字节码，`runner.py` 通过栈式虚拟机执行它。二进制包含格式标记、版本、长度和 CRC32 校验，不会在运行阶段重新读取源代码。
+`Lang.g4` 是 ANTLR4 正式语法；`lang.py` 集中提供解析、静态类型检查、二进制编码和栈式虚拟机，不再依赖单独的 `bytecode` 模块。`compiler.py` 把源文件编译为 `.lbc`，`runner.py` 执行它。二进制包含格式标记、版本、长度和 CRC32 校验，不会在运行阶段重新读取源代码。
 
 语句使用分号结尾。当前文档没有空类型，所以所有已声明返回类型的函数必须 `return <表达式>;`。`byte` 的简记符号暂定为 `y`。
 
@@ -17,6 +17,9 @@
 - `//` 表示行注释。为兼容旧文档，只有无空格紧邻操作数的 `7//4` 仍表示取模；建议新代码把注释与前文隔开。
 - `import`/`export`、`public/static` 顶层库边界、`.symbol` 符号表和 `-I` 库搜索路径；
 - `import std;` 提供原生 `string` 与 `file` 空间。
+- 比较与逻辑表达式，以及 `if/elif/else`、`loop`、`while`、`break`、`continue`、`switch/case default`；
+- 非类型空间及 `_NI` 简记符号；
+- 扩展标准库：`string.paste/int_str`、`oiput` 输入输出、`object` 类型转换。
 
 ```text
 func add:int(a:int,b:int) {

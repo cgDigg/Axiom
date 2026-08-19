@@ -3,8 +3,9 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from bytecode import VirtualMachine, build_bytecode, decode_bytecode, encode_bytecode
-from lang import LangError, compile_source
+from contextlib import redirect_stdout
+import io
+from lang import LangError, VirtualMachine, build_bytecode, compile_source, decode_bytecode, encode_bytecode
 
 
 class LanguageTests(unittest.TestCase):
@@ -124,7 +125,7 @@ class LanguageTests(unittest.TestCase):
     def test_std_file(self):
         with tempfile.TemporaryDirectory() as directory:
             target = (Path(directory) / "data.txt").as_posix()
-            source = f'import std; func main:int(){{value f:file=file("{target}");value s:string=string("hello");f.overwrite(s);return f.size();}}'
+            source = f'import std; func main:int(){{file.init("{target}");value s:string=string("hello");file.overwrite(s);return file.size();}}'
             program = compile_source(source)
             vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
             self.assertEqual(vm.call_entry("main", []), 5)
@@ -149,6 +150,65 @@ class LanguageTests(unittest.TestCase):
             (root / "bad.lang").write_text("import math;\nfunc main:int(){return helper(1,2);}\n", encoding="utf-8")
             rejected = subprocess.run([sys.executable, str(compiler), str(root / "bad.lang")], capture_output=True, text=True)
             self.assertNotEqual(rejected.returncode, 0)
+
+    def test_conditions_loops_switch_and_bytecode_jumps(self):
+        source = """
+            func main:int(){
+                value i:int=0;
+                value total:int=0;
+                while i < 6; {
+                    i=i+1;
+                    if i == 2; { continue; }
+                    elif i => 5; { break; }
+                    else { total=total+i; }
+                }
+                switch(total){
+                    case 8 { return 42; }
+                    case default { return 0; }
+                }
+            }
+        """
+        program = compile_source(source)
+        self.assertEqual(program.call("main", []), 42)
+        vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
+        self.assertEqual(vm.call_entry("main", []), 42)
+
+    def test_logic_and_invalid_nested_loop(self):
+        program = compile_source("func main:int(){if not false and true;{return 1;}else{return 0;}}")
+        self.assertEqual(program.call("main", []), 1)
+        with self.assertRaises(LangError):
+            compile_source("func main:int(){loop{loop{break;}break;}return 0;}")
+
+    def test_non_type_space_and_symbol(self):
+        source = "class Tools{func answer:public int(){return 42;}}func main:int(){return Tools.answer();}"
+        program = compile_source(source)
+        symbols = program.symbols()
+        self.assertIn("_NI_CTools@_Fansweri", symbols)
+        vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
+        self.assertEqual(vm.call_entry("main", []), 42)
+        with self.assertRaises(LangError):
+            compile_source("class Tools{func answer:public int(){return 1;}}func main:int(){value t:Tools;return 0;}")
+
+    def test_extended_std_string_output_and_object(self):
+        source = """
+            import std;
+            func main:int(){
+                value a:string=string("12");
+                value b:string=string.int_str(30);
+                value c:string=string.paste(a,b);
+                value n:int=object.string_int(a);
+                oiput.printf(c);
+                return n+c.size();
+            }
+        """
+        program = compile_source(source)
+        vm = VirtualMachine(decode_bytecode(encode_bytecode(build_bytecode(program))))
+        output = io.StringIO()
+        with redirect_stdout(output): result = vm.call_entry("main", [])
+        self.assertEqual(output.getvalue(), "1230")
+        self.assertEqual(result, 16)
+        with self.assertRaises(LangError):
+            compile_source("import std;func main:int(){value f:file;return 0;}")
 
 
 if __name__ == "__main__": unittest.main()

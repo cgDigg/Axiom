@@ -4,8 +4,7 @@ import re
 import shutil
 from pathlib import Path
 
-from bytecode import BytecodeError, write_bytecode
-from lang import LangError, compile_source
+from lang import BytecodeError, LangError, compile_source, write_bytecode
 
 
 IMPORT_RE = re.compile(r"(?m)^\s*import\s+([A-Za-z_][A-Za-z_0-9]*)\s*;\s*$")

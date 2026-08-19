@@ -1,7 +1,7 @@
 import argparse
 import json
 from pathlib import Path
-from lang import LangError, compile_source
+from lang import LangError, VirtualMachine, build_bytecode, compile_source
 
 
 def main() -> int:
@@ -18,7 +18,7 @@ def main() -> int:
             for symbol in program.symbols(): print(symbol)
         else:
             args = [json.loads(value) for value in ns.args]
-            result = program.call(ns.entry, args)
+            result = VirtualMachine(build_bytecode(program)).call_entry(ns.entry, args)
             if result is not None: print(result)
         return 0
     except (LangError, OSError, json.JSONDecodeError) as exc:

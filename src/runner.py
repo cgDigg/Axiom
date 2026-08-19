@@ -3,8 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from bytecode import BytecodeError, VirtualMachine, read_bytecode
-from lang import LangError
+from lang import BytecodeError, LangError, VirtualMachine, read_bytecode
 
 
 def main() -> int:
