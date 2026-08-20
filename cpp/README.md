@@ -1,39 +1,48 @@
-# 原生 C++ 构建
+# 纯 C++20实现
 
-本目录使用 Cython 的 C++ 后端把 `src/` 中的 Python实现转换为 `.cpp`，再由 CMake以 C++20 模式编译。它不是调用 Python脚本的外壳：`lang.py` 与 `compiler.py` 会成为原生扩展模块，三个命令行入口会成为本机可执行文件。
+本目录不使用 Python、Cython或嵌入式解释器。它包含纯 C++20词法器、递归下降解析器、静态类型检查器、MCLBC字节码编译器、栈式虚拟机、编码/解码和反汇编工具。
 
-## 构建要求
-
-- CMake 3.24或更高版本；
-- Python 3.13开发文件；
-- Cython；
-- 支持 C++20的 MSVC工具链。
-
-检查环境：
+## 构建
 
 ```powershell
 cpp\build.bat --check
-```
-
-构建：
-
-```powershell
 cpp\build.bat
 ```
 
-成功后仅保留 `cpp/dist/`，CMake生成目录会被自动清理。输出包括：
+成功后安装到 `cpp/dist/`，CMake暂存目录自动删除。
 
-- `langcl.exe`：字节码编译器；
-- `lang.exe`：字节码运行器；
-- `langc.exe`：C++转译器；
-- `lang.pyd`、`compiler.pyd`：Cython原生模块；
-- `python313.dll`：嵌入式 Python运行时；
-- `Lib/`、`DLLs/`：不包含第三方 `site-packages` 的 Python标准运行时；
-- `header.zip`：C++转译器运行时头文件。
-
-也可以手动使用 CMake：
+编译器支持递归源码库导入：
 
 ```powershell
-cmake -S cpp -B cpp/build -A x64
-cmake --build cpp/build --config Release --parallel
+cpp\dist\bin\langcl.exe app.lang -I libs -I vendor -o app.mclbc
 ```
+
+`import name;` 先查找当前源文件目录中的 `name.lang`，再按 `-I` 或 `--library-path` 的顺序查找。被导入文件必须以 `export` 开头；加载器会规范化路径、去重依赖并拒绝循环导入。公开函数和 `public class` 会静态链接进最终 MCLBC，顶层 `static` 声明不会导入。当前 C++ 后端采用单文件静态链接，独立库 `.lbc/.symbol` 属于下一阶段。
+
+`import std;` 与 `import cpp;` 不读取外部源码。编译器安装带固定签名和 native ID 的符号，VM 分别使用 `std::string`、`std::filesystem`、`std::fstream`、`std::cin/std::cout`、数值转换和 `<cmath>` 实现。实例调用使用 `.`，空间或静态调用使用 `::`。
+
+## MCLBC格式
+
+所有整数使用小端编码。文件由40字节固定文件头、32字节定长节表项和若干节组成。魔数为 `MCLBC\0\1\0`。标准节包括字符串、类型、常量、函数、代码和可选调试信息。
+
+文件头依次保存主/次版本、文件标志、文件总长度、节表偏移、节数量和入口函数索引。节表项保存类型、标志、偏移、长度、元素数量与 CRC32。
+
+指令固定为16字节：`opcode:u16`、`format:u8`、`flags:u8`、`a:u32`、`b:u32`、`c:u32`。分支目标使用代码段中的绝对指令索引；常量、函数、类型和局部变量全部使用索引，不保存进程指针。
+
+读取器验证魔数、版本、节边界、节重叠、CRC32、入口函数、字符串索引、函数代码范围和操作码。
+
+当前原生前端支持函数、`int/float/bool/str`、参数、局部变量、`const`、变量/数组索引/对象成员赋值、函数与实例方法调用、算术/比较和完整语句层：`if/elif/else`、`loop`、`while`、`break`、`continue`、`switch/case/default`、表达式语句及 `return`。检查器会拒绝循环外的 `continue` 以及循环或 switch 外的 `break`。
+
+类型层使用原生 `Type`值对象，能够表示 `int/float/bool/str/byte`、自定义空间名、`T[]`动态数组和 `T[N]`定长数组，并提供规范化名称、元素类型和可选长度。长度为零或超出 `uint32`范围的数组会在解析时被拒绝。
+
+简记符号由纯 C++统一生成：函数使用 `_F<名称><参数类型代码...><返回类型代码>`，空间使用 `_C<名称>`，成员方法增加 `_C空间@`前缀，非类型空间方法增加 `_NI`前缀。数组类型在元素类型代码后追加 `a`。正式符号会写入 MCLBC函数表并由反汇编器显示。
+
+VM的递归 `Value`可保存基础值、`shared_ptr<ArrayValue>`和 `shared_ptr<ObjectValue>`；数组元素与对象成员可以继续保存数组或对象。MCLBC提供 `make_array/load_index/store_index/array_size`、`new_object/load_member/store_member` 和 `load_static/store_static` 指令，所有索引均在 VM中执行边界检查。
+
+## 空间调用约定
+
+实例方法在 MCLBC 函数表中的参数数量包含隐式接收对象，`self` 固定占用局部变量槽 0，显式参数依次从槽 1 开始。实例调用复用 `call` 指令：调用方先压入接收对象，再按源码顺序压入显式参数，`call.b` 记录包含接收对象在内的参数总数。
+
+构造表达式先用 `new_object` 分配并暂存对象，然后将同一对象作为 `self` 调用已匹配的公共 `init`。`init` 返回后丢弃其返回值，再把暂存对象作为构造表达式结果压栈。因此 `init` 中的 `self.member = value` 通过 `store_member` 修改的对象与调用方最终取得的对象具有同一共享身份。
+
+静态成员使用模块级静态槽，不进入对象布局。`load_static/store_static` 的 `a` 操作数是静态槽索引。静态方法不接收隐式 `self`，只能使用 `Space.method(...)` 调用。`void` 函数使用 `return_void` 返回 `monostate`；构造调用统一丢弃 `init` 的返回值，因此有值和 `void` 的初始化函数采用同一构造序列。

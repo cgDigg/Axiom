@@ -1,6 +1,7 @@
 ANTRL/
 *.lang
 *.lbc
+*.mclbc
 __pycache__/
 *.pyc
 exe/*

@@ -1,0 +1,115 @@
+#include "mclang/bytecode.hpp"
+#include <algorithm>
+#include <array>
+#include <bit>
+#include <cstring>
+#include <fstream>
+#include <limits>
+#include <unordered_map>
+
+namespace mclang::bytecode {
+namespace {
+constexpr std::array<std::uint8_t,8> magic{'M','C','L','B','C',0,1,0};
+constexpr std::size_t header_size=40, section_entry_size=32, instruction_size=16;
+
+struct Writer {
+    std::vector<std::uint8_t> data;
+    template<class T> void put(T value) {
+        static_assert(std::is_integral_v<T>);
+        using U=std::make_unsigned_t<T>; U raw=static_cast<U>(value);
+        for (std::size_t i=0;i<sizeof(T);++i) data.push_back(static_cast<std::uint8_t>(raw>>(i*8)));
+    }
+    void bytes(const void* source, std::size_t size) {
+        const auto* first=static_cast<const std::uint8_t*>(source); data.insert(data.end(), first, first+size);
+    }
+};
+
+struct Reader {
+    const std::vector<std::uint8_t>& data; std::size_t position{}, end{};
+    Reader(const std::vector<std::uint8_t>& value, std::size_t begin, std::size_t length):data(value),position(begin),end(begin+length) {
+        if (begin>value.size() || length>value.size()-begin) throw FormatError("section is outside file bounds");
+    }
+    template<class T> T get() {
+        static_assert(std::is_integral_v<T>);
+        if (sizeof(T)>end-position) throw FormatError("unexpected end of bytecode");
+        using U=std::make_unsigned_t<T>; U value{};
+        for (std::size_t i=0;i<sizeof(T);++i) value|=static_cast<U>(data[position++])<<(i*8);
+        return static_cast<T>(value);
+    }
+    std::string text(std::size_t size) {
+        if (size>end-position) throw FormatError("truncated UTF-8 string");
+        std::string value(reinterpret_cast<const char*>(data.data()+position),size); position+=size; return value;
+    }
+    void finished() const { if(position!=end) throw FormatError("section contains trailing bytes"); }
+};
+
+std::uint32_t crc32(const std::vector<std::uint8_t>& value, std::size_t offset=0, std::size_t size=std::numeric_limits<std::size_t>::max()) {
+    size=std::min(size,value.size()-offset); std::uint32_t crc=0xffffffffu;
+    for(std::size_t i=offset;i<offset+size;++i){ crc^=value[i]; for(int bit=0;bit<8;++bit) crc=(crc>>1)^(0xedb88320u&static_cast<std::uint32_t>(-(static_cast<int>(crc&1)))); }
+    return ~crc;
+}
+
+struct Section { SectionType type; std::uint32_t flags{}; std::vector<std::uint8_t> bytes; std::uint32_t count{}; std::uint64_t offset{}; };
+
+std::uint32_t checked_u32(std::size_t value,const char* what){ if(value>std::numeric_limits<std::uint32_t>::max()) throw FormatError(std::string(what)+" is too large"); return static_cast<std::uint32_t>(value); }
+
+void validate_program(const Program& p) {
+    if(p.major!=1) throw FormatError("unsupported MCLBC major version");
+    if(p.functions.empty()) throw FormatError("program has no functions");
+    if(p.entry_function>=p.functions.size()) throw FormatError("entry function index is invalid");
+    for(const auto& fn:p.functions) if(fn.code_offset>p.code.size() || fn.code_count>p.code.size()-fn.code_offset) throw FormatError("function code range is invalid");
+    for(const auto& ins:p.code){
+        if(static_cast<std::uint16_t>(ins.opcode)>static_cast<std::uint16_t>(OpCode::store_static)) throw FormatError("unknown opcode");
+        if(ins.opcode==OpCode::constant && ins.a>=p.constants.size()) throw FormatError("constant index is invalid");
+        if(ins.opcode==OpCode::call && ins.a>=p.functions.size()) throw FormatError("function index is invalid");
+        if(ins.opcode==OpCode::new_object && ins.a>=p.strings.size()) throw FormatError("object type string index is invalid");
+    }
+}
+}
+
+std::vector<std::uint8_t> encode(const Program& p) {
+    validate_program(p);
+    std::vector<std::string> strings=p.strings;
+    auto string_index=[&](const std::string& value){ auto it=std::find(strings.begin(),strings.end(),value); if(it==strings.end()){strings.push_back(value);return checked_u32(strings.size()-1,"string table");} return checked_u32(static_cast<std::size_t>(it-strings.begin()),"string table"); };
+    for(const auto& fn:p.functions){(void)string_index(fn.name);(void)string_index(fn.symbol);} for(const auto& c:p.constants) if(const auto* s=std::get_if<std::string>(&c))(void)string_index(*s);
+    std::vector<Section> sections;
+    Writer sw; for(const auto& s:strings){sw.put(checked_u32(s.size(),"string"));sw.bytes(s.data(),s.size());} sections.push_back({SectionType::strings,0,std::move(sw.data),checked_u32(strings.size(),"strings")});
+    Writer cw; for(const auto& c:p.constants){
+        if(std::holds_alternative<std::monostate>(c)) cw.put<std::uint8_t>(0);
+        else if(const auto* boolean_value=std::get_if<bool>(&c)){cw.put<std::uint8_t>(1);cw.put<std::uint8_t>(*boolean_value);}
+        else if(const auto* integer_value=std::get_if<std::int64_t>(&c)){cw.put<std::uint8_t>(2);cw.put(*integer_value);}
+        else if(const auto* float_value=std::get_if<double>(&c)){cw.put<std::uint8_t>(3);cw.put(std::bit_cast<std::uint64_t>(*float_value));}
+        else cw.put<std::uint8_t>(4),cw.put(string_index(std::get<std::string>(c)));
+    } sections.push_back({SectionType::constants,0,std::move(cw.data),checked_u32(p.constants.size(),"constants")});
+    Writer fw; for(const auto& fn:p.functions){fw.put(string_index(fn.name));fw.put(string_index(fn.symbol));fw.put(fn.return_type);fw.put(fn.parameter_count);fw.put(fn.local_count);fw.put(fn.max_stack);fw.put(fn.code_offset);fw.put(fn.code_count);fw.put(fn.flags);} sections.push_back({SectionType::functions,0,std::move(fw.data),checked_u32(p.functions.size(),"functions")});
+    Writer iw; for(const auto& ins:p.code){iw.put(static_cast<std::uint16_t>(ins.opcode));iw.put(ins.format);iw.put(ins.flags);iw.put(ins.a);iw.put(ins.b);iw.put(ins.c);} sections.push_back({SectionType::code,0,std::move(iw.data),checked_u32(p.code.size(),"instructions")});
+
+    const std::uint64_t table_offset=header_size; std::uint64_t payload_offset=table_offset+sections.size()*section_entry_size;
+    for(auto& section:sections){section.offset=payload_offset;payload_offset+=section.bytes.size();}
+    Writer out; out.bytes(magic.data(),magic.size()); out.put(p.major);out.put(p.minor);out.put(p.flags);out.put(payload_offset);out.put(table_offset);out.put(checked_u32(sections.size(),"sections"));out.put(p.entry_function);
+    for(const auto& s:sections){out.put(static_cast<std::uint32_t>(s.type));out.put(s.flags);out.put(s.offset);out.put(static_cast<std::uint64_t>(s.bytes.size()));out.put(s.count);out.put(crc32(s.bytes));}
+    for(const auto& s:sections) out.bytes(s.bytes.data(),s.bytes.size()); return out.data;
+}
+
+Program decode(const std::vector<std::uint8_t>& bytes) {
+    if(bytes.size()<header_size) throw FormatError("file is smaller than MCLBC header");
+    if(!std::equal(magic.begin(),magic.end(),bytes.begin())) throw FormatError("invalid MCLBC magic");
+    Reader head(bytes,8,header_size-8); Program p; p.major=head.get<std::uint16_t>();p.minor=head.get<std::uint16_t>();p.flags=head.get<std::uint32_t>();
+    const auto file_size=head.get<std::uint64_t>(),table_offset=head.get<std::uint64_t>(); const auto section_count=head.get<std::uint32_t>();p.entry_function=head.get<std::uint32_t>();
+    if(p.major!=1) throw FormatError("unsupported MCLBC major version"); if(file_size!=bytes.size()) throw FormatError("declared file size does not match");
+    if(table_offset>bytes.size() || static_cast<std::uint64_t>(section_count)*section_entry_size>bytes.size()-table_offset) throw FormatError("invalid section table");
+    struct View{SectionType type;std::uint32_t flags;std::uint64_t offset,size;std::uint32_t count,crc;}; std::vector<View> views; Reader table(bytes,static_cast<std::size_t>(table_offset),section_count*section_entry_size);
+    for(std::uint32_t i=0;i<section_count;++i){View v{static_cast<SectionType>(table.get<std::uint32_t>()),table.get<std::uint32_t>(),table.get<std::uint64_t>(),table.get<std::uint64_t>(),table.get<std::uint32_t>(),table.get<std::uint32_t>()};if(v.offset>bytes.size()||v.size>bytes.size()-v.offset)throw FormatError("section outside file");if(crc32(bytes,static_cast<std::size_t>(v.offset),static_cast<std::size_t>(v.size))!=v.crc)throw FormatError("section CRC32 mismatch");views.push_back(v);}
+    auto ordered=views;std::sort(ordered.begin(),ordered.end(),[](auto&a,auto&b){return a.offset<b.offset;});for(std::size_t i=1;i<ordered.size();++i)if(ordered[i-1].offset+ordered[i-1].size>ordered[i].offset)throw FormatError("overlapping sections");
+    auto find=[&](SectionType type)->const View&{auto it=std::find_if(views.begin(),views.end(),[&](auto&v){return v.type==type;});if(it==views.end())throw FormatError("missing required section");return *it;};
+    const auto& sv=find(SectionType::strings);Reader sr(bytes,sv.offset,sv.size);for(std::uint32_t i=0;i<sv.count;++i)p.strings.push_back(sr.text(sr.get<std::uint32_t>()));sr.finished();
+    const auto& cv=find(SectionType::constants);Reader cr(bytes,cv.offset,cv.size);for(std::uint32_t i=0;i<cv.count;++i){switch(cr.get<std::uint8_t>()){case 0:p.constants.emplace_back(std::monostate{});break;case 1:p.constants.emplace_back(cr.get<std::uint8_t>()!=0);break;case 2:p.constants.emplace_back(cr.get<std::int64_t>());break;case 3:p.constants.emplace_back(std::bit_cast<double>(cr.get<std::uint64_t>()));break;case 4:{auto n=cr.get<std::uint32_t>();if(n>=p.strings.size())throw FormatError("constant string index is invalid");p.constants.emplace_back(p.strings[n]);break;}default:throw FormatError("unknown constant tag");}}cr.finished();
+    const auto& fv=find(SectionType::functions);Reader fr(bytes,fv.offset,fv.size);for(std::uint32_t i=0;i<fv.count;++i){auto ni=fr.get<std::uint32_t>(),si=fr.get<std::uint32_t>();if(ni>=p.strings.size()||si>=p.strings.size())throw FormatError("function string index is invalid");Function fn{p.strings[ni],p.strings[si]};fn.return_type=fr.get<std::uint32_t>();fn.parameter_count=fr.get<std::uint32_t>();fn.local_count=fr.get<std::uint32_t>();fn.max_stack=fr.get<std::uint32_t>();fn.code_offset=fr.get<std::uint32_t>();fn.code_count=fr.get<std::uint32_t>();fn.flags=fr.get<std::uint32_t>();p.functions.push_back(std::move(fn));}fr.finished();
+    const auto& iv=find(SectionType::code);if(iv.size!=static_cast<std::uint64_t>(iv.count)*instruction_size)throw FormatError("invalid code section length");Reader ir(bytes,iv.offset,iv.size);for(std::uint32_t i=0;i<iv.count;++i)p.code.push_back({static_cast<OpCode>(ir.get<std::uint16_t>()),ir.get<std::uint8_t>(),ir.get<std::uint8_t>(),ir.get<std::uint32_t>(),ir.get<std::uint32_t>(),ir.get<std::uint32_t>()});
+    validate_program(p);return p;
+}
+
+void write_file(const Program& p,const std::filesystem::path& path){auto bytes=encode(p);std::ofstream out(path,std::ios::binary);if(!out)throw FormatError("cannot open output file");out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));if(!out)throw FormatError("cannot write bytecode file");}
+Program read_file(const std::filesystem::path& path){std::ifstream in(path,std::ios::binary);if(!in)throw FormatError("cannot open bytecode file");std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};return decode(bytes);}
+std::string opcode_name(OpCode op){static const std::array names{"nop","constant","load_local","store_local","pop","add","subtract","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","jump_if_false","call","return_value","return_void","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
+} // namespace mclang::bytecode
