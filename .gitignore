@@ -8,3 +8,5 @@ exe/*
 !exe/generate_wix.py
 !exe/build_msi.bat
 !exe/build_cython.bat
+cpp/build/
+cpp/dist/
