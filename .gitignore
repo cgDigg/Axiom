@@ -6,3 +6,5 @@ __pycache__/
 exe/*
 !exe/build.json
 !exe/generate_wix.py
+!exe/build_msi.bat
+!exe/build_cython.bat

@@ -1,5 +1,6 @@
 {
     "msi-name":"lang",
+    "descrption":"A new Language",
     "version":"1.0.0",
     "file-path":"exe/dist/*",
     "type":{
@@ -9,11 +10,18 @@
             "version":"Python 3.13.1 (tags/v3.13.1:0671451, Dec  3 2024, 19:06:28) [MSC v.1942 64 bit (AMD64)] on win32",
             "builder":"nuitka",
             "builder-version":"4.0.1"
-        }
-        
+        },
+        "tool":["nuitka","Cython","MSVC"]
     },
     "setting":{
         "ask-desktop-folder":false,
-        "ask-add-path":true
+        "ask-add-path":true,
+        "Change Verion":{
+            "setting":false,
+            "“description":null
+        },
+        "feature":{
+            "Choose-1":"Add-to-path"
+        }
     }
 }
