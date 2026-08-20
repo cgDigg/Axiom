@@ -3,3 +3,6 @@ ANTRL/
 *.lbc
 __pycache__/
 *.pyc
+exe/*
+!exe/build.json
+!exe/generate_wix.py

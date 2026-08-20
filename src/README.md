@@ -20,6 +20,7 @@
 - 比较与逻辑表达式，以及 `if/elif/else`、`loop`、`while`、`break`、`continue`、`switch/case default`；
 - 非类型空间及 `_NI` 简记符号；
 - 扩展标准库：`string.paste/int_str`、`oiput` 输入输出、`object` 类型转换。
+- `mclang.py` 可生成 C++20，自动安全解压 `header.zip` 并包含 `header/` 下的自定义头文件。
 
 ```text
 func add:int(a:int,b:int) {

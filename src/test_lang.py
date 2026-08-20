@@ -5,7 +5,10 @@ import tempfile
 from pathlib import Path
 from contextlib import redirect_stdout
 import io
+import zipfile
+import os
 from lang import LangError, VirtualMachine, build_bytecode, compile_source, decode_bytecode, encode_bytecode
+from mclang import CppGenerator, prepare_headers
 
 
 class LanguageTests(unittest.TestCase):
@@ -209,6 +212,27 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(result, 16)
         with self.assertRaises(LangError):
             compile_source("import std;func main:int(){value f:file;return 0;}")
+
+    def test_cpp_translation_and_header_zip_install(self):
+        source = "func main:int(){value x:int=2;if x==2;{return 0;}else{return 1;}}"
+        program = compile_source(source)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve(); incoming = root / "incoming"; work = root / "work"
+            incoming.mkdir()
+            with zipfile.ZipFile(incoming / "header.zip", "w") as bundle:
+                bundle.writestr("custom.hpp", "#pragma once\n")
+            previous = Path.cwd()
+            try:
+                os.chdir(incoming)
+                headers = prepare_headers(work)
+            finally: os.chdir(previous)
+            self.assertFalse((incoming / "header.zip").exists())
+            self.assertTrue((work / "header.zip").is_file())
+            self.assertTrue((headers / "custom.hpp").is_file())
+            output = work / "program.cpp"
+            cpp = CppGenerator(program, headers, output).generate()
+            self.assertIn('#include "header/custom.hpp"', cpp)
+            self.assertIn("int main()", cpp)
 
 
 if __name__ == "__main__": unittest.main()
