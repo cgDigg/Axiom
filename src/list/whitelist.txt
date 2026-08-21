@@ -1,0 +1,12 @@
+cpp可以使用：
+abs
+sqrt
+pow
+min
+max
+to_string
+stoi
+stod
+sin
+cos
+PI(3.1415926535)

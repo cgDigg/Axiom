@@ -63,7 +63,7 @@ struct SwitchCase { ExprPtr value; std::vector<StmtPtr> body; };
 struct SwitchStmt:Statement { ExprPtr value; std::vector<SwitchCase> cases; std::vector<StmtPtr> default_body; };
 struct Parameter { std::string name; Type type; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name; bool non_type_owner{}; Visibility visibility{Visibility::public_access}; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{}; Visibility visibility{Visibility::public_access}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; };
 struct SpaceAst {
     std::string name;
@@ -85,8 +85,8 @@ private:
     ExprPtr expression(int minimum=0); ExprPtr primary(); ExprPtr init_list(); [[noreturn]] void error(std::string_view) const;
 };
 
-class TypeChecker { public: void check(ModuleAst& module); };
-class Compiler { public: [[nodiscard]] bytecode::Program compile(ModuleAst& module); };
+class TypeChecker { public: void check(ModuleAst& module, bool require_main=true); };
+class Compiler { public: [[nodiscard]] bytecode::Program compile(ModuleAst& module, bool executable=true); };
 struct ArrayValue;
 struct ObjectValue;
 using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string,
@@ -94,10 +94,13 @@ using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string
 struct ArrayValue { std::vector<Value> elements; };
 struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; };
 class VirtualMachine {
-public: explicit VirtualMachine(bytecode::Program program); [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
+public: explicit VirtualMachine(bytecode::Program program); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory); [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
 private: bytecode::Program program_; std::vector<Value> statics_; std::filesystem::path native_file_path_; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments);
 };
 [[nodiscard]] bytecode::Program compile_source(std::string_view source);
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,
+    const std::vector<std::filesystem::path>& library_paths={});
+struct LibraryArtifacts { bytecode::Program program; std::string symbols; };
+[[nodiscard]] LibraryArtifacts compile_library_file(const std::filesystem::path& source,
     const std::vector<std::filesystem::path>& library_paths={});
 } // namespace mclang

@@ -121,7 +121,7 @@ int main(){
     )");
     auto native_std_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(native_std))).call("main");
     assert(std::get<std::int64_t>(native_std_result)==42);
-    auto native_cpp=mclang::compile_source("import cpp;func main:int(){return cpp::max(40,2)+cpp::stoi(\"2\");}");
+    auto native_cpp=mclang::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);
     auto native_file=mclang::compile_source(R"(
@@ -146,6 +146,14 @@ int main(){
     {std::ofstream library(library_directory/"math.lang");library<<"export\nfunc add:public int(int left,int right){return left+right;}";}
     {std::ofstream application(library_directory/"app.lang");application<<"import math;func main:int(){return add(20,22);}";}
     auto linked=mclang::compile_file(library_directory/"app.lang");auto linked_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(linked))).call("main");assert(std::get<std::int64_t>(linked_result)==42);
+    auto library_artifacts=mclang::compile_library_file(library_directory/"math.lang");auto decoded_library=mclang::bytecode::decode(mclang::bytecode::encode(library_artifacts.program));assert(decoded_library.functions.size()==1&&decoded_library.functions[0].name=="add");assert(library_artifacts.symbols=="add|函数|_Faddiii|int|int,int\n");
+    mclang::bytecode::write_file(library_artifacts.program,library_directory/"math.lbc");{std::ofstream symbols(library_directory/"math.symbol",std::ios::binary);symbols<<library_artifacts.symbols;}std::filesystem::remove(library_directory/"math.lang");
+    auto external_app=mclang::compile_file(library_directory/"app.lang");assert(external_app.dependencies==std::vector<std::string>{"math.lbc"});auto external_bytes=mclang::bytecode::encode(external_app);auto external_result=mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory).call("main");assert(std::get<std::int64_t>(external_result)==42);
+    try{(void)mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory/"missing");assert(false);}catch(const mclang::SourceError&){}
+    {std::ofstream box_library(library_directory/"boxlib.lang");box_library<<"export\npublic class Box{value number:private int;func init:public void(int value){self.number=value;return;}func get:public int(){return self.number;}}";}
+    auto box_artifacts=mclang::compile_library_file(library_directory/"boxlib.lang");mclang::bytecode::write_file(box_artifacts.program,library_directory/"boxlib.lbc");{std::ofstream symbols(library_directory/"boxlib.symbol",std::ios::binary);symbols<<box_artifacts.symbols;}std::filesystem::remove(library_directory/"boxlib.lang");
+    {std::ofstream box_app(library_directory/"box_app.lang");box_app<<"import boxlib;func main:int(){value box:Box=Box(42);return box.get();}";}
+    auto box_program=mclang::compile_file(library_directory/"box_app.lang");auto box_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(box_program)),library_directory).call("main");assert(std::get<std::int64_t>(box_result)==42);
     {std::ofstream first(library_directory/"first.lang");first<<"export\nimport second;func one:public int(){return 1;}";}
     {std::ofstream second(library_directory/"second.lang");second<<"export\nimport first;func two:public int(){return 2;}";}
     {std::ofstream cycle(library_directory/"cycle.lang");cycle<<"import first;func main:int(){return one();}";}

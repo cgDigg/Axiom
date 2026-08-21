@@ -8,7 +8,9 @@ int main(int argc, char** argv) {
         const auto program = mclang::bytecode::read_file(argv[1]);
         std::cout << "MCLBC " << program.major << '.' << program.minor
                   << " functions=" << program.functions.size()
-                  << " constants=" << program.constants.size() << '\n';
+                  << " constants=" << program.constants.size()
+                  << " dependencies=" << program.dependencies.size() << '\n';
+        for(const auto& dependency:program.dependencies)std::cout<<"dependency "<<dependency<<'\n';
         for (std::size_t i=0; i<program.functions.size(); ++i) {
             const auto& fn=program.functions[i];
             std::cout << "\nfunction[" << i << "] " << fn.name << " " << fn.symbol << '\n';

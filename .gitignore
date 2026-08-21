@@ -11,3 +11,8 @@ exe/*
 !exe/build_cython.bat
 cpp/build/
 cpp/dist/
+cpp/list/
+tools/build/
+tools/dist/
+build/
+wix/

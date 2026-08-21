@@ -1,46 +1,58 @@
-# 实现说明
+# 纯 C++20实现
 
-`Lang.g4` 是 ANTLR4 正式语法；`lang.py` 集中提供解析、静态类型检查、二进制编码和栈式虚拟机，不再依赖单独的 `bytecode` 模块。`compiler.py` 把源文件编译为 `.lbc`，`runner.py` 执行它。二进制包含格式标记、版本、长度和 CRC32 校验，不会在运行阶段重新读取源代码。
+本目录不使用 Python、Cython或嵌入式解释器。它包含纯 C++20词法器、递归下降解析器、静态类型检查器、MCLBC字节码编译器、栈式虚拟机、编码/解码和反汇编工具。
 
-语句使用分号结尾。当前文档没有空类型，所以所有已声明返回类型的函数必须 `return <表达式>;`。`byte` 的简记符号暂定为 `y`。
-
-已支持：
-
-- `value name:const int=1;` 常量（初始化后不能作为左值）；
-- `int[4]` 定长数组、`{1,2,3,4}`、下标读取/写入和 `array.size()`；
-- `class` 空间、自定义空间类型及 `Space(...)` 初始化；
-- `func` 和文档示例中的 `function` 两种函数关键字；
-- `public/private` 成员变量与成员函数访问检查；
-- 空间简记符号 `_C空间名@_F函数...`，数组类型简记符号追加 `a`。
-- 空间变量可以先声明，再以 `a=(3,"4");` 调用其 `init(int,str)` 完成赋值；
-- 参数同时支持 `a:int` 和 `int a`；
-- `//` 表示行注释。为兼容旧文档，只有无空格紧邻操作数的 `7//4` 仍表示取模；建议新代码把注释与前文隔开。
-- `import`/`export`、`public/static` 顶层库边界、`.symbol` 符号表和 `-I` 库搜索路径；
-- `import std;` 提供原生 `string` 与 `file` 空间。
-- 比较与逻辑表达式，以及 `if/elif/else`、`loop`、`while`、`break`、`continue`、`switch/case default`；
-- 非类型空间及 `_NI` 简记符号；
-- 扩展标准库：`string.paste/int_str`、`oiput` 输入输出、`object` 类型转换。
-- `mclang.py` 可生成 C++20，自动安全解压 `header.zip` 并包含 `header/` 下的自定义头文件。
-
-```text
-func add:int(a:int,b:int) {
-    value result:int = a+b;
-    return result;
-}
-```
+## 构建
 
 ```powershell
-# 编译：生成 program.lbc
-python src/compiler.py program.lang
-
-# 运行 main()，或指定入口和 JSON 参数
-python src/runner.py program.lbc
-python src/runner.py program.lbc --entry add 2 3
-
-# 包含空间和数组的完整示例
-python src/compiler.py src/features.lang
-python src/runner.py src/features.lbc
-
-# 测试
-python -m unittest discover -s src -p "test_*.py"
+cpp\build.bat --check
+cpp\build.bat
 ```
+
+成功后安装到 `cpp/dist/`，CMake暂存目录自动删除。
+
+编译器支持递归源码库导入：
+
+```powershell
+cpp\dist\bin\langcl.exe app.lang -I libs -I vendor -o app.mclbc
+```
+
+`import name;` 先查找当前源文件目录中的 `name.lang`，再按 `-I` 或 `--library-path` 的顺序查找。被导入文件必须以 `export` 开头；加载器会规范化路径、去重依赖并拒绝循环导入。公开函数和 `public class` 会静态链接进最终 MCLBC，顶层 `static` 声明不会导入。
+
+使用库模式生成独立二进制和公开符号表：
+
+```powershell
+cpp\dist\bin\langcl.exe math.lang --library
+```
+
+该命令生成 `math.lbc` 和 `math.symbol`。`.lbc` 不要求 `main`，保留库内部 static 函数；`.symbol` 记录根库公开函数、公开空间、成员布局、public init 及可访问方法。
+
+应用编译时优先查找 `.symbol + .lbc`；找到后只解析符号表，不读取库源码。Compiler 在应用 MCLBC 中写入 dependencies 节和 external 函数占位。`lang.exe` 以应用字节码所在目录为根递归加载 `.lbc`，检测缺失或循环依赖，重定位字符串、常量、函数、代码、跳转和 static 槽索引，并按正式简记符号绑定调用。未解析或重复定义的外部符号会在程序开始执行前报错。
+
+`import std;` 与 `import cpp;` 不读取外部源码。编译器安装带固定签名和 native ID 的符号，VM 分别使用 `std::string`、`std::filesystem`、`std::fstream`、`std::cin/std::cout`、数值转换和 `<cmath>` 实现。实例调用使用 `.`，空间或静态调用使用 `::`。
+
+## MCLBC格式
+
+所有整数使用小端编码。文件由40字节固定文件头、32字节定长节表项和若干节组成。魔数为 `MCLBC\0\1\0`。标准节包括字符串、依赖、类型、常量、函数、代码和可选调试信息。
+
+文件头依次保存主/次版本、文件标志、文件总长度、节表偏移、节数量和入口函数索引。节表项保存类型、标志、偏移、长度、元素数量与 CRC32。
+
+指令固定为16字节：`opcode:u16`、`format:u8`、`flags:u8`、`a:u32`、`b:u32`、`c:u32`。分支目标使用代码段中的绝对指令索引；常量、函数、类型和局部变量全部使用索引，不保存进程指针。
+
+读取器验证魔数、版本、节边界、节重叠、CRC32、入口函数、字符串索引、函数代码范围和操作码。
+
+当前原生前端支持函数、`int/float/bool/str`、参数、局部变量、`const`、变量/数组索引/对象成员赋值、函数与实例方法调用、算术/比较和完整语句层：`if/elif/else`、`loop`、`while`、`break`、`continue`、`switch/case/default`、表达式语句及 `return`。检查器会拒绝循环外的 `continue` 以及循环或 switch 外的 `break`。
+
+类型层使用原生 `Type`值对象，能够表示 `int/float/bool/str/byte`、自定义空间名、`T[]`动态数组和 `T[N]`定长数组，并提供规范化名称、元素类型和可选长度。长度为零或超出 `uint32`范围的数组会在解析时被拒绝。
+
+简记符号由纯 C++统一生成：函数使用 `_F<名称><参数类型代码...><返回类型代码>`，空间使用 `_C<名称>`，成员方法增加 `_C空间@`前缀，非类型空间方法增加 `_NI`前缀。数组类型在元素类型代码后追加 `a`。正式符号会写入 MCLBC函数表并由反汇编器显示。
+
+VM的递归 `Value`可保存基础值、`shared_ptr<ArrayValue>`和 `shared_ptr<ObjectValue>`；数组元素与对象成员可以继续保存数组或对象。MCLBC提供 `make_array/load_index/store_index/array_size`、`new_object/load_member/store_member` 和 `load_static/store_static` 指令，所有索引均在 VM中执行边界检查。
+
+## 空间调用约定
+
+实例方法在 MCLBC 函数表中的参数数量包含隐式接收对象，`self` 固定占用局部变量槽 0，显式参数依次从槽 1 开始。实例调用复用 `call` 指令：调用方先压入接收对象，再按源码顺序压入显式参数，`call.b` 记录包含接收对象在内的参数总数。
+
+构造表达式先用 `new_object` 分配并暂存对象，然后将同一对象作为 `self` 调用已匹配的公共 `init`。`init` 返回后丢弃其返回值，再把暂存对象作为构造表达式结果压栈。因此 `init` 中的 `self.member = value` 通过 `store_member` 修改的对象与调用方最终取得的对象具有同一共享身份。
+
+静态成员使用模块级静态槽，不进入对象布局。`load_static/store_static` 的 `a` 操作数是静态槽索引。静态方法不接收隐式 `self`，只能使用 `Space.method(...)` 调用。`void` 函数使用 `return_void` 返回 `monostate`；构造调用统一丢弃 `init` 的返回值，因此有值和 `void` 的初始化函数采用同一构造序列。

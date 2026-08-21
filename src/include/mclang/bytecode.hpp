@@ -10,7 +10,7 @@ namespace mclang::bytecode {
 
 class FormatError final : public std::runtime_error { using runtime_error::runtime_error; };
 
-enum class SectionType : std::uint32_t { strings=1, types=2, constants=3, functions=4, code=5, debug=6 };
+enum class SectionType : std::uint32_t { strings=1, types=2, constants=3, functions=4, code=5, debug=6, dependencies=7 };
 enum class ConstantTag : std::uint8_t { null_value=0, boolean=1, int64=2, float64=3, string=4 };
 enum class OpCode : std::uint16_t {
     nop, constant, load_local, store_local, pop, add, subtract, multiply, divide,
@@ -48,6 +48,7 @@ struct Program {
     std::uint32_t flags{};
     std::uint32_t entry_function{};
     std::vector<std::string> strings;
+    std::vector<std::string> dependencies;
     std::vector<Constant> constants;
     std::vector<Function> functions;
     std::vector<Instruction> code;
