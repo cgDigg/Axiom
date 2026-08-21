@@ -1,0 +1,15 @@
+{
+    "software name":"lang",
+    "software version":"1.0.0",
+    "software file":["dist/bin/*"],"//1":"可以是通配符或者是具体名称",
+    "setting":{
+        "add path":true,"//1":"是否询问用户把安装位置加入path",
+        "add folder":false,"//2":"是否询问用户增加桌面快捷方式",
+        "normal install path":null,"//3":"软件默认安装位置,null就是默认原来的",
+        "lisense":{
+            "setting":false,
+            "lisense":"","//4":"软件的许可证，如果开头是$那么是显示的是指定文件的内容"
+        }
+
+    }
+}
