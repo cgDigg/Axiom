@@ -33,6 +33,18 @@ int main(){
     assert(program.functions.at(1).symbol=="_Fmaini");
     auto value=mclang::VirtualMachine(mclang::bytecode::decode(bytes)).call("main");
     assert(std::get<std::int64_t>(value)==42);
+    auto optimized=mclang::compile_source("func main:int(){value base:const int=20+1;value answer:int=base*2;return answer;}");
+    assert(std::none_of(optimized.code.begin(),optimized.code.end(),[](const auto&instruction){return instruction.opcode==mclang::bytecode::OpCode::add||instruction.opcode==mclang::bytecode::OpCode::multiply;}));
+    assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(optimized)).call("main"))==42);
+    auto deferred_error=mclang::compile_source("func risky:float(){return 1/0;}func main:int(){return 0;}");
+    assert(std::any_of(deferred_error.code.begin(),deferred_error.code.end(),[](const auto&instruction){return instruction.opcode==mclang::bytecode::OpCode::divide;}));
+    auto dead_code=mclang::compile_source("func side:int(){return 1;}func main:int(){value dead:int=1;value chained:int=dead+1;value effect:int=side();if 1==1; {return 42;}else{return 0;}value unreachable:int=side();return 0;}");
+    const auto&optimized_main=*std::find_if(dead_code.functions.begin(),dead_code.functions.end(),[](const auto&function){return function.name=="main";});
+    assert(optimized_main.local_count==0);
+    const auto main_begin=dead_code.code.begin()+optimized_main.code_offset,main_end=main_begin+optimized_main.code_count;
+    assert(std::count_if(main_begin,main_end,[](const auto&instruction){return instruction.opcode==mclang::bytecode::OpCode::call;})==1);
+    assert(std::none_of(main_begin,main_end,[](const auto&instruction){return instruction.opcode==mclang::bytecode::OpCode::jump||instruction.opcode==mclang::bytecode::OpCode::jump_if_false;}));
+    assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(dead_code)).call("main"))==42);
     try{(void)mclang::compile_source("func main:int(){value x:bool=1;return 0;}");assert(false);}
     catch(const mclang::SourceError&){}
     (void)mclang::compile_source("func keep:int(int[4] values){return 1;}func main:int(){value fixed:int[4];value bytes:byte[];return 0;}");

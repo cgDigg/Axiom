@@ -86,6 +86,7 @@ private:
 };
 
 class TypeChecker { public: void check(ModuleAst& module, bool require_main=true); };
+class Optimizer { public: void optimize(ModuleAst& module); };
 class Compiler { public: [[nodiscard]] bytecode::Program compile(ModuleAst& module, bool executable=true); };
 struct ArrayValue;
 struct ObjectValue;

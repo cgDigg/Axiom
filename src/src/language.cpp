@@ -10,6 +10,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <unordered_set>
 
 namespace mclang {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
@@ -224,6 +225,171 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
         }};stmts(f.body,0,0);if(f.result!=Type::void_type&&!returned)throw SourceError("function requires return: "+f.name);}
 }
 
+namespace {
+using ConstantEnvironment=std::unordered_map<std::string,bytecode::Constant>;
+
+std::optional<bytecode::Constant> fold_binary(const std::string&op,const bytecode::Constant&left,const bytecode::Constant&right){
+    const auto integer=[](const bytecode::Constant&value){return std::get_if<std::int64_t>(&value);};
+    const auto number=[](const bytecode::Constant&value)->std::optional<double>{if(auto*v=std::get_if<double>(&value))return *v;if(auto*v=std::get_if<std::int64_t>(&value))return static_cast<double>(*v);return std::nullopt;};
+    const auto checked_integer=[&](auto operation)->std::optional<bytecode::Constant>{auto*l=integer(left),*r=integer(right);if(!l||!r)return std::nullopt;std::int64_t result{};if(operation(*l,*r,result))return bytecode::Constant{result};return std::nullopt;};
+    if(op=="+"){
+        if(auto*l=std::get_if<std::string>(&left)){if(auto*r=std::get_if<std::string>(&right))return *l+*r;}
+        if(auto value=checked_integer([](auto l,auto r,auto&out){if((r>0&&l>std::numeric_limits<std::int64_t>::max()-r)||(r<0&&l<std::numeric_limits<std::int64_t>::min()-r))return false;out=l+r;return true;}))return value;
+    }else if(op=="-"){
+        if(auto value=checked_integer([](auto l,auto r,auto&out){if((r<0&&l>std::numeric_limits<std::int64_t>::max()+r)||(r>0&&l<std::numeric_limits<std::int64_t>::min()+r))return false;out=l-r;return true;}))return value;
+    }else if(op=="*"){
+        if(auto value=checked_integer([](auto l,auto r,auto&out){if(l==0||r==0){out=0;return true;}if((l==-1&&r==std::numeric_limits<std::int64_t>::min())||(r==-1&&l==std::numeric_limits<std::int64_t>::min()))return false;if(l>0?(r>0?l>std::numeric_limits<std::int64_t>::max()/r:r<std::numeric_limits<std::int64_t>::min()/l):(r>0?l<std::numeric_limits<std::int64_t>::min()/r:l!=0&&r<std::numeric_limits<std::int64_t>::max()/l))return false;out=l*r;return true;}))return value;
+    }else if(op=="%"){
+        if(auto*l=integer(left)){if(auto*r=integer(right);r&&*r!=0&&!(*l==std::numeric_limits<std::int64_t>::min()&&*r==-1))return *l%*r;}
+    }else if(op=="/"){
+        auto l=number(left),r=number(right);if(l&&r&&*r!=0.0)return *l/ *r;
+    }
+    auto compare=[&](auto predicate)->std::optional<bytecode::Constant>{
+        if(auto l=number(left),r=number(right);l&&r)return bytecode::Constant{predicate(*l,*r)};
+        if(auto*l=std::get_if<std::string>(&left)){if(auto*r=std::get_if<std::string>(&right))return bytecode::Constant{predicate(*l,*r)};}
+        if(auto*l=std::get_if<bool>(&left)){if(auto*r=std::get_if<bool>(&right))return bytecode::Constant{predicate(*l,*r)};}
+        return std::nullopt;
+    };
+    if(op=="==")return compare(std::equal_to<>{});
+    if(op=="!=")return compare(std::not_equal_to<>{});
+    if(op=="<")return compare(std::less<>{});
+    if(op==">")return compare(std::greater<>{});
+    if(op=="<="||op=="=<")return compare(std::less_equal<>{});
+    if(op==">="||op=="=>")return compare(std::greater_equal<>{});
+    if((std::holds_alternative<double>(left)||std::holds_alternative<double>(right))&&(op=="+"||op=="-"||op=="*")){
+        auto l=number(left),r=number(right);if(l&&r){if(op=="+")return *l+*r;if(op=="-")return *l-*r;return *l* *r;}
+    }
+    return std::nullopt;
+}
+
+void optimize_expression(ExprPtr&expression,ConstantEnvironment&constants){
+    if(!expression)return;
+    if(auto*name=dynamic_cast<NameExpr*>(expression.get())){auto found=constants.find(name->name);if(found!=constants.end()){auto replacement=std::make_unique<LiteralExpr>();replacement->value=found->second;replacement->inferred=expression->inferred;expression=std::move(replacement);}return;}
+    if(auto*binary=dynamic_cast<BinaryExpr*>(expression.get())){optimize_expression(binary->left,constants);optimize_expression(binary->right,constants);auto*left=dynamic_cast<LiteralExpr*>(binary->left.get());auto*right=dynamic_cast<LiteralExpr*>(binary->right.get());if(left&&right)if(auto folded=fold_binary(binary->op,left->value,right->value)){auto replacement=std::make_unique<LiteralExpr>();replacement->value=std::move(*folded);replacement->inferred=expression->inferred;expression=std::move(replacement);}return;}
+    auto optimize_many=[&](std::vector<ExprPtr>&values){for(auto&value:values)optimize_expression(value,constants);};
+    if(auto*x=dynamic_cast<CallExpr*>(expression.get()))optimize_many(x->arguments);
+    else if(auto*x=dynamic_cast<MethodCallExpr*>(expression.get())){optimize_expression(x->receiver,constants);optimize_many(x->arguments);}
+    else if(auto*x=dynamic_cast<InitListExpr*>(expression.get()))optimize_many(x->arguments);
+    else if(auto*x=dynamic_cast<ArrayLiteralExpr*>(expression.get()))optimize_many(x->values);
+    else if(auto*x=dynamic_cast<IndexExpr*>(expression.get())){optimize_expression(x->value,constants);optimize_expression(x->index,constants);}
+    else if(auto*x=dynamic_cast<SizeExpr*>(expression.get()))optimize_expression(x->value,constants);
+    else if(auto*x=dynamic_cast<MemberExpr*>(expression.get()))optimize_expression(x->value,constants);
+}
+
+void optimize_target(ExprPtr&target,ConstantEnvironment&constants){
+    if(auto*member=dynamic_cast<MemberExpr*>(target.get()))optimize_expression(member->value,constants);
+    else if(auto*index=dynamic_cast<IndexExpr*>(target.get())){optimize_expression(index->value,constants);optimize_expression(index->index,constants);}
+}
+
+void optimize_statements(std::vector<StmtPtr>&body,ConstantEnvironment&constants){
+    for(auto&statement:body){
+        if(auto*x=dynamic_cast<VariableStmt*>(statement.get())){optimize_expression(x->initializer,constants);if(x->constant)if(auto*literal=dynamic_cast<LiteralExpr*>(x->initializer.get()))constants[x->name]=literal->value;}
+        else if(auto*x=dynamic_cast<AssignStmt*>(statement.get())){optimize_target(x->target,constants);optimize_expression(x->value,constants);if(auto*name=dynamic_cast<NameExpr*>(x->target.get()))constants.erase(name->name);}
+        else if(auto*x=dynamic_cast<ReturnStmt*>(statement.get()))optimize_expression(x->value,constants);
+        else if(auto*x=dynamic_cast<ExprStmt*>(statement.get()))optimize_expression(x->value,constants);
+        else if(auto*x=dynamic_cast<IfStmt*>(statement.get())){optimize_expression(x->condition,constants);auto then_constants=constants,else_constants=constants;optimize_statements(x->then_body,then_constants);optimize_statements(x->else_body,else_constants);}
+        else if(auto*x=dynamic_cast<WhileStmt*>(statement.get())){optimize_expression(x->condition,constants);auto inner=constants;optimize_statements(x->body,inner);}
+        else if(auto*x=dynamic_cast<LoopStmt*>(statement.get())){auto inner=constants;optimize_statements(x->body,inner);}
+        else if(auto*x=dynamic_cast<SwitchStmt*>(statement.get())){optimize_expression(x->value,constants);for(auto&item:x->cases){auto inner=constants;optimize_expression(item.value,inner);optimize_statements(item.body,inner);}auto inner=constants;optimize_statements(x->default_body,inner);}
+    }
+}
+
+bool expression_is_pure(const Expr&expression){
+    if(dynamic_cast<const LiteralExpr*>(&expression)||dynamic_cast<const NameExpr*>(&expression))return true;
+    if(auto*x=dynamic_cast<const BinaryExpr*>(&expression))return expression_is_pure(*x->left)&&expression_is_pure(*x->right);
+    if(auto*x=dynamic_cast<const ArrayLiteralExpr*>(&expression))return std::all_of(x->values.begin(),x->values.end(),[](const auto&value){return expression_is_pure(*value);});
+    return false;
+}
+
+bool body_terminates(const std::vector<StmtPtr>&body){
+    if(body.empty())return false;
+    const auto&statement=*body.back();
+    if(dynamic_cast<const ReturnStmt*>(&statement)||dynamic_cast<const BreakStmt*>(&statement)||dynamic_cast<const ContinueStmt*>(&statement))return true;
+    if(auto*branch=dynamic_cast<const IfStmt*>(&statement))return !branch->else_body.empty()&&body_terminates(branch->then_body)&&body_terminates(branch->else_body);
+    return false;
+}
+
+void simplify_control_flow(std::vector<StmtPtr>&body){
+    std::vector<StmtPtr>result;
+    for(auto&statement:body){
+        if(auto*branch=dynamic_cast<IfStmt*>(statement.get())){
+            simplify_control_flow(branch->then_body);simplify_control_flow(branch->else_body);
+            if(auto*literal=dynamic_cast<LiteralExpr*>(branch->condition.get()))if(auto*condition=std::get_if<bool>(&literal->value)){
+                auto&selected=*condition?branch->then_body:branch->else_body;
+                for(auto&selected_statement:selected){result.push_back(std::move(selected_statement));if(body_terminates(result))break;}
+                if(body_terminates(result))break;
+                continue;
+            }
+        }else if(auto*loop=dynamic_cast<WhileStmt*>(statement.get())){
+            simplify_control_flow(loop->body);
+            if(auto*literal=dynamic_cast<LiteralExpr*>(loop->condition.get()))if(auto*condition=std::get_if<bool>(&literal->value);condition&&!*condition)continue;
+        }else if(auto*loop=dynamic_cast<LoopStmt*>(statement.get()))simplify_control_flow(loop->body);
+        else if(auto*selection=dynamic_cast<SwitchStmt*>(statement.get())){for(auto&item:selection->cases)simplify_control_flow(item.body);simplify_control_flow(selection->default_body);}
+        result.push_back(std::move(statement));
+        if(body_terminates(result))break;
+    }
+    body=std::move(result);
+}
+
+void collect_reads(const Expr*expression,std::unordered_set<std::string>&reads){
+    if(!expression)return;
+    if(auto*name=dynamic_cast<const NameExpr*>(expression)){reads.insert(name->name);return;}
+    if(auto*x=dynamic_cast<const BinaryExpr*>(expression)){collect_reads(x->left.get(),reads);collect_reads(x->right.get(),reads);}
+    else if(auto*x=dynamic_cast<const CallExpr*>(expression))for(const auto&argument:x->arguments)collect_reads(argument.get(),reads);
+    else if(auto*x=dynamic_cast<const MethodCallExpr*>(expression)){collect_reads(x->receiver.get(),reads);for(const auto&argument:x->arguments)collect_reads(argument.get(),reads);}
+    else if(auto*x=dynamic_cast<const InitListExpr*>(expression))for(const auto&argument:x->arguments)collect_reads(argument.get(),reads);
+    else if(auto*x=dynamic_cast<const ArrayLiteralExpr*>(expression))for(const auto&value:x->values)collect_reads(value.get(),reads);
+    else if(auto*x=dynamic_cast<const IndexExpr*>(expression)){collect_reads(x->value.get(),reads);collect_reads(x->index.get(),reads);}
+    else if(auto*x=dynamic_cast<const SizeExpr*>(expression))collect_reads(x->value.get(),reads);
+    else if(auto*x=dynamic_cast<const MemberExpr*>(expression))collect_reads(x->value.get(),reads);
+}
+
+void collect_reads(const std::vector<StmtPtr>&body,std::unordered_set<std::string>&reads){
+    for(const auto&statement:body){
+        if(auto*x=dynamic_cast<const VariableStmt*>(statement.get()))collect_reads(x->initializer.get(),reads);
+        else if(auto*x=dynamic_cast<const AssignStmt*>(statement.get())){if(!dynamic_cast<const NameExpr*>(x->target.get()))collect_reads(x->target.get(),reads);collect_reads(x->value.get(),reads);}
+        else if(auto*x=dynamic_cast<const ReturnStmt*>(statement.get()))collect_reads(x->value.get(),reads);
+        else if(auto*x=dynamic_cast<const ExprStmt*>(statement.get()))collect_reads(x->value.get(),reads);
+        else if(auto*x=dynamic_cast<const IfStmt*>(statement.get())){collect_reads(x->condition.get(),reads);collect_reads(x->then_body,reads);collect_reads(x->else_body,reads);}
+        else if(auto*x=dynamic_cast<const WhileStmt*>(statement.get())){collect_reads(x->condition.get(),reads);collect_reads(x->body,reads);}
+        else if(auto*x=dynamic_cast<const LoopStmt*>(statement.get()))collect_reads(x->body,reads);
+        else if(auto*x=dynamic_cast<const SwitchStmt*>(statement.get())){collect_reads(x->value.get(),reads);for(const auto&item:x->cases){collect_reads(item.value.get(),reads);collect_reads(item.body,reads);}collect_reads(x->default_body,reads);}
+    }
+}
+
+void eliminate_unused_variables(std::vector<StmtPtr>&body,const std::unordered_set<std::string>&reads){
+    std::vector<StmtPtr>result;
+    for(auto&statement:body){
+        if(auto*x=dynamic_cast<IfStmt*>(statement.get())){eliminate_unused_variables(x->then_body,reads);eliminate_unused_variables(x->else_body,reads);}
+        else if(auto*x=dynamic_cast<WhileStmt*>(statement.get()))eliminate_unused_variables(x->body,reads);
+        else if(auto*x=dynamic_cast<LoopStmt*>(statement.get()))eliminate_unused_variables(x->body,reads);
+        else if(auto*x=dynamic_cast<SwitchStmt*>(statement.get())){for(auto&item:x->cases)eliminate_unused_variables(item.body,reads);eliminate_unused_variables(x->default_body,reads);}
+        if(auto*variable=dynamic_cast<VariableStmt*>(statement.get());variable&&!reads.contains(variable->name)){
+            if(variable->initializer&&!expression_is_pure(*variable->initializer)){auto effect=std::make_unique<ExprStmt>();effect->value=std::move(variable->initializer);result.push_back(std::move(effect));}
+            continue;
+        }
+        if(auto*assignment=dynamic_cast<AssignStmt*>(statement.get()))if(auto*name=dynamic_cast<NameExpr*>(assignment->target.get());name&&!reads.contains(name->name)){
+            if(!expression_is_pure(*assignment->value)){auto effect=std::make_unique<ExprStmt>();effect->value=std::move(assignment->value);result.push_back(std::move(effect));}
+            continue;
+        }
+        result.push_back(std::move(statement));
+    }
+    body=std::move(result);
+}
+
+void eliminate_dead_code(std::vector<StmtPtr>&body){
+    simplify_control_flow(body);
+    const auto statement_count=[](const std::vector<StmtPtr>&root){std::size_t count{};std::function<void(const std::vector<StmtPtr>&)>visit=[&](const auto&items){count+=items.size();for(const auto&item:items){if(auto*x=dynamic_cast<const IfStmt*>(item.get())){visit(x->then_body);visit(x->else_body);}else if(auto*x=dynamic_cast<const WhileStmt*>(item.get()))visit(x->body);else if(auto*x=dynamic_cast<const LoopStmt*>(item.get()))visit(x->body);else if(auto*x=dynamic_cast<const SwitchStmt*>(item.get())){for(const auto&entry:x->cases)visit(entry.body);visit(x->default_body);}}};visit(root);return count;};
+    for(;;){const auto before=statement_count(body);std::unordered_set<std::string>reads;collect_reads(body,reads);eliminate_unused_variables(body,reads);if(statement_count(body)==before)break;}
+}
+}
+
+void Optimizer::optimize(ModuleAst&module){
+    ConstantEnvironment empty;
+    for(auto&space:module.spaces){for(auto&member:space.members)optimize_expression(member.initializer,empty);for(auto&method:space.methods){ConstantEnvironment constants;optimize_statements(method.body,constants);eliminate_dead_code(method.body);}}
+    for(auto&function:module.functions){ConstantEnvironment constants;optimize_statements(function.body,constants);eliminate_dead_code(function.body);}
+}
+
 bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode::Program out;
     std::unordered_map<std::string,SpaceAst*> spaces;std::unordered_map<std::string,std::uint32_t> static_slots;std::uint32_t next_static_slot{};for(auto&space:module.spaces){spaces.emplace(space.name,&space);for(auto&member:space.members)if(member.visibility==Visibility::static_access)static_slots.emplace(space.name+"."+member.name,next_static_slot++);}
     std::vector<FunctionAst*> units;for(auto&function:module.functions)units.push_back(&function);for(auto&space:module.spaces)for(auto&method:space.methods)units.push_back(&method);if(units.empty())throw SourceError("module contains no functions");for(const auto*unit:units)if(!unit->external_library.empty()&&std::find(out.dependencies.begin(),out.dependencies.end(),unit->external_library)==out.dependencies.end())out.dependencies.push_back(unit->external_library);std::unordered_map<std::string,std::uint32_t> fn_index;for(std::uint32_t i=0;i<units.size();++i){auto&function=*units[i];std::vector<Type>types;for(const auto&parameter:function.parameters)types.push_back(parameter.type);auto symbol=function_symbol(function.name,types,function.result,function.owner,function.non_type_owner);if(!fn_index.emplace(symbol,i).second)throw SourceError("duplicate compiled symbol: "+symbol);if(function.owner.empty())fn_index.emplace(function.name,i);}out.entry_function=executable?fn_index.at("main"):0;
@@ -321,7 +487,7 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
         default:{auto right=pop(),left=pop();if(i.opcode==bytecode::OpCode::add&&std::holds_alternative<std::string>(left)){stack.push_back(std::get<std::string>(left)+std::get<std::string>(right));break;}double a=number(left),b=number(right);bool integral=std::holds_alternative<std::int64_t>(left)&&std::holds_alternative<std::int64_t>(right);switch(i.opcode){case bytecode::OpCode::add:stack.push_back(integral?Value{static_cast<std::int64_t>(a+b)}:Value{a+b});break;case bytecode::OpCode::subtract:stack.push_back(integral?Value{static_cast<std::int64_t>(a-b)}:Value{a-b});break;case bytecode::OpCode::multiply:stack.push_back(integral?Value{static_cast<std::int64_t>(a*b)}:Value{a*b});break;case bytecode::OpCode::divide:stack.push_back(a/b);break;case bytecode::OpCode::modulo:stack.push_back(static_cast<std::int64_t>(a)%static_cast<std::int64_t>(b));break;case bytecode::OpCode::equal:stack.push_back(a==b);break;case bytecode::OpCode::not_equal:stack.push_back(a!=b);break;case bytecode::OpCode::less:stack.push_back(a<b);break;case bytecode::OpCode::less_equal:stack.push_back(a<=b);break;case bytecode::OpCode::greater:stack.push_back(a>b);break;case bytecode::OpCode::greater_equal:stack.push_back(a>=b);break;default:throw SourceError("unsupported opcode");}}
     }}throw SourceError("function ended without return");
 }
-bytecode::Program compile_source(std::string_view source){Parser p(Lexer(source).scan());auto ast=p.parse();for(const auto&name:ast.imports){if(name=="std")install_std(ast);else if(name=="cpp")install_cpp(ast);else throw SourceError("external imports require compile_file");}TypeChecker{}.check(ast);return Compiler{}.compile(ast);}
+bytecode::Program compile_source(std::string_view source){Parser p(Lexer(source).scan());auto ast=p.parse();for(const auto&name:ast.imports){if(name=="std")install_std(ast);else if(name=="cpp")install_cpp(ast);else throw SourceError("external imports require compile_file");}TypeChecker{}.check(ast);Optimizer{}.optimize(ast);return Compiler{}.compile(ast);}
 namespace {
 std::string symbol_text(const ModuleAst&module);
 struct LoadedModule { ModuleAst module; bool root_exported{}; std::string root_symbols; };
@@ -353,6 +519,6 @@ std::string symbol_text(const ModuleAst&module){
     return output.str();
 }
 }
-bytecode::Program compile_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);return Compiler{}.compile(loaded.module,true);}
-LibraryArtifacts compile_library_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);if(!loaded.root_exported)throw SourceError("library source must begin with export");TypeChecker{}.check(loaded.module,false);return {Compiler{}.compile(loaded.module,false),std::move(loaded.root_symbols)};}
+bytecode::Program compile_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);Optimizer{}.optimize(loaded.module);return Compiler{}.compile(loaded.module,true);}
+LibraryArtifacts compile_library_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);if(!loaded.root_exported)throw SourceError("library source must begin with export");TypeChecker{}.check(loaded.module,false);Optimizer{}.optimize(loaded.module);return {Compiler{}.compile(loaded.module,false),std::move(loaded.root_symbols)};}
 } // namespace mclang

@@ -1,20 +1,24 @@
 # 纯 C++20实现
 
-本目录不使用 Python、Cython或嵌入式解释器。它包含纯 C++20词法器、递归下降解析器、静态类型检查器、MCLBC字节码编译器、栈式虚拟机、编码/解码和反汇编工具。
+本目录不使用 Python、Cython或嵌入式解释器。它包含纯 C++20词法器、递归下降解析器、静态类型检查器、AST优化器、MCLBC字节码编译器、栈式虚拟机、编码/解码和反汇编工具。
 
 ## 构建
 
 ```powershell
-cpp\build.bat --check
-cpp\build.bat
+src\build.bat --check
+src\build.bat
 ```
 
-成功后安装到 `cpp/dist/`，CMake暂存目录自动删除。
+成功后安装到 `src/dist/`，CMake暂存目录自动删除。
+
+类型检查完成后、字节码生成前会运行 AST 优化器。当前支持基础类型算术、比较和字符串拼接的常量折叠，以及函数内 `const` 局部变量的常量传播。优化器还会裁剪常量 `if` 分支与恒假 `while`，删除 `return`、`break`、`continue` 后的不可达语句，并迭代删除没有参与返回值、函数实参、其他有效变量或对象操作的无用局部变量。无用变量初始化中的函数、方法与构造调用会转成表达式语句以保留副作用。
+
+优化器采用保守的控制流边界：常量可以进入分支和循环，但不会把分支或循环内部产生的事实传播到外部；除零、整数溢出、native 调用、对象与数组操作保留到运行时处理。
 
 编译器支持递归源码库导入：
 
 ```powershell
-cpp\dist\bin\langcl.exe app.lang -I libs -I vendor -o app.mclbc
+src\dist\bin\langcl.exe app.lang -I libs -I vendor -o app.mclbc
 ```
 
 `import name;` 先查找当前源文件目录中的 `name.lang`，再按 `-I` 或 `--library-path` 的顺序查找。被导入文件必须以 `export` 开头；加载器会规范化路径、去重依赖并拒绝循环导入。公开函数和 `public class` 会静态链接进最终 MCLBC，顶层 `static` 声明不会导入。
@@ -22,7 +26,7 @@ cpp\dist\bin\langcl.exe app.lang -I libs -I vendor -o app.mclbc
 使用库模式生成独立二进制和公开符号表：
 
 ```powershell
-cpp\dist\bin\langcl.exe math.lang --library
+src\dist\bin\langcl.exe math.lang --library
 ```
 
 该命令生成 `math.lbc` 和 `math.symbol`。`.lbc` 不要求 `main`，保留库内部 static 函数；`.symbol` 记录根库公开函数、公开空间、成员布局、public init 及可访问方法。
