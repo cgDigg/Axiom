@@ -1,17 +1,27 @@
 cmake_minimum_required(VERSION 3.20)
-project(mclang_symbol_tool LANGUAGES CXX)
+project(mclang_tools LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(mclang-symbol symbol_gen.cpp)
-install(TARGETS mclang-symbol RUNTIME DESTINATION bin)
+
+add_library(mclang-bytecode-reader STATIC ../src/src/bytecode.cpp)
+target_include_directories(mclang-bytecode-reader PUBLIC ../src/include)
+add_executable(mclbc-info mclbc_info.cpp)
+target_link_libraries(mclbc-info PRIVATE mclang-bytecode-reader)
+
+install(TARGETS mclang-symbol mclbc-info RUNTIME DESTINATION bin)
 
 if(MSVC)
     target_compile_options(mclang-symbol PRIVATE /W4 /utf-8 /permissive-)
+    target_compile_options(mclang-bytecode-reader PRIVATE /W4 /utf-8 /permissive-)
+    target_compile_options(mclbc-info PRIVATE /W4 /utf-8 /permissive-)
 else()
     target_compile_options(mclang-symbol PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(mclang-bytecode-reader PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(mclbc-info PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 enable_testing()
@@ -24,3 +34,14 @@ add_test(NAME symbol_array
     COMMAND mclang-symbol first "values:int[4]" int)
 set_tests_properties(symbol_array PROPERTIES
     PASS_REGULAR_EXPRESSION "_Ffirstiai")
+
+add_executable(mclbc-info-fixture tests/mclbc_info_fixture.cpp)
+target_link_libraries(mclbc-info-fixture PRIVATE mclang-bytecode-reader)
+add_test(NAME info_fixture
+    COMMAND mclbc-info-fixture "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc")
+set_tests_properties(info_fixture PROPERTIES FIXTURES_SETUP info_file)
+add_test(NAME info_limited_output
+    COMMAND mclbc-info "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc")
+set_tests_properties(info_limited_output PROPERTIES
+    FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "name=add parameters=\\(int,int\\) return=int address=0 variables=2 instructions=2")

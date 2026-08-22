@@ -30,3 +30,21 @@ tools\dist\bin\mclang-symbol.exe convert "a:int, text:str" int
 ```text
 _Fconvertisi
 ```
+
+## 受限反汇编
+
+`mclbc-info` 只显示函数名、形参类型、返回类型、首条指令地址、变量个数和
+函数指令数，不显示具体指令、常量或字符串表：
+
+```powershell
+tools\dist\bin\mclbc-info.exe program.mclbc
+```
+
+示例输出：
+
+```text
+name=add parameters=(int,int) return=int address=0 variables=2 instructions=2
+```
+
+地址是代码段内的指令索引。当前 MCLBC 没有独立保存完整形参类型；无法从旧版
+无分隔符简记符号中唯一还原的自定义类型会显示为 `encoded[...]`，工具不会猜测。
