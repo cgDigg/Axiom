@@ -43,8 +43,27 @@ tools\dist\bin\mclbc-info.exe program.mclbc
 示例输出：
 
 ```text
-name=add parameters=(int,int) return=int address=0 variables=2 instructions=2
+name=local::add parameters=(int,int) return=int address=0 variables=2 instructions=2
 ```
+
+函数名包含来源和空间层级：本地函数使用 `local::函数名`，本地空间成员使用
+`local::空间::成员`；库函数使用 `库名::函数名`，库空间成员使用
+`库名::空间::成员`。直接检查 `.lbc` 库时，库名取自文件名。
 
 地址是代码段内的指令索引。当前 MCLBC 没有独立保存完整形参类型；无法从旧版
 无分隔符简记符号中唯一还原的自定义类型会显示为 `encoded[...]`，工具不会猜测。
+
+## 完整反汇编
+
+`mclbc-disasm` 输出文件头、依赖表、字符串表、常量表、完整函数记录和所有指令。
+操作码使用可读名称，但 `symbol` 始终按字节码中的原始简记符号输出，不自动解析：
+
+```powershell
+tools\dist\bin\mclbc-disasm.exe program.mclbc
+```
+
+使用 `-o` 写入文件：
+
+```powershell
+tools\dist\bin\mclbc-disasm.exe program.mclbc -o program.disasm.txt
+```

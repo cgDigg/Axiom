@@ -1,6 +1,7 @@
 #include "mclang/bytecode.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <iostream>
 #include <optional>
 #include <sstream>
@@ -40,12 +41,6 @@ std::optional<std::pair<std::string, std::size_t>> builtin_at(std::string_view c
     return std::pair{type, used};
 }
 
-std::size_t explicit_parameter_count(const mclang::bytecode::Function& function) {
-    const bool has_self = (function.flags & 1u) != 0;
-    if (has_self && function.parameter_count != 0) return function.parameter_count - 1;
-    return function.parameter_count;
-}
-
 std::optional<std::pair<std::string, std::size_t>> return_type(
     std::string_view signature, std::uint32_t kind) {
     // TypeKind order from mclang/language.hpp.
@@ -69,6 +64,44 @@ struct Signature {
     std::string result;
 };
 
+std::string symbol_owner(const mclang::bytecode::Function& function) {
+    const auto function_marker = function.symbol.rfind("@_F");
+    if (function_marker == std::string::npos) return {};
+    const auto class_marker = function.symbol.find("_C");
+    if (class_marker == std::string::npos || class_marker + 2 > function_marker) return {};
+    return function.symbol.substr(class_marker + 2, function_marker - class_marker - 2);
+}
+
+std::string library_name(std::string value) {
+    const auto stem = std::filesystem::path(value).stem().string();
+    return stem.empty() ? value : stem;
+}
+
+std::string qualified_name(const mclang::bytecode::Program& program,
+                           const mclang::bytecode::Function& function,
+                           const std::filesystem::path& input) {
+    constexpr std::uint32_t native_flag = 0x80000000u;
+    constexpr std::uint32_t external_flag = 0x40000000u;
+    constexpr std::uint32_t payload_mask = 0x3fffffffu;
+    const auto owner = symbol_owner(function);
+
+    std::string source;
+    if ((function.flags & external_flag) != 0) {
+        const auto dependency = function.flags & payload_mask;
+        source = dependency < program.dependencies.size()
+            ? library_name(program.dependencies[dependency])
+            : "unknown-library";
+    } else if ((function.flags & native_flag) != 0) {
+        source = owner == "cpp" ? "cpp" : "std";
+    } else if (input.extension() == ".lbc") {
+        source = library_name(input.filename().string());
+    } else {
+        source = "local";
+    }
+
+    return source + "::" + (owner.empty() ? std::string{} : owner + "::") + function.name;
+}
+
 Signature decode_signature(const mclang::bytecode::Function& function) {
     const auto marker = function.symbol.rfind("_F");
     if (marker == std::string::npos) return {{encoded("")}, encoded(function.symbol)};
@@ -76,20 +109,17 @@ Signature decode_signature(const mclang::bytecode::Function& function) {
     if (start > function.symbol.size()) return {{encoded("")}, encoded(function.symbol)};
     const std::string_view codes(function.symbol.data() + start, function.symbol.size() - start);
     const auto result = return_type(codes, function.return_type);
-    const auto count = explicit_parameter_count(function);
-
     if (!result || result->second > codes.size()) {
-        return {{count == 0 ? std::string{} : encoded(codes)}, encoded(codes)};
+        return {{encoded(codes)}, encoded(codes)};
     }
 
     const auto parameter_codes = codes.substr(0, codes.size() - result->second);
     Signature signature{{}, result->first};
     std::size_t offset = 0;
-    for (std::size_t index = 0; index < count; ++index) {
+    while (offset < parameter_codes.size()) {
         const auto type = builtin_at(parameter_codes, offset);
         if (!type) {
             signature.parameters.push_back(encoded(parameter_codes.substr(offset)));
-            while (++index < count) signature.parameters.push_back(encoded("?"));
             offset = parameter_codes.size();
             break;
         }
@@ -120,10 +150,11 @@ int main(int argc, char** argv) {
         return 2;
     }
     try {
-        const auto program = mclang::bytecode::read_file(argv[1]);
+        const std::filesystem::path input = argv[1];
+        const auto program = mclang::bytecode::read_file(input);
         for (const auto& function : program.functions) {
             const auto signature = decode_signature(function);
-            std::cout << "name=" << function.name
+            std::cout << "name=" << qualified_name(program, function, input)
                       << " parameters=(" << join(signature.parameters) << ')'
                       << " return=" << signature.result
                       << " address=" << function.code_offset
@@ -136,4 +167,3 @@ int main(int argc, char** argv) {
         return 1;
     }
 }
-

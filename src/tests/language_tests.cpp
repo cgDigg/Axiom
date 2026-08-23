@@ -47,6 +47,12 @@ int main(){
     assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(dead_code)).call("main"))==42);
     try{(void)mclang::compile_source("func main:int(){value x:bool=1;return 0;}");assert(false);}
     catch(const mclang::SourceError&){}
+    try{(void)mclang::compile_source("func main:int(){\n// diagnostic location\nvalue broken:flaot;\nreturn 0;\n}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.line()==3&&error.column()==1);assert(std::string(error.what()).find("3:1: unknown variable type: flaot")!=std::string::npos);}
+    try{(void)mclang::compile_source("\nfunc broken:Missing(){return 0;}\nfunc main:int(){return 0;}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.line()==2&&std::string(error.what()).find("unknown function result type: Missing")!=std::string::npos);}
+    try{(void)mclang::compile_source("func helper:int(int ok,Missing bad){return ok;}\nfunc main:int(){return 0;}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.line()==1&&error.column()>1&&std::string(error.what()).find("unknown parameter type: Missing")!=std::string::npos);}
     (void)mclang::compile_source("func keep:int(int[4] values){return 1;}func main:int(){value fixed:int[4];value bytes:byte[];return 0;}");
     try{(void)mclang::compile_source("func main:int(){value bad:int[0];return 0;}");assert(false);}
     catch(const mclang::SourceError&){}
@@ -136,6 +142,9 @@ int main(){
     auto native_cpp=mclang::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);
+    auto integer_math=mclang::compile_source("import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);ioput::printf(text);return 42;}");
+    assert(integer_math.functions.size()==4);
+    assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(integer_math)).call("main"))==42);
     auto native_file=mclang::compile_source(R"(
         import std;
         func main:int(){
@@ -158,7 +167,7 @@ int main(){
     {std::ofstream library(library_directory/"math.lang");library<<"export\nfunc add:public int(int left,int right){return left+right;}";}
     {std::ofstream application(library_directory/"app.lang");application<<"import math;func main:int(){return add(20,22);}";}
     auto linked=mclang::compile_file(library_directory/"app.lang");auto linked_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(linked))).call("main");assert(std::get<std::int64_t>(linked_result)==42);
-    auto library_artifacts=mclang::compile_library_file(library_directory/"math.lang");auto decoded_library=mclang::bytecode::decode(mclang::bytecode::encode(library_artifacts.program));assert(decoded_library.functions.size()==1&&decoded_library.functions[0].name=="add");assert(library_artifacts.symbols=="add|函数|_Faddiii|int|int,int\n");
+    auto library_artifacts=mclang::compile_library_file(library_directory/"math.lang");auto decoded_library=mclang::bytecode::decode(mclang::bytecode::encode(library_artifacts.program));assert(decoded_library.functions.size()==1&&decoded_library.functions[0].name=="add");assert(library_artifacts.symbols=="add|function|_Faddiii|int|int,int\n");
     mclang::bytecode::write_file(library_artifacts.program,library_directory/"math.lbc");{std::ofstream symbols(library_directory/"math.symbol",std::ios::binary);symbols<<library_artifacts.symbols;}std::filesystem::remove(library_directory/"math.lang");
     auto external_app=mclang::compile_file(library_directory/"app.lang");assert(external_app.dependencies==std::vector<std::string>{"math.lbc"});auto external_bytes=mclang::bytecode::encode(external_app);auto external_result=mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory).call("main");assert(std::get<std::int64_t>(external_result)==42);
     try{(void)mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory/"missing");assert(false);}catch(const mclang::SourceError&){}

@@ -7,7 +7,15 @@
 #include <unordered_map>
 
 namespace mclang {
-struct SourceError final : std::runtime_error { using runtime_error::runtime_error; };
+struct SourceError final : std::runtime_error {
+    explicit SourceError(std::string message):runtime_error(message),message_(std::move(message)){}
+    SourceError(std::string message,std::uint32_t line,std::uint32_t column):runtime_error(std::to_string(line)+":"+std::to_string(column)+": "+message),message_(std::move(message)),line_(line),column_(column){}
+    [[nodiscard]] bool has_location()const noexcept{return line_!=0;}
+    [[nodiscard]] const std::string& message()const noexcept{return message_;}
+    [[nodiscard]] std::uint32_t line()const noexcept{return line_;}
+    [[nodiscard]] std::uint32_t column()const noexcept{return column_;}
+private: std::string message_; std::uint32_t line_{},column_{};
+};
 enum class TokenKind { identifier, integer, floating, string, symbol, end };
 struct Token { TokenKind kind{}; std::string text; std::uint32_t line{}, column{}; };
 
@@ -36,7 +44,7 @@ struct Type {
     const std::vector<Type>& parameters, const Type& result,
     std::string_view owner={}, bool non_type_owner=false);
 [[nodiscard]] std::string space_symbol(std::string_view name);
-struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; };
+struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint32_t line{},column{}; };
 using ExprPtr=std::unique_ptr<Expr>;
 struct LiteralExpr:Expr { bytecode::Constant value; };
 struct NameExpr:Expr { std::string name; };
@@ -48,7 +56,7 @@ struct ArrayLiteralExpr:Expr { std::vector<ExprPtr> values; };
 struct IndexExpr:Expr { ExprPtr value,index; };
 struct SizeExpr:Expr { ExprPtr value; };
 struct MemberExpr:Expr { ExprPtr value; std::string name; std::uint32_t member_index{}; bool static_member{},scope_access{}; };
-struct Statement { virtual ~Statement()=default; };
+struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
 using StmtPtr=std::unique_ptr<Statement>;
 struct VariableStmt:Statement { std::string name; Type type; bool constant{}; ExprPtr initializer; };
 struct AssignStmt:Statement { ExprPtr target,value; };
@@ -61,14 +69,15 @@ struct BreakStmt:Statement {};
 struct ContinueStmt:Statement {};
 struct SwitchCase { ExprPtr value; std::vector<StmtPtr> body; };
 struct SwitchStmt:Statement { ExprPtr value; std::vector<SwitchCase> cases; std::vector<StmtPtr> default_body; };
-struct Parameter { std::string name; Type type; };
+struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{}; Visibility visibility{Visibility::public_access}; };
-struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;
     Visibility visibility{Visibility::public_access};
     bool non_type{};
+    std::uint32_t line{},column{};
     std::vector<SpaceMember> members;
     std::vector<FunctionAst> methods;
 };

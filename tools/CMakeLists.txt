@@ -11,17 +11,21 @@ add_library(mclang-bytecode-reader STATIC ../src/src/bytecode.cpp)
 target_include_directories(mclang-bytecode-reader PUBLIC ../src/include)
 add_executable(mclbc-info mclbc_info.cpp)
 target_link_libraries(mclbc-info PRIVATE mclang-bytecode-reader)
+add_executable(mclbc-disasm mclbc_disasm.cpp)
+target_link_libraries(mclbc-disasm PRIVATE mclang-bytecode-reader)
 
-install(TARGETS mclang-symbol mclbc-info RUNTIME DESTINATION bin)
+install(TARGETS mclang-symbol mclbc-info mclbc-disasm RUNTIME DESTINATION bin)
 
 if(MSVC)
     target_compile_options(mclang-symbol PRIVATE /W4 /utf-8 /permissive-)
     target_compile_options(mclang-bytecode-reader PRIVATE /W4 /utf-8 /permissive-)
     target_compile_options(mclbc-info PRIVATE /W4 /utf-8 /permissive-)
+    target_compile_options(mclbc-disasm PRIVATE /W4 /utf-8 /permissive-)
 else()
     target_compile_options(mclang-symbol PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(mclang-bytecode-reader PRIVATE -Wall -Wextra -Wpedantic)
     target_compile_options(mclbc-info PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(mclbc-disasm PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 enable_testing()
@@ -44,4 +48,18 @@ add_test(NAME info_limited_output
     COMMAND mclbc-info "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc")
 set_tests_properties(info_limited_output PROPERTIES
     FIXTURES_REQUIRED info_file
-    PASS_REGULAR_EXPRESSION "name=add parameters=\\(int,int\\) return=int address=0 variables=2 instructions=2")
+    PASS_REGULAR_EXPRESSION "name=local::add parameters=\\(int,int\\) return=int address=0 variables=2 instructions=2")
+add_test(NAME info_qualified_members
+    COMMAND mclbc-info "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc")
+set_tests_properties(info_qualified_members PROPERTIES
+    FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "name=math::Util::work parameters=\\(int\\) return=int address=3 variables=2 instructions=0")
+add_test(NAME disasm_full_output
+    COMMAND mclbc-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc")
+set_tests_properties(disasm_full_output PROPERTIES
+    FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "symbol=_CBox@_Fgeti")
+add_test(NAME disasm_file_output
+    COMMAND mclbc-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/info-test.disasm")
+set_tests_properties(disasm_file_output PROPERTIES FIXTURES_REQUIRED info_file)

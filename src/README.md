@@ -15,6 +15,12 @@ src\build.bat
 
 优化器采用保守的控制流边界：常量可以进入分支和循环，但不会把分支或循环内部产生的事实传播到外部；除零、整数溢出、native 调用、对象与数组操作保留到运行时处理。
 
+`cpp::sqrt`、`cpp::sin`、`cpp::cos` 同时接受 `int` 与 `float`；`cpp::pow` 接受两种数值类型的任意组合。输入输出空间推荐写作 `ioput::printf`、`ioput::input`，并保留旧名称 `oiput` 兼容已有源码。
+
+导入原生库不会再把整套函数声明写入 MCLBC。Compiler 会扫描优化后的 AST，只保留实际被调用的 native 函数条目；未使用的数学、文件、输入输出及类型转换函数不会出现在反汇编函数表中。
+
+词法、语法与静态检查错误采用 `line:column: error: message` 格式。Parser 会把源位置写入 AST 节点，Checker 在语句、参数、函数、空间及成员诊断中保留对应位置。
+
 编译器支持递归源码库导入：
 
 ```powershell
@@ -30,6 +36,8 @@ src\dist\bin\langcl.exe math.lang --library
 ```
 
 该命令生成 `math.lbc` 和 `math.symbol`。`.lbc` 不要求 `main`，保留库内部 static 函数；`.symbol` 记录根库公开函数、公开空间、成员布局、public init 及可访问方法。
+
+新生成的顶层函数符号记录使用英文类别 `function`，例如 `add|function|_Faddiii|int|int,int`。导入器仍接受旧类别 `函数`，用于兼容已有 `.symbol` 文件。
 
 应用编译时优先查找 `.symbol + .lbc`；找到后只解析符号表，不读取库源码。Compiler 在应用 MCLBC 中写入 dependencies 节和 external 函数占位。`lang.exe` 以应用字节码所在目录为根递归加载 `.lbc`，检测缺失或循环依赖，重定位字符串、常量、函数、代码、跳转和 static 槽索引，并按正式简记符号绑定调用。未解析或重复定义的外部符号会在程序开始执行前报错。
 

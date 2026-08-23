@@ -17,6 +17,8 @@ if exist "%DIST_DIR%\bin\mclang-symbol.exe" del /f /q "%DIST_DIR%\bin\mclang-sym
 if exist "%DIST_DIR%\bin\mclang-symbol.exe" goto :cleanup_failed
 if exist "%DIST_DIR%\bin\mclbc-info.exe" del /f /q "%DIST_DIR%\bin\mclbc-info.exe" >nul 2>&1
 if exist "%DIST_DIR%\bin\mclbc-info.exe" goto :cleanup_failed
+if exist "%DIST_DIR%\bin\mclbc-disasm.exe" del /f /q "%DIST_DIR%\bin\mclbc-disasm.exe" >nul 2>&1
+if exist "%DIST_DIR%\bin\mclbc-disasm.exe" goto :cleanup_failed
 
 cmake -S "%CD%" -B "%BUILD_DIR%" -A x64 || goto :failed
 cmake --build "%BUILD_DIR%" --config Release --parallel || goto :failed

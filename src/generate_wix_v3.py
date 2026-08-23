@@ -11,10 +11,46 @@ import re
 import sys
 import uuid
 from pathlib import Path
-from xml.sax.saxutils import escape, quoteattr
+from xml.sax.saxutils import quoteattr
 
 
 WIX_NS = "http://schemas.microsoft.com/wix/2006/wi"
+
+# culture name -> (WiX culture, Windows LCID, MSI database code page)
+LANGUAGES = {
+    "en-us": ("en-us", "1033", "1252"),
+    "zh-cn": ("zh-cn", "2052", "936"),
+    "zh-tw": ("zh-tw", "1028", "950"),
+    "ja-jp": ("ja-jp", "1041", "932"),
+    "ko-kr": ("ko-kr", "1042", "949"),
+    "de-de": ("de-de", "1031", "1252"),
+    "fr-fr": ("fr-fr", "1036", "1252"),
+    "es-es": ("es-es", "3082", "1252"),
+    "ru-ru": ("ru-ru", "1049", "1251"),
+}
+
+UI_TEXT = {
+    "zh-cn": {
+        "title": "安装选项",
+        "description": "请选择安装时要执行的可选操作：",
+        "path": "将安装目录添加到系统 PATH",
+        "desktop": "创建桌面快捷方式",
+        "back": "&上一步",
+        "next": "&下一步",
+        "cancel": "取消",
+        "admin": "安装 [ProductName] 需要管理员权限。",
+    },
+    "en-us": {
+        "title": "Installation options",
+        "description": "Choose the optional tasks to perform:",
+        "path": "Add the installation directory to the system PATH",
+        "desktop": "Create a desktop shortcut",
+        "back": "&Back",
+        "next": "&Next",
+        "cancel": "Cancel",
+        "admin": "Administrator privileges are required to install [ProductName].",
+    },
+}
 
 
 def wix_id(prefix: str, value: str) -> str:
@@ -42,11 +78,72 @@ def load_config(path: Path) -> dict:
             raise ValueError(f"build.json 缺少字段: {key}")
     if not str(data["software name"]).strip():
         raise ValueError("software name 不能为空")
-    if not re.fullmatch(r"\d+(\.\d+){0,3}", str(data["software version"]).strip()):
-        raise ValueError("software version 必须是数字版本，例如 1.2.3")
+    version = str(data["software version"]).strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise ValueError("software version 必须是三段数字版本，例如 0.1.0 或 1.2.3")
+    major, minor, build = map(int, version.split("."))
+    if major > 255 or minor > 65535 or build > 65535:
+        raise ValueError("MSI 版本范围为 major 0-255、minor/build 0-65535")
     if not isinstance(data["software file"], list) or not data["software file"]:
         raise ValueError("software file 必须是非空数组")
     return data
+
+
+def get_language(config: dict) -> tuple[str, str, str]:
+    value = config.get("setting", {}).get("language", "en-US")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("setting.language 必须是非空字符串，例如 zh-CN")
+    key = value.strip().replace("_", "-").lower()
+    try:
+        return LANGUAGES[key]
+    except KeyError as exc:
+        supported = ", ".join(culture for culture, _, _ in LANGUAGES.values())
+        raise ValueError(f"不支持的安装包语言 {value!r}；支持: {supported}") from exc
+
+
+def normalize_guid(value: object, field: str) -> str | None:
+    if value is None or not str(value).strip():
+        return None
+    try:
+        return str(uuid.UUID(str(value).strip().strip("{}"))).upper()
+    except ValueError as exc:
+        raise ValueError(f"{field} 不是有效的 GUID: {value}") from exc
+
+
+def ensure_product_guids(config: dict, path: Path) -> tuple[str, str, bool]:
+    """Read GUIDs, create missing values, and persist them as requested by the template."""
+    settings = config.setdefault("setting", {})
+    guid_config = settings.setdefault("GUID", {})
+    product_code = normalize_guid(guid_config.get("ProductCode"), "GUID.ProductCode")
+    # The template calls this GradeCode; in WiX it is the UpgradeCode.
+    upgrade_code = normalize_guid(
+        guid_config.get("GradeCode", guid_config.get("UpgradeCode")), "GUID.GradeCode"
+    )
+    changed = False
+    if product_code is None:
+        product_code = str(uuid.uuid4()).upper()
+        guid_config["ProductCode"] = product_code
+        changed = True
+    if upgrade_code is None:
+        upgrade_code = str(uuid.uuid4()).upper()
+        guid_config["GradeCode"] = upgrade_code
+        changed = True
+    if changed:
+        path.write_text(json.dumps(config, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+    return product_code, upgrade_code, changed
+
+
+def validate_dependencies(config: dict, files: list[Path]) -> None:
+    """Treat dependency names as payload files that must be present in software file matches."""
+    dependencies = config.get("setting", {}).get("dependents", [])
+    if not isinstance(dependencies, list):
+        raise ValueError("setting.dependents 必须是数组")
+    payload_names = {path.name.casefold() for path in files}
+    missing = [str(item) for item in dependencies if str(item).strip().casefold() not in payload_names]
+    if missing:
+        raise ValueError(
+            "以下依赖未包含在 software file 匹配结果中: " + ", ".join(missing)
+        )
 
 
 def collect_files(base: Path, patterns: list[str], config_path: Path, output: Path) -> list[Path]:
@@ -100,8 +197,11 @@ def prepare_license(config: dict, base: Path, output: Path) -> Path | None:
         return None
     if value.startswith("$"):
         source = (base / value[1:]).resolve()
+        if not source.is_file():
+            raise ValueError(f"许可证源文件不存在: {source}")
         text = source.read_text(encoding="utf-8-sig")
         target = output.with_suffix(".license.rtf")
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("{\\rtf1\\ansi\\deff0\n" + rtf_escape(text) + "\n}", encoding="ascii")
         return target
     source = (base / value).resolve()
@@ -119,11 +219,28 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
     add_path = bool(settings.get("add path", False))
     add_desktop = bool(settings.get("add folder", False))
     configured_dir = str(settings.get("normal install path") or "").strip()
-    namespace = uuid.uuid5(uuid.NAMESPACE_URL, f"wix-v3:{name}")
-    upgrade_code = guid(namespace, "upgrade-code")
+    guid_config = settings.get("GUID", {})
+    product_code = normalize_guid(guid_config.get("ProductCode"), "GUID.ProductCode")
+    upgrade_code = normalize_guid(guid_config.get("GradeCode"), "GUID.GradeCode")
+    if product_code is None or upgrade_code is None:
+        raise ValueError("ProductCode/GradeCode 尚未初始化")
+    namespace = uuid.UUID(upgrade_code)
+    allow_downgrade = bool(settings.get("AgreeLowerInstall", False))
+    password_config = settings.get("password", {})
+    require_admin = bool(password_config.get("seting", password_config.get("setting", False)))
     manufacturer = str(config.get("manufacturer") or name)
+    culture, language_id, codepage = get_language(config)
+    ui_text = UI_TEXT.get(culture, UI_TEXT["en-us"])
 
-    dirs = sorted({p.parent.as_posix() for p in files if p.parent.as_posix() != "."})
+    # Include every ancestor, not only each file's immediate parent. Without this,
+    # a pattern such as dist/bin/* creates dist/bin but never attaches dist to root.
+    directory_paths: set[str] = set()
+    for file_path in files:
+        parent = file_path.parent
+        while parent.as_posix() != ".":
+            directory_paths.add(parent.as_posix())
+            parent = parent.parent
+    dirs = sorted(directory_paths)
     dir_ids = {d: wix_id("DIR", d) for d in dirs}
     children: dict[str, list[str]] = {}
     for directory in dirs:
@@ -139,12 +256,17 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         f'<Wix xmlns={quoteattr(WIX_NS)}>',
-        f'  <Product Id="*" Name={quoteattr(name)} Language="1033" Version={quoteattr(version)} Manufacturer={quoteattr(manufacturer)} UpgradeCode={quoteattr(upgrade_code)}>',
-        '    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" />',
-        '    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />',
+        f'  <Product Id={quoteattr(product_code)} Name={quoteattr(name)} Language={quoteattr(language_id)} Codepage={quoteattr(codepage)} Version={quoteattr(version)} Manufacturer={quoteattr(manufacturer)} UpgradeCode={quoteattr(upgrade_code)}>',
+        '    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" InstallPrivileges="elevated" />',
+        ('    <MajorUpgrade AllowDowngrades="yes" />' if allow_downgrade else
+         '    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />'),
         '    <MediaTemplate EmbedCab="yes" />',
         '    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />',
     ]
+    if require_admin:
+        lines.append(f'    <Condition Message={quoteattr(ui_text["admin"])}>Privileged</Condition>')
+        if str(password_config.get("password", "")).strip():
+            print("警告: password.password 不会写入安装包；Windows Installer 将通过 UAC 请求凭据", file=sys.stderr)
     if configured_dir:
         lines.append(f'    <Property Id="INSTALLFOLDER" Value={quoteattr(str((base / configured_dir).resolve()) if not Path(configured_dir).is_absolute() else configured_dir)} />')
     if add_path:
@@ -221,20 +343,20 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
     if add_path or add_desktop:
         lines.extend([
             '    <UI>',
-            '      <Dialog Id="InstallOptionsDlg" Width="370" Height="270" Title="[ProductName] Setup">',
-            '        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text="Installation options" />',
-            '        <Control Id="Description" Type="Text" X="25" Y="35" Width="320" Height="20" Text="Choose the optional tasks to perform:" />',
+            f'      <Dialog Id="InstallOptionsDlg" Width="370" Height="270" Title={quoteattr("[ProductName] Setup")}>',
+            f'        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="15" Transparent="yes" NoPrefix="yes" Text={quoteattr(ui_text["title"])} />',
+            f'        <Control Id="Description" Type="Text" X="25" Y="35" Width="320" Height="20" Text={quoteattr(ui_text["description"])} />',
         ])
         y = 70
         if add_path:
-            lines.append(f'        <Control Id="AddPathCheckBox" Type="CheckBox" X="35" Y="{y}" Width="300" Height="18" Property="ADD_TO_PATH" CheckBoxValue="1" Text="Add the installation directory to the system PATH" />')
+            lines.append(f'        <Control Id="AddPathCheckBox" Type="CheckBox" X="35" Y="{y}" Width="300" Height="18" Property="ADD_TO_PATH" CheckBoxValue="1" Text={quoteattr(ui_text["path"])} />')
             y += 25
         if add_desktop:
-            lines.append(f'        <Control Id="DesktopCheckBox" Type="CheckBox" X="35" Y="{y}" Width="300" Height="18" Property="ADD_DESKTOP_SHORTCUT" CheckBoxValue="1" Text="Create a desktop shortcut" />')
+            lines.append(f'        <Control Id="DesktopCheckBox" Type="CheckBox" X="35" Y="{y}" Width="300" Height="18" Property="ADD_DESKTOP_SHORTCUT" CheckBoxValue="1" Text={quoteattr(ui_text["desktop"])} />')
         lines.extend([
-            '        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="&amp;Back"><Publish Event="NewDialog" Value="InstallDirDlg">1</Publish></Control>',
-            '        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next"><Publish Event="NewDialog" Value="VerifyReadyDlg">1</Publish></Control>',
-            '        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel"><Publish Event="SpawnDialog" Value="CancelDlg">1</Publish></Control>',
+            f'        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text={quoteattr(ui_text["back"])}><Publish Event="NewDialog" Value="InstallDirDlg">1</Publish></Control>',
+            f'        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text={quoteattr(ui_text["next"])}><Publish Event="NewDialog" Value="VerifyReadyDlg">1</Publish></Control>',
+            f'        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text={quoteattr(ui_text["cancel"])}><Publish Event="SpawnDialog" Value="CancelDlg">1</Publish></Control>',
             '      </Dialog>',
             '      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="InstallOptionsDlg" Order="4">WIXUI_INSTALLDIR_VALID = 1</Publish>',
             '      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="InstallOptionsDlg" Order="4">1</Publish>',
@@ -253,16 +375,27 @@ def main() -> int:
     output = Path(args.output).resolve()
     try:
         config = load_config(config_path)
+        product_code, upgrade_code, guids_changed = ensure_product_guids(config, config_path)
         base = config_path.parent
         files = collect_files(base, config["software file"], config_path, output)
+        validate_dependencies(config, files)
         license_path = prepare_license(config, base, output)
+        culture, language_id, codepage = get_language(config)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(make_xml(config, base, files, license_path), encoding="utf-8")
     except (ValueError, OSError) as exc:
         print(f"错误: {exc}", file=sys.stderr)
         return 1
     print(f"已生成: {output}（{len(files)} 个文件）")
-    print(f"编译: candle.exe {output.name} && light.exe -ext WixUIExtension {output.with_suffix('.wixobj').name}")
+    if guids_changed:
+        print(f"已回写 GUID: ProductCode={product_code}, GradeCode={upgrade_code}")
+    wixobj = output.with_suffix(".wixobj")
+    msi = output.with_suffix(".msi")
+    print("\nWiX v3 编译与制作命令:")
+    print(f'candle.exe -nologo -out "{wixobj}" "{output}"')
+    print(f'light.exe -nologo -ext WixUIExtension -cultures:{culture} -out "{msi}" "{wixobj}"')
+    print(f"安装包语言: {culture} (LCID {language_id}, code page {codepage})")
+    print(f"\n最终安装包: {msi}")
     return 0
 
 
