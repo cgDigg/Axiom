@@ -1,17 +1,33 @@
+# Local dependencies and caches
 ANTRL/
-*.lang
+__pycache__/
+tool/
+*.py[cod]
+
+# CMake and compiler output
+**/build/
+**/dist/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+*.obj
+*.o
+*.lib
+*.pdb
+*.ilk
+*.exe
+
+# Generated language artifacts
 *.lbc
 *.mclbc
-__pycache__/
-*.pyc
-exe/*
-!exe/build.json
-!exe/generate_wix.py
-!exe/build_msi.bat
-!exe/build_cython.bat
-cpp/build/
-cpp/dist/
-cpp/list/
-tools/build/
-tools/dist/
-build/
+*.symbol
+
+# Test output written by the native standard-library tests
+native_std_test.txt
+
+# Local packaging output
+*.msi
+*.wixobj
+*.wixpdb
+*.wxs

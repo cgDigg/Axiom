@@ -1,0 +1,9 @@
+export
+
+func add:public int(int left, int right) {
+    return left + right;
+}
+
+func hidden:static int() {
+    return 7;
+}

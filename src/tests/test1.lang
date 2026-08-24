@@ -1,0 +1,19 @@
+import cpp;
+import std;
+func main:int(){
+    value a:float;
+    value a1:float;
+    a1=a::b(67);
+    a=cpp::sin(a1);
+    value c:string;
+    c=object::float_string(a);
+    ioput::printf(c);
+    value b:int;
+    return 1;
+}
+public class a{
+    value a:private int;
+    func b:public float(d:int){
+        return object::int_float(d);
+    }
+}

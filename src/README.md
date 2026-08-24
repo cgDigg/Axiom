@@ -21,6 +21,8 @@ src\build.bat
 
 词法、语法与静态检查错误采用 `line:column: error: message` 格式。Parser 会把源位置写入 AST 节点，Checker 在语句、参数、函数、空间及成员诊断中保留对应位置。
 
+标识符采用 ASCII 命名规则：首字符为 `a-z`、`A-Z` 或 `_`，其余字符还可以使用 `0-9`。Lexer 会明确拒绝数字开头和非 ASCII 名称。
+
 编译器支持递归源码库导入：
 
 ```powershell

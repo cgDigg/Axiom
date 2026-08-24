@@ -11,7 +11,7 @@ add_library(mclang-bytecode-reader STATIC ../src/src/bytecode.cpp)
 target_include_directories(mclang-bytecode-reader PUBLIC ../src/include)
 add_executable(mclbc-info mclbc_info.cpp)
 target_link_libraries(mclbc-info PRIVATE mclang-bytecode-reader)
-add_executable(mclbc-disasm mclbc_disasm.cpp)
+add_executable(mclbc-disasm mclbc_disasm.cpp legacy_lbc.cpp)
 target_link_libraries(mclbc-disasm PRIVATE mclang-bytecode-reader)
 
 install(TARGETS mclang-symbol mclbc-info mclbc-disasm RUNTIME DESTINATION bin)
@@ -63,3 +63,12 @@ add_test(NAME disasm_file_output
     COMMAND mclbc-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc"
             -o "${CMAKE_CURRENT_BINARY_DIR}/info-test.disasm")
 set_tests_properties(disasm_file_output PROPERTIES FIXTURES_REQUIRED info_file)
+set(LEGACY_LBC_FIXTURE "${CMAKE_CURRENT_SOURCE_DIR}/../example/control-merged.lbc")
+if(EXISTS "${LEGACY_LBC_FIXTURE}")
+    add_test(NAME disasm_legacy_langlbc1
+        COMMAND mclbc-disasm "${LEGACY_LBC_FIXTURE}")
+    set_tests_properties(disasm_legacy_langlbc1 PROPERTIES
+        PASS_REGULAR_EXPRESSION "langlbc version=1 format=1")
+else()
+    message(STATUS "Legacy LANGLBC1 fixture not found; compatibility test is skipped")
+endif()

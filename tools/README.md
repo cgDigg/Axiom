@@ -58,6 +58,9 @@ name=local::add parameters=(int,int) return=int address=0 variables=2 instructio
 `mclbc-disasm` 输出文件头、依赖表、字符串表、常量表、完整函数记录和所有指令。
 操作码使用可读名称，但 `symbol` 始终按字节码中的原始简记符号输出，不自动解析：
 
+工具会根据文件魔数自动识别两种格式：当前 `MCLBC` 二进制节格式，以及旧版
+`LANGLBC1`（zlib 压缩 JSON）格式；扩展名 `.mclbc` 或 `.lbc` 不参与判断。
+
 ```powershell
 tools\dist\bin\mclbc-disasm.exe program.mclbc
 ```

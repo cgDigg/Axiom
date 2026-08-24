@@ -58,14 +58,18 @@ void install_cpp(ModuleAst&module){
 Lexer::Lexer(std::string_view source):source_(source){}
 std::vector<Token> Lexer::scan(){
     std::vector<Token> out; auto add=[&](TokenKind k,std::string s,std::uint32_t l,std::uint32_t c){out.push_back({k,std::move(s),l,c});};
+    const auto ascii_letter=[](char value){return (value>='a'&&value<='z')||(value>='A'&&value<='Z');};
+    const auto ascii_digit=[](char value){return value>='0'&&value<='9';};
+    const auto identifier_part=[&](char value){return ascii_letter(value)||ascii_digit(value)||value=='_';};
     auto advance=[&](){char c=source_[position_++];if(c=='\n'){++line_;column_=1;}else ++column_;return c;};
     while(position_<source_.size()){
         char c=source_[position_];if(std::isspace(static_cast<unsigned char>(c))){advance();continue;}
         auto line=line_,column=column_;
         if(c=='#'||(c=='/'&&position_+1<source_.size()&&source_[position_+1]=='/')){while(position_<source_.size()&&source_[position_]!='\n')advance();continue;}
-        if(std::isalpha(static_cast<unsigned char>(c))||c=='_'){std::string s;while(position_<source_.size()&&(std::isalnum(static_cast<unsigned char>(source_[position_]))||source_[position_]=='_'))s+=advance();add(TokenKind::identifier,std::move(s),line,column);continue;}
-        if(std::isdigit(static_cast<unsigned char>(c))){std::string s;while(position_<source_.size()&&std::isdigit(static_cast<unsigned char>(source_[position_])))s+=advance();bool f=false;if(position_<source_.size()&&source_[position_]=='.'){f=true;s+=advance();while(position_<source_.size()&&std::isdigit(static_cast<unsigned char>(source_[position_])))s+=advance();}add(f?TokenKind::floating:TokenKind::integer,std::move(s),line,column);continue;}
+        if(ascii_letter(c)||c=='_'){std::string s;while(position_<source_.size()&&identifier_part(source_[position_]))s+=advance();add(TokenKind::identifier,std::move(s),line,column);continue;}
+        if(ascii_digit(c)){std::string s;while(position_<source_.size()&&ascii_digit(source_[position_]))s+=advance();bool f=false;if(position_<source_.size()&&source_[position_]=='.'){f=true;s+=advance();while(position_<source_.size()&&ascii_digit(source_[position_]))s+=advance();}if(position_<source_.size()&&(ascii_letter(source_[position_])||source_[position_]=='_')){while(position_<source_.size()&&identifier_part(source_[position_]))s+=advance();throw SourceError("identifier cannot start with a digit: "+s,line,column);}add(f?TokenKind::floating:TokenKind::integer,std::move(s),line,column);continue;}
         if(c=='"'||c=='\''){char quote=advance();std::string s;while(position_<source_.size()&&source_[position_]!=quote){char v=advance();if(v=='\\'&&position_<source_.size()){char e=advance();s+=e=='n'?'\n':e=='t'?'\t':e;}else s+=v;}if(position_>=source_.size())throw SourceError("unterminated string",line,column);advance();add(TokenKind::string,std::move(s),line,column);continue;}
+        if(static_cast<unsigned char>(c)>=0x80)throw SourceError("identifier names must use ASCII letters, digits, or '_'",line,column);
         std::string s(1,advance());if(position_<source_.size()){std::string two=s+source_[position_];if(two=="=="||two=="!="||two=="<="||two==">="||two=="=<"||two=="=>"||two=="::"){s+=advance();}}add(TokenKind::symbol,std::move(s),line,column);
     }out.push_back({TokenKind::end,"",line_,column_});return out;
 }

@@ -5,6 +5,9 @@
 #include <fstream>
 #include <iostream>
 int main(){
+    auto valid_names=mclang::Lexer("func _Main2:int(){value Alpha_9:int=0;return Alpha_9;}").scan();assert(!valid_names.empty());
+    try{(void)mclang::Lexer("func 1main:int(){return 0;}").scan();assert(false);}catch(const mclang::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("identifier cannot start with a digit")!=std::string::npos);}
+    try{(void)mclang::Lexer("func 中文:int(){return 0;}").scan();assert(false);}catch(const mclang::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("ASCII")!=std::string::npos);}
     mclang::Parser space_parser(mclang::Lexer("class Box{value number:public int;func init:public int(int value){return value;}func get:private int(){return 1;}}func main:int(){return 0;}").scan());
     auto space_module=space_parser.parse();
     assert(space_module.spaces.size()==1&&space_module.spaces[0].name=="Box");

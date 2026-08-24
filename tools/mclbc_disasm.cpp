@@ -1,4 +1,5 @@
 #include "mclang/bytecode.hpp"
+#include "legacy_lbc.hpp"
 
 #include <bit>
 #include <cstdint>
@@ -116,13 +117,14 @@ int main(int argc, char** argv) {
         return 2;
     }
     try {
-        const auto program = mclang::bytecode::read_file(argv[1]);
+        const std::filesystem::path input=argv[1];
+        const bool legacy=is_legacy_lbc(input);
         if (argc == 2) {
-            disassemble(program, std::cout);
+            if(legacy)disassemble_legacy_lbc(input,std::cout);else disassemble(mclang::bytecode::read_file(input), std::cout);
         } else {
             std::ofstream file(argv[3], std::ios::binary | std::ios::trunc);
             if (!file) throw std::runtime_error("cannot open output file: " + std::string(argv[3]));
-            disassemble(program, file);
+            if(legacy)disassemble_legacy_lbc(input,file);else disassemble(mclang::bytecode::read_file(input), file);
             if (!file) throw std::runtime_error("cannot finish output file: " + std::string(argv[3]));
         }
         return 0;
