@@ -36,6 +36,16 @@ int main(){
     assert(program.functions.at(1).symbol=="_Fmaini");
     auto value=mclang::VirtualMachine(mclang::bytecode::decode(bytes)).call("main");
     assert(std::get<std::int64_t>(value)==42);
+    auto void_program=mclang::compile_source("func no_return:void(){}func empty_return:void(){return;}func main:int(){no_return();empty_return();return 42;}");
+    assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(void_program)).call("main"))==42);
+    try{(void)mclang::compile_source("func sink:void(){}func main:int(){value result:int=sink();return 0;}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.message().find("void expression cannot initialize variable")!=std::string::npos);}
+    try{(void)mclang::compile_source("func invalid:void(void input){}func main:int(){return 0;}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.message().find("parameter cannot have void type")!=std::string::npos);}
+    try{(void)mclang::compile_source("class Invalid{value item:public void;}func main:int(){return 0;}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.message().find("member cannot have void type")!=std::string::npos);}
+    try{(void)mclang::compile_source("func sink:void(){}func main:int(){if sink()==sink();{return 1;}return 0;}");assert(false);}
+    catch(const mclang::SourceError&error){assert(error.message().find("void expression cannot be used as an operand")!=std::string::npos);}
     auto optimized=mclang::compile_source("func main:int(){value base:const int=20+1;value answer:int=base*2;return answer;}");
     assert(std::none_of(optimized.code.begin(),optimized.code.end(),[](const auto&instruction){return instruction.opcode==mclang::bytecode::OpCode::add||instruction.opcode==mclang::bytecode::OpCode::multiply;}));
     assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(optimized)).call("main"))==42);
