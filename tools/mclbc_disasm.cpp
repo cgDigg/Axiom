@@ -9,8 +9,10 @@
 #include <iostream>
 #include <memory>
 #include <ostream>
+#include <sstream>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace {
 
@@ -42,6 +44,54 @@ void print_constant(std::ostream& output, const mclang::bytecode::Constant& cons
     else if (const auto* value = std::get_if<std::int64_t>(&constant)) output << *value;
     else if (const auto* value = std::get_if<double>(&constant)) output << std::setprecision(17) << *value;
     else output << '"' << escaped(std::get<std::string>(constant)) << '"';
+}
+
+struct SymbolRecord {
+    std::string name, kind, symbol, type, metadata;
+};
+
+std::vector<std::string> split(const std::string& text, char delimiter) {
+    std::vector<std::string> fields;
+    std::size_t begin = 0;
+    while (true) {
+        const auto end = text.find(delimiter, begin);
+        fields.push_back(text.substr(begin, end == std::string::npos ? end : end - begin));
+        if (end == std::string::npos) return fields;
+        begin = end + 1;
+    }
+}
+
+std::vector<SymbolRecord> read_symbols(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("cannot open symbol file: " + path.string());
+    std::vector<SymbolRecord> records;
+    std::string line;
+    std::size_t line_number = 0;
+    while (std::getline(input, line)) {
+        ++line_number;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        auto fields = split(line, '|');
+        if (fields.size() != 5)
+            throw std::runtime_error("invalid symbol record at " + path.string() + ':' + std::to_string(line_number));
+        records.push_back({std::move(fields[0]), std::move(fields[1]), std::move(fields[2]),
+                           std::move(fields[3]), std::move(fields[4])});
+    }
+    return records;
+}
+
+void print_symbols(const std::vector<SymbolRecord>& records, std::ostream& output) {
+    output << "[symbols] count=" << records.size() << '\n';
+    for (const auto& record : records) {
+        output << "symbol name=\"" << escaped(record.name) << "\" kind=\"" << escaped(record.kind)
+               << "\" mangled=" << record.symbol << " type=\"" << escaped(record.type) << '"';
+        if (record.kind == "空间")
+            output << " base=" << (record.metadata.empty() ? "<none>" : ('"' + escaped(record.metadata) + '"'));
+        else
+            output << " metadata=\"" << escaped(record.metadata) << '"';
+        output << '\n';
+    }
+    output << '\n';
 }
 
 void disassemble(const mclang::bytecode::Program& program, std::ostream& output) {
@@ -102,31 +152,42 @@ void disassemble(const mclang::bytecode::Program& program, std::ostream& output)
 }
 
 void usage(const char* program) {
-    std::cerr << "usage: " << program << " <input.mclbc|input.lbc> [-o output.txt]\n";
+    std::cerr << "usage: " << program << " <input.mclbc|input.lbc> [-s symbols.symbol] [-o output.txt]\n";
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 2 && argc != 4) {
+    if (argc < 2) {
         usage(argv[0]);
         return 2;
     }
-    if (argc == 4 && std::string(argv[2]) != "-o") {
-        usage(argv[0]);
-        return 2;
+    std::filesystem::path output_path, symbol_path;
+    for (int index = 2; index < argc; ++index) {
+        const std::string option = argv[index];
+        if ((option == "-o" || option == "-s" || option == "--symbols") && index + 1 < argc) {
+            auto& destination = option == "-o" ? output_path : symbol_path;
+            destination = argv[++index];
+        } else {
+            usage(argv[0]);
+            return 2;
+        }
     }
     try {
         const std::filesystem::path input=argv[1];
         const bool legacy=is_legacy_lbc(input);
-        if (argc == 2) {
-            if(legacy)disassemble_legacy_lbc(input,std::cout);else disassemble(mclang::bytecode::read_file(input), std::cout);
-        } else {
-            std::ofstream file(argv[3], std::ios::binary | std::ios::trunc);
-            if (!file) throw std::runtime_error("cannot open output file: " + std::string(argv[3]));
-            if(legacy)disassemble_legacy_lbc(input,file);else disassemble(mclang::bytecode::read_file(input), file);
-            if (!file) throw std::runtime_error("cannot finish output file: " + std::string(argv[3]));
+        if (symbol_path.empty()) { symbol_path = input; symbol_path.replace_extension(".symbol"); }
+        const bool have_symbols = std::filesystem::is_regular_file(symbol_path);
+        std::ofstream file;
+        std::ostream* output = &std::cout;
+        if (!output_path.empty()) {
+            file.open(output_path, std::ios::binary | std::ios::trunc);
+            if (!file) throw std::runtime_error("cannot open output file: " + output_path.string());
+            output = &file;
         }
+        if (have_symbols) print_symbols(read_symbols(symbol_path), *output);
+        if(legacy)disassemble_legacy_lbc(input,*output);else disassemble(mclang::bytecode::read_file(input), *output);
+        if (!*output) throw std::runtime_error("cannot finish disassembly output");
         return 0;
     } catch (const std::exception& error) {
         std::cerr << "mclbc-disasm: " << error.what() << '\n';

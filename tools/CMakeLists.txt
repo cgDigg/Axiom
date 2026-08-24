@@ -63,6 +63,11 @@ add_test(NAME disasm_file_output
     COMMAND mclbc-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc"
             -o "${CMAKE_CURRENT_BINARY_DIR}/info-test.disasm")
 set_tests_properties(disasm_file_output PROPERTIES FIXTURES_REQUIRED info_file)
+add_test(NAME disasm_inheritance_symbols
+    COMMAND mclbc-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.mclbc")
+set_tests_properties(disasm_inheritance_symbols PROPERTIES
+    FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "name=\"Child\" kind=\"空间\" mangled=_CChild type=\"Child\" base=\"Base\"")
 set(LEGACY_LBC_FIXTURE "${CMAKE_CURRENT_SOURCE_DIR}/../example/control-merged.lbc")
 if(EXISTS "${LEGACY_LBC_FIXTURE}")
     add_test(NAME disasm_legacy_langlbc1

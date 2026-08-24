@@ -70,11 +70,12 @@ struct ContinueStmt:Statement {};
 struct SwitchCase { ExprPtr value; std::vector<StmtPtr> body; };
 struct SwitchStmt:Statement { ExprPtr value; std::vector<SwitchCase> cases; std::vector<StmtPtr> default_body; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
-enum class Visibility : std::uint8_t { public_access, private_access, static_access };
+enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
 struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;
+    std::string base_name;
     Visibility visibility{Visibility::public_access};
     bool non_type{};
     std::uint32_t line{},column{};

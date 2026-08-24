@@ -58,11 +58,16 @@ name=local::add parameters=(int,int) return=int address=0 variables=2 instructio
 `mclbc-disasm` 输出文件头、依赖表、字符串表、常量表、完整函数记录和所有指令。
 操作码使用可读名称，但 `symbol` 始终按字节码中的原始简记符号输出，不自动解析：
 
+如果输入文件旁存在同名 `.symbol` 文件，反汇编器会自动增加 `[symbols]` 段，显示空间、
+基类、成员和方法记录。其中空间记录的 `base` 表示直接基类，`override_member` 和
+`override_method` 表示可继承成员。也可以用 `-s` 或 `--symbols` 指定其他符号表路径。
+
 工具会根据文件魔数自动识别两种格式：当前 `MCLBC` 二进制节格式，以及旧版
 `LANGLBC1`（zlib 压缩 JSON）格式；扩展名 `.mclbc` 或 `.lbc` 不参与判断。
 
 ```powershell
 tools\dist\bin\mclbc-disasm.exe program.mclbc
+tools\dist\bin\mclbc-disasm.exe program.mclbc --symbols program.symbol
 ```
 
 使用 `-o` 写入文件：

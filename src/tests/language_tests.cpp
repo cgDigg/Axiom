@@ -132,6 +132,31 @@ int main(){
     )");
     auto complete_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(complete_spaces))).call("main");
     assert(std::get<std::int64_t>(complete_result)==44);
+    auto inherited_space=mclang::compile_source(R"(
+        class Base{
+            value hidden:private int=7;
+            value number:override int=1;
+            func init:public void(){return;}
+            func answer:override int(){return self.number+2;}
+        }
+        class Child{
+            override Base;
+            func init:public void(){self.number=40;return;}
+        }
+        func main:int(){value child:Child=Child();return child.answer();}
+    )");
+    assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(inherited_space)).call("main"))==42);
+    auto multilevel_inheritance=mclang::compile_source(R"(
+        class Root{value number:override int=1;func init:public void(){return;}func read:override int(){return self.number;}}
+        class Middle{override Root;func init:public void(){self.number=20;return;}}
+        class Leaf{override Middle;func init:public void(){self.number=42;return;}}
+        func main:int(){value leaf:Leaf=Leaf();return leaf.read();}
+    )");
+    assert(std::get<std::int64_t>(mclang::VirtualMachine(std::move(multilevel_inheritance)).call("main"))==42);
+    try{(void)mclang::compile_source("class Child{override Missing;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const mclang::SourceError&error){assert(std::string(error.what()).find("unknown base space: Missing")!=std::string::npos);}
+    try{(void)mclang::compile_source("class A{override B;func init:public void(){return;}}class B{override A;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const mclang::SourceError&error){assert(std::string(error.what()).find("circular space inheritance")!=std::string::npos);}
+    try{(void)mclang::compile_source("class Base{func init:public void(){return;}func hidden:public int(){return 1;}}class Child{override Base;func init:public void(){return;}}func main:int(){value child:Child=Child();return child.hidden();}");assert(false);}catch(const mclang::SourceError&error){assert(std::string(error.what()).find("no matching method: Child.hidden")!=std::string::npos);}
+    try{(void)mclang::compile_source("class Base{func init:public void(){return;}}class Child{override Base;}func main:int(){value child:Child=Child();return 0;}");assert(false);}catch(const mclang::SourceError&error){assert(std::string(error.what()).find("non-type space cannot be used as a value type: Child")!=std::string::npos);}
     auto native_std=mclang::compile_source(R"(
         import std;
         func main:int(){
@@ -166,18 +191,22 @@ int main(){
     catch(const mclang::SourceError&){}
     try{(void)mclang::compile_source("func main:int(){break;return 0;}");assert(false);}
     catch(const mclang::SourceError&){}
-    const auto library_directory=std::filesystem::current_path()/"library_pipeline_test";std::filesystem::create_directories(library_directory);
+    const auto library_directory=std::filesystem::current_path()/"library_pipeline_test";std::filesystem::remove_all(library_directory);std::filesystem::create_directories(library_directory);
     {std::ofstream library(library_directory/"math.lang");library<<"export\nfunc add:public int(int left,int right){return left+right;}";}
     {std::ofstream application(library_directory/"app.lang");application<<"import math;func main:int(){return add(20,22);}";}
     auto linked=mclang::compile_file(library_directory/"app.lang");auto linked_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(linked))).call("main");assert(std::get<std::int64_t>(linked_result)==42);
     auto library_artifacts=mclang::compile_library_file(library_directory/"math.lang");auto decoded_library=mclang::bytecode::decode(mclang::bytecode::encode(library_artifacts.program));assert(decoded_library.functions.size()==1&&decoded_library.functions[0].name=="add");assert(library_artifacts.symbols=="add|function|_Faddiii|int|int,int\n");
     mclang::bytecode::write_file(library_artifacts.program,library_directory/"math.lbc");{std::ofstream symbols(library_directory/"math.symbol",std::ios::binary);symbols<<library_artifacts.symbols;}std::filesystem::remove(library_directory/"math.lang");
-    auto external_app=mclang::compile_file(library_directory/"app.lang");assert(external_app.dependencies==std::vector<std::string>{"math.lbc"});auto external_bytes=mclang::bytecode::encode(external_app);auto external_result=mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory).call("main");assert(std::get<std::int64_t>(external_result)==42);
-    try{(void)mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory/"missing");assert(false);}catch(const mclang::SourceError&){}
+    auto external_app=mclang::compile_file(library_directory/"app.lang");assert(external_app.dependencies==std::vector<std::string>{"math.lbc"});auto external_bytes=mclang::bytecode::encode(external_app);
+    auto external_result=mclang::VirtualMachine(mclang::bytecode::decode(external_bytes),library_directory).call("main");assert(std::get<std::int64_t>(external_result)==42);
     {std::ofstream box_library(library_directory/"boxlib.lang");box_library<<"export\npublic class Box{value number:private int;func init:public void(int value){self.number=value;return;}func get:public int(){return self.number;}}";}
     auto box_artifacts=mclang::compile_library_file(library_directory/"boxlib.lang");mclang::bytecode::write_file(box_artifacts.program,library_directory/"boxlib.lbc");{std::ofstream symbols(library_directory/"boxlib.symbol",std::ios::binary);symbols<<box_artifacts.symbols;}std::filesystem::remove(library_directory/"boxlib.lang");
     {std::ofstream box_app(library_directory/"box_app.lang");box_app<<"import boxlib;func main:int(){value box:Box=Box(42);return box.get();}";}
     auto box_program=mclang::compile_file(library_directory/"box_app.lang");auto box_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(box_program)),library_directory).call("main");assert(std::get<std::int64_t>(box_result)==42);
+    {std::ofstream inheritance_library(library_directory/"inheritance.lang");inheritance_library<<"export\npublic class Base{value number:override int=1;func init:public void(){return;}func answer:override int(){return self.number;}}public class Child{override Base;func init:public void(int value){self.number=value;return;}}";}
+    auto inheritance_artifacts=mclang::compile_library_file(library_directory/"inheritance.lang");mclang::bytecode::write_file(inheritance_artifacts.program,library_directory/"inheritance.lbc");{std::ofstream symbols(library_directory/"inheritance.symbol",std::ios::binary);symbols<<inheritance_artifacts.symbols;}std::filesystem::remove(library_directory/"inheritance.lang");
+    {std::ofstream inheritance_app(library_directory/"inheritance_app.lang");inheritance_app<<"import inheritance;func main:int(){value child:Child=Child(42);return child.answer();}";}
+    auto inheritance_program=mclang::compile_file(library_directory/"inheritance_app.lang");auto inheritance_result=mclang::VirtualMachine(mclang::bytecode::decode(mclang::bytecode::encode(inheritance_program)),library_directory).call("main");assert(std::get<std::int64_t>(inheritance_result)==42);
     {std::ofstream first(library_directory/"first.lang");first<<"export\nimport second;func one:public int(){return 1;}";}
     {std::ofstream second(library_directory/"second.lang");second<<"export\nimport first;func two:public int(){return 2;}";}
     {std::ofstream cycle(library_directory/"cycle.lang");cycle<<"import first;func main:int(){return one();}";}

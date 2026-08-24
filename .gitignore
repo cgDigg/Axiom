@@ -3,7 +3,7 @@ ANTRL/
 __pycache__/
 tool/
 *.py[cod]
-
+test/
 # CMake and compiler output
 **/build/
 **/dist/

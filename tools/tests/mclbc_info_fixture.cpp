@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 
 int main(int argc, char** argv) {
@@ -20,7 +21,16 @@ int main(int argc, char** argv) {
             {mclang::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
             {mclang::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
         };
-        mclang::bytecode::write_file(program, std::filesystem::path(argv[1]));
+        const std::filesystem::path output = argv[1];
+        mclang::bytecode::write_file(program, output);
+        auto symbols = output;
+        symbols.replace_extension(".symbol");
+        std::ofstream symbol_file(symbols, std::ios::binary | std::ios::trunc);
+        symbol_file << "Base|空间|_CBase|Base|\n"
+                       "Base.number|override_member|_CBase@_Vnumber|int|override,0\n"
+                       "Base.answer|override_method|_CBase@_Fansweri|int|\n"
+                       "Child|空间|_CChild|Child|Base\n";
+        if (!symbol_file) return 1;
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
