@@ -63,7 +63,7 @@ python src/axiom.py input.ax --work-dir build
 | `str` | `std::string` |
 | `bool` | `bool` |
 | `byte` | `std::uint8_t` |
-| `T[]` / `T[n]` | `std::vector<T>` |
+| `T[n]` | `std::array<T, n>` |
 | `string` | `axiom::string_value` |
 | 自定义空间 | 同名 C++ 类或命名空间 |
 

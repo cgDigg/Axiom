@@ -43,11 +43,11 @@ int main(){
     auto freed=axiom::compile_source("func main:int(){value item:int=1;free item;value item:int=42;return item;}");
     assert(std::any_of(freed.code.begin(),freed.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::free_local;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
-    auto byte_literals=axiom::compile_source("func as_byte:byte(){return 255;}func main:int(){value scalar:byte=1;scalar=2;value buffer:byte[]={1,2,3};return buffer.size()+1;}");
+    auto byte_literals=axiom::compile_source("func as_byte:byte(){return 255;}func main:int(){value scalar:byte=1;scalar=2;value buffer:byte[3]={1,2,3};return buffer.size()+1;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(byte_literals)).call("main"))==4);
     try{(void)axiom::compile_source("func main:int(){value invalid:byte=256;return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("byte literal is out of range: 256")!=std::string::npos);}
-    try{(void)axiom::compile_source("func main:int(){value invalid:byte[]={1,256};return 0;}");assert(false);}
+    try{(void)axiom::compile_source("func main:int(){value invalid:byte[2]={1,256};return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("byte literal is out of range: 256")!=std::string::npos);}
     try{(void)axiom::compile_source("func main:int(){free missing;return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("cannot free undefined variable: missing")!=std::string::npos);}
@@ -83,7 +83,11 @@ int main(){
     catch(const axiom::SourceError&error){assert(error.line()==2&&std::string(error.what()).find("unknown function result type: Missing")!=std::string::npos);}
     try{(void)axiom::compile_source("func helper:int(int ok,Missing bad){return ok;}\nfunc main:int(){return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()>1&&std::string(error.what()).find("unknown parameter type: Missing")!=std::string::npos);}
-    (void)axiom::compile_source("func keep:int(int[4] values){return 1;}func main:int(){value fixed:int[4];value bytes:byte[];return 0;}");
+    (void)axiom::compile_source("func keep:int(int[4] values){return 1;}func main:int(){value fixed:int[4];value bytes:byte[8];return 0;}");
+    try{(void)axiom::compile_source("func main:int(){value invalid:byte[];return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("array length is required")!=std::string::npos);}
+    try{(void)axiom::compile_source("func main:int(){value invalid:byte[2]={1,2,3};return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("initializer type mismatch: invalid")!=std::string::npos);}
     try{(void)axiom::compile_source("func main:int(){value bad:int[0];return 0;}");assert(false);}
     catch(const axiom::SourceError&){}
     auto statements=axiom::compile_source(R"(

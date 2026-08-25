@@ -1,6 +1,6 @@
 func main:int() {
-    value buffer:int;
-    buffer = 1;
+    value buffer:byte[3];
+    buffer = {1,2,3,4};
     free buffer;
 
     // 允许重新声明
