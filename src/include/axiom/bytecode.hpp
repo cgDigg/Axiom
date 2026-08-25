@@ -6,7 +6,7 @@
 #include <variant>
 #include <vector>
 
-namespace mclang::bytecode {
+namespace axiom::bytecode {
 
 class FormatError final : public std::runtime_error { using runtime_error::runtime_error; };
 
@@ -60,4 +60,4 @@ void write_file(const Program& program, const std::filesystem::path& path);
 [[nodiscard]] Program read_file(const std::filesystem::path& path);
 [[nodiscard]] std::string opcode_name(OpCode opcode);
 
-} // namespace mclang::bytecode
+} // namespace axiom::bytecode

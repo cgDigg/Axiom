@@ -1,4 +1,4 @@
-#include "mclang/language.hpp"
+#include "axiom/language.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -12,7 +12,7 @@
 #include <sstream>
 #include <unordered_set>
 
-namespace mclang {
+namespace axiom {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
 const Type Type::floating{TypeKind::floating,"float",std::nullopt};
 const Type Type::boolean{TypeKind::boolean,"bool",std::nullopt};
@@ -529,7 +529,7 @@ LoadedModule load_linked_module(const std::filesystem::path&source,const std::ve
     auto read=[](const std::filesystem::path&path){std::ifstream input(path,std::ios::binary);if(!input)throw SourceError("cannot open source file: "+path.string());std::ostringstream text;text<<input.rdbuf();return text.str();};
     std::function<void(const std::filesystem::path&,bool)> load;
     load=[&](const std::filesystem::path&path,bool root){auto absolute=std::filesystem::weakly_canonical(path);auto key=absolute.generic_string();if(auto state=visits.find(key);state!=visits.end()){if(state->second==Visit::visiting)throw SourceError("circular import detected at: "+key);return;}visits.emplace(key,Visit::visiting);Parser parser(Lexer(read(absolute)).scan());auto module=parser.parse();if(root){result.root_exported=module.exported;result.root_symbols=symbol_text(module);}if(!root&&!module.exported)throw SourceError("imported library does not begin with export: "+key);
-        for(const auto&name:module.imports){if(name=="std"){install_std(result.module);continue;}if(name=="cpp"){install_cpp(result.module);continue;}std::vector<std::filesystem::path>directories{absolute.parent_path()};directories.insert(directories.end(),library_paths.begin(),library_paths.end());bool imported{};for(const auto&directory:directories){auto symbols=directory/(name+".symbol"),binary=directory/(name+".lbc");if(std::filesystem::is_regular_file(symbols)){if(!std::filesystem::is_regular_file(binary))throw SourceError("library binary missing beside symbol file: "+binary.string());import_symbols(symbols,binary.filename().string(),result.module);imported=true;break;}}if(imported)continue;std::vector<std::filesystem::path>candidates;for(const auto&directory:directories)candidates.push_back(directory/(name+".lang"));auto found=std::find_if(candidates.begin(),candidates.end(),[](const auto&candidate){return std::filesystem::is_regular_file(candidate);});if(found==candidates.end())throw SourceError("library not found: "+name);load(*found,false);}
+        for(const auto&name:module.imports){if(name=="std"){install_std(result.module);continue;}if(name=="cpp"){install_cpp(result.module);continue;}std::vector<std::filesystem::path>directories{absolute.parent_path()};directories.insert(directories.end(),library_paths.begin(),library_paths.end());bool imported{};for(const auto&directory:directories){auto symbols=directory/(name+".symbol"),binary=directory/(name+".axbin");if(std::filesystem::is_regular_file(symbols)){if(!std::filesystem::is_regular_file(binary))throw SourceError("library binary missing beside symbol file: "+binary.string());import_symbols(symbols,binary.filename().string(),result.module);imported=true;break;}}if(imported)continue;std::vector<std::filesystem::path>candidates;for(const auto&directory:directories)candidates.push_back(directory/(name+".ax"));auto found=std::find_if(candidates.begin(),candidates.end(),[](const auto&candidate){return std::filesystem::is_regular_file(candidate);});if(found==candidates.end())throw SourceError("library not found: "+name);load(*found,false);}
         for(auto&function:module.functions)if(root||function.visibility==Visibility::public_access)result.module.functions.push_back(std::move(function));for(auto&space:module.spaces)if(root||space.visibility==Visibility::public_access)result.module.spaces.push_back(std::move(space));visits[key]=Visit::done;
     };load(source,true);return result;
 }
@@ -542,4 +542,4 @@ std::string symbol_text(const ModuleAst&module){
 }
 bytecode::Program compile_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);Optimizer{}.optimize(loaded.module);return Compiler{}.compile(loaded.module,true);}
 LibraryArtifacts compile_library_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);if(!loaded.root_exported)throw SourceError("library source must begin with export");TypeChecker{}.check(loaded.module,false);Optimizer{}.optimize(loaded.module);return {Compiler{}.compile(loaded.module,false),std::move(loaded.root_symbols)};}
-} // namespace mclang
+} // namespace axiom

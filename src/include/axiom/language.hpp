@@ -1,12 +1,12 @@
 #pragma once
-#include "mclang/bytecode.hpp"
+#include "axiom/bytecode.hpp"
 #include <memory>
 #include <filesystem>
 #include <optional>
 #include <string_view>
 #include <unordered_map>
 
-namespace mclang {
+namespace axiom {
 struct SourceError final : std::runtime_error {
     explicit SourceError(std::string message):runtime_error(message),message_(std::move(message)){}
     SourceError(std::string message,std::uint32_t line,std::uint32_t column):runtime_error(std::to_string(line)+":"+std::to_string(column)+": "+message),message_(std::move(message)),line_(line),column_(column){}
@@ -114,4 +114,4 @@ private: bytecode::Program program_; std::vector<Value> statics_; std::filesyste
 struct LibraryArtifacts { bytecode::Program program; std::string symbols; };
 [[nodiscard]] LibraryArtifacts compile_library_file(const std::filesystem::path& source,
     const std::vector<std::filesystem::path>& library_paths={});
-} // namespace mclang
+} // namespace axiom

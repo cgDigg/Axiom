@@ -1,4 +1,4 @@
-#include "mclang/bytecode.hpp"
+#include "axiom/bytecode.hpp"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -7,9 +7,9 @@
 #include <limits>
 #include <unordered_map>
 
-namespace mclang::bytecode {
+namespace axiom::bytecode {
 namespace {
-constexpr std::array<std::uint8_t,8> magic{'M','C','L','B','C',0,1,0};
+constexpr std::array<std::uint8_t,8> magic{'A','X','I','O','M',0,1,0};
 constexpr std::size_t header_size=40, section_entry_size=32, instruction_size=16;
 
 struct Writer {
@@ -54,7 +54,7 @@ struct Section { SectionType type; std::uint32_t flags{}; std::vector<std::uint8
 std::uint32_t checked_u32(std::size_t value,const char* what){ if(value>std::numeric_limits<std::uint32_t>::max()) throw FormatError(std::string(what)+" is too large"); return static_cast<std::uint32_t>(value); }
 
 void validate_program(const Program& p) {
-    if(p.major!=1) throw FormatError("unsupported MCLBC major version");
+    if(p.major!=1) throw FormatError("unsupported AXBIN major version");
     if(p.functions.empty()) throw FormatError("program has no functions");
     if(p.entry_function>=p.functions.size()) throw FormatError("entry function index is invalid");
     for(const auto& fn:p.functions) if(fn.code_offset>p.code.size() || fn.code_count>p.code.size()-fn.code_offset) throw FormatError("function code range is invalid");
@@ -93,11 +93,11 @@ std::vector<std::uint8_t> encode(const Program& p) {
 }
 
 Program decode(const std::vector<std::uint8_t>& bytes) {
-    if(bytes.size()<header_size) throw FormatError("file is smaller than MCLBC header");
-    if(!std::equal(magic.begin(),magic.end(),bytes.begin())) throw FormatError("invalid MCLBC magic");
+    if(bytes.size()<header_size) throw FormatError("file is smaller than AXBIN header");
+    if(!std::equal(magic.begin(),magic.end(),bytes.begin())) throw FormatError("invalid AXBIN magic");
     Reader head(bytes,8,header_size-8); Program p; p.major=head.get<std::uint16_t>();p.minor=head.get<std::uint16_t>();p.flags=head.get<std::uint32_t>();
     const auto file_size=head.get<std::uint64_t>(),table_offset=head.get<std::uint64_t>(); const auto section_count=head.get<std::uint32_t>();p.entry_function=head.get<std::uint32_t>();
-    if(p.major!=1) throw FormatError("unsupported MCLBC major version"); if(file_size!=bytes.size()) throw FormatError("declared file size does not match");
+    if(p.major!=1) throw FormatError("unsupported AXBIN major version"); if(file_size!=bytes.size()) throw FormatError("declared file size does not match");
     if(table_offset>bytes.size() || static_cast<std::uint64_t>(section_count)*section_entry_size>bytes.size()-table_offset) throw FormatError("invalid section table");
     struct View{SectionType type;std::uint32_t flags;std::uint64_t offset,size;std::uint32_t count,crc;}; std::vector<View> views; Reader table(bytes,static_cast<std::size_t>(table_offset),section_count*section_entry_size);
     for(std::uint32_t i=0;i<section_count;++i){View v{static_cast<SectionType>(table.get<std::uint32_t>()),table.get<std::uint32_t>(),table.get<std::uint64_t>(),table.get<std::uint64_t>(),table.get<std::uint32_t>(),table.get<std::uint32_t>()};if(v.offset>bytes.size()||v.size>bytes.size()-v.offset)throw FormatError("section outside file");if(crc32(bytes,static_cast<std::size_t>(v.offset),static_cast<std::size_t>(v.size))!=v.crc)throw FormatError("section CRC32 mismatch");views.push_back(v);}
@@ -114,4 +114,4 @@ Program decode(const std::vector<std::uint8_t>& bytes) {
 void write_file(const Program& p,const std::filesystem::path& path){auto bytes=encode(p);std::ofstream out(path,std::ios::binary);if(!out)throw FormatError("cannot open output file");out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));if(!out)throw FormatError("cannot write bytecode file");}
 Program read_file(const std::filesystem::path& path){std::ifstream in(path,std::ios::binary);if(!in)throw FormatError("cannot open bytecode file");std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};return decode(bytes);}
 std::string opcode_name(OpCode op){static const std::array names{"nop","constant","load_local","store_local","pop","add","subtract","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","jump_if_false","call","return_value","return_void","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
-} // namespace mclang::bytecode
+} // namespace axiom::bytecode

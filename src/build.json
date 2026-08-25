@@ -1,5 +1,5 @@
 {
-    "software name": "lang",
+    "software name": "Axiom",
     "software version": "1.0.0",
     "software file": [
         "dist/bin/*"

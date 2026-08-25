@@ -1,0 +1,3 @@
+#include "axiom/language.hpp"
+#include <iostream>
+int main(int argc,char**argv){if(argc!=2){std::cerr<<"usage: axiom <input.axbin>\n";return 2;}try{auto path=std::filesystem::path(argv[1]);if(path.extension()!=".axbin")throw std::runtime_error("Axiom VM requires an .axbin input file");auto value=axiom::VirtualMachine(axiom::bytecode::read_file(path),std::filesystem::absolute(path).parent_path()).call("main");std::visit([](const auto&v){using T=std::decay_t<decltype(v)>;if constexpr(!std::is_same_v<T,std::monostate>)std::cout<<v<<'\n';},value);return 0;}catch(const std::exception&e){std::cerr<<"runtime error: "<<e.what()<<'\n';return 1;}}

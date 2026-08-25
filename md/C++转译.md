@@ -1,11 +1,11 @@
 # C++ 转译
 
-项目必须提供 `src/mclang.py`，用于将语言源文件转译为可编译的 C++20 源代码。
+项目必须提供 `src/axiom.py`，用于将语言源文件转译为可编译的 C++20 源代码。
 
 ## 基本用法
 
 ```powershell
-python src/mclang.py input.lang -o output.cpp
+python src/axiom.py input.ax -o output.cpp
 ```
 
 转译器必须先执行与字节码编译器相同的语法分析和静态检查。存在语法、类型、访问控制或重载错误时，不得生成不完整的 C++ 文件。
@@ -15,7 +15,7 @@ python src/mclang.py input.lang -o output.cpp
 转译器支持与 `compiler.py` 相同的 `import` 和库搜索规则：
 
 ```powershell
-python src/mclang.py app.lang -o app.cpp -I libs -I vendor
+python src/axiom.py app.ax -o app.cpp -I libs -I vendor
 ```
 
 导入的语言库会参与静态检查并合并到生成结果中。`std` 由 C++ 运行库头文件提供。
@@ -34,12 +34,12 @@ python src/mclang.py app.lang -o app.cpp -I libs -I vendor
 可以显式指定头文件目录：
 
 ```powershell
-python src/mclang.py input.lang --header-dir path/to/header
+python src/axiom.py input.ax --header-dir path/to/header
 ```
 
 ## `header.zip`
 
-如果当前目录或 `mclang.py` 所在目录存在 `header.zip`，转译器必须：
+如果当前目录或 `axiom.py` 所在目录存在 `header.zip`，转译器必须：
 
 1. 将压缩包移动到工作目录；
 2. 创建工作目录中的 `header/`；
@@ -51,7 +51,7 @@ python src/mclang.py input.lang --header-dir path/to/header
 工作目录默认为 C++ 输出文件所在目录，也可以显式指定：
 
 ```powershell
-python src/mclang.py input.lang --work-dir build
+python src/axiom.py input.ax --work-dir build
 ```
 
 ## C++ 类型映射
@@ -64,14 +64,14 @@ python src/mclang.py input.lang --work-dir build
 | `bool` | `bool` |
 | `byte` | `std::uint8_t` |
 | `T[]` / `T[n]` | `std::vector<T>` |
-| `string` | `mclang::string_value` |
+| `string` | `axiom::string_value` |
 | 自定义空间 | 同名 C++ 类或命名空间 |
 
 具有公共 `init` 的空间生成 C++ 类和对应构造函数；非类型空间生成 C++ 命名空间。
 
 ## 默认运行库
 
-仓库提供 `src/header/mclang_runtime.hpp`，实现 C++ 目标所需的标准库空间，包括：
+仓库提供 `src/header/axiom_runtime.hpp`，实现 C++ 目标所需的标准库空间，包括：
 
 - `string`
 - `file`
