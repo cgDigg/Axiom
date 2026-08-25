@@ -18,7 +18,7 @@ enum class OpCode : std::uint16_t {
     jump, jump_if_false, call, return_value, return_void,
     make_array, load_index, store_index, array_size,
     new_object, load_member, store_member, load_static, store_static,
-    try_begin, try_end, throw_value
+    try_begin, try_end, throw_value, free_local
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;

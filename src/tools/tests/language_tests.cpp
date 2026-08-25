@@ -40,6 +40,15 @@ int main(){
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(void_program)).call("main"))==42);
     auto exceptions=axiom::compile_source("func main:int(){try{throw \"failure\";}catch{return 42;}return 0;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(exceptions)).call("main"))==42);
+    auto freed=axiom::compile_source("func main:int(){value item:int=1;free item;value item:int=42;return item;}");
+    assert(std::any_of(freed.code.begin(),freed.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::free_local;}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
+    try{(void)axiom::compile_source("func main:int(){free missing;return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("cannot free undefined variable: missing")!=std::string::npos);}
+    try{(void)axiom::compile_source("func main:int(){value item:int=1;free item;return item;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("undefined variable: item")!=std::string::npos);}
+    try{(void)axiom::compile_source("func main:int(){value item:int=1;free item;free item;return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("cannot free undefined variable: item")!=std::string::npos);}
     try{(void)axiom::compile_source("func sink:void(){}func main:int(){value result:int=sink();return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("void expression cannot initialize variable")!=std::string::npos);}
     try{(void)axiom::compile_source("func invalid:void(void input){}func main:int(){return 0;}");assert(false);}

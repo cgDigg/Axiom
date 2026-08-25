@@ -59,6 +59,7 @@ struct MemberExpr:Expr { ExprPtr value; std::string name; std::uint32_t member_i
 struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
 using StmtPtr=std::unique_ptr<Statement>;
 struct VariableStmt:Statement { std::string name; Type type; bool constant{}; ExprPtr initializer; };
+struct FreeStmt:Statement { std::string name; };
 struct AssignStmt:Statement { ExprPtr target,value; };
 struct ReturnStmt:Statement { ExprPtr value; };
 struct ExprStmt:Statement { ExprPtr value; };

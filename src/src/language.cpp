@@ -125,6 +125,7 @@ std::vector<StmtPtr> Parser::block(){expect("{");std::vector<StmtPtr>b;while(!ac
 StmtPtr Parser::statement(){
     const auto start=tokens_[current_];auto located=[&](StmtPtr statement){statement->line=start.line;statement->column=start.column;return statement;};
     if(accept("value")){auto s=std::make_unique<VariableStmt>();s->name=identifier();expect(":");s->constant=accept("const");s->type=type();if(accept("="))s->initializer=expression();expect(";");return located(std::move(s));}
+    if(accept("free")){auto s=std::make_unique<FreeStmt>();s->name=identifier();expect(";");return located(std::move(s));}
     if(accept("return")){auto s=std::make_unique<ReturnStmt>();if(!accept(";")){s->value=expression();expect(";");}return located(std::move(s));}
     if(accept("throw")){auto s=std::make_unique<ThrowStmt>();s->value=expression();expect(";");return located(std::move(s));}
     if(accept("try")){auto s=std::make_unique<TryStmt>();s->body=block();expect("catch");s->catch_body=block();return located(std::move(s));}
@@ -233,6 +234,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
         std::function<void(std::vector<StmtPtr>&,int,int)> stmts;
         stmts=[&](std::vector<StmtPtr>&body,int loop_depth,int switch_depth){for(auto&s:body){try{
             if(auto*x=dynamic_cast<VariableStmt*>(s.get())){if(env.contains(x->name))throw SourceError("duplicate variable: "+x->name);if(x->type==Type::void_type)throw SourceError("variable cannot have void type: "+x->name);if(!known_type(x->type))throw SourceError("unknown variable type: "+x->type.display());if(x->type.is_custom()&&spaces.at(x->type.name)->non_type)throw SourceError("non-type space cannot be used as a value type: "+x->type.name);if(x->initializer){auto initializer=expr(*x->initializer);if(initializer==Type::void_type)throw SourceError("void expression cannot initialize variable: "+x->name);if(initializer!=x->type)throw SourceError("initializer type mismatch: "+x->name);}env.emplace(x->name,std::pair{x->type,x->constant});}
+            else if(auto*x=dynamic_cast<FreeStmt*>(s.get())){auto i=env.find(x->name);if(i==env.end())throw SourceError("cannot free undefined variable: "+x->name);env.erase(i);}
             else if(auto*x=dynamic_cast<AssignStmt*>(s.get())){
                 Type target_type;
                 if(auto*name=dynamic_cast<NameExpr*>(x->target.get())){auto i=env.find(name->name);if(i==env.end())throw SourceError("undefined variable: "+name->name);if(i->second.second)throw SourceError("cannot assign const: "+name->name);target_type=i->second.first;x->target->inferred=target_type;}
@@ -315,6 +317,7 @@ void optimize_target(ExprPtr&target,ConstantEnvironment&constants){
 void optimize_statements(std::vector<StmtPtr>&body,ConstantEnvironment&constants){
     for(auto&statement:body){
         if(auto*x=dynamic_cast<VariableStmt*>(statement.get())){optimize_expression(x->initializer,constants);if(x->constant)if(auto*literal=dynamic_cast<LiteralExpr*>(x->initializer.get()))constants[x->name]=literal->value;}
+        else if(auto*x=dynamic_cast<FreeStmt*>(statement.get()))constants.erase(x->name);
         else if(auto*x=dynamic_cast<AssignStmt*>(statement.get())){optimize_target(x->target,constants);optimize_expression(x->value,constants);if(auto*name=dynamic_cast<NameExpr*>(x->target.get()))constants.erase(name->name);}
         else if(auto*x=dynamic_cast<ReturnStmt*>(statement.get()))optimize_expression(x->value,constants);
         else if(auto*x=dynamic_cast<ExprStmt*>(statement.get()))optimize_expression(x->value,constants);
@@ -378,6 +381,7 @@ void collect_reads(const Expr*expression,std::unordered_set<std::string>&reads){
 void collect_reads(const std::vector<StmtPtr>&body,std::unordered_set<std::string>&reads){
     for(const auto&statement:body){
         if(auto*x=dynamic_cast<const VariableStmt*>(statement.get()))collect_reads(x->initializer.get(),reads);
+        else if(auto*x=dynamic_cast<const FreeStmt*>(statement.get()))reads.insert(x->name);
         else if(auto*x=dynamic_cast<const AssignStmt*>(statement.get())){if(!dynamic_cast<const NameExpr*>(x->target.get()))collect_reads(x->target.get(),reads);collect_reads(x->value.get(),reads);}
         else if(auto*x=dynamic_cast<const ReturnStmt*>(statement.get()))collect_reads(x->value.get(),reads);
         else if(auto*x=dynamic_cast<const ExprStmt*>(statement.get()))collect_reads(x->value.get(),reads);
@@ -456,7 +460,8 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
         std::vector<Control> controls; std::function<void(std::vector<StmtPtr>&)> stmts;
         auto patch_breaks=[&](Control&control,std::uint32_t target){for(auto position:control.breaks)out.code[position].a=target;};
         stmts=[&](std::vector<StmtPtr>&body){for(auto&s:body){
-            if(auto*x=dynamic_cast<VariableStmt*>(s.get())){auto slot=static_cast<std::uint32_t>(locals.size());locals[x->name]=slot;if(x->initializer){expr(*x->initializer);out.code.push_back({bytecode::OpCode::store_local,0,0,slot});}}
+            if(auto*x=dynamic_cast<VariableStmt*>(s.get())){auto found=locals.find(x->name);auto slot=found==locals.end()?static_cast<std::uint32_t>(locals.size()):found->second;locals[x->name]=slot;if(x->initializer){expr(*x->initializer);out.code.push_back({bytecode::OpCode::store_local,0,0,slot});}}
+            else if(auto*x=dynamic_cast<FreeStmt*>(s.get()))out.code.push_back({bytecode::OpCode::free_local,0,0,locals.at(x->name)});
             else if(auto*x=dynamic_cast<AssignStmt*>(s.get())){
                 if(auto*name=dynamic_cast<NameExpr*>(x->target.get())){expr(*x->value);out.code.push_back({bytecode::OpCode::store_local,0,0,locals.at(name->name)});}
                 else if(auto*member=dynamic_cast<MemberExpr*>(x->target.get())){if(member->static_member){expr(*x->value);out.code.push_back({bytecode::OpCode::store_static,0,0,member->member_index});}else{expr(*member->value);expr(*x->value);out.code.push_back({bytecode::OpCode::store_member,0,0,member->member_index});}out.code.push_back({bytecode::OpCode::pop});}
@@ -553,6 +558,7 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
         case bytecode::OpCode::constant:stack.push_back(constant(i.a));break;
         case bytecode::OpCode::load_local:stack.push_back(locals.at(i.a));break;
         case bytecode::OpCode::store_local:locals.at(i.a)=pop();break;
+        case bytecode::OpCode::free_local:locals.at(i.a)=std::monostate{};break;
         case bytecode::OpCode::pop:(void)pop();break;
         case bytecode::OpCode::make_array:{auto result=std::make_shared<ArrayValue>();result->elements.resize(i.a);for(std::size_t n=i.a;n-->0;)result->elements[n]=pop();stack.push_back(result);break;}
         case bytecode::OpCode::load_index:{auto index=index_of(pop());auto array=array_of(pop());if(index>=array->elements.size())throw SourceError("array index out of bounds");stack.push_back(array->elements[index]);break;}
