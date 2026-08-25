@@ -61,6 +61,7 @@ name=local::add parameters=(int,int) return=int address=0 variables=2 instructio
 函数记录的 `kind` 会区分 `local`、`native`、`axiom-library` 和 `c-extension`；
 外部函数同时显示依赖表索引。异常指令显示额外注释：`try_begin` 标注 catch 地址，
 `try_end` 标注受保护区域结束，`throw_value` 标注从栈顶抛出字符串。
+显式释放生成的 `free_local` 会标注被释放的局部槽位和 `lifetime=end`。
 
 如果输入文件旁存在同名 `.symbol` 文件，反汇编器会自动增加 `[symbols]` 段，显示空间、
 基类、成员和方法记录。其中空间记录的 `base` 表示直接基类，`override_member` 和

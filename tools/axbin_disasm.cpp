@@ -162,6 +162,8 @@ void disassemble(const axiom::bytecode::Program& program, std::ostream& output) 
             output << " ; end protected region";
         else if (instruction.opcode == axiom::bytecode::OpCode::throw_value)
             output << " ; throw string from stack";
+        else if (instruction.opcode == axiom::bytecode::OpCode::free_local)
+            output << " ; local_slot=" << instruction.a << " lifetime=end";
         else if (instruction.opcode == axiom::bytecode::OpCode::jump || instruction.opcode == axiom::bytecode::OpCode::jump_if_false)
             output << " ; target=" << instruction.a;
         output << '\n';

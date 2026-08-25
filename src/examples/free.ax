@@ -1,0 +1,9 @@
+func main:int() {
+    value buffer:int;
+    buffer = 1;
+    free buffer;
+
+    // 允许重新声明
+    value buffer:int = 42;
+    return buffer;
+}

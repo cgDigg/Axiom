@@ -43,6 +43,12 @@ int main(){
     auto freed=axiom::compile_source("func main:int(){value item:int=1;free item;value item:int=42;return item;}");
     assert(std::any_of(freed.code.begin(),freed.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::free_local;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
+    auto byte_literals=axiom::compile_source("func as_byte:byte(){return 255;}func main:int(){value scalar:byte=1;scalar=2;value buffer:byte[]={1,2,3};return buffer.size()+1;}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(byte_literals)).call("main"))==4);
+    try{(void)axiom::compile_source("func main:int(){value invalid:byte=256;return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("byte literal is out of range: 256")!=std::string::npos);}
+    try{(void)axiom::compile_source("func main:int(){value invalid:byte[]={1,256};return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("byte literal is out of range: 256")!=std::string::npos);}
     try{(void)axiom::compile_source("func main:int(){free missing;return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("cannot free undefined variable: missing")!=std::string::npos);}
     try{(void)axiom::compile_source("func main:int(){value item:int=1;free item;return item;}");assert(false);}

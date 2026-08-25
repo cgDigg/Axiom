@@ -45,6 +45,8 @@ src\dist\bin\axiomc.exe math.ax --library
 
 应用编译时优先查找 `.symbol + .axbin`；找到后只解析符号表，不读取库源码。Compiler 在应用 AXBIN 中写入 dependencies 节和 external 函数占位。`axiom.exe` 以应用字节码所在目录为根递归加载 `.axbin`，检测缺失或循环依赖，重定位字符串、常量、函数、代码、跳转和 static 槽索引，并按正式简记符号绑定调用。未解析或重复定义的外部符号会在程序开始执行前报错。
 
+`main` 返回的 `int` 或 `byte` 会作为 `axiom.exe` 的进程退出码，`void` 对应退出码 `0`。其他返回类型会产生运行时错误。
+
 `import std;` 与 `import cpp;` 不读取外部源码。编译器安装带固定签名和 native ID 的符号，VM 分别使用 `std::string`、`std::filesystem`、`std::fstream`、`std::cin/std::cout`、数值转换和 `<cmath>` 实现。实例调用使用 `.`，空间或静态调用使用 `::`。
 
 ## AXBIN格式

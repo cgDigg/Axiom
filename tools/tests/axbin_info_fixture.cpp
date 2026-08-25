@@ -20,6 +20,7 @@ int main(int argc, char** argv) {
         program.code = {
             {axiom::bytecode::OpCode::load_local, 0, 0, 0, 0, 0},
             {axiom::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::free_local, 0, 0, 0, 0, 0},
             {axiom::bytecode::OpCode::try_begin, 0, 0, 5, 0, 0},
             {axiom::bytecode::OpCode::constant, 0, 0, 0, 0, 0},
             {axiom::bytecode::OpCode::throw_value, 0, 0, 0, 0, 0},

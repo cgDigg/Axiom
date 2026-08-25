@@ -92,3 +92,8 @@ add_test(NAME disasm_rejects_source
     COMMAND axbin-disasm "${CMAKE_CURRENT_SOURCE_DIR}/../src/examples/c_extension.ax")
 set_tests_properties(disasm_rejects_source PROPERTIES
     WILL_FAIL TRUE)
+add_test(NAME disasm_free_local
+    COMMAND axbin-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.axbin")
+set_tests_properties(disasm_free_local PROPERTIES
+    FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "free_local[ ]+format=0 flags=0 a=0 b=0 c=0 ; local_slot=0 lifetime=end")
