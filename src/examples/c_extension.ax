@@ -1,0 +1,12 @@
+import sample;
+
+func main:int() {
+    value answer:int = sample::add(40, 2);
+    value middle:float = sample::half(answer);
+    value text:str = sample::label(answer);
+    sample::observe(answer);
+    if middle == 21.0; {
+        return answer;
+    }
+    return 0;
+}

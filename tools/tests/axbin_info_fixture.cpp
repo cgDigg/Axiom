@@ -1,4 +1,4 @@
-#include "mclang/bytecode.hpp"
+#include "axiom/bytecode.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -8,21 +8,26 @@
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
     try {
-        mclang::bytecode::Program program;
-        program.strings = {"add", "_Faddiii", "get", "_CBox@_Fgeti", "work", "_CUtil@_Fworkii", "math.lbc"};
-        program.dependencies = {"math.lbc"};
+        axiom::bytecode::Program program;
+        program.strings = {"add", "_Faddiii", "get", "_CBox@_Fgeti", "work", "_CUtil@_Fworkii", "math.axbin", "crash", "_N_Csample@_Fcrashv"};
+        program.dependencies = {"math.axbin", "sample.dll"};
         program.functions = {
             {"add", "_Faddiii", 0, 2, 2, 2, 0, 2, 0},
             {"get", "_CBox@_Fgeti", 0, 1, 1, 1, 2, 1, 1},
             {"work", "_CUtil@_Fworkii", 0, 2, 2, 0, 3, 0, 0x40000000u},
+            {"crash", "_N_Csample@_Fcrashv", 5, 0, 0, 0, 3, 0, 0x20000001u},
         };
         program.code = {
-            {mclang::bytecode::OpCode::load_local, 0, 0, 0, 0, 0},
-            {mclang::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
-            {mclang::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::load_local, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::try_begin, 0, 0, 5, 0, 0},
+            {axiom::bytecode::OpCode::constant, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::throw_value, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
         };
         const std::filesystem::path output = argv[1];
-        mclang::bytecode::write_file(program, output);
+        program.constants.emplace_back(std::string("failed"));
+        axiom::bytecode::write_file(program, output);
         auto symbols = output;
         symbols.replace_extension(".symbol");
         std::ofstream symbol_file(symbols, std::ios::binary | std::ios::trunc);

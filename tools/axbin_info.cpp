@@ -1,4 +1,4 @@
-#include "mclang/bytecode.hpp"
+#include "axiom/bytecode.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -43,7 +43,7 @@ std::optional<std::pair<std::string, std::size_t>> builtin_at(std::string_view c
 
 std::optional<std::pair<std::string, std::size_t>> return_type(
     std::string_view signature, std::uint32_t kind) {
-    // TypeKind order from mclang/language.hpp.
+    // TypeKind order from axiom/language.hpp.
     const char expected[] = {'i', 'f', 'b', 's', 'y'};
     if (kind <= 4) {
         if (!signature.empty() && signature.back() == expected[kind])
@@ -64,7 +64,7 @@ struct Signature {
     std::string result;
 };
 
-std::string symbol_owner(const mclang::bytecode::Function& function) {
+std::string symbol_owner(const axiom::bytecode::Function& function) {
     const auto function_marker = function.symbol.rfind("@_F");
     if (function_marker == std::string::npos) return {};
     const auto class_marker = function.symbol.find("_C");
@@ -77,24 +77,22 @@ std::string library_name(std::string value) {
     return stem.empty() ? value : stem;
 }
 
-std::string qualified_name(const mclang::bytecode::Program& program,
-                           const mclang::bytecode::Function& function,
-                           const std::filesystem::path& input) {
+std::string qualified_name(const axiom::bytecode::Program& program,
+                           const axiom::bytecode::Function& function) {
     constexpr std::uint32_t native_flag = 0x80000000u;
     constexpr std::uint32_t external_flag = 0x40000000u;
-    constexpr std::uint32_t payload_mask = 0x3fffffffu;
+    constexpr std::uint32_t c_external_flag = 0x20000000u;
+    constexpr std::uint32_t payload_mask = 0x1fffffffu;
     const auto owner = symbol_owner(function);
 
     std::string source;
-    if ((function.flags & external_flag) != 0) {
+    if ((function.flags & (external_flag | c_external_flag)) != 0) {
         const auto dependency = function.flags & payload_mask;
         source = dependency < program.dependencies.size()
             ? library_name(program.dependencies[dependency])
             : "unknown-library";
     } else if ((function.flags & native_flag) != 0) {
         source = owner == "cpp" ? "cpp" : "std";
-    } else if (input.extension() == ".lbc") {
-        source = library_name(input.filename().string());
     } else {
         source = "local";
     }
@@ -102,7 +100,7 @@ std::string qualified_name(const mclang::bytecode::Program& program,
     return source + "::" + (owner.empty() ? std::string{} : owner + "::") + function.name;
 }
 
-Signature decode_signature(const mclang::bytecode::Function& function) {
+Signature decode_signature(const axiom::bytecode::Function& function) {
     const auto marker = function.symbol.rfind("_F");
     if (marker == std::string::npos) return {{encoded("")}, encoded(function.symbol)};
     const auto start = marker + 2 + function.name.size();
@@ -146,15 +144,15 @@ std::string join(const std::vector<std::string>& values) {
 
 int main(int argc, char** argv) {
     if (argc != 2) {
-        std::cerr << "usage: mclbc-info <file.mclbc>\n";
+        std::cerr << "usage: axbin-info <file.axbin>\n";
         return 2;
     }
     try {
         const std::filesystem::path input = argv[1];
-        const auto program = mclang::bytecode::read_file(input);
+        const auto program = axiom::bytecode::read_file(input);
         for (const auto& function : program.functions) {
             const auto signature = decode_signature(function);
-            std::cout << "name=" << qualified_name(program, function, input)
+            std::cout << "name=" << qualified_name(program, function)
                       << " parameters=(" << join(signature.parameters) << ')'
                       << " return=" << signature.result
                       << " address=" << function.code_offset
@@ -163,7 +161,7 @@ int main(int argc, char** argv) {
         }
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << "mclbc-info: " << error.what() << '\n';
+        std::cerr << "axbin-info: " << error.what() << '\n';
         return 1;
     }
 }

@@ -69,9 +69,11 @@ struct BreakStmt:Statement {};
 struct ContinueStmt:Statement {};
 struct SwitchCase { ExprPtr value; std::vector<StmtPtr> body; };
 struct SwitchStmt:Statement { ExprPtr value; std::vector<SwitchCase> cases; std::vector<StmtPtr> default_body; };
+struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
+struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{},c_external{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;
@@ -105,8 +107,8 @@ using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string
 struct ArrayValue { std::vector<Value> elements; };
 struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; };
 class VirtualMachine {
-public: explicit VirtualMachine(bytecode::Program program); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory); [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
-private: bytecode::Program program_; std::vector<Value> statics_; std::filesystem::path native_file_path_; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments);
+public: explicit VirtualMachine(bytecode::Program program); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
+private: bytecode::Program program_; std::vector<Value> statics_; std::filesystem::path native_file_path_; std::vector<void*> c_libraries_; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
 };
 [[nodiscard]] bytecode::Program compile_source(std::string_view source);
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,

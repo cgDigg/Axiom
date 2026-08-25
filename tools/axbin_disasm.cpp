@@ -1,4 +1,4 @@
-#include "mclang/bytecode.hpp"
+#include "axiom/bytecode.hpp"
 #include "legacy_lbc.hpp"
 
 #include <bit>
@@ -38,7 +38,7 @@ std::string escaped(const std::string& value) {
     return result;
 }
 
-void print_constant(std::ostream& output, const mclang::bytecode::Constant& constant) {
+void print_constant(std::ostream& output, const axiom::bytecode::Constant& constant) {
     if (std::holds_alternative<std::monostate>(constant)) output << "null";
     else if (const auto* value = std::get_if<bool>(&constant)) output << (*value ? "true" : "false");
     else if (const auto* value = std::get_if<std::int64_t>(&constant)) output << *value;
@@ -94,8 +94,12 @@ void print_symbols(const std::vector<SymbolRecord>& records, std::ostream& outpu
     output << '\n';
 }
 
-void disassemble(const mclang::bytecode::Program& program, std::ostream& output) {
-    output << "mclbc version=" << program.major << '.' << program.minor
+void disassemble(const axiom::bytecode::Program& program, std::ostream& output) {
+    constexpr std::uint32_t native_flag = 0x80000000u;
+    constexpr std::uint32_t external_flag = 0x40000000u;
+    constexpr std::uint32_t c_external_flag = 0x20000000u;
+    constexpr std::uint32_t dependency_mask = 0x1fffffffu;
+    output << "axbin version=" << program.major << '.' << program.minor
            << " flags=" << program.flags
            << " entry=" << program.entry_function << "\n\n";
 
@@ -126,7 +130,12 @@ void disassemble(const mclang::bytecode::Program& program, std::ostream& output)
                << " max_stack=" << function.max_stack
                << " address=" << function.code_offset
                << " instructions=" << function.code_count
-               << " flags=" << function.flags << '\n';
+               << " flags=" << function.flags;
+        if ((function.flags & native_flag) != 0) output << " kind=native native_id=" << (function.flags & ~native_flag);
+        else if ((function.flags & external_flag) != 0) output << " kind=axiom-library dependency=" << (function.flags & dependency_mask);
+        else if ((function.flags & c_external_flag) != 0) output << " kind=c-extension dependency=" << (function.flags & dependency_mask);
+        else output << " kind=local";
+        output << '\n';
     }
 
     output << "\n[code] count=" << program.code.size() << '\n';
@@ -134,25 +143,33 @@ void disassemble(const mclang::bytecode::Program& program, std::ostream& output)
         const auto& instruction = program.code[address];
         output << std::setw(8) << std::setfill('0') << address << std::setfill(' ')
                << "  " << std::left << std::setw(18)
-               << mclang::bytecode::opcode_name(instruction.opcode) << std::right
+               << axiom::bytecode::opcode_name(instruction.opcode) << std::right
                << " format=" << static_cast<unsigned>(instruction.format)
                << " flags=" << static_cast<unsigned>(instruction.flags)
                << " a=" << instruction.a
                << " b=" << instruction.b
                << " c=" << instruction.c;
-        if (instruction.opcode == mclang::bytecode::OpCode::call && instruction.a < program.functions.size())
+        if (instruction.opcode == axiom::bytecode::OpCode::call && instruction.a < program.functions.size())
             output << " ; function=\"" << escaped(program.functions[instruction.a].name) << "\" symbol=" << program.functions[instruction.a].symbol;
-        else if (instruction.opcode == mclang::bytecode::OpCode::constant && instruction.a < program.constants.size()) {
+        else if (instruction.opcode == axiom::bytecode::OpCode::constant && instruction.a < program.constants.size()) {
             output << " ; constant=";
             print_constant(output, program.constants[instruction.a]);
-        } else if (instruction.opcode == mclang::bytecode::OpCode::new_object && instruction.a < program.strings.size())
+        } else if (instruction.opcode == axiom::bytecode::OpCode::new_object && instruction.a < program.strings.size())
             output << " ; type=\"" << escaped(program.strings[instruction.a]) << '"';
+        else if (instruction.opcode == axiom::bytecode::OpCode::try_begin)
+            output << " ; catch_address=" << instruction.a;
+        else if (instruction.opcode == axiom::bytecode::OpCode::try_end)
+            output << " ; end protected region";
+        else if (instruction.opcode == axiom::bytecode::OpCode::throw_value)
+            output << " ; throw string from stack";
+        else if (instruction.opcode == axiom::bytecode::OpCode::jump || instruction.opcode == axiom::bytecode::OpCode::jump_if_false)
+            output << " ; target=" << instruction.a;
         output << '\n';
     }
 }
 
 void usage(const char* program) {
-    std::cerr << "usage: " << program << " <input.mclbc|input.lbc> [-s symbols.symbol] [-o output.txt]\n";
+    std::cerr << "usage: " << program << " <input.axbin> [-s symbols.symbol] [-o output.txt]\n";
 }
 
 } // namespace
@@ -186,11 +203,11 @@ int main(int argc, char** argv) {
             output = &file;
         }
         if (have_symbols) print_symbols(read_symbols(symbol_path), *output);
-        if(legacy)disassemble_legacy_lbc(input,*output);else disassemble(mclang::bytecode::read_file(input), *output);
+        if(legacy)disassemble_legacy_lbc(input,*output);else disassemble(axiom::bytecode::read_file(input), *output);
         if (!*output) throw std::runtime_error("cannot finish disassembly output");
         return 0;
     } catch (const std::exception& error) {
-        std::cerr << "mclbc-disasm: " << error.what() << '\n';
+        std::cerr << "axbin-disasm: " << error.what() << '\n';
         return 1;
     }
 }

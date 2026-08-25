@@ -38,6 +38,8 @@ int main(){
     assert(std::get<std::int64_t>(value)==42);
     auto void_program=axiom::compile_source("func no_return:void(){}func empty_return:void(){return;}func main:int(){no_return();empty_return();return 42;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(void_program)).call("main"))==42);
+    auto exceptions=axiom::compile_source("func main:int(){try{throw \"failure\";}catch{return 42;}return 0;}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(exceptions)).call("main"))==42);
     try{(void)axiom::compile_source("func sink:void(){}func main:int(){value result:int=sink();return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("void expression cannot initialize variable")!=std::string::npos);}
     try{(void)axiom::compile_source("func invalid:void(void input){}func main:int(){return 0;}");assert(false);}
