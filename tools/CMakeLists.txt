@@ -88,3 +88,7 @@ add_test(NAME disasm_c_extension
 set_tests_properties(disasm_c_extension PROPERTIES
     FIXTURES_REQUIRED info_file
     PASS_REGULAR_EXPRESSION "name=\"crash\".*kind=c-extension dependency=1")
+add_test(NAME disasm_rejects_source
+    COMMAND axbin-disasm "${CMAKE_CURRENT_SOURCE_DIR}/../src/examples/c_extension.ax")
+set_tests_properties(disasm_rejects_source PROPERTIES
+    WILL_FAIL TRUE)

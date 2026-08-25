@@ -63,6 +63,7 @@ void validate_program(const Program& p) {
         if(ins.opcode==OpCode::constant && ins.a>=p.constants.size()) throw FormatError("constant index is invalid");
         if(ins.opcode==OpCode::call && ins.a>=p.functions.size()) throw FormatError("function index is invalid");
         if(ins.opcode==OpCode::new_object && ins.a>=p.strings.size()) throw FormatError("object type string index is invalid");
+        if((ins.opcode==OpCode::jump||ins.opcode==OpCode::jump_if_false||ins.opcode==OpCode::try_begin)&&ins.a>=p.code.size())throw FormatError("control-flow target is outside code");
     }
 }
 }

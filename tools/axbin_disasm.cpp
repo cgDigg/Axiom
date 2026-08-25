@@ -192,6 +192,14 @@ int main(int argc, char** argv) {
     }
     try {
         const std::filesystem::path input=argv[1];
+        if (!std::filesystem::is_regular_file(input))
+            throw std::runtime_error("input file does not exist: " + input.string());
+        if (input.extension() == ".ax") {
+            auto expected = input;
+            expected.replace_extension(".axbin");
+            throw std::runtime_error("input is Axiom source, not AXBIN bytecode; compile it first with: axiomc.exe \"" +
+                                     input.string() + "\" -o \"" + expected.string() + "\"");
+        }
         const bool legacy=is_legacy_lbc(input);
         if (symbol_path.empty()) { symbol_path = input; symbol_path.replace_extension(".symbol"); }
         const bool have_symbols = std::filesystem::is_regular_file(symbol_path);
