@@ -1,16 +1,18 @@
 {
     "software name": "Axiom",
-    "software version": "1.1.0",
+    "software version": "1.1.2",
     "software file": [
         "dist/bin/*"
     ],
     "//1": "可以是通配符或者是具体名称",
     "setting": {
+        "language": "zh-CN",
+        "//0": "安装包语言，例如 zh-CN、en-US、ja-JP",
         "add path": true,
         "//1": "是否询问用户把安装位置加入path",
         "add folder": false,
         "//2": "是否询问用户增加桌面快捷方式",
-        "normal install path": null,
+        "normal install path": "",
         "//3": "软件默认安装位置,null就是默认原来的",
         "lisense": {
             "setting": true,
@@ -28,11 +30,13 @@
         "dependents": [],
         "//8": "依赖（具体名称）",
         "GUID": {
-            "ProductCode": "BFB364F6-8851-4327-B612-94CF7E1E4754",
+            "ProductCode": "29E34E56-CFF9-4DBE-8AB0-20E7B2A8A294",
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
-            "GradeCode": "DC516A30-C768-4DC1-B49C-28C3A499393A",
-            "//10": "版本号，空就会自动生成并填入此json"
-        },
-        "language": "zh-CN"
-    }
+            "GradeCode": "03DEAD8B-D3CE-492B-929D-C9777A6E1776",
+            "//10": "版本号，空就会自动生成并填入此json",
+            "ProductCodeDigitalVersion": 0
+        }
+    },
+    "software digital version": 0,
+    "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }

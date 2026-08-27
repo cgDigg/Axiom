@@ -86,7 +86,28 @@ def load_config(path: Path) -> dict:
         raise ValueError("MSI 版本范围为 major 0-255、minor/build 0-65535")
     if not isinstance(data["software file"], list) or not data["software file"]:
         raise ValueError("software file 必须是非空数组")
+    get_digital_version(data)
     return data
+
+
+def get_digital_version(config: dict) -> int:
+    value = config.get("software digital version", 0)
+    if value is None:
+        return 0
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("software digital version 必须是大于等于 0 的整数或 null")
+    # MSI: major <= 255, minor/build <= 65535. Encode one monotonic integer
+    # into those three fields while retaining ordering for MajorUpgrade.
+    maximum = 256 * 65536 * 65536 - 1
+    if value < 0 or value > maximum:
+        raise ValueError(f"software digital version 必须在 0 到 {maximum} 之间")
+    return value
+
+
+def msi_version_from_digital(value: int) -> str:
+    major, remainder = divmod(value, 65536 * 65536)
+    minor, build = divmod(remainder, 65536)
+    return f"{major}.{minor}.{build}"
 
 
 def get_language(config: dict) -> tuple[str, str, str]:
@@ -120,13 +141,23 @@ def ensure_product_guids(config: dict, path: Path) -> tuple[str, str, bool]:
         guid_config.get("GradeCode", guid_config.get("UpgradeCode")), "GUID.GradeCode"
     )
     changed = False
+    digital_version = get_digital_version(config)
+    recorded_version = guid_config.get("ProductCodeDigitalVersion")
     if product_code is None:
+        product_code = str(uuid.uuid4()).upper()
+        guid_config["ProductCode"] = product_code
+        changed = True
+    elif recorded_version is not None and recorded_version != digital_version:
+        # A major upgrade requires a new ProductCode. UpgradeCode remains stable.
         product_code = str(uuid.uuid4()).upper()
         guid_config["ProductCode"] = product_code
         changed = True
     if upgrade_code is None:
         upgrade_code = str(uuid.uuid4()).upper()
         guid_config["GradeCode"] = upgrade_code
+        changed = True
+    if recorded_version != digital_version:
+        guid_config["ProductCodeDigitalVersion"] = digital_version
         changed = True
     if changed:
         path.write_text(json.dumps(config, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
@@ -214,7 +245,9 @@ def prepare_license(config: dict, base: Path, output: Path) -> Path | None:
 
 def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | None) -> str:
     name = str(config["software name"]).strip()
-    version = str(config["software version"]).strip()
+    display_version = str(config["software version"]).strip()
+    digital_version = get_digital_version(config)
+    version = msi_version_from_digital(digital_version)
     settings = config.get("setting", {})
     add_path = bool(settings.get("add path", False))
     add_desktop = bool(settings.get("add folder", False))
@@ -262,6 +295,8 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
          '    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />'),
         '    <MediaTemplate EmbedCab="yes" />',
         '    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />',
+        f'    <Property Id="SOFTWARE_DISPLAY_VERSION" Value={quoteattr(display_version)} />',
+        f'    <Property Id="ARPCOMMENTS" Value={quoteattr("Software version: " + display_version)} />',
     ]
     if require_admin:
         lines.append(f'    <Condition Message={quoteattr(ui_text["admin"])}>Privileged</Condition>')
@@ -395,6 +430,7 @@ def main() -> int:
     print(f'candle.exe -nologo -out "{wixobj}" "{output}"')
     print(f'light.exe -nologo -ext WixUIExtension -cultures:{culture} -out "{msi}" "{wixobj}"')
     print(f"安装包语言: {culture} (LCID {language_id}, code page {codepage})")
+    print(f"软件版本: {config['software version']}，MSI 数字版本: {msi_version_from_digital(get_digital_version(config))}")
     print(f"\n最终安装包: {msi}")
     return 0
 

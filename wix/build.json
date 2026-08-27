@@ -21,5 +21,7 @@
             "ProductCode":null,"//9":"软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode":"","//10":"版本号，空就会自动生成并填入此json"
         }
-    }
+    },
+
+    "software digital version":0,"//11":"软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }
