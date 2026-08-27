@@ -19,6 +19,16 @@ void expect_error(Action action, std::uint32_t line, std::uint32_t column,
     }
 }
 
+template<class Action>
+void expect_error(Action action, const std::string& reason) {
+    try {
+        action();
+        assert(false && "expected SourceError");
+    } catch (const axiom::SourceError& error) {
+        assert(std::string(error.what()).find(reason) != std::string::npos);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -37,4 +47,22 @@ int main() {
     expect_error([] {
         (void)axiom::compile_source("func helper:int(Missing value){return 0;}\nfunc main:int(){return 0;}");
     }, 1, 17, "unknown parameter type: Missing");
+
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:const int;return 0;}"); }, "const variable requires initializer");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:const int=1;item=2;return 0;}"); }, "cannot assign const variable");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:void;return 0;}"); }, "variable cannot have void type");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int[0];return 0;}"); }, "invalid array length");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int[2]={1,2,3};return 0;}"); }, "initializer type mismatch");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int[2]={1,true};return 0;}"); }, "array elements must have one type");
+    expect_error([] { (void)axiom::compile_source("func main:int(){break;return 0;}"); }, "break outside loop or switch");
+    expect_error([] { (void)axiom::compile_source("func main:int(){continue;return 0;}"); }, "continue outside loop");
+    expect_error([] { (void)axiom::compile_source("func main:int(){}"); }, "return type mismatch");
+    expect_error([] { (void)axiom::compile_source("func sink:void(){}func main:int(){return sink();}"); }, "return type mismatch");
+    expect_error([] { (void)axiom::compile_source("class Hidden{value secret:private int;func init:public void(){return;}}func main:int(){value item:Hidden=Hidden();return item.secret;}"); }, "private member access");
+    expect_error([] { (void)axiom::compile_source("class Utility{func answer:static int(){return 42;}}func main:int(){value item:Utility;return 0;}"); }, "variable uses non-type space");
+    expect_error([] { (void)axiom::compile_source("class A{override B;}class B{override A;}func main:int(){return 0;}"); }, "circular space inheritance");
+    expect_error([] { (void)axiom::compile_source("func main:int(){free absent;return 0;}"); }, "cannot free undefined variable");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int=1;free item;return item;}"); }, "undefined variable");
+    expect_error([] { (void)axiom::compile_source("func main:int(){if 1;{return 1;}return 0;}"); }, "if condition must be bool");
+    expect_error([] { (void)axiom::compile_source("func main:int(){return \"text\"+1;}"); }, "invalid operands");
 }

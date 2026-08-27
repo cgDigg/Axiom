@@ -119,29 +119,9 @@ void disassemble(const axiom::bytecode::Program& program, std::ostream& output) 
     }
 
     output << "\n[functions] count=" << program.functions.size() << '\n';
-    for (std::size_t index = 0; index < program.functions.size(); ++index) {
-        const auto& function = program.functions[index];
-        output << "function " << index
-               << " name=\"" << escaped(function.name) << '"'
-               << " symbol=" << function.symbol
-               << " return_type=" << function.return_type
-               << " parameters=" << function.parameter_count
-               << " variables=" << function.local_count
-               << " max_stack=" << function.max_stack
-               << " address=" << function.code_offset
-               << " instructions=" << function.code_count
-               << " flags=" << function.flags;
-        if ((function.flags & native_flag) != 0) output << " kind=native native_id=" << (function.flags & ~native_flag);
-        else if ((function.flags & external_flag) != 0) output << " kind=axiom-library dependency=" << (function.flags & dependency_mask);
-        else if ((function.flags & c_external_flag) != 0) output << " kind=c-extension dependency=" << (function.flags & dependency_mask);
-        else output << " kind=local";
-        output << '\n';
-    }
-
-    output << "\n[code] count=" << program.code.size() << '\n';
-    for (std::size_t address = 0; address < program.code.size(); ++address) {
+    auto print_instruction = [&](std::size_t address) {
         const auto& instruction = program.code[address];
-        output << std::setw(8) << std::setfill('0') << address << std::setfill(' ')
+        output << "  " << std::setw(8) << std::setfill('0') << address << std::setfill(' ')
                << "  " << std::left << std::setw(18)
                << axiom::bytecode::opcode_name(instruction.opcode) << std::right
                << " format=" << static_cast<unsigned>(instruction.format)
@@ -166,6 +146,29 @@ void disassemble(const axiom::bytecode::Program& program, std::ostream& output) 
             output << " ; local_slot=" << instruction.a << " lifetime=end";
         else if (instruction.opcode == axiom::bytecode::OpCode::jump || instruction.opcode == axiom::bytecode::OpCode::jump_if_false)
             output << " ; target=" << instruction.a;
+        output << '\n';
+    };
+    for (std::size_t index = 0; index < program.functions.size(); ++index) {
+        const auto& function = program.functions[index];
+        output << "function " << index
+               << " name=\"" << escaped(function.name) << '"'
+               << " symbol=" << function.symbol
+               << " return_type=" << function.return_type
+               << " parameters=" << function.parameter_count
+               << " variables=" << function.local_count
+               << " max_stack=" << function.max_stack
+               << " address=" << function.code_offset
+               << " instructions=" << function.code_count
+               << " flags=" << function.flags;
+        if ((function.flags & native_flag) != 0) output << " kind=native native_id=" << (function.flags & ~native_flag);
+        else if ((function.flags & external_flag) != 0) output << " kind=axiom-library dependency=" << (function.flags & dependency_mask);
+        else if ((function.flags & c_external_flag) != 0) output << " kind=c-extension dependency=" << (function.flags & dependency_mask);
+        else output << " kind=local";
+        output << ":\n";
+        const auto end = static_cast<std::size_t>(function.code_offset) + function.code_count;
+        for (std::size_t address = function.code_offset; address < end; ++address)
+            print_instruction(address);
+        if (function.code_count == 0) output << "  <no bytecode>\n";
         output << '\n';
     }
 }

@@ -91,7 +91,7 @@ class Parser {
 public: explicit Parser(std::vector<Token> tokens); [[nodiscard]] ModuleAst parse();
 private:
     std::vector<Token> tokens_; std::size_t current_{};
-    bool accept(std::string_view); const Token& expect(std::string_view); std::string identifier();
+    bool accept(std::string_view); const Token& expect(std::string_view); std::string identifier(); std::string qualified_identifier();
     Type type(); FunctionAst function(); std::vector<StmtPtr> block(); StmtPtr statement();
     SpaceAst space(Visibility visibility=Visibility::public_access);
     Visibility visibility();
@@ -109,7 +109,7 @@ struct ArrayValue { std::vector<Value> elements; };
 struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; };
 class VirtualMachine {
 public: explicit VirtualMachine(bytecode::Program program); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
-private: bytecode::Program program_; std::vector<Value> statics_; std::filesystem::path native_file_path_; std::vector<void*> c_libraries_; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
+private: bytecode::Program program_; std::vector<Value> statics_; std::filesystem::path native_file_path_; std::vector<void*> c_libraries_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
 };
 [[nodiscard]] bytecode::Program compile_source(std::string_view source);
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,

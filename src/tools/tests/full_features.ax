@@ -1,0 +1,84 @@
+// End-to-end coverage for the executable Axiom language surface.
+import std;
+import cpp;
+
+class Base {
+    value seed:override int = 1;
+    func init:public void() { return; }
+    func inherited:override int() { return self.seed; }
+}
+
+class Counter {
+    override Base;
+    value total:static int = 1;
+    value number:private int = 0;
+
+    func init:public void(int value) {
+        self.seed = 2;
+        self.number = value;
+        return;
+    }
+
+    func get:public int() { return self.number + self.inherited(); }
+    func shared:static int() { return Counter::total; }
+}
+
+namespace arithmetic {
+    func difference:int(int left, int right) { return left - right; }
+}
+
+func array_test:int() {
+    value values:int[4] = {1, 2, 3, 4};
+    values[1] = 3;
+    return values[1] + values.size();
+}
+
+func control_test:int() {
+    value index:int = 0;
+    value total:int = 0;
+    while index < 6; {
+        index = index + 1;
+        if index == 2; { continue; }
+        elif index >= 5; { break; }
+        else { total = total + index; }
+    }
+    loop {
+        total = total + 1;
+        break;
+    }
+    switch(total) {
+        case 9 { return 9; }
+        case default { return 0; }
+    }
+}
+
+func exception_test:int() {
+    try { throw "expected"; }
+    catch { return 1; }
+    return 0;
+}
+
+func no_value:void() { return; }
+
+func main:int() {
+    value delayed:Counter;
+    delayed = (38);
+    Counter::total = 2;
+    if delayed.get() != 40; { return 1; }
+    if Counter::shared() != 2; { return 2; }
+    if arithmetic::difference(50, 8) != 42; { return 3; }
+    if array_test() != 7; { return 4; }
+    if control_test() != 9; { return 5; }
+    if exception_test() != 1; { return 6; }
+
+    value text:string = string("Axiom");
+    if text.size() != 5; { return 7; }
+    if cpp::abs(0 - 7) != 7; { return 8; }
+    if cpp::sqrt(81) != 9.0; { return 9; }
+
+    value reusable:byte[3] = {1, 2, 3};
+    free reusable;
+    value reusable:int = 42;
+    no_value();
+    return reusable;
+}

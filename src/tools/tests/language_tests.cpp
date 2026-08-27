@@ -36,6 +36,24 @@ int main(){
     assert(program.functions.at(1).symbol=="_Fmaini");
     auto value=axiom::VirtualMachine(axiom::bytecode::decode(bytes)).call("main");
     assert(std::get<std::int64_t>(value)==42);
+    auto subtraction=axiom::compile_source("func main:int(){return 50-8;}");
+    assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::negate;}));
+    assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::ADD;}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(subtraction)).call("main"))==42);
+    auto instruction_set=axiom::compile_source("func difference:int(int left,int right){return left-right;}func observe:void(int value){if value==0;{return;}return;}func main:int(){value base:int=50;value answer:int=difference(base,8);observe(answer);if answer==42;{return answer;}return 1;}");
+    assert(instruction_set.minor==1);
+    assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::LLCL;}));
+    assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::SLCL;}));
+    assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::RET&&instruction.a==0;}));
+    assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::RET&&instruction.a==1;}));
+    for(std::size_t index=1;index<instruction_set.code.size();++index)assert(!(instruction_set.code[index-1].opcode==axiom::bytecode::OpCode::RET&&instruction_set.code[index].opcode==axiom::bytecode::OpCode::jump));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(instruction_set)).call("main"))==42);
+    auto logical=axiom::compile_source("func main:int(){value a:bool=true and not false;value b:bool=false|true;value c:bool=true&true;if a and b and c;{if false and (1/0==0);{return 1;}if true or (1/0==0);{return 42;}}return 0;}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(logical)).call("main"))==42);
+    auto overloads=axiom::compile_source("func select:int(int value){return 40;}func select:int(float value){return 2;}func main:int(){return select(1)+select(1.0);}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(overloads)).call("main"))==42);
+    try{(void)axiom::compile_source("func same:int(int value){return value;}func same:float(int value){return value;}func main:int(){return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("duplicate function overload: same")!=std::string::npos);}
     auto void_program=axiom::compile_source("func no_return:void(){}func empty_return:void(){return;}func main:int(){no_return();empty_return();return 42;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(void_program)).call("main"))==42);
     auto exceptions=axiom::compile_source("func main:int(){try{throw \"failure\";}catch{return 42;}return 0;}");
@@ -64,7 +82,7 @@ int main(){
     try{(void)axiom::compile_source("func sink:void(){}func main:int(){if sink()==sink();{return 1;}return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("void expression cannot be used as an operand")!=std::string::npos);}
     auto optimized=axiom::compile_source("func main:int(){value base:const int=20+1;value answer:int=base*2;return answer;}");
-    assert(std::none_of(optimized.code.begin(),optimized.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::add||instruction.opcode==axiom::bytecode::OpCode::multiply;}));
+    assert(std::none_of(optimized.code.begin(),optimized.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::ADD||instruction.opcode==axiom::bytecode::OpCode::multiply;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(optimized)).call("main"))==42);
     auto deferred_error=axiom::compile_source("func risky:float(){return 1/0;}func main:int(){return 0;}");
     assert(std::any_of(deferred_error.code.begin(),deferred_error.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::divide;}));
@@ -119,7 +137,7 @@ int main(){
     arrays.functions={{"main","_Fmaini",0,0,0,4,0,7,0}};
     arrays.code={{axiom::bytecode::OpCode::constant,0,0,0},{axiom::bytecode::OpCode::constant,0,0,1},
         {axiom::bytecode::OpCode::make_array,0,0,2},{axiom::bytecode::OpCode::make_array,0,0,1},
-        {axiom::bytecode::OpCode::constant,0,0,2},{axiom::bytecode::OpCode::load_index},{axiom::bytecode::OpCode::return_value}};
+        {axiom::bytecode::OpCode::constant,0,0,2},{axiom::bytecode::OpCode::load_index},{axiom::bytecode::OpCode::RET,0,0,1}};
     auto nested=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(arrays))).call("main");
     auto outer=std::get<std::shared_ptr<axiom::ArrayValue>>(nested);
     if(outer->elements.size()!=2 || std::get<std::int64_t>(outer->elements[1])!=2)throw std::runtime_error("nested array result mismatch");
@@ -127,11 +145,11 @@ int main(){
     axiom::bytecode::Program objects;
     objects.strings={"main","_Fmaini","Box"}; objects.constants={std::int64_t{42}};
     objects.functions={{"main","_Fmaini",0,0,1,3,0,8,0}};
-    objects.code={{axiom::bytecode::OpCode::new_object,0,0,2,1},{axiom::bytecode::OpCode::store_local,0,0,0},
-        {axiom::bytecode::OpCode::load_local,0,0,0},{axiom::bytecode::OpCode::constant,0,0,0},
+    objects.code={{axiom::bytecode::OpCode::new_object,0,0,2,1},{axiom::bytecode::OpCode::SLCL,0,0,0},
+        {axiom::bytecode::OpCode::LLCL,0,0,0},{axiom::bytecode::OpCode::constant,0,0,0},
         {axiom::bytecode::OpCode::store_member,0,0,0},{axiom::bytecode::OpCode::pop},
-        {axiom::bytecode::OpCode::load_local,0,0,0},{axiom::bytecode::OpCode::load_member,0,0,0},
-        {axiom::bytecode::OpCode::return_value}};
+        {axiom::bytecode::OpCode::LLCL,0,0,0},{axiom::bytecode::OpCode::load_member,0,0,0},
+        {axiom::bytecode::OpCode::RET,0,0,1}};
     objects.functions[0].code_count=static_cast<std::uint32_t>(objects.code.size());
     auto member=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(objects))).call("main");
     if(std::get<std::int64_t>(member)!=42)throw std::runtime_error("object member result mismatch");
@@ -144,6 +162,26 @@ int main(){
     assert(std::find_if(object_source.code.begin(),object_source.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::store_member;})!=object_source.code.end());
     auto object_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(object_source))).call("main");
     assert(std::get<std::int64_t>(object_result)==42);
+    auto namespaced=axiom::compile_source(R"(
+        namespace math {
+            func add:int(int left,int right){return left+right;}
+            class Box{
+                value number:private int;
+                func init:public void(int value){self.number=value;return;}
+                func get:public int(){return self.number;}
+            }
+            class Constants{
+                func two:static int(){return 2;}
+            }
+        }
+        func main:int(){value box:math::Box=math::Box(40);return math::add(box.get(),math::Constants::two());}
+    )");
+    assert(std::any_of(namespaced.functions.begin(),namespaced.functions.end(),[](const auto&function){return function.name=="nsp_math_add";}));
+    assert(std::any_of(namespaced.strings.begin(),namespaced.strings.end(),[](const auto&value){return value=="nsp_math_Box";}));
+    assert(std::none_of(namespaced.functions.begin(),namespaced.functions.end(),[](const auto&function){return function.name.find("::")!=std::string::npos||function.symbol.find("::")!=std::string::npos;}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(namespaced)).call("main"))==42);
+    try{(void)axiom::compile_source("namespace hidden{func answer:int(){return 42;}}func main:int(){return answer();}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("undefined function: answer")!=std::string::npos);}
     auto complete_spaces=axiom::compile_source(R"(
         class Counter{
             value total:static int=5;

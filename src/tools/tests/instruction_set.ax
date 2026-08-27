@@ -1,0 +1,21 @@
+// AXBIN 1.1 instruction-set integration test.
+func difference:int(int left, int right) {
+    return left - right;
+}
+
+func observe:void(int value) {
+    if value == 0; {
+        return;
+    }
+    return;
+}
+
+func main:int() {
+    value base:int = 50;
+    value answer:int = difference(base, 8);
+    observe(answer);
+    if answer == 42; {
+        return answer;
+    }
+    return 1;
+}

@@ -1,0 +1,1 @@
+import math;func main:int(){return add(20,22);}

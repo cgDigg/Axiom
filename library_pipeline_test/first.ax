@@ -1,0 +1,2 @@
+export
+import second;func one:public int(){return 1;}

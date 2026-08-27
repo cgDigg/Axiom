@@ -11,12 +11,16 @@ int main() {
     input.strings={"main", "_Fmaini", "int"};
     input.constants={std::int64_t{40}, std::int64_t{2}};
     input.functions={{"main", "_Fmaini", 0, 0, 0, 2, 0, 4, 0}};
-    input.code={{OpCode::constant,0,0,0}, {OpCode::constant,0,0,1}, {OpCode::add}, {OpCode::return_value}};
+    input.code={{OpCode::constant,0,0,0}, {OpCode::constant,0,0,1}, {OpCode::ADD}, {OpCode::RET,0,0,1}};
     const auto bytes=encode(input);
     constexpr std::array<std::uint8_t,8> axiom_magic{'A','X','I','O','M',0,1,0};
     assert(bytes.size()>=axiom_magic.size()&&std::equal(axiom_magic.begin(),axiom_magic.end(),bytes.begin()));
     const auto output=decode(bytes);
-    assert(output.major==1 && output.entry_function==0);
+    assert(output.major==1 && output.minor==1 && output.entry_function==0);
+    assert(opcode_name(OpCode::LLCL)=="LLCL");
+    assert(opcode_name(OpCode::SLCL)=="SLCL");
+    assert(opcode_name(OpCode::ADD)=="ADD");
+    assert(opcode_name(OpCode::RET)=="RET");
     assert(output.strings==input.strings);
     assert(output.constants==input.constants);
     assert(output.functions==input.functions);

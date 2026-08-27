@@ -55,7 +55,8 @@ name=local::add parameters=(int,int) return=int address=0 variables=2 instructio
 
 ## 完整反汇编
 
-`axbin-disasm` 输出文件头、依赖表、字符串表、常量表、完整函数记录和所有指令。
+`axbin-disasm` 输出文件头、依赖表、字符串表和常量表。每条函数记录以 `:` 结尾，
+该函数拥有的指令紧随其后缩进显示，不再要求用户到独立的全局代码段中按地址查找。
 操作码使用可读名称，但 `symbol` 始终按字节码中的原始简记符号输出，不自动解析：
 
 函数记录的 `kind` 会区分 `local`、`native`、`axiom-library` 和 `c-extension`；

@@ -16,15 +16,16 @@ int main(int argc, char** argv) {
             {"get", "_CBox@_Fgeti", 0, 1, 1, 1, 2, 1, 1},
             {"work", "_CUtil@_Fworkii", 0, 2, 2, 0, 3, 0, 0x40000000u},
             {"crash", "_N_Csample@_Fcrashv", 5, 0, 0, 0, 3, 0, 0x20000001u},
+            {"guard", "_Fguardv", 7, 0, 0, 1, 3, 4, 0},
         };
         program.code = {
-            {axiom::bytecode::OpCode::load_local, 0, 0, 0, 0, 0},
-            {axiom::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::LLCL, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::RET, 0, 0, 1, 0, 0},
             {axiom::bytecode::OpCode::free_local, 0, 0, 0, 0, 0},
             {axiom::bytecode::OpCode::try_begin, 0, 0, 5, 0, 0},
             {axiom::bytecode::OpCode::constant, 0, 0, 0, 0, 0},
             {axiom::bytecode::OpCode::throw_value, 0, 0, 0, 0, 0},
-            {axiom::bytecode::OpCode::return_value, 0, 0, 0, 0, 0},
+            {axiom::bytecode::OpCode::RET, 0, 0, 1, 0, 0},
         };
         const std::filesystem::path output = argv[1];
         program.constants.emplace_back(std::string("failed"));

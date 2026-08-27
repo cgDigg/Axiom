@@ -97,3 +97,8 @@ add_test(NAME disasm_free_local
 set_tests_properties(disasm_free_local PROPERTIES
     FIXTURES_REQUIRED info_file
     PASS_REGULAR_EXPRESSION "free_local[ ]+format=0 flags=0 a=0 b=0 c=0 ; local_slot=0 lifetime=end")
+add_test(NAME disasm_groups_code_by_function
+    COMMAND axbin-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.axbin")
+set_tests_properties(disasm_groups_code_by_function PROPERTIES
+    FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "function 0 name=\"add\".*kind=local:\n  00000000[ ]+load_local")
