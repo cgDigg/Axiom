@@ -41,7 +41,7 @@ int main(){
     assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::ADD;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(subtraction)).call("main"))==42);
     auto instruction_set=axiom::compile_source("func difference:int(int left,int right){return left-right;}func observe:void(int value){if value==0;{return;}return;}func main:int(){value base:int=50;value answer:int=difference(base,8);observe(answer);if answer==42;{return answer;}return 1;}");
-    assert(instruction_set.minor==1);
+    assert(instruction_set.minor==2);
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::LLCL;}));
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::SLCL;}));
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::RET&&instruction.a==0;}));
@@ -95,7 +95,7 @@ int main(){
     assert(optimized_main.local_count==0);
     const auto main_begin=dead_code.code.begin()+optimized_main.code_offset,main_end=main_begin+optimized_main.code_count;
     assert(std::count_if(main_begin,main_end,[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::call;})==1);
-    assert(std::none_of(main_begin,main_end,[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::jump||instruction.opcode==axiom::bytecode::OpCode::jump_if_false;}));
+    assert(std::none_of(main_begin,main_end,[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::jump||instruction.opcode==axiom::bytecode::OpCode::BR;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(dead_code)).call("main"))==42);
     try{(void)axiom::compile_source("func main:int(){value x:bool=1;return 0;}");assert(false);}
     catch(const axiom::SourceError&){}

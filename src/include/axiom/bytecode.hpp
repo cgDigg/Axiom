@@ -15,7 +15,7 @@ enum class ConstantTag : std::uint8_t { null_value=0, boolean=1, int64=2, float6
 enum class OpCode : std::uint16_t {
     nop, constant, LLCL, SLCL, pop, ADD, multiply, divide,
     modulo, negate, equal, not_equal, less, less_equal, greater, greater_equal,
-    jump, jump_if_false, call, RET,
+    jump, BR, call, RET,
     make_array, load_index, store_index, array_size,
     new_object, load_member, store_member, load_static, store_static,
     try_begin, try_end, throw_value, free_local
@@ -45,7 +45,7 @@ struct Function {
 };
 
 struct Program {
-    std::uint16_t major{1}, minor{1};
+    std::uint16_t major{1}, minor{2};
     std::uint32_t flags{};
     std::uint32_t entry_function{};
     std::vector<std::string> strings;

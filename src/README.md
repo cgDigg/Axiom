@@ -73,4 +73,4 @@ VM的递归 `Value`可保存基础值、`shared_ptr<ArrayValue>`和 `shared_ptr<
 
 构造表达式先用 `new_object` 分配并暂存对象，然后将同一对象作为 `self` 调用已匹配的公共 `init`。`init` 返回后丢弃其返回值，再把暂存对象作为构造表达式结果压栈。因此 `init` 中的 `self.member = value` 通过 `store_member` 修改的对象与调用方最终取得的对象具有同一共享身份。
 
-静态成员使用模块级静态槽，不进入对象布局。`load_static/store_static` 的 `a` 操作数是静态槽索引。静态方法不接收隐式 `self`，只能使用 `Space.method(...)` 调用。AXBIN 1.1 使用统一的 `RET` 指令：`a=0` 返回 `void`（VM 中为 `monostate`），`a=1` 从栈顶返回值；构造调用统一丢弃 `init` 的返回值，因此有值和 `void` 的初始化函数采用同一构造序列。
+静态成员使用模块级静态槽，不进入对象布局。`load_static/store_static` 的 `a` 操作数是静态槽索引。静态方法不接收隐式 `self`，只能使用 `Space.method(...)` 调用。AXBIN 1.2 使用统一的 `RET` 指令：`a=0` 返回 `void`（VM 中为 `monostate`），`a=1` 从栈顶返回值。条件分支使用双目标 `BR`：`a` 是条件为 `true` 时的目标，`b` 是条件为 `false` 时的目标。构造调用统一丢弃 `init` 的返回值，因此有值和 `void` 的初始化函数采用同一构造序列。
