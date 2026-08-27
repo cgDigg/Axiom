@@ -63,6 +63,10 @@ int main(){
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
     auto byte_literals=axiom::compile_source("func as_byte:byte(){return 255;}func main:int(){value scalar:byte=1;scalar=2;value buffer:byte[3]={1,2,3};return buffer.size()+1;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(byte_literals)).call("main"))==4);
+    auto initialized_values=axiom::compile_source("func main:int(){value scalar:int;scalar=40;value items:int[2];items[0]=scalar;items[1]=2;value index:int=1;if true;{scalar=42;}else{scalar=0;}return items[0]+items[index];}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(initialized_values)).call("main"))==42);
+    auto sized_uninitialized=axiom::compile_source("func main:int(){value items:int[3];return items.size()+39;}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(sized_uninitialized)).call("main"))==42);
     try{(void)axiom::compile_source("func main:int(){value invalid:byte=256;return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("byte literal is out of range: 256")!=std::string::npos);}
     try{(void)axiom::compile_source("func main:int(){value invalid:byte[2]={1,256};return 0;}");assert(false);}
@@ -141,6 +145,14 @@ int main(){
     auto nested=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(arrays))).call("main");
     auto outer=std::get<std::shared_ptr<axiom::ArrayValue>>(nested);
     if(outer->elements.size()!=2 || std::get<std::int64_t>(outer->elements[1])!=2)throw std::runtime_error("nested array result mismatch");
+
+    axiom::bytecode::Program uninitialized_array;
+    uninitialized_array.strings={"main","_Fmaini"};uninitialized_array.constants={std::monostate{},std::int64_t{0}};
+    uninitialized_array.functions={{"main","_Fmaini",0,0,0,2,0,5,0}};
+    uninitialized_array.code={{axiom::bytecode::OpCode::constant,0,0,0},{axiom::bytecode::OpCode::make_array,0,0,1},
+        {axiom::bytecode::OpCode::constant,0,0,1},{axiom::bytecode::OpCode::load_index},{axiom::bytecode::OpCode::RET,0,0,1}};
+    try{(void)axiom::VirtualMachine(std::move(uninitialized_array)).call("main");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("use of uninitialized array element")!=std::string::npos);}
 
     axiom::bytecode::Program objects;
     objects.strings={"main","_Fmaini","Box"}; objects.constants={std::int64_t{42}};

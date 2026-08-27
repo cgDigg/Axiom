@@ -63,6 +63,11 @@ int main() {
     expect_error([] { (void)axiom::compile_source("class A{override B;}class B{override A;}func main:int(){return 0;}"); }, "circular space inheritance");
     expect_error([] { (void)axiom::compile_source("func main:int(){free absent;return 0;}"); }, "cannot free undefined variable");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:int=1;free item;return item;}"); }, "undefined variable");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int;return item;}"); }, "use of uninitialized variable: item");
+    expect_error([] { (void)axiom::compile_source("func sink:int(int item){return item;}func main:int(){value item:int;return sink(item);}"); }, "use of uninitialized variable: item");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value items:int[2];return items[0];}"); }, "use of uninitialized array element: items[0]");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value items:int[2];items[0]=42;value index:int=0;return items[index];}"); }, "array may contain uninitialized elements: items");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int;if true;{item=42;}return item;}"); }, "use of uninitialized variable: item");
     expect_error([] { (void)axiom::compile_source("func main:int(){if 1;{return 1;}return 0;}"); }, "if condition must be bool");
     expect_error([] { (void)axiom::compile_source("func main:int(){return \"text\"+1;}"); }, "invalid operands");
 }
