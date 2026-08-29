@@ -55,6 +55,8 @@ name=local::add parameters=(int,int) return=int address=0 variables=2 instructio
 
 ## 完整反汇编
 
+完整说明参见 [AXBIN 反汇编器文档](axbin-disasm.md)。
+
 `axbin-disasm` 输出文件头、依赖表、字符串表和常量表。每条函数记录以 `:` 结尾，
 该函数拥有的指令紧随其后缩进显示，不再要求用户到独立的全局代码段中按地址查找。
 操作码使用可读名称，但 `symbol` 始终按字节码中的原始简记符号输出，不自动解析：

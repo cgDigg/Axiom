@@ -1,21 +1,21 @@
-# C++ 转译
+# C++20 转译设计
 
-项目必须提供 `src/axiom.py`，用于将语言源文件转译为可编译的 C++20 源代码。
+本文描述规划中的 Axiom 到 C++20 转译目标。当前 `src/CMakeLists.txt` 尚未构建转译器，发布目录中也没有对应可执行文件；本文中的命令是目标接口，不代表当前版本已经提供。
 
 ## 基本用法
 
 ```powershell
-python src/axiom.py input.ax -o output.cpp
+axiom-cpp input.ax -o output.cpp
 ```
 
 转译器必须先执行与字节码编译器相同的语法分析和静态检查。存在语法、类型、访问控制或重载错误时，不得生成不完整的 C++ 文件。
 
 ## 语言库
 
-转译器支持与 `compiler.py` 相同的 `import` 和库搜索规则：
+转译器应当支持与 `axiomc` 相同的 `import` 和库搜索规则：
 
 ```powershell
-python src/axiom.py app.ax -o app.cpp -I libs -I vendor
+axiom-cpp app.ax -o app.cpp -I libs -I vendor
 ```
 
 导入的语言库会参与静态检查并合并到生成结果中。`std` 由 C++ 运行库头文件提供。
@@ -34,12 +34,12 @@ python src/axiom.py app.ax -o app.cpp -I libs -I vendor
 可以显式指定头文件目录：
 
 ```powershell
-python src/axiom.py input.ax --header-dir path/to/header
+axiom-cpp input.ax --header-dir path/to/header
 ```
 
 ## `header.zip`
 
-如果当前目录或 `axiom.py` 所在目录存在 `header.zip`，转译器必须：
+如果当前目录或转译器所在目录存在 `header.zip`，转译器应当：
 
 1. 将压缩包移动到工作目录；
 2. 创建工作目录中的 `header/`；
@@ -51,7 +51,7 @@ python src/axiom.py input.ax --header-dir path/to/header
 工作目录默认为 C++ 输出文件所在目录，也可以显式指定：
 
 ```powershell
-python src/axiom.py input.ax --work-dir build
+axiom-cpp input.ax --work-dir build
 ```
 
 ## C++ 类型映射
