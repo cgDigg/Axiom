@@ -70,4 +70,6 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:int;if true;{item=42;}return item;}"); }, "use of uninitialized variable: item");
     expect_error([] { (void)axiom::compile_source("func main:int(){if 1;{return 1;}return 0;}"); }, "if condition must be bool");
     expect_error([] { (void)axiom::compile_source("func main:int(){return \"text\"+1;}"); }, "invalid operands");
+    expect_error([] { (void)axiom::compile_source("func main:int(){throw \"text\";}"); }, "throw expression must be Error or a derived type");
+    expect_error([] { (void)axiom::compile_source("class Base{func init:override void(){return;}}func main:int(){return 0;}"); }, "init method cannot be inherited");
 }

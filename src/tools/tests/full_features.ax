@@ -53,7 +53,7 @@ func control_test:int() {
 }
 
 func exception_test:int() {
-    try { throw "expected"; }
+    try { throw Error("expected"); }
     catch { return 1; }
     return 0;
 }

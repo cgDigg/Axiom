@@ -1,0 +1,48 @@
+{
+    "software name": "Axiom-src",
+    "software version": "1.1.2",
+    "software file": [
+        "apps/*",
+        "dist/*",
+        "README.md",
+        "src/*",
+        "Clib/*",
+        "include/*",
+        "examples/*"
+    ],
+    "//1": "可以是通配符或者是具体名称",
+    "setting": {
+        "language": "zh-CN",
+        "//0": "安装包语言，例如 zh-CN、en-US、ja-JP",
+        "add path": true,
+        "//1": "是否询问用户把安装位置加入path",
+        "add folder": false,
+        "//2": "是否询问用户增加桌面快捷方式",
+        "normal install path": "",
+        "//3": "软件默认安装位置,null就是默认原来的",
+        "lisense": {
+            "setting": true,
+            "lisense": "$README.md",
+            "//4": "软件的许可证，如果开头是$那么是显示的是指定文件的内容"
+        },
+        "password": {
+            "seting": false,
+            "//5": "是否需要凭据安装",
+            "password": "",
+            "//6": "凭据"
+        },
+        "AgreeLowerInstall": false,
+        "//7": "是否允许降级安装",
+        "dependents": [],
+        "//8": "依赖（具体名称）",
+        "GUID": {
+            "ProductCode": "C157420C-D709-4633-849A-DAE608981A91",
+            "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
+            "GradeCode": "0BA78E05-A11B-4E6B-A2CD-A12C25030F5F",
+            "//10": "版本号，空就会自动生成并填入此json",
+            "ProductCodeDigitalVersion": 0
+        }
+    },
+    "software digital version": 0,
+    "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
+}

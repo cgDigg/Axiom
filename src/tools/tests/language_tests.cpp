@@ -56,8 +56,13 @@ int main(){
     catch(const axiom::SourceError&error){assert(error.message().find("duplicate function overload: same")!=std::string::npos);}
     auto void_program=axiom::compile_source("func no_return:void(){}func empty_return:void(){return;}func main:int(){no_return();empty_return();return 42;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(void_program)).call("main"))==42);
-    auto exceptions=axiom::compile_source("func main:int(){try{throw \"failure\";}catch{return 42;}return 0;}");
+    auto exceptions=axiom::compile_source("func main:int(){try{throw Error(\"failure\");}catch{return 42;}return 0;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(exceptions)).call("main"))==42);
+    try{(void)axiom::compile_source("func main:int(){throw \"failure\";}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("throw expression must be Error or a derived type")!=std::string::npos);}
+    auto derived_error=axiom::compile_source("class DetailedError{override Error;func init:public void(str text){self.message=text;return;}}func main:int(){throw DetailedError(\"details\");return 0;}");
+    try{(void)axiom::VirtualMachine(std::move(derived_error)).call("main");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message()=="details");}
     auto freed=axiom::compile_source("func main:int(){value item:int=1;free item;value item:int=42;return item;}");
     assert(std::any_of(freed.code.begin(),freed.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::free_local;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
@@ -238,6 +243,7 @@ int main(){
     try{(void)axiom::compile_source("class A{override B;func init:public void(){return;}}class B{override A;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("circular space inheritance")!=std::string::npos);}
     try{(void)axiom::compile_source("class Base{func init:public void(){return;}func hidden:public int(){return 1;}}class Child{override Base;func init:public void(){return;}}func main:int(){value child:Child=Child();return child.hidden();}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("no matching method: Child.hidden")!=std::string::npos);}
     try{(void)axiom::compile_source("class Base{func init:public void(){return;}}class Child{override Base;}func main:int(){value child:Child=Child();return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("non-type space cannot be used as a value type: Child")!=std::string::npos);}
+    try{(void)axiom::compile_source("class Base{func init:override void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("init method cannot be inherited: Base.init")!=std::string::npos);}
     auto native_std=axiom::compile_source(R"(
         import std;
         func main:int(){

@@ -1,1 +1,1 @@
-py -3 generate_wix_v3.py build.json -o dist/wix/lang.wxs
+python generate_wix_v3.py build.json -o dist/wix/lang.wxs
