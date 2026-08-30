@@ -663,4 +663,5 @@ std::string symbol_text(const ModuleAst&module){
 }
 bytecode::Program compile_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);Optimizer{}.optimize(loaded.module);return Compiler{}.compile(loaded.module,true);}
 LibraryArtifacts compile_library_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);if(!loaded.root_exported)throw SourceError("library source must begin with export");TypeChecker{}.check(loaded.module,false);Optimizer{}.optimize(loaded.module);return {Compiler{}.compile(loaded.module,false),std::move(loaded.root_symbols)};}
+ModuleAst load_aot_module_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);Optimizer{}.optimize(loaded.module);return std::move(loaded.module);}
 } // namespace axiom

@@ -2,6 +2,8 @@
 
 本目录不使用 Python、Cython或嵌入式解释器。它包含纯 C++20词法器、递归下降解析器、静态类型检查器、AST优化器、AXBIN字节码编译器、栈式虚拟机、编码/解码和反汇编工具。
 
+`axiom-aot` 接受 `axiomc` 生成的 `.axbin` 预编译文件，并同时生成 C++20 `.cpp` 与 `.hpp`：`axiom-aot app.axbin -o app.cpp --header app.hpp`。
+
 ## 构建
 
 ```powershell

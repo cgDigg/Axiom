@@ -117,4 +117,7 @@ private: bytecode::Program program_; std::vector<Value> statics_; std::filesyste
 struct LibraryArtifacts { bytecode::Program program; std::string symbols; };
 [[nodiscard]] LibraryArtifacts compile_library_file(const std::filesystem::path& source,
     const std::vector<std::filesystem::path>& library_paths={});
+// Loads, links, checks and optimizes a source module for non-bytecode backends.
+[[nodiscard]] ModuleAst load_aot_module_file(const std::filesystem::path& source,
+    const std::vector<std::filesystem::path>& library_paths={});
 } // namespace axiom

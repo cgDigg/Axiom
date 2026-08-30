@@ -1,24 +1,26 @@
 # C++20 转译设计
 
-本文描述规划中的 Axiom 到 C++20 转译目标。当前 `src/CMakeLists.txt` 尚未构建转译器，发布目录中也没有对应可执行文件；本文中的命令是目标接口，不代表当前版本已经提供。
+`Axiom-AOT` 把已经通过前端检查的 AXBIN 预编译程序生成成可构建的 C++20 源文件和公开头文件。
 
 ## 基本用法
 
 ```powershell
-axiom-cpp input.ax -o output.cpp
+axiomc input.ax -o input.axbin
+axiom-aot input.axbin -o output.cpp --header output.hpp
 ```
 
-转译器必须先执行与字节码编译器相同的语法分析和静态检查。存在语法、类型、访问控制或重载错误时，不得生成不完整的 C++ 文件。
+语法、类型、访问控制和重载检查由 `axiomc` 完成。AOT 只接受 `.axbin`，并再次验证其版本、CRC、索引和控制流边界。头文件公开 `axiom_aot::run()`，源文件同时提供标准 C++ `main()` 入口。
 
 ## 语言库
 
 转译器应当支持与 `axiomc` 相同的 `import` 和库搜索规则：
 
 ```powershell
-axiom-cpp app.ax -o app.cpp -I libs -I vendor
+axiomc app.ax -I libs -I vendor -o app.axbin
+axiom-aot app.axbin -o app.cpp -I header -I vendor/include
 ```
 
-导入的语言库会参与静态检查并合并到生成结果中。`std` 由 C++ 运行库头文件提供。
+语言库在 AOT 阶段表现为 C++ 头文件导入。`-I`/`--header-dir` 可重复使用，目录中的 `.h`、`.hh`、`.hpp`、`.hxx` 会递归写成生成源文件的 `#include`。`std` 功能直接使用 C++ 标准库实现。
 
 ## 自定义头文件
 
@@ -58,8 +60,8 @@ axiom-cpp input.ax --work-dir build
 
 | 语言类型 | C++ 类型 |
 | --- | --- |
-| `int` | `std::int64_t` |
-| `float` | `double` |
+| `int` | `long long` |
+| `float` | `long double` |
 | `str` | `std::string` |
 | `bool` | `bool` |
 | `byte` | `std::uint8_t` |
