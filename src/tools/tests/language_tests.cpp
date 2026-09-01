@@ -218,6 +218,38 @@ int main(){
     )");
     auto complete_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(complete_spaces))).call("main");
     assert(std::get<std::int64_t>(complete_result)==44);
+    auto same_class_private_access=axiom::compile_source(R"(
+        class Vault{
+            value secret:private int;
+            func init:public void(int value){self.secret=value;return;}
+            func read:private int(){return self.secret;}
+            func read_member:public int(Vault other){return other.secret;}
+            func read_method:public int(Vault other){return other.read();}
+        }
+        func main:int(){
+            value first:Vault=Vault(40);
+            value second:Vault=Vault(2);
+            return first.read_member(second)+second.read_method(first);
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(same_class_private_access)).call("main"))==42);
+    auto enumerations=axiom::compile_source(R"(
+        enum Direction{North,East=4,South,West,}
+        func score:int(Direction value){
+            switch(value){
+                case Direction::North{return 10;}
+                case Direction::South{return 42;}
+                case default{return 0;}
+            }
+            return -1;
+        }
+        func main:int(){
+            value current:Direction=Direction::South;
+            if current==Direction::South;{return score(current);}
+            return 0;
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(enumerations)).call("main"))==42);
     auto inherited_space=axiom::compile_source(R"(
         class Base{
             value hidden:private int=7;
@@ -257,19 +289,42 @@ int main(){
     auto native_cpp=axiom::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);
+    auto dynamic_lists=axiom::compile_source(R"(
+        import cpp;
+        import std;
+        enum Flag{Waiting,Ready}
+        class Box{value number:private int;func init:public void(int value){self.number=value;return;}func get:public int(){return self.number;}}
+        func main:int(){
+            value numbers:List<int>=List<int>();
+            numbers.new(10);numbers.new(20);numbers.delete(0);numbers[0]=40;
+            value boxes:List<Box>;boxes.new(Box(2));
+            value texts:List<string>=List<string>();texts.new(string("ok"));
+            value flags:List<Flag>=List<Flag>();flags.new(Flag::Ready);
+            if numbers.size()==1 and boxes.size()==1 and texts[0].size()==2 and flags[0]==Flag::Ready;{
+                return numbers[0]+boxes[0].get();
+            }
+            return 0;
+        }
+    )");
+    assert(std::any_of(dynamic_lists.code.begin(),dynamic_lists.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::list_new;}));
+    assert(std::any_of(dynamic_lists.code.begin(),dynamic_lists.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::list_delete;}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(dynamic_lists))).call("main"))==42);
     auto integer_math=axiom::compile_source("import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);ioput::printf(text);return 42;}");
     assert(integer_math.functions.size()==4);
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(integer_math)).call("main"))==42);
     auto native_file=axiom::compile_source(R"(
         import std;
         func main:int(){
-            file::init("native_std_test.txt");
-            file::overwrite(string("abc"));
-            return file::size();
+            value first:file=file("native_std_test.txt");
+            value second:file=file("native_std_test_second.txt");
+            first.overwrite(string("abc"));
+            second.overwrite(string("abcdef"));
+            return first.size()*10+second.size();
         }
     )");
     auto native_file_result=axiom::VirtualMachine(std::move(native_file)).call("main");
-    assert(std::get<std::int64_t>(native_file_result)==3);
+    assert(std::get<std::int64_t>(native_file_result)==36);
+    std::filesystem::remove("native_std_test_second.txt");
     try{(void)axiom::compile_source("class Secret{value number:private int;func init:public int(){return 0;}}func main:int(){value x:Secret=Secret();return x.number;}");assert(false);}
     catch(const axiom::SourceError&){}
     try{(void)axiom::compile_source("class Tools{func answer:static int(){return 42;}}func main:int(){value x:Tools;return 0;}");assert(false);}
@@ -290,6 +345,10 @@ int main(){
     auto box_artifacts=axiom::compile_library_file(library_directory/"boxlib.ax");axiom::bytecode::write_file(box_artifacts.program,library_directory/"boxlib.axbin");{std::ofstream symbols(library_directory/"boxlib.symbol",std::ios::binary);symbols<<box_artifacts.symbols;}std::filesystem::remove(library_directory/"boxlib.ax");
     {std::ofstream box_app(library_directory/"box_app.ax");box_app<<"import boxlib;func main:int(){value box:Box=Box(42);return box.get();}";}
     auto box_program=axiom::compile_file(library_directory/"box_app.ax");auto box_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(box_program)),library_directory).call("main");assert(std::get<std::int64_t>(box_result)==42);
+    {std::ofstream enum_library(library_directory/"enumlib.ax");enum_library<<"export\nenum Answer{Wrong=1,Right=42}\nfunc keep:public int(){return 0;}";}
+    auto enum_artifacts=axiom::compile_library_file(library_directory/"enumlib.ax");axiom::bytecode::write_file(enum_artifacts.program,library_directory/"enumlib.axbin");{std::ofstream symbols(library_directory/"enumlib.symbol",std::ios::binary);symbols<<enum_artifacts.symbols;}std::filesystem::remove(library_directory/"enumlib.ax");
+    {std::ofstream enum_app(library_directory/"enum_app.ax");enum_app<<"import enumlib;func main:int(){value answer:Answer=Answer::Right;switch(answer){case Answer::Right{return 42;}case default{return 0;}}return 0;}";}
+    auto enum_program=axiom::compile_file(library_directory/"enum_app.ax");auto enum_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(enum_program)),library_directory).call("main");assert(std::get<std::int64_t>(enum_result)==42);
     {std::ofstream inheritance_library(library_directory/"inheritance.ax");inheritance_library<<"export\npublic class Base{value number:override int=1;func init:public void(){return;}func answer:override int(){return self.number;}}public class Child{override Base;func init:public void(int value){self.number=value;return;}}";}
     auto inheritance_artifacts=axiom::compile_library_file(library_directory/"inheritance.ax");axiom::bytecode::write_file(inheritance_artifacts.program,library_directory/"inheritance.axbin");{std::ofstream symbols(library_directory/"inheritance.symbol",std::ios::binary);symbols<<inheritance_artifacts.symbols;}std::filesystem::remove(library_directory/"inheritance.ax");
     {std::ofstream inheritance_app(library_directory/"inheritance_app.ax");inheritance_app<<"import inheritance;func main:int(){value child:Child=Child(42);return child.answer();}";}

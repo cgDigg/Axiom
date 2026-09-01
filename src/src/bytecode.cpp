@@ -59,7 +59,7 @@ void validate_program(const Program& p) {
     if(p.entry_function>=p.functions.size()) throw FormatError("entry function index is invalid");
     for(const auto& fn:p.functions) if(fn.code_offset>p.code.size() || fn.code_count>p.code.size()-fn.code_offset) throw FormatError("function code range is invalid");
     for(const auto& ins:p.code){
-        if(static_cast<std::uint16_t>(ins.opcode)>static_cast<std::uint16_t>(OpCode::free_local)) throw FormatError("unknown opcode");
+        if(static_cast<std::uint16_t>(ins.opcode)>static_cast<std::uint16_t>(OpCode::list_delete)) throw FormatError("unknown opcode");
         if(ins.opcode==OpCode::constant && ins.a>=p.constants.size()) throw FormatError("constant index is invalid");
         if(ins.opcode==OpCode::call && ins.a>=p.functions.size()) throw FormatError("function index is invalid");
         if(ins.opcode==OpCode::RET && ins.a>1) throw FormatError("RET value flag is invalid");
@@ -116,5 +116,5 @@ Program decode(const std::vector<std::uint8_t>& bytes) {
 
 void write_file(const Program& p,const std::filesystem::path& path){auto bytes=encode(p);std::ofstream out(path,std::ios::binary);if(!out)throw FormatError("cannot open output file");out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));if(!out)throw FormatError("cannot write bytecode file");}
 Program read_file(const std::filesystem::path& path){std::ifstream in(path,std::ios::binary);if(!in)throw FormatError("cannot open bytecode file");std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};return decode(bytes);}
-std::string opcode_name(OpCode op){static const std::array names{"nop","constant","LLCL","SLCL","pop","ADD","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","BR","call","RET","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static","try_begin","try_end","throw_value","free_local"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
+std::string opcode_name(OpCode op){static const std::array names{"nop","constant","LLCL","SLCL","pop","ADD","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","BR","call","RET","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static","try_begin","try_end","throw_value","free_local","list_new","list_delete"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
 } // namespace axiom::bytecode

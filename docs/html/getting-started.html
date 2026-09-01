@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+
+<html lang="cn-zh" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>1. 开始使用 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=b6b4ce74"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1><span class="section-number">1. </span>开始使用<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="id2">
+<h2><span class="section-number">1.1. </span>构建工具链<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>在 Windows PowerShell 中进入仓库根目录，然后运行：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">bat</span> <span class="p">-</span><span class="n">-check</span>
+<span class="n">src</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">bat</span>
+</pre></div>
+</div>
+<p>构建成功后，可执行文件位于 <code class="docutils literal notranslate"><span class="pre">src/dist/bin/</span></code>。要求 CMake 3.24 或更高版本，
+并安装支持 C++20 的编译器；Windows 推荐 Visual Studio 2022 Build Tools 或更新版本。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">1.2. </span>第一个程序<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>新建 <code class="docutils literal notranslate"><span class="pre">hello.ax</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
+    value answer:int = 40 + 2;
+    return answer;
+}
+</pre></div>
+</div>
+<p>编译并运行：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">hello</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">hello</span><span class="p">.</span><span class="n">axbin</span>
+<span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="n">hello</span><span class="p">.</span><span class="n">axbin</span>
+<span class="nv">$LASTEXITCODE</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">main</span></code> 是程序入口。它返回的 <code class="docutils literal notranslate"><span class="pre">int</span></code> 或 <code class="docutils literal notranslate"><span class="pre">byte</span></code> 会成为进程退出码；
+<code class="docutils literal notranslate"><span class="pre">void</span></code> 对应退出码 0。上面的程序因此以 42 退出。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">1.3. </span>源码基本规则<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>源文件采用 UTF-8 编码，但标识符只能使用 ASCII 字母、数字和下划线。</p></li>
+<li><p>标识符区分大小写，且不能以数字开头。</p></li>
+<li><p>普通语句以分号结束，代码块由 <code class="docutils literal notranslate"><span class="pre">{</span></code> 和 <code class="docutils literal notranslate"><span class="pre">}</span></code> 包围。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">//</span></code> 开始行注释。</p></li>
+<li><p>编译诊断采用 <code class="docutils literal notranslate"><span class="pre">line:column:</span> <span class="pre">error:</span> <span class="pre">message</span></code> 格式。</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="as.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="as.html">Documentation overview</a><ul>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, Codex.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/getting-started.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

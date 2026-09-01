@@ -1,0 +1,32 @@
+Axiom 教程
+==========
+
+Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译器生成
+``.axbin`` 字节码，再由虚拟机运行。工具链使用 C++20 实现。
+
+这套教程以可以直接编译的短程序为主，建议按目录顺序阅读。
+
+.. toctree::
+   :maxdepth: 2
+   :numbered:
+
+   getting-started
+   values-and-types
+   lists
+   enums
+   control-flow
+   functions
+   classes
+   errors
+   libraries
+   standard-library
+   bytecode-and-aot
+
+快速索引
+--------
+
+* 编译源码：``axiomc program.ax -o program.axbin``
+* 运行字节码：``axiom program.axbin``
+* 查看反汇编：``axbin-dump program.axbin``
+* 生成 C++20：``axiom-aot program.axbin -o program.cpp``
+* 完整语言规范仍可在仓库的 ``md/`` 目录中查阅。

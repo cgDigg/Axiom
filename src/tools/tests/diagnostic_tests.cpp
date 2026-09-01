@@ -59,6 +59,7 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func main:int(){}"); }, "return type mismatch");
     expect_error([] { (void)axiom::compile_source("func sink:void(){}func main:int(){return sink();}"); }, "return type mismatch");
     expect_error([] { (void)axiom::compile_source("class Hidden{value secret:private int;func init:public void(){return;}}func main:int(){value item:Hidden=Hidden();return item.secret;}"); }, "private member access");
+    expect_error([] { (void)axiom::compile_source("class Hidden{func init:public void(){return;}func secret:private int(){return 1;}}func main:int(){value item:Hidden=Hidden();return item.secret();}"); }, "private method access");
     expect_error([] { (void)axiom::compile_source("class Utility{func answer:static int(){return 42;}}func main:int(){value item:Utility;return 0;}"); }, "variable uses non-type space");
     expect_error([] { (void)axiom::compile_source("class A{override B;}class B{override A;}func main:int(){return 0;}"); }, "circular space inheritance");
     expect_error([] { (void)axiom::compile_source("func main:int(){free absent;return 0;}"); }, "cannot free undefined variable");
@@ -72,4 +73,13 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func main:int(){return \"text\"+1;}"); }, "invalid operands");
     expect_error([] { (void)axiom::compile_source("func main:int(){throw \"text\";}"); }, "throw expression must be Error or a derived type");
     expect_error([] { (void)axiom::compile_source("class Base{func init:override void(){return;}}func main:int(){return 0;}"); }, "init method cannot be inherited");
+    expect_error([] { (void)axiom::compile_source("enum Color{Red}func main:int(){value color:Color=1;return 0;}"); }, "initializer type mismatch");
+    expect_error([] { (void)axiom::compile_source("enum Color{Red}enum State{Ready}func main:int(){if Color::Red==State::Ready;{return 1;}return 0;}"); }, "enum operands must have the same type");
+    expect_error([] { (void)axiom::compile_source("enum Color{Red}func main:int(){value color:Color=Color();return 0;}"); }, "space is not a constructible type");
+    expect_error([] { (void)axiom::compile_source("enum Color{Red}class Child{override Color;}func main:int(){return 0;}"); }, "enum cannot be inherited");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value items:List<int>=List<int>();return 0;}"); }, "unknown variable type: List<int>");
+    expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<int>=List<int>();items.new(true);return 0;}"); }, "List.new element type mismatch");
+    expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<int>=List<int>();items.delete(1.5);return 0;}"); }, "List.delete index must be int");
+    expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:const List<int>=List<int>();items.new(1);return 0;}"); }, "cannot mutate const List");
+    expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:const List<int>=List<int>();items[0]=1;return 0;}"); }, "cannot modify const array");
 }

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+
+<html lang="cn-zh" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>4. 条件与控制流 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=b6b4ce74"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1><span class="section-number">4. </span>条件与控制流<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="id2">
+<h2><span class="section-number">4.1. </span>条件表达式<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>比较运算符包括 <code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code> 和 <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>。
+逻辑运算使用 <code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 和 <code class="docutils literal notranslate"><span class="pre">not</span></code>，其中 <code class="docutils literal notranslate"><span class="pre">and</span></code> 与 <code class="docutils literal notranslate"><span class="pre">or</span></code> 会短路求值。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">4.2. </span>条件分支<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>注意 <code class="docutils literal notranslate"><span class="pre">if</span></code> 和 <code class="docutils literal notranslate"><span class="pre">elif</span></code> 的条件后需要分号：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>if score &gt;= 90; {
+    grade = 3;
+} elif score &gt;= 60; {
+    grade = 2;
+} else {
+    grade = 1;
+}
+</pre></div>
+</div>
+</section>
+<section id="id4">
+<h2><span class="section-number">4.3. </span>循环<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">while</span></code> 在每次迭代前检查条件，<code class="docutils literal notranslate"><span class="pre">loop</span></code> 创建无限循环：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value index:int = 0;
+while index &lt; 10; {
+    index = index + 1;
+    if index == 5; {
+        continue;
+    }
+    if index == 8; {
+        break;
+    }
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">break</span></code> 可结束最近的循环或 <code class="docutils literal notranslate"><span class="pre">switch</span></code>，<code class="docutils literal notranslate"><span class="pre">continue</span></code> 进入最近循环的下一次迭代。</p>
+</section>
+<section id="id5">
+<h2><span class="section-number">4.4. </span>选择语句<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>switch(value) {
+    case 1 { return 10; }
+    case 2 { return 20; }
+    case default { return 0; }
+}
+</pre></div>
+</div>
+<p>每个 <code class="docutils literal notranslate"><span class="pre">case</span></code> 的类型必须与 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 值一致。</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="as.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="as.html">Documentation overview</a><ul>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, Codex.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/control-flow.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -80,4 +80,6 @@ axiom-cpp input.ax --work-dir build
 - `oiput`
 - `object`
 
+其中 `file` 生成保存独立路径状态的 C++ 类型；`oiput` 和 `object` 仍生成非类型空间。
+
 用户头文件可以继续添加新的 C++ 类型和空间，转译器会自动包含它们。

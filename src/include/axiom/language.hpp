@@ -24,7 +24,7 @@ public: explicit Lexer(std::string_view source); [[nodiscard]] std::vector<Token
 private: std::string_view source_; std::size_t position_{}; std::uint32_t line_{1},column_{1};
 };
 
-enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type };
+enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list };
 struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
@@ -32,7 +32,9 @@ struct Type {
     static const Type integer, floating, boolean, string, byte, void_type;
     [[nodiscard]] static Type custom(std::string name);
     [[nodiscard]] static Type array(Type element, std::optional<std::uint32_t> length=std::nullopt);
-    [[nodiscard]] bool is_array() const noexcept { return kind==TypeKind::array; }
+    [[nodiscard]] static Type list(Type element);
+    [[nodiscard]] bool is_array() const noexcept { return kind==TypeKind::array||kind==TypeKind::list; }
+    [[nodiscard]] bool is_list() const noexcept { return kind==TypeKind::list; }
     [[nodiscard]] bool is_custom() const noexcept { return kind==TypeKind::custom; }
     [[nodiscard]] Type element_type() const;
     [[nodiscard]] std::string display() const;
@@ -53,6 +55,7 @@ struct CallExpr:Expr { std::string name; std::vector<ExprPtr> arguments; bool co
 struct MethodCallExpr:Expr { ExprPtr receiver; std::string name; std::vector<ExprPtr> arguments; std::string resolved_symbol; bool static_call{},scope_access{}; };
 struct InitListExpr:Expr { std::vector<ExprPtr> arguments; std::string space_name,resolved_symbol; std::uint32_t member_count{}; };
 struct ArrayLiteralExpr:Expr { std::vector<ExprPtr> values; };
+struct ListExpr:Expr { Type element; };
 struct IndexExpr:Expr { ExprPtr value,index; };
 struct SizeExpr:Expr { ExprPtr value; };
 struct MemberExpr:Expr { ExprPtr value; std::string name; std::uint32_t member_index{}; bool static_member{},scope_access{}; };
@@ -81,6 +84,8 @@ struct SpaceAst {
     std::string base_name;
     Visibility visibility{Visibility::public_access};
     bool non_type{};
+    bool enumeration{};
+    bool list_template{};
     std::uint32_t line{},column{};
     std::vector<SpaceMember> members;
     std::vector<FunctionAst> methods;
@@ -92,8 +97,10 @@ public: explicit Parser(std::vector<Token> tokens); [[nodiscard]] ModuleAst pars
 private:
     std::vector<Token> tokens_; std::size_t current_{};
     bool accept(std::string_view); const Token& expect(std::string_view); std::string identifier(); std::string qualified_identifier();
+    void expect_list_close();
     Type type(); FunctionAst function(); std::vector<StmtPtr> block(); StmtPtr statement();
     SpaceAst space(Visibility visibility=Visibility::public_access);
+    SpaceAst enumeration();
     Visibility visibility();
     ExprPtr expression(int minimum=0); ExprPtr primary(); ExprPtr init_list(); [[noreturn]] void error(std::string_view) const;
 };
@@ -109,7 +116,7 @@ struct ArrayValue { std::vector<Value> elements; };
 struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; };
 class VirtualMachine {
 public: explicit VirtualMachine(bytecode::Program program); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
-private: bytecode::Program program_; std::vector<Value> statics_; std::filesystem::path native_file_path_; std::vector<void*> c_libraries_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
+private: bytecode::Program program_; std::vector<Value> statics_; std::vector<void*> c_libraries_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
 };
 [[nodiscard]] bytecode::Program compile_source(std::string_view source);
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,

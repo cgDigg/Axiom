@@ -1,0 +1,73 @@
+值、类型与数组
+==============
+
+变量声明
+--------
+
+变量使用 ``value`` 声明，类型写在名称后面：
+
+.. code-block:: text
+
+   value count:int = 3;
+   value ratio:float = 0.5;
+   value message:str = "hello";
+   value ready:bool = true;
+   value flag:byte = 255;
+
+内置基础类型包括 ``int``、``float``、``str``、``bool`` 和 ``byte``。
+``void`` 只能作为函数返回类型。``byte`` 的范围是 0 到 255。
+
+变量可以先声明后赋值，但读取之前必须在所有可能的控制流路径上完成初始化：
+
+.. code-block:: text
+
+   value answer:int;
+   answer = 42;
+   return answer;
+
+常量与释放
+----------
+
+``const`` 变量必须立即初始化，之后不能重新赋值：
+
+.. code-block:: text
+
+   value limit:const int = 10;
+
+``free`` 显式结束局部变量的生命周期。释放后不能继续读写，但可以重新声明同名变量：
+
+.. code-block:: text
+
+   value buffer:byte[3] = {1, 2, 3};
+   free buffer;
+   value buffer:int = 42;
+
+定长数组
+--------
+
+源码中的数组必须写明大于零的固定长度：
+
+.. code-block:: text
+
+   value numbers:int[4] = {10, 20, 30, 40};
+   value second:int = numbers[1];
+   numbers[1] = 22;
+   value length:int = numbers.size();
+
+下标从零开始。越界访问由虚拟机在运行时拒绝。也可以先创建数组，再逐项初始化：
+
+.. code-block:: text
+
+   value pair:int[2];
+   pair[0] = 40;
+   pair[1] = 2;
+
+使用变量下标读取时，编译器要求数组的所有元素都已初始化。
+
+运算
+----
+
+数值支持 ``+``、``-``、``*``、``/`` 和 ``%``。``int`` 与 ``float`` 可以混合
+参与数值运算，除法结果总是 ``float``。两个 ``str`` 可以使用 ``+`` 拼接，
+但不会把数字隐式转换成字符串。
+

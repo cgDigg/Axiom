@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+
+<html lang="cn-zh" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Axiom 教程 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=b6b4ce74"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="axiom">
+<h1>Axiom 教程<a class="headerlink" href="#axiom" title="Link to this heading">¶</a></h1>
+<p>Axiom 是一门静态类型语言。源文件使用 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 扩展名，编译器生成
+<code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 字节码，再由虚拟机运行。工具链使用 C++20 实现。</p>
+<p>这套教程以可以直接编译的短程序为主，建议按目录顺序阅读。</p>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="getting-started.html#id2">1.1. 构建工具链</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting-started.html#id3">1.2. 第一个程序</a></li>
+<li class="toctree-l2"><a class="reference internal" href="getting-started.html#id4">1.3. 源码基本规则</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id2">2.1. 变量声明</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id3">2.2. 常量与释放</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id4">2.3. 定长数组</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id5">2.4. 运算</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">3. 枚举</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="enums.html#id2">3.1. 声明与成员值</a></li>
+<li class="toctree-l2"><a class="reference internal" href="enums.html#id3">3.2. 枚举类型与访问方式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="enums.html#switch">3.3. 在 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 中使用</a></li>
+<li class="toctree-l2"><a class="reference internal" href="enums.html#id4">3.4. 命名空间与库</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">4. 条件与控制流</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="control-flow.html#id2">4.1. 条件表达式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control-flow.html#id3">4.2. 条件分支</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control-flow.html#id4">4.3. 循环</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control-flow.html#id5">4.4. 选择语句</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">5. 函数</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#id2">5.1. 声明与调用</a></li>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#id3">5.2. 无返回值函数</a></li>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#id4">5.3. 重载</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">6. 类、成员与继承</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="classes.html#id2">6.1. 声明类</a></li>
+<li class="toctree-l2"><a class="reference internal" href="classes.html#id3">6.2. 访问控制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="classes.html#id4">6.3. 继承</a></li>
+<li class="toctree-l2"><a class="reference internal" href="classes.html#id5">6.4. 命名空间</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">7. 错误与异常</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="errors.html#error">7.1. 抛出 Error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="errors.html#id2">7.2. 捕获异常</a></li>
+<li class="toctree-l2"><a class="reference internal" href="errors.html#id3">7.3. 自定义错误</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">8. 创建和使用库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="libraries.html#id2">8.1. 源码库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="libraries.html#id3">8.2. 二进制库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="libraries.html#id4">8.3. 公开接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="libraries.html#c">8.4. C 扩展</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">9. 标准库与 C++ 包装</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id1">9.1. 字符串对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id2">9.2. 输入输出</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id3">9.3. 文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id4">9.4. C++ 数学包装</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">10. 字节码、反汇编与 AOT</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#axbin">10.1. 查看 AXBIN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#c-20">10.2. 生成 C++20</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id1">10.3. 排查问题</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<section id="id1">
+<h2>快速索引<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>编译源码：<code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">program.ax</span> <span class="pre">-o</span> <span class="pre">program.axbin</span></code></p></li>
+<li><p>运行字节码：<code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">program.axbin</span></code></p></li>
+<li><p>查看反汇编：<code class="docutils literal notranslate"><span class="pre">axbin-dump</span> <span class="pre">program.axbin</span></code></p></li>
+<li><p>生成 C++20：<code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">program.axbin</span> <span class="pre">-o</span> <span class="pre">program.cpp</span></code></p></li>
+<li><p>完整语言规范仍可在仓库的 <code class="docutils literal notranslate"><span class="pre">md/</span></code> 目录中查阅。</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="as.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="as.html">Documentation overview</a><ul>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, Codex.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/index.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
