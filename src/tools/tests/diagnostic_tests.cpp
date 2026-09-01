@@ -78,6 +78,8 @@ int main() {
     expect_error([] { (void)axiom::compile_source("enum Color{Red}func main:int(){value color:Color=Color();return 0;}"); }, "space is not a constructible type");
     expect_error([] { (void)axiom::compile_source("enum Color{Red}class Child{override Color;}func main:int(){return 0;}"); }, "enum cannot be inherited");
     expect_error([] { (void)axiom::compile_source("func main:int(){value items:List<int>=List<int>();return 0;}"); }, "unknown variable type: List<int>");
+    expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<List<int>>;return 0;}"); }, "nested List is not allowed");
+    expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<List>;return 0;}"); }, "List requires an element type");
     expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<int>=List<int>();items.new(true);return 0;}"); }, "List.new element type mismatch");
     expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<int>=List<int>();items.delete(1.5);return 0;}"); }, "List.delete index must be int");
     expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:const List<int>=List<int>();items.new(1);return 0;}"); }, "cannot mutate const List");
