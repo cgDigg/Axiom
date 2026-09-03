@@ -11,6 +11,13 @@ axiom-aot input.axbin -o output.cpp --header output.hpp
 
 语法、类型、访问控制和重载检查由 `axiomc` 完成。AOT 只接受 `.axbin`，并再次验证其版本、CRC、索引和控制流边界。头文件公开 `axiom_aot::run()`，源文件同时提供标准 C++ `main()` 入口。
 
+库模式使用 `--library` 或 `-LIB`。它要求 `.axbin` 旁存在同名 `.symbol`，不会生成 `main()`，而是在以输出文件名隔离的命名空间中导出公开符号查询、动态调用、基础值转换和释放接口：
+
+```powershell
+axiom-aot math.axbin --library -o math.cpp --header math.hpp
+cl /EHsc /c math.cpp /I.
+```
+
 ## 语言库
 
 转译器应当支持与 `axiomc` 相同的 `import` 和库搜索规则：

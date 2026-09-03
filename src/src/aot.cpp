@@ -1,10 +1,12 @@
 #include "axiom/aot.hpp"
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace axiom {
 namespace {
@@ -392,6 +394,22 @@ std::vector<std::filesystem::path> find_headers(
     }
     std::sort(result.begin(),result.end());return result;
 }
+std::vector<std::filesystem::path> find_dependency_headers(const std::vector<std::filesystem::path>&directories,const std::vector<std::string>&dependencies,const std::filesystem::path&output){
+    std::vector<std::filesystem::path>result;const std::array extensions{".hpp",".h",".hh",".hxx"};
+    for(const auto&dependency:dependencies){
+        auto name=std::filesystem::path(dependency).stem().string();std::filesystem::path found;
+        for(const auto&directory:directories){
+            if(!std::filesystem::is_directory(directory))continue;
+            for(auto extension:extensions){auto candidate=directory/(name+extension);if(std::filesystem::is_regular_file(candidate)){found=candidate;break;}}
+            if(!found.empty())break;
+            for(auto it=std::filesystem::recursive_directory_iterator(directory);it!=std::filesystem::recursive_directory_iterator()&&found.empty();++it)if(it->is_regular_file()&&it->path().stem()==name&&std::find(extensions.begin(),extensions.end(),it->path().extension().string())!=extensions.end())found=it->path();
+            if(!found.empty())break;
+        }
+        if(found.empty())throw SourceError("AOT header not found for dependency: "+dependency);
+        std::error_code error;auto relative=std::filesystem::relative(found,output.parent_path(),error);result.push_back(error?found:relative);
+    }
+    return result;
+}
 }
 
 std::string generate_cpp(ModuleAst&module,const std::vector<std::filesystem::path>&headers){
@@ -409,9 +427,12 @@ void generate_cpp_file(const std::filesystem::path&source,const std::filesystem:
     file<<text;if(!file)throw SourceError("cannot finish C++ output: "+output.string());
 }
 
-AotArtifacts generate_aot(const bytecode::Program&program,std::string_view header_name,const std::vector<std::filesystem::path>&imported_headers){
+AotArtifacts generate_aot(const bytecode::Program&program,std::string_view header_name,const std::vector<std::filesystem::path>&imported_headers,bool library_mode,const std::vector<std::string>&exported_symbols){
     AotArtifacts result;
-    result.header="#pragma once\n\nnamespace axiom_aot {\nlong long run();\n}\n";
+    const auto library_namespace="axiom_aot_"+cpp_id(std::filesystem::path(header_name).stem().string());
+    if(library_mode){
+        result.header="#pragma once\n#include <cstddef>\n\n#if defined(_WIN32)\n#define AXIOM_AOT_EXPORT __declspec(dllexport)\n#else\n#define AXIOM_AOT_EXPORT __attribute__((visibility(\"default\")))\n#endif\n\nnamespace "+library_namespace+" {\nstruct value;\nAXIOM_AOT_EXPORT const char* symbols();\nAXIOM_AOT_EXPORT value* make_int(long long input);\nAXIOM_AOT_EXPORT value* make_float(long double input);\nAXIOM_AOT_EXPORT value* make_bool(bool input);\nAXIOM_AOT_EXPORT value* make_str(const char* input);\nAXIOM_AOT_EXPORT value* invoke(const char* symbol, const value* const* arguments, std::size_t count);\nAXIOM_AOT_EXPORT long long get_int(const value* input);\nAXIOM_AOT_EXPORT long double get_float(const value* input);\nAXIOM_AOT_EXPORT bool get_bool(const value* input);\nAXIOM_AOT_EXPORT const char* get_str(const value* input);\nAXIOM_AOT_EXPORT void release(value* result);\nAXIOM_AOT_EXPORT const char* last_error();\n}\n";
+    }else result.header="#pragma once\n\nnamespace axiom_aot {\nlong long run();\n}\n";
     std::ostringstream source;
     source<<"// Generated from AXBIN by Axiom-AOT.\n#include \""<<header_name<<"\"\n";
     for(const auto&header:imported_headers)if(!header.empty())source<<"#include \""<<header.generic_string()<<"\"\n";
@@ -577,18 +598,37 @@ static Value execute(unsigned function_index,const std::vector<Value>& arguments
     throw std::runtime_error("function ended without return");
 }
 )CPP";
-    source<<"long long run(){Value value=execute("<<program.entry_function<<",std::vector<Value>());if(value.kind==Value::none)return 0;if(value.kind==Value::integer)return value.i;throw std::runtime_error(\"Axiom entry must return int, byte, or void\");}\n"
-          <<"}\n\nint main(){try{return static_cast<int>(axiom_aot::run());}catch(const std::exception& error){std::cerr<<\"Axiom runtime error: \"<<error.what()<<'\\n';return 1;}}\n";
+    if(library_mode){
+        std::unordered_set<std::string>visible(exported_symbols.begin(),exported_symbols.end());
+        std::vector<std::size_t>exports;
+        for(std::size_t index=0;index<program.functions.size();++index){const auto&function=program.functions[index];if(function.code_count&&((visible.empty()&&function.flags==0)||visible.contains(function.symbol)))exports.push_back(index);}
+        if(!exported_symbols.empty()&&exports.empty())throw SourceError("AXBIN and symbol file do not contain matching public functions");
+        source<<"}\n\nnamespace "<<library_namespace<<" {\nstruct value { axiom_aot::Value storage; explicit value(const axiom_aot::Value& input):storage(input){} };\nstatic std::string error_text;\n";
+        source<<"const char* symbols(){return "<<cpp_quote([&]{std::string text;for(auto index:exports){if(!text.empty())text+='\n';text+=program.functions[index].symbol;}return text;}())<<";}\nvalue* make_int(long long input){return new value(axiom_aot::Value(input));}\nvalue* make_float(long double input){return new value(axiom_aot::Value(input));}\nvalue* make_bool(bool input){return new value(axiom_aot::Value(input));}\nvalue* make_str(const char* input){return new value(axiom_aot::Value(input?input:\"\"));}\n";
+        source<<"value* invoke(const char* symbol,const value* const* arguments,std::size_t count){try{if(!symbol)throw std::runtime_error(\"symbol is null\");std::vector<axiom_aot::Value> values;values.reserve(count);for(std::size_t i=0;i<count;++i){if(!arguments||!arguments[i])throw std::runtime_error(\"argument is null\");values.push_back(arguments[i]->storage);}";
+        for(std::size_t position=0;position<exports.size();++position){auto index=exports[position];source<<(position?"else ":"")<<"if(std::string(symbol)=="<<cpp_quote(program.functions[index].symbol)<<")return new value(axiom_aot::execute("<<index<<",values));";}
+        source<<"throw std::runtime_error(\"unknown exported Axiom symbol\");}catch(const std::exception& error){error_text=error.what();return 0;}}\nlong long get_int(const value* input){if(!input)return 0;return axiom_aot::integer_of(input->storage);}\nlong double get_float(const value* input){if(!input)return 0;return axiom_aot::number(input->storage);}\nbool get_bool(const value* input){if(!input)return false;return axiom_aot::boolean_of(input->storage);}\nconst char* get_str(const value* input){if(!input)return \"\";return input->storage.kind==axiom_aot::Value::text?input->storage.s.c_str():input->storage.o->state.c_str();}\nvoid release(value* result){delete result;}\nconst char* last_error(){return error_text.c_str();}\n}\n";
+    }else{
+        source<<"long long run(){Value value=execute("<<program.entry_function<<",std::vector<Value>());if(value.kind==Value::none)return 0;if(value.kind==Value::integer)return value.i;throw std::runtime_error(\"Axiom entry must return int, byte, or void\");}\n"
+              <<"}\n\nint main(){try{return static_cast<int>(axiom_aot::run());}catch(const std::exception& error){std::cerr<<\"Axiom runtime error: \"<<error.what()<<'\\n';return 1;}}\n";
+    }
     result.source=source.str();return result;
 }
-void generate_aot_files(const std::filesystem::path&input,const std::filesystem::path&cpp_output,const std::filesystem::path&header_output,const std::vector<std::filesystem::path>&header_directories){
+void generate_aot_files(const std::filesystem::path&input,const std::filesystem::path&cpp_output,const std::filesystem::path&header_output,const std::vector<std::filesystem::path>&header_directories,bool library_mode){
     if(input.extension()!=".axbin")throw SourceError("Axiom-AOT input must use the .axbin extension");
     if(cpp_output.extension()!=".cpp")throw SourceError("Axiom-AOT source output must use the .cpp extension");
     if(header_output.extension()!=".hpp"&&header_output.extension()!=".h")throw SourceError("Axiom-AOT header output must use .hpp or .h");
-    auto directories=header_directories;auto automatic=cpp_output.parent_path()/"header";
+    auto program=bytecode::read_file(input);
+    auto directories=header_directories;directories.insert(directories.begin(),input.parent_path());auto automatic=cpp_output.parent_path()/"header";
     if(std::filesystem::is_directory(automatic))directories.push_back(automatic);
-    auto headers=find_headers(directories,cpp_output);
-    auto artifacts=generate_aot(bytecode::read_file(input),header_output.filename().generic_string(),headers);
+    auto headers=find_dependency_headers(directories,program.dependencies,cpp_output);
+    std::vector<std::string>exported_symbols;
+    if(library_mode){
+        auto symbol_path=input;symbol_path.replace_extension(".symbol");std::ifstream symbols(symbol_path,std::ios::binary);
+        if(!symbols)throw SourceError("AOT library mode requires symbol file: "+symbol_path.string());
+        for(std::string line;std::getline(symbols,line);){if(!line.empty()&&line.back()=='\r')line.pop_back();std::size_t first=line.find('|'),second=first==std::string::npos?first:line.find('|',first+1),third=second==std::string::npos?second:line.find('|',second+1);if(second!=std::string::npos&&third!=std::string::npos)exported_symbols.push_back(line.substr(second+1,third-second-1));}
+    }
+    auto artifacts=generate_aot(program,header_output.filename().generic_string(),headers,library_mode,exported_symbols);
     if(!cpp_output.parent_path().empty())std::filesystem::create_directories(cpp_output.parent_path());
     if(!header_output.parent_path().empty())std::filesystem::create_directories(header_output.parent_path());
     std::ofstream header(header_output,std::ios::binary|std::ios::trunc);if(!header)throw SourceError("cannot write AOT header: "+header_output.string());header<<artifacts.header;
