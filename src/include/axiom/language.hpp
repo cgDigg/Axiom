@@ -49,9 +49,9 @@ struct Type {
 struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint32_t line{},column{}; };
 using ExprPtr=std::unique_ptr<Expr>;
 struct LiteralExpr:Expr { bytecode::Constant value; };
-struct NameExpr:Expr { std::string name; };
+struct NameExpr:Expr { std::string name,qualifier,resolved_origin; bool global{}; std::uint32_t global_index{}; };
 struct BinaryExpr:Expr { std::string op; ExprPtr left,right; };
-struct CallExpr:Expr { std::string name; std::vector<ExprPtr> arguments; bool constructs_space{}; std::uint32_t member_count{}; std::string resolved_symbol; };
+struct CallExpr:Expr { std::string name,qualifier; std::vector<ExprPtr> arguments; bool constructs_space{}; std::uint32_t member_count{}; std::string resolved_symbol,resolved_origin; };
 struct MethodCallExpr:Expr { ExprPtr receiver; std::string name; std::vector<ExprPtr> arguments; std::string resolved_symbol; bool static_call{},scope_access{}; };
 struct InitListExpr:Expr { std::vector<ExprPtr> arguments; std::string space_name,resolved_symbol; std::uint32_t member_count{}; };
 struct ArrayLiteralExpr:Expr { std::vector<ExprPtr> values; };
@@ -62,7 +62,7 @@ struct MemberExpr:Expr { ExprPtr value; std::string name; std::uint32_t member_i
 struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
 using StmtPtr=std::unique_ptr<Statement>;
 struct VariableStmt:Statement { std::string name; Type type; bool constant{}; ExprPtr initializer; };
-struct FreeStmt:Statement { std::string name; };
+struct FreeStmt:Statement { std::string name,qualifier; };
 struct AssignStmt:Statement { ExprPtr target,value; };
 struct ReturnStmt:Statement { ExprPtr value; };
 struct ExprStmt:Statement { ExprPtr value; };
@@ -77,7 +77,7 @@ struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
 struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library; bool non_type_owner{},c_external{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,namespace_name,origin; bool non_type_owner{},c_external{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;
@@ -90,7 +90,8 @@ struct SpaceAst {
     std::vector<SpaceMember> members;
     std::vector<FunctionAst> methods;
 };
-struct ModuleAst { bool exported{}; std::vector<std::string> imports; std::vector<FunctionAst> functions; std::vector<SpaceAst> spaces; };
+struct GlobalAst { std::string name,namespace_name,origin; Type type; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{},slot{}; };
+struct ModuleAst { bool exported{}; std::vector<std::string> imports; std::vector<GlobalAst> globals; std::vector<FunctionAst> functions; std::vector<SpaceAst> spaces; };
 
 class Parser {
 public: explicit Parser(std::vector<Token> tokens); [[nodiscard]] ModuleAst parse();

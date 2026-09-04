@@ -1,5 +1,6 @@
 #include "axiom/language.hpp"
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
@@ -28,14 +29,42 @@ int main(){
     assert(axiom::function_symbol("get",{},axiom::Type::integer,"Box")=="_CBox@_Fgeti");
     assert(axiom::function_symbol("answer",{},axiom::Type::integer,"Tools",true)=="_NI_CTools@_Fansweri");
     auto program=axiom::compile_source(R"(
+        value base:const int = 40;
+        value offsets:const int[2] = {1, 2};
         func add:int(int a,int b){ return a+b; }
-        func main:int(){ value n:int=add(20,22); if n==42; { return n; } else { return 0; } }
+        func read_global:int(){ return base+offsets[1]; }
+        func main:int(){ value n:int=add(base,offsets[1]); if n==42; { return n; } else { return 0; } }
     )");
+    assert(program.code.at(program.functions.at(2).code_offset).opcode==axiom::bytecode::OpCode::constant);
+    assert(std::any_of(program.code.begin(),program.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::load_static;}));
     auto bytes=axiom::bytecode::encode(program);
     assert(program.functions.at(0).symbol=="_Faddiii");
     assert(program.functions.at(1).symbol=="_Fmaini");
     auto value=axiom::VirtualMachine(axiom::bytecode::decode(bytes)).call("main");
     assert(std::get<std::int64_t>(value)==42);
+    auto direct_global=axiom::VirtualMachine(program).call("read_global");
+    assert(std::get<std::int64_t>(direct_global)==42);
+    auto qualified_callers=axiom::compile_source(R"(
+        value score:const int=1;
+        func helper:int(){return 2;}
+        namespace math{
+            value score:const int=20;
+            func helper:int(){return 3;}
+            func calculate:int(int input){
+                value temporary:int=11;
+                return namespace$score+static$score+argv$input+local$temporary+
+                       namespace$helper()+static$helper();
+            }
+        }
+        class Box{
+            value number:private int;
+            func init:public void(int number){member$number=argv$number;return;}
+            func hidden:private int(){return member$number;}
+            func read:public int(int extra){value local_value:int=1;return member$hidden()+argv$extra+local$local_value;}
+        }
+        func main:int(){value box:Box=Box(35);return math::calculate(5)+box.read(1)-34;}
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(qualified_callers)).call("main"))==42);
     auto subtraction=axiom::compile_source("func main:int(){return 50-8;}");
     assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::negate;}));
     assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::ADD;}));
@@ -353,6 +382,15 @@ int main(){
     auto inheritance_artifacts=axiom::compile_library_file(library_directory/"inheritance.ax");axiom::bytecode::write_file(inheritance_artifacts.program,library_directory/"inheritance.axbin");{std::ofstream symbols(library_directory/"inheritance.symbol",std::ios::binary);symbols<<inheritance_artifacts.symbols;}std::filesystem::remove(library_directory/"inheritance.ax");
     {std::ofstream inheritance_app(library_directory/"inheritance_app.ax");inheritance_app<<"import inheritance;func main:int(){value child:Child=Child(42);return child.answer();}";}
     auto inheritance_program=axiom::compile_file(library_directory/"inheritance_app.ax");auto inheritance_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(inheritance_program)),library_directory).call("main");assert(std::get<std::int64_t>(inheritance_result)==42);
+    for(const auto&item:std::array<std::pair<std::string,int>,2>{{{"alpha",40},{"beta",2}}}){
+        const auto source=library_directory/(item.first+".ax"),binary=library_directory/(item.first+".axbin"),symbols=library_directory/(item.first+".symbol");
+        {std::ofstream library(source);library<<"export\nvalue base:const int="<<item.second<<";func choose:public int(){return base;}";}
+        auto artifacts=axiom::compile_library_file(source);axiom::bytecode::write_file(artifacts.program,binary);{std::ofstream output(symbols,std::ios::binary);output<<artifacts.symbols;}std::filesystem::remove(source);
+    }
+    {std::ofstream application(library_directory/"qualified_app.ax");application<<"import alpha;import beta;value base:const int=0;func choose:int(){return 0;}func main:int(){return lib_alpha$base+lib_beta$base+lib_alpha$choose()+lib_beta$choose()+static$base+static$choose()-42;}";}
+    auto qualified_program=axiom::compile_file(library_directory/"qualified_app.ax");auto qualified_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(qualified_program)),library_directory).call("main");assert(std::get<std::int64_t>(qualified_result)==42);
+    {std::ofstream application(library_directory/"ambiguous_app.ax");application<<"import alpha;import beta;func main:int(){return choose();}";}
+    try{(void)axiom::compile_file(library_directory/"ambiguous_app.ax");assert(false);}catch(const axiom::SourceError&error){assert(error.message().find("ambiguous function reference: choose")!=std::string::npos);}
     {std::ofstream first(library_directory/"first.ax");first<<"export\nimport second;func one:public int(){return 1;}";}
     {std::ofstream second(library_directory/"second.ax");second<<"export\nimport first;func two:public int(){return 2;}";}
     {std::ofstream cycle(library_directory/"cycle.ax");cycle<<"import first;func main:int(){return one();}";}

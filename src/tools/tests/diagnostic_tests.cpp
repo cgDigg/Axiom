@@ -32,6 +32,21 @@ void expect_error(Action action, const std::string& reason) {
 } // namespace
 
 int main() {
+    expect_error([] { (void)axiom::compile_source("value count:int=1;func main:int(){return count;}"); }, "global variable must be const");
+    expect_error([] { (void)axiom::compile_source("value count:const int;func main:int(){return 0;}"); }, "global const requires initializer");
+    expect_error([] { (void)axiom::compile_source("value count:const int=true;func main:int(){return 0;}"); }, "global initializer type mismatch");
+    expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){count=2;return count;}"); }, "cannot assign global const");
+    expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){free count;return 0;}"); }, "cannot free global const");
+    expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){value count:int=2;return count;}"); }, "ambiguous variable reference: count");
+    expect_error([] { (void)axiom::compile_source("func main:int(){return member$value;}"); }, "member$ requires an instance space method");
+    expect_error([] { (void)axiom::compile_source("class Tools{func read:static int(){return member$value;}}func main:int(){return 0;}"); }, "member$ requires an instance space method");
+    expect_error([] { (void)axiom::compile_source("func main:int(int value){return local$value;}"); }, "local$ does not name a local variable");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value value:int=1;return argv$value;}"); }, "argv$ does not name a parameter");
+    expect_error([] { (void)axiom::compile_source("func main:int(){return mystery$value;}"); }, "unknown caller qualifier: mystery");
+    expect_error([] { (void)axiom::compile_source("func helper:int(){return 1;}namespace n{func helper:int(){return 2;}func check:int(){return helper();}}func main:int(){return 0;}"); }, "ambiguous function reference: helper");
+    expect_error([] { (void)axiom::compile_source("value items:const int[2]={1,2};func main:int(){items[0]=3;return 0;}"); }, "cannot modify const array");
+    expect_error([] { (void)axiom::compile_source("import cpp;value items:const List<int>=List<int>();func main:int(){items.new(1);return 0;}"); }, "cannot mutate const List");
+
     expect_error([] {
         (void)axiom::compile_source("func main:int() {\n    value broken:flaot;\n    return 0;\n}");
     }, 2, 5, "unknown variable type: flaot");
