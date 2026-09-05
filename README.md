@@ -1,7 +1,7 @@
-# MCLang
+# Axiom
 
-MCLang 是一个使用 C++20 实现的静态类型语言工具链。仓库包含编译器前端、
-MCLBC 字节码格式与虚拟机、命令行程序、字节码检查工具、语言文档和 Windows
+Axiom 是一个使用 C++20 实现的静态类型语言工具链。仓库包含编译器前端、
+Axiom 字节码格式与虚拟机、命令行程序、字节码检查工具、语言文档和 Windows
 安装包生成脚本。
 
 ## 目录
@@ -37,9 +37,9 @@ src\build.bat
 
 构建脚本会运行测试，并把可用文件安装到 `src/dist/`。主要程序为：
 
-- `langcl.exe`：将 `.lang` 源文件编译为 MCLBC；
-- `lang.exe`：运行 MCLBC 程序；
-- `mclbc-dump.exe`：输出 MCLBC 文件内容。
+- `langcl.exe`：将 `.lang` 源文件编译为 Axiom程序；
+- `lang.exe`：运行 Axiom 程序；
+- `mclbc-dump.exe`：输出 Axiom 文件内容。
 
 更详细的编译器说明见 [src/README.md](src/README.md)。
 
@@ -50,8 +50,8 @@ tools\build.bat --check
 tools\build.bat
 ```
 
-构建结果位于 `tools/dist/bin/`，包含 `mclang-symbol.exe`、`mclbc-info.exe` 和
-`mclbc-disasm.exe`。使用方式见 [tools/README.md](tools/README.md)。
+构建结果位于 `tools/dist/bin/`，包含 `axiom-symbol.exe`、`axiom-info.exe` 和
+`axiom-disasm.exe`。使用方式见 [tools/README.md](tools/README.md)。
 
 ## 快速使用
 
@@ -66,7 +66,13 @@ tools\dist\bin\mclbc-disasm.exe basic.mclbc
 ## 开发约定
 
 - 源代码使用 C++20；
-- 可提交的示例以 `.lang` 源文件为主，生成的 `.lbc`、`.mclbc`、`.symbol`、
+- 可提交的示例以 `.lang` 源文件为主，生成的 `.ax`、`.axbin`、`.symbol`、
   `.exe` 和 `.lib` 文件由构建流程产生；
 - 修改 `src/` 后运行 `src\build.bat`；修改 `tools/` 后运行
   `tools\build.bat`，两个脚本都会执行对应测试。
+
+## 教程
+
+看教程可以到这两个地方：
+- [html版](docs/html/index.html)
+- [rst版](docs/rst/index.rst)
