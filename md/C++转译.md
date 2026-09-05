@@ -18,6 +18,14 @@ axiom-aot math.axbin --library -o math.cpp --header math.hpp
 cl /EHsc /c math.cpp /I.
 ```
 
+对于可以用稳定 C++ 基础类型表达的顶层公开函数，生成器还会按照 `.symbol` 中的正式简记符号产生真实的 `extern "C"` 导出。例如 `ms|function|_Fmsi|int|` 会生成并导出：
+
+```cpp
+extern "C" AXIOM_AOT_EXPORT long long _Fmsi();
+```
+
+如果 `.axbin` 旁存在同名 `.symbol` 却没有指定 `--library`/`-LIB`，生成器会停止并提示使用库模式，避免误生成带 `main()` 的可执行文件。
+
 ## 语言库
 
 转译器应当支持与 `axiomc` 相同的 `import` 和库搜索规则：
@@ -28,6 +36,19 @@ axiom-aot app.axbin -o app.cpp -I header -I vendor/include
 ```
 
 语言库在 AOT 阶段表现为 C++ 头文件导入。`-I`/`--header-dir` 可重复使用，目录中的 `.h`、`.hh`、`.hpp`、`.hxx` 会递归写成生成源文件的 `#include`。`std` 功能直接使用 C++ 标准库实现。
+
+生成器不仅包含头文件，还会绑定 AXBIN 中的外部调用：
+
+- `.axbin` 依赖调用同名 AOT 库头文件提供的导出接口；应用最终需要与该库生成的 `.cpp`、静态库或动态库一起链接。
+- `.dll`/`.so` C 扩展根据 AXBIN 保存的签名直接调用头文件中的 `extern "C"` 符号，不再在运行时通过 Axiom VM 加载。
+- 跨 AOT 库边界目前支持 `int`、`float`、`bool`、`byte`、`str` 和 `string`；数组、`List` 和自定义对象仍需后续的稳定 ABI。
+
+所有非标准库头文件都使用双引号形式，例如：
+
+```cpp
+#include "math.hpp"
+#include "sample.hpp"
+```
 
 ## 自定义头文件
 

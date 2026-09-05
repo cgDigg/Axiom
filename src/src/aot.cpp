@@ -56,6 +56,35 @@ std::string cpp_quote(const std::string&value){
     }
     out<<'"';return out.str();
 }
+std::string bytecode_type_code(std::uint32_t type){
+    switch(static_cast<TypeKind>(type)){
+    case TypeKind::integer:return "i";
+    case TypeKind::floating:return "f";
+    case TypeKind::boolean:return "b";
+    case TypeKind::string:return "s";
+    case TypeKind::byte:return "y";
+    case TypeKind::custom:return "string";
+    case TypeKind::void_type:return "v";
+    case TypeKind::array:case TypeKind::list:break;
+    }
+    throw SourceError("unsupported external AOT type");
+}
+std::vector<std::string> c_parameter_codes(const bytecode::Function&function){
+    auto marker=function.symbol.rfind("_F"+function.name);
+    if(marker==std::string::npos)throw SourceError("invalid C extension symbol: "+function.symbol);
+    auto codes=function.symbol.substr(marker+2+function.name.size());
+    auto result_code=bytecode_type_code(function.return_type);
+    if(!codes.ends_with(result_code))throw SourceError("invalid C extension return type in symbol: "+function.symbol);
+    codes.resize(codes.size()-result_code.size());
+    std::vector<std::string>result;
+    for(std::uint32_t index=0;index<function.parameter_count;++index){
+        if(codes.starts_with("string")){result.emplace_back("string");codes.erase(0,6);}
+        else if(!codes.empty()&&std::string_view("ifbsy").find(codes.front())!=std::string_view::npos){result.emplace_back(1,codes.front());codes.erase(0,1);}
+        else throw SourceError("unsupported C extension parameter type in symbol: "+function.symbol);
+    }
+    if(!codes.empty())throw SourceError("invalid C extension signature: "+function.symbol);
+    return result;
+}
 std::vector<Type> parameter_types(const FunctionAst&function){
     std::vector<Type>result;for(const auto&parameter:function.parameters)result.push_back(parameter.type);return result;
 }
@@ -433,8 +462,22 @@ void generate_cpp_file(const std::filesystem::path&source,const std::filesystem:
 AotArtifacts generate_aot(const bytecode::Program&program,std::string_view header_name,const std::vector<std::filesystem::path>&imported_headers,bool library_mode,const std::vector<std::string>&exported_symbols){
     AotArtifacts result;
     const auto library_namespace="axiom_aot_"+cpp_id(std::filesystem::path(header_name).stem().string());
+    std::vector<std::size_t>exports;
     if(library_mode){
-        result.header="#pragma once\n#include <cstddef>\n\n#if defined(_WIN32)\n#define AXIOM_AOT_EXPORT __declspec(dllexport)\n#else\n#define AXIOM_AOT_EXPORT __attribute__((visibility(\"default\")))\n#endif\n\nnamespace "+library_namespace+" {\nstruct value;\nAXIOM_AOT_EXPORT const char* symbols();\nAXIOM_AOT_EXPORT value* make_int(long long input);\nAXIOM_AOT_EXPORT value* make_float(long double input);\nAXIOM_AOT_EXPORT value* make_bool(bool input);\nAXIOM_AOT_EXPORT value* make_str(const char* input);\nAXIOM_AOT_EXPORT value* invoke(const char* symbol, const value* const* arguments, std::size_t count);\nAXIOM_AOT_EXPORT long long get_int(const value* input);\nAXIOM_AOT_EXPORT long double get_float(const value* input);\nAXIOM_AOT_EXPORT bool get_bool(const value* input);\nAXIOM_AOT_EXPORT const char* get_str(const value* input);\nAXIOM_AOT_EXPORT void release(value* result);\nAXIOM_AOT_EXPORT const char* last_error();\n}\n";
+        std::unordered_set<std::string>visible(exported_symbols.begin(),exported_symbols.end());
+        for(std::size_t index=0;index<program.functions.size();++index){const auto&function=program.functions[index];if(function.code_count&&((visible.empty()&&function.flags==0)||visible.contains(function.symbol)))exports.push_back(index);}
+        if(!exported_symbols.empty()&&exports.empty())throw SourceError("AXBIN and symbol file do not contain matching public functions");
+    }
+    if(library_mode){
+        result.header="#pragma once\n#include <cstddef>\n#include <cstdint>\n#include <string>\n\n#if defined(_WIN32)\n#define AXIOM_AOT_EXPORT __declspec(dllexport)\n#else\n#define AXIOM_AOT_EXPORT __attribute__((visibility(\"default\")))\n#endif\n\nnamespace "+library_namespace+" {\nstruct value;\nAXIOM_AOT_EXPORT const char* symbols();\nAXIOM_AOT_EXPORT value* make_int(long long input);\nAXIOM_AOT_EXPORT value* make_float(long double input);\nAXIOM_AOT_EXPORT value* make_bool(bool input);\nAXIOM_AOT_EXPORT value* make_str(const char* input);\nAXIOM_AOT_EXPORT value* invoke(const char* symbol, const value* const* arguments, std::size_t count);\nAXIOM_AOT_EXPORT long long get_int(const value* input);\nAXIOM_AOT_EXPORT long double get_float(const value* input);\nAXIOM_AOT_EXPORT bool get_bool(const value* input);\nAXIOM_AOT_EXPORT const char* get_str(const value* input);\nAXIOM_AOT_EXPORT void release(value* result);\nAXIOM_AOT_EXPORT const char* last_error();\n";
+        for(auto index:exports){
+            const auto&function=program.functions[index];if(!function.symbol.starts_with("_F")||!std::all_of(function.symbol.begin(),function.symbol.end(),[](unsigned char value){return std::isalnum(value)||value=='_';}))continue;
+            std::vector<std::string>codes;try{codes=c_parameter_codes(function);}catch(const SourceError&){continue;}
+            auto type=[](std::string_view code){if(code=="i")return std::string("long long");if(code=="f")return std::string("long double");if(code=="b")return std::string("bool");if(code=="y")return std::string("std::uint8_t");return std::string("std::string");};
+            auto result_code=bytecode_type_code(function.return_type);result.header+="extern \"C\" AXIOM_AOT_EXPORT "+(result_code=="v"?std::string("void"):type(result_code))+" "+function.symbol+"(";
+            for(std::size_t position=0;position<codes.size();++position){if(position)result.header+=", ";result.header+=type(codes[position])+" arg"+std::to_string(position);}result.header+=");\n";
+        }
+        result.header+="}\n";
     }else result.header="#pragma once\n\nnamespace axiom_aot {\nlong long run();\n}\n";
     std::ostringstream source;
     source<<"// Generated from AXBIN by Axiom-AOT.\n#include \""<<header_name<<"\"\n";
@@ -555,12 +598,68 @@ static Value native_call(unsigned id,const std::vector<Value>& args){
     if(id==56){std::shared_ptr<Object> self=object_of(args.at(0));self->members.at(0)=args.at(1);return Value();}
     throw std::runtime_error("unsupported native function");
 }
+)CPP";
+    source<<"static Value external_call(unsigned function_index,const std::vector<Value>& args){switch(function_index){";
+    constexpr std::uint32_t external_flag=0x40000000u,c_external_flag=0x20000000u,dependency_mask=0x1fffffffu;
+    for(std::size_t index=0;index<program.functions.size();++index){
+        const auto&function=program.functions[index];
+        if((function.flags&(external_flag|c_external_flag))==0)continue;
+        auto dependency=function.flags&dependency_mask;
+        if(dependency>=program.dependencies.size())throw SourceError("external function has invalid dependency: "+function.symbol);
+        source<<"case "<<index<<":{";
+        if((function.flags&c_external_flag)!=0){
+            auto codes=c_parameter_codes(function);
+            auto argument=[&](std::size_t position){
+                const auto&code=codes[position];auto item="args.at("+std::to_string(position)+")";
+                if(code=="i")return "static_cast<Axiom::Int>(integer_of("+item+"))";
+                if(code=="y")return "static_cast<Axiom::Byte>(integer_of("+item+"))";
+                if(code=="f")return "static_cast<Axiom::Float>(number("+item+"))";
+                if(code=="b")return "static_cast<Axiom::Bool>(boolean_of("+item+"))";
+                return "text_of("+item+").c_str()";
+            };
+            auto call="::"+function.name+"(";for(std::size_t position=0;position<codes.size();++position){if(position)call+=",";call+=argument(position);}call+=")";
+            switch(static_cast<TypeKind>(function.return_type)){
+            case TypeKind::void_type:source<<call<<";return Value();";break;
+            case TypeKind::integer:case TypeKind::byte:source<<"return Value(static_cast<long long>("<<call<<"));";break;
+            case TypeKind::floating:source<<"return Value(static_cast<long double>("<<call<<"));";break;
+            case TypeKind::boolean:source<<"return Value(static_cast<bool>("<<call<<"));";break;
+            case TypeKind::string:source<<"{auto result="<<call<<";return Value(std::string(result?result:\"\"));}";break;
+            case TypeKind::custom:source<<"{auto result="<<call<<";return make_string(result?result:\"\");}";break;
+            case TypeKind::array:case TypeKind::list:throw SourceError("C extension arrays are not supported by AOT: "+function.symbol);
+            }
+        }else{
+            auto dependency_namespace="axiom_aot_"+cpp_id(std::filesystem::path(program.dependencies[dependency]).stem().string());
+            source<<"std::vector<"<<dependency_namespace<<"::value*> owned;std::vector<const "<<dependency_namespace<<"::value*> values;"<<dependency_namespace<<"::value* result=0;"
+                  <<"try{for(const auto& argument:args){"<<dependency_namespace<<"::value* converted=0;switch(argument.kind){"
+                  <<"case Value::integer:converted="<<dependency_namespace<<"::make_int(argument.i);break;"
+                  <<"case Value::floating:converted="<<dependency_namespace<<"::make_float(argument.f);break;"
+                  <<"case Value::boolean:converted="<<dependency_namespace<<"::make_bool(argument.b);break;"
+                  <<"case Value::text:converted="<<dependency_namespace<<"::make_str(argument.s.c_str());break;"
+                  <<"case Value::object:if(argument.o&&argument.o->type==\"string\")converted="<<dependency_namespace<<"::make_str(argument.o->state.c_str());break;"
+                  <<"default:break;}if(!converted)throw std::runtime_error(\"AOT library arguments currently support scalar and string values\");owned.push_back(converted);values.push_back(converted);}"
+                  <<"result="<<dependency_namespace<<"::invoke("<<cpp_quote(function.symbol)<<",values.empty()?0:values.data(),values.size());"
+                  <<"if(!result)throw std::runtime_error("<<dependency_namespace<<"::last_error());Value converted;";
+            switch(static_cast<TypeKind>(function.return_type)){
+            case TypeKind::void_type:source<<"converted=Value();";break;
+            case TypeKind::integer:case TypeKind::byte:source<<"converted=Value("<<dependency_namespace<<"::get_int(result));";break;
+            case TypeKind::floating:source<<"converted=Value("<<dependency_namespace<<"::get_float(result));";break;
+            case TypeKind::boolean:source<<"converted=Value("<<dependency_namespace<<"::get_bool(result));";break;
+            case TypeKind::string:source<<"converted=Value(std::string("<<dependency_namespace<<"::get_str(result)));";break;
+            case TypeKind::custom:source<<"converted=make_string("<<dependency_namespace<<"::get_str(result));";break;
+            case TypeKind::array:case TypeKind::list:throw SourceError("AOT library arrays are not supported across generated modules: "+function.symbol);
+            }
+            source<<dependency_namespace<<"::release(result);result=0;for(auto item:owned)"<<dependency_namespace<<"::release(item);return converted;}catch(...){if(result)"<<dependency_namespace<<"::release(result);for(auto item:owned)"<<dependency_namespace<<"::release(item);throw;}";
+        }
+        source<<"}";
+    }
+    source<<"default:throw std::runtime_error(\"unknown external AOT function\");}}\n";
+    source<<R"CPP(
 static Value execute(unsigned function_index,const std::vector<Value>& arguments){
     const unsigned native_flag=0x80000000u,external_flag=0x40000000u,c_external_flag=0x20000000u;
     const Function& function=functions[function_index];
     if(arguments.size()!=function.parameters)throw std::runtime_error("argument count mismatch");
     if(function.flags&native_flag)return native_call(function.flags&~native_flag,arguments);
-    if(function.flags&(external_flag|c_external_flag))throw std::runtime_error("AOT external function must be supplied by an imported C++ header");
+    if(function.flags&(external_flag|c_external_flag))return external_call(function_index,arguments);
     std::vector<Value> locals(function.locals),stack;std::copy(arguments.begin(),arguments.end(),locals.begin());
     std::vector<unsigned> handlers;unsigned pc=function.offset,end=function.offset+function.count;
     while(pc<end){Instruction instruction=code[pc++];try{switch(instruction.op){
@@ -602,15 +701,22 @@ static Value execute(unsigned function_index,const std::vector<Value>& arguments
 }
 )CPP";
     if(library_mode){
-        std::unordered_set<std::string>visible(exported_symbols.begin(),exported_symbols.end());
-        std::vector<std::size_t>exports;
-        for(std::size_t index=0;index<program.functions.size();++index){const auto&function=program.functions[index];if(function.code_count&&((visible.empty()&&function.flags==0)||visible.contains(function.symbol)))exports.push_back(index);}
-        if(!exported_symbols.empty()&&exports.empty())throw SourceError("AXBIN and symbol file do not contain matching public functions");
         source<<"}\n\nnamespace "<<library_namespace<<" {\nstruct value { axiom_aot::Value storage; explicit value(const axiom_aot::Value& input):storage(input){} };\nstatic std::string error_text;\n";
         source<<"const char* symbols(){return "<<cpp_quote([&]{std::string text;for(auto index:exports){if(!text.empty())text+='\n';text+=program.functions[index].symbol;}return text;}())<<";}\nvalue* make_int(long long input){return new value(axiom_aot::Value(input));}\nvalue* make_float(long double input){return new value(axiom_aot::Value(input));}\nvalue* make_bool(bool input){return new value(axiom_aot::Value(input));}\nvalue* make_str(const char* input){return new value(axiom_aot::Value(input?input:\"\"));}\n";
         source<<"value* invoke(const char* symbol,const value* const* arguments,std::size_t count){try{if(!symbol)throw std::runtime_error(\"symbol is null\");std::vector<axiom_aot::Value> values;values.reserve(count);for(std::size_t i=0;i<count;++i){if(!arguments||!arguments[i])throw std::runtime_error(\"argument is null\");values.push_back(arguments[i]->storage);}";
         for(std::size_t position=0;position<exports.size();++position){auto index=exports[position];source<<(position?"else ":"")<<"if(std::string(symbol)=="<<cpp_quote(program.functions[index].symbol)<<")return new value(axiom_aot::execute("<<index<<",values));";}
-        source<<"throw std::runtime_error(\"unknown exported Axiom symbol\");}catch(const std::exception& error){error_text=error.what();return 0;}}\nlong long get_int(const value* input){if(!input)return 0;return axiom_aot::integer_of(input->storage);}\nlong double get_float(const value* input){if(!input)return 0;return axiom_aot::number(input->storage);}\nbool get_bool(const value* input){if(!input)return false;return axiom_aot::boolean_of(input->storage);}\nconst char* get_str(const value* input){if(!input)return \"\";return input->storage.kind==axiom_aot::Value::text?input->storage.s.c_str():input->storage.o->state.c_str();}\nvoid release(value* result){delete result;}\nconst char* last_error(){return error_text.c_str();}\n}\n";
+        source<<"throw std::runtime_error(\"unknown exported Axiom symbol\");}catch(const std::exception& error){error_text=error.what();return 0;}}\nlong long get_int(const value* input){if(!input)return 0;return axiom_aot::integer_of(input->storage);}\nlong double get_float(const value* input){if(!input)return 0;return axiom_aot::number(input->storage);}\nbool get_bool(const value* input){if(!input)return false;return axiom_aot::boolean_of(input->storage);}\nconst char* get_str(const value* input){if(!input)return \"\";return input->storage.kind==axiom_aot::Value::text?input->storage.s.c_str():input->storage.o->state.c_str();}\nvoid release(value* result){delete result;}\nconst char* last_error(){return error_text.c_str();}\n";
+        for(auto index:exports){
+            const auto&function=program.functions[index];if(!function.symbol.starts_with("_F")||!std::all_of(function.symbol.begin(),function.symbol.end(),[](unsigned char value){return std::isalnum(value)||value=='_';}))continue;
+            std::vector<std::string>codes;try{codes=c_parameter_codes(function);}catch(const SourceError&){continue;}
+            auto type=[](std::string_view code){if(code=="i")return std::string("long long");if(code=="f")return std::string("long double");if(code=="b")return std::string("bool");if(code=="y")return std::string("std::uint8_t");return std::string("std::string");};
+            auto result_code=bytecode_type_code(function.return_type);source<<"extern \"C\" "<<(result_code=="v"?std::string("void"):type(result_code))<<' '<<function.symbol<<'(';
+            for(std::size_t position=0;position<codes.size();++position){if(position)source<<',';source<<type(codes[position])<<" arg"<<position;}source<<"){std::vector<axiom_aot::Value> arguments;arguments.reserve("<<codes.size()<<");";
+            for(std::size_t position=0;position<codes.size();++position){if(codes[position]=="y")source<<"arguments.emplace_back(static_cast<long long>(arg"<<position<<"));";else if(codes[position]=="string")source<<"arguments.push_back(axiom_aot::make_string(arg"<<position<<"));";else source<<"arguments.emplace_back(arg"<<position<<");";}
+            if(result_code=="v")source<<"(void)axiom_aot::execute("<<index<<",arguments);return;";
+            else{source<<"auto result=axiom_aot::execute("<<index<<",arguments);return ";if(result_code=="i")source<<"axiom_aot::integer_of(result)";else if(result_code=="y")source<<"static_cast<std::uint8_t>(axiom_aot::integer_of(result))";else if(result_code=="f")source<<"axiom_aot::number(result)";else if(result_code=="b")source<<"axiom_aot::boolean_of(result)";else source<<"axiom_aot::text_of(result)";source<<';';}source<<"}\n";
+        }
+        source<<"}\n";
     }else{
         source<<"long long run(){Value value=execute("<<program.entry_function<<",std::vector<Value>());if(value.kind==Value::none)return 0;if(value.kind==Value::integer)return value.i;throw std::runtime_error(\"Axiom entry must return int, byte, or void\");}\n"
               <<"}\n\nint main(){try{return static_cast<int>(axiom_aot::run());}catch(const std::exception& error){std::cerr<<\"Axiom runtime error: \"<<error.what()<<'\\n';return 1;}}\n";
@@ -622,12 +728,14 @@ void generate_aot_files(const std::filesystem::path&input,const std::filesystem:
     if(cpp_output.extension()!=".cpp")throw SourceError("Axiom-AOT source output must use the .cpp extension");
     if(header_output.extension()!=".hpp"&&header_output.extension()!=".h")throw SourceError("Axiom-AOT header output must use .hpp or .h");
     auto program=bytecode::read_file(input);
+    auto symbol_path=input;symbol_path.replace_extension(".symbol");
+    if(!library_mode&&std::filesystem::is_regular_file(symbol_path))throw SourceError("symbol file found beside AXBIN; generate this library with --library or -LIB: "+symbol_path.string());
     auto directories=header_directories;directories.insert(directories.begin(),input.parent_path());auto automatic=cpp_output.parent_path()/"header";
     if(std::filesystem::is_directory(automatic))directories.push_back(automatic);
     auto headers=find_dependency_headers(directories,program.dependencies,cpp_output);
     std::vector<std::string>exported_symbols;
     if(library_mode){
-        auto symbol_path=input;symbol_path.replace_extension(".symbol");std::ifstream symbols(symbol_path,std::ios::binary);
+        std::ifstream symbols(symbol_path,std::ios::binary);
         if(!symbols)throw SourceError("AOT library mode requires symbol file: "+symbol_path.string());
         for(std::string line;std::getline(symbols,line);){if(!line.empty()&&line.back()=='\r')line.pop_back();std::size_t first=line.find('|'),second=first==std::string::npos?first:line.find('|',first+1),third=second==std::string::npos?second:line.find('|',second+1);if(second!=std::string::npos&&third!=std::string::npos)exported_symbols.push_back(line.substr(second+1,third-second-1));}
     }
