@@ -39,9 +39,11 @@ axiom-aot app.axbin -o app.cpp -I header -I vendor/include
 
 生成器不仅包含头文件，还会绑定 AXBIN 中的外部调用：
 
-- `.axbin` 依赖调用同名 AOT 库头文件提供的导出接口；应用最终需要与该库生成的 `.cpp`、静态库或动态库一起链接。
+- `.axbin` 依赖优先直接调用同名 AOT 库头文件声明的简记符号（例如 `_Faddiii`），不再为基础类型函数绕经字符串查询和 `invoke()`；应用最终需要与该库生成的 `.cpp`、静态库或动态库一起链接。
 - `.dll`/`.so` C 扩展根据 AXBIN 保存的签名直接调用头文件中的 `extern "C"` 符号，不再在运行时通过 Axiom VM 加载。
 - 跨 AOT 库边界目前支持 `int`、`float`、`bool`、`byte`、`str` 和 `string`；数组、`List` 和自定义对象仍需后续的稳定 ABI。
+
+生成的库源文件会自行定义 `AXIOM_AOT_BUILD_LIBRARY` 来启用导出属性；调用方只包含头文件，不会错误地把导入的简记符号再次标记为 `dllexport`。
 
 所有非标准库头文件都使用双引号形式，例如：
 

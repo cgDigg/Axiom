@@ -46,3 +46,10 @@ add|function|_Faddiii|int|int,int
 ```
 
 导入器可以读取旧版本的中文类别 `函数`，但新生成的文件只写入 `function`。
+
+## C 扩展导出
+
+C 扩展在 Axiom 源码中仍使用 `库名::函数名(...)` 调用，但 VM 和 AOT 后端会调用
+函数简记符号的 `_F...` 部分。例如 `sample::add(int,int):int` 对应的 DLL/共享库导出名为
+`_Faddiii`。非类型空间前缀 `_NI_Csample@` 只用于 Axiom 内部的完整符号，不进入 C ABI，
+因为 `@` 等字符不是可移植的 C 标识符。

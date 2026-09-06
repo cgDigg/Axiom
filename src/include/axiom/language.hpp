@@ -77,7 +77,7 @@ struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
 struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,namespace_name,origin; bool non_type_owner{},c_external{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; bool non_type_owner{},c_external{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;

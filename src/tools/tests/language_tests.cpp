@@ -44,6 +44,18 @@ int main(){
     assert(std::get<std::int64_t>(value)==42);
     auto direct_global=axiom::VirtualMachine(program).call("read_global");
     assert(std::get<std::int64_t>(direct_global)==42);
+    axiom::bytecode::Program c_shorthand;
+#ifdef _WIN32
+    c_shorthand.dependencies={"sample.dll"};
+    const auto c_extension_directory=std::filesystem::current_path()/"Release";
+#else
+    c_shorthand.dependencies={"libsample.so"};
+    const auto c_extension_directory=std::filesystem::current_path();
+#endif
+    c_shorthand.constants={std::int64_t{40},std::int64_t{2}};
+    c_shorthand.functions={{"main","_Fmaini",static_cast<std::uint32_t>(axiom::TypeKind::integer),0,0,4,0,4,0},{"add","_NI_Csample@_Faddiii",static_cast<std::uint32_t>(axiom::TypeKind::integer),2,2,0,0,0,0x20000000u}};
+    c_shorthand.code={{axiom::bytecode::OpCode::constant,0,0,0},{axiom::bytecode::OpCode::constant,0,0,1},{axiom::bytecode::OpCode::call,0,0,1,2},{axiom::bytecode::OpCode::RET,0,0,1}};
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(c_shorthand),c_extension_directory).call("main"))==42);
     auto qualified_callers=axiom::compile_source(R"(
         value score:const int=1;
         func helper:int(){return 2;}

@@ -45,7 +45,7 @@ src\dist\bin\axiomc.exe math.ax --library
 
 新生成的顶层函数符号记录使用英文类别 `function`，例如 `add|function|_Faddiii|int|int,int`。导入器仍接受旧类别 `函数`，用于兼容已有 `.symbol` 文件。
 
-应用编译时优先查找 `.symbol + .axbin`；找到后只解析符号表，不读取库源码。Compiler 在应用 AXBIN 中写入 dependencies 节和 external 函数占位。`axiom.exe` 以应用字节码所在目录为根递归加载 `.axbin`，检测缺失或循环依赖，重定位字符串、常量、函数、代码、跳转和 static 槽索引，并按正式简记符号绑定调用。未解析或重复定义的外部符号会在程序开始执行前报错。
+应用编译时优先查找 `.symbol + .axbin`；找到后只解析符号表，不读取库源码。Compiler 在应用 AXBIN 中写入 dependencies 节和 external 函数占位。`axiom.exe` 以应用字节码所在目录为根递归加载 `.axbin`，检测缺失或循环依赖，重定位字符串、常量、函数、代码、跳转和 static 槽索引，并按正式简记符号绑定调用。C 动态扩展同样按可移植的 `_F...` 简记符号导出解析，不再按源码函数名解析。未解析或重复定义的外部符号会在程序开始执行前报错。
 
 `main` 返回的 `int` 或 `byte` 会作为 `axiom.exe` 的进程退出码，`void` 对应退出码 `0`。其他返回类型会产生运行时错误。
 
