@@ -99,4 +99,10 @@ int main() {
     expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:List<int>=List<int>();items.delete(1.5);return 0;}"); }, "List.delete index must be int");
     expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:const List<int>=List<int>();items.new(1);return 0;}"); }, "cannot mutate const List");
     expect_error([] { (void)axiom::compile_source("import cpp;func main:int(){value items:const List<int>=List<int>();items[0]=1;return 0;}"); }, "cannot modify const array");
+    expect_error([] { (void)axiom::compile_source("class Box{func init:public void(){return;}}func main:int(){value item:type$Box=Box();return 0;}"); }, "type$ requires a built-in type: Box");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:class$int=1;return 0;}"); }, "class$ requires a class type: int");
+    expect_error([] { (void)axiom::compile_source("class Box{func init:public void(){return;}}func main:int(){value item:enum$Box=Box();return 0;}"); }, "enum$ requires an enum type: Box");
+    expect_error([] { (void)axiom::compile_source("enum Answer{Right}func main:int(){value item:class$Answer=Answer::Right;return 0;}"); }, "class$ requires a class type: Answer");
+    expect_error([] { (void)axiom::compile_source("func main:int(){return type$int(1);}"); }, "type$ names a type and cannot be called: int");
+    expect_error([] { (void)axiom::compile_source("class Box{func init:public void(){return;}}func main:int(){return enum$Box::missing;}"); }, "enum$ requires an enum: Box");
 }

@@ -16,6 +16,9 @@
    static$helper()
    lib_math$add(20, 22)
 
+这里的限定符用于选择值或函数的来源。类型位置使用的 ``type$``、``class$`` 和
+``enum$`` 属于另一组语法，参见 :doc:`type-qualifiers`。
+
 支持的限定符
 ------------
 

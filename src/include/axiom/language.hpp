@@ -29,6 +29,7 @@ struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
     std::optional<std::uint32_t> length;
+    std::string qualifier;
     static const Type integer, floating, boolean, string, byte, void_type;
     [[nodiscard]] static Type custom(std::string name);
     [[nodiscard]] static Type array(Type element, std::optional<std::uint32_t> length=std::nullopt);
@@ -39,7 +40,7 @@ struct Type {
     [[nodiscard]] Type element_type() const;
     [[nodiscard]] std::string display() const;
     explicit operator std::uint32_t() const noexcept { return static_cast<std::uint32_t>(kind); }
-    auto operator==(const Type&) const -> bool = default;
+    [[nodiscard]] bool operator==(const Type&) const noexcept;
 };
 [[nodiscard]] std::string type_code(const Type& type);
 [[nodiscard]] std::string function_symbol(std::string_view name,
@@ -58,7 +59,7 @@ struct ArrayLiteralExpr:Expr { std::vector<ExprPtr> values; };
 struct ListExpr:Expr { Type element; };
 struct IndexExpr:Expr { ExprPtr value,index; };
 struct SizeExpr:Expr { ExprPtr value; };
-struct MemberExpr:Expr { ExprPtr value; std::string name; std::uint32_t member_index{}; bool static_member{},scope_access{}; };
+struct MemberExpr:Expr { ExprPtr value; std::string name,qualifier; std::uint32_t member_index{}; bool static_member{},scope_access{}; };
 struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
 using StmtPtr=std::unique_ptr<Statement>;
 struct VariableStmt:Statement { std::string name; Type type; bool constant{}; ExprPtr initializer; };

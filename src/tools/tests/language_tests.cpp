@@ -44,6 +44,27 @@ int main(){
     assert(std::get<std::int64_t>(value)==42);
     auto direct_global=axiom::VirtualMachine(program).call("read_global");
     assert(std::get<std::int64_t>(direct_global)==42);
+    auto qualified_types=axiom::compile_source(R"(
+        import cpp;
+        enum Answer{Wrong=0,Right=2}
+        class Box{
+            value number:private type$int;
+            func init:public type$void(type$int number){member$number=argv$number;return;}
+            func read:public type$int(){return member$number;}
+        }
+        func combine:type$int(class$Box box,enum$Answer answer){
+            if answer==enum$Answer::Right;{return box.read()+2;}
+            return box.read();
+        }
+        func main:type$int(){
+            value box:class$Box=class$Box(40);
+            value answer:enum$Answer=enum$Answer::Right;
+            value values:List<type$int>=List<type$int>();
+            values.new(combine(box,answer));
+            return values[0];
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(qualified_types)).call("main"))==42);
     axiom::bytecode::Program c_shorthand;
 #ifdef _WIN32
     c_shorthand.dependencies={"sample.dll"};
