@@ -105,4 +105,8 @@ int main() {
     expect_error([] { (void)axiom::compile_source("enum Answer{Right}func main:int(){value item:class$Answer=Answer::Right;return 0;}"); }, "class$ requires a class type: Answer");
     expect_error([] { (void)axiom::compile_source("func main:int(){return type$int(1);}"); }, "type$ names a type and cannot be called: int");
     expect_error([] { (void)axiom::compile_source("class Box{func init:public void(){return;}}func main:int(){return enum$Box::missing;}"); }, "enum$ requires an enum: Box");
+    expect_error([] { (void)axiom::compile_source("func keep:auto<int,float>(auto<int,float> value){return value;}func main:int(){return keep(true);}"); }, "no matching function overload: keep");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:auto;return 0;}"); }, "auto variable requires an initializer: item");
+    expect_error([] { (void)axiom::compile_source("func main:int(int input){compif input==1;{return 1;}else{return 0;}}"); }, "compif condition is not compile-time computable");
+    expect_error([] { (void)axiom::compile_source("func pair:auto(auto left,auto right){return left;}func main:int(){return pair(1,2.0);}"); }, "no matching function overload: pair");
 }

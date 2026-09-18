@@ -65,6 +65,35 @@ int main(){
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(qualified_types)).call("main"))==42);
+    auto generics=axiom::compile_source(R"(
+        func select:auto<int,float>(auto<int,float> value){
+            compif Type()==int and 1+1==2;{return value+2;}
+            else{return value+0.5;}
+        }
+        class Echo{
+            func init:public void(){return;}
+            func same:public auto(auto value){compif value.Type()==int;{return value;}else{return value;}}
+        }
+        class GenericBox{
+            func init:public void(auto value){compif Tyoe()==int;{return;}else{return;}}
+        }
+        class StaticPicker{
+            func choose:static auto(auto value){return value;}
+        }
+        func main:int(){
+            value base:auto=40;
+            value decimal:auto<int,float>=1.5;
+            value echo:Echo=Echo();
+            value box:GenericBox=GenericBox(1);
+            value checked:int=StaticPicker::choose(echo.same(2));
+            if select(decimal)==2.0;{return select(base);}
+            return checked;
+        }
+    )");
+    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectii";}));
+    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectff";}));
+    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_CEcho@_Fsameii";}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(generics)).call("main"))==42);
     axiom::bytecode::Program c_shorthand;
 #ifdef _WIN32
     c_shorthand.dependencies={"sample.dll"};
