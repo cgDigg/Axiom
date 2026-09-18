@@ -24,19 +24,22 @@ public: explicit Lexer(std::string_view source); [[nodiscard]] std::vector<Token
 private: std::string_view source_; std::size_t position_{}; std::uint32_t line_{1},column_{1};
 };
 
-enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list };
+enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list, generic };
 struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
     std::optional<std::uint32_t> length;
     std::string qualifier;
+    std::vector<std::string> allowed_types;
     static const Type integer, floating, boolean, string, byte, void_type;
     [[nodiscard]] static Type custom(std::string name);
     [[nodiscard]] static Type array(Type element, std::optional<std::uint32_t> length=std::nullopt);
     [[nodiscard]] static Type list(Type element);
+    [[nodiscard]] static Type generic(std::vector<std::string> allowed={});
     [[nodiscard]] bool is_array() const noexcept { return kind==TypeKind::array||kind==TypeKind::list; }
     [[nodiscard]] bool is_list() const noexcept { return kind==TypeKind::list; }
     [[nodiscard]] bool is_custom() const noexcept { return kind==TypeKind::custom; }
+    [[nodiscard]] bool is_generic() const noexcept { return kind==TypeKind::generic; }
     [[nodiscard]] Type element_type() const;
     [[nodiscard]] std::string display() const;
     explicit operator std::uint32_t() const noexcept { return static_cast<std::uint32_t>(kind); }
@@ -68,6 +71,7 @@ struct AssignStmt:Statement { ExprPtr target,value; };
 struct ReturnStmt:Statement { ExprPtr value; };
 struct ExprStmt:Statement { ExprPtr value; };
 struct IfStmt:Statement { ExprPtr condition; std::vector<StmtPtr> then_body,else_body; };
+struct CompIfStmt:Statement { ExprPtr condition; std::vector<StmtPtr> then_body,else_body; bool selected{},resolved{}; };
 struct WhileStmt:Statement { ExprPtr condition; std::vector<StmtPtr> body; };
 struct LoopStmt:Statement { std::vector<StmtPtr> body; };
 struct BreakStmt:Statement {};
@@ -78,7 +82,7 @@ struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
 struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; bool non_type_owner{},c_external{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; bool non_type_owner{},c_external{},generic_template{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;

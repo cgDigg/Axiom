@@ -1,0 +1,35 @@
+#include "axiom/entity.hpp"
+
+#include <cassert>
+#include <filesystem>
+
+int main() {
+    using namespace Axiom::Std;
+
+    const auto text = String::paste(String("forty"), String("-two"));
+    assert(text.value() == "forty-two");
+    assert(String::int_str(42).value() == "42");
+
+    List<Int> values;
+    assert(values.append(40) == 1);
+    assert(values.append(2) == 2);
+    assert(values.erase(0) == 1);
+    assert(values[0] == 2);
+    List<Bool> flags;
+    assert(flags.append(true) == 1);
+    assert(flags[0]);
+
+    const auto path = std::filesystem::temp_directory_path() / "axiom_entity_stdlib_test.bin";
+    File file(path);
+    assert(file.overwrite(String("abc")) == 3);
+    assert(file.write(String("def")) == 3);
+    assert(file.read().value() == "abcdef");
+    assert(file.boverwrite({0, 1, 2}) == 3);
+    assert(file.binary());
+    assert(file.bread() == std::vector<Byte>({0, 1, 2}));
+    std::filesystem::remove(path);
+
+    assert(Cpp::max(40, 2) == 40);
+    assert(Cpp::stoi(String("42")) == 42);
+    assert(Object::to_bool(String("true")));
+}

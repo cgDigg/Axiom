@@ -3,6 +3,27 @@
 
 ``std`` 和 ``cpp`` 是运行时直接提供的原生库，不需要外部 ``.ax`` 文件。
 
+独立实体库
+----------
+
+仓库的 ``stdlib/`` 目录还提供独立的 C++20 实体标准库 ``AxiomStd``。它不链接
+编译器或虚拟机，可以由普通原生程序直接链接。公开头文件为
+``stdlib/include/axiom/entity.hpp``，包含 ``Axiom::Std::String``、
+``Axiom::Std::File``、``Axiom::Std::List<T>``、``Io``、``Object`` 和 ``Cpp``。
+
+.. code-block:: cpp
+
+   #include <axiom/entity.hpp>
+
+   Axiom::Std::List<Axiom::Std::Int> values;
+   values.append(40);
+   values.append(2);
+
+   auto text = Axiom::Std::String::int_str(values[0] + values[1]);
+
+``List<T>`` 是头文件模板，允许基础类型及用户实体类型，并在编译期拒绝嵌套
+``List<List<T>>``。实体库的构建和测试命令参见 ``stdlib/README.md``。
+
 字符串对象
 ----------
 
