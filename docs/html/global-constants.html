@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>5. 全局常量 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="6. 动态列表 List&lt;T&gt;" href="lists.html" />
+    <link rel="prev" title="4. 类型限定符" href="type-qualifiers.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1><span class="section-number">5. </span>全局常量<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="id2">
+<h2><span class="section-number">5.1. </span>声明<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>模块顶层可以声明全局变量，但必须使用 <code class="docutils literal notranslate"><span class="pre">const</span></code> 并立即初始化：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value answer:const int = 42;
+value names:const str[2] = {"Axiom", "Lang"};
+
+func main:int() {
+    return answer;
+}
+</pre></div>
+</div>
+<p>非 <code class="docutils literal notranslate"><span class="pre">const</span></code> 的全局变量和没有初始化器的全局常量都会在编译期被拒绝。全局常量
+可以写在文件顶层，也可以声明在 <code class="docutils literal notranslate"><span class="pre">namespace</span></code> 内。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">5.2. </span>初始化规则<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>全局初始化器必须是自包含表达式，可以使用字面量、数组字面量、算术或字符串表达式，
+也可以创建空的 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code>。初始化器不能读取其他变量或调用函数。这使初始化顺序
+保持明确，并保证 VM 与 AOT 后端行为一致。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">5.3. </span>只读规则<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>函数可以直接读取全局常量。如果局部、命名空间、当前文件或导入库中存在多个同名候选，
+未限定的名称会产生二义性错误；使用 <code class="docutils literal notranslate"><span class="pre">local$</span></code>、<code class="docutils literal notranslate"><span class="pre">namespace$</span></code>、<code class="docutils literal notranslate"><span class="pre">static$</span></code> 或
+<code class="docutils literal notranslate"><span class="pre">lib_库名$</span></code> 明确选择。完整规则见 <a class="reference internal" href="caller-qualifiers.html"><span class="doc">调用者限定符</span></a>。不能对全局常量执行：</p>
+<ul class="simple">
+<li><p>普通赋值；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">free</span></code>；</p></li>
+<li><p>数组或列表的下标赋值；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">List.new</span></code> 或 <code class="docutils literal notranslate"><span class="pre">List.delete</span></code>。</p></li>
+</ul>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
+
+value limit:const int = 40 + 2;
+value empty:const List&lt;int&gt; = List&lt;int&gt;();
+
+func main:int() {
+    return limit + empty.size();
+}
+</pre></div>
+</div>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">5. 全局常量</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">5.1. 声明</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">5.2. 初始化规则</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">5.3. 只读规则</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="type-qualifiers.html" title="previous chapter"><span class="section-number">4. </span>类型限定符</a></li>
+      <li>Next: <a href="lists.html" title="next chapter"><span class="section-number">6. </span>动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/global-constants.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

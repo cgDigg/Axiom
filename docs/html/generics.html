@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>10. 泛型与编译期分支 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="11. 调用者限定符" href="caller-qualifiers.html" />
+    <link rel="prev" title="9. 函数" href="functions.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1><span class="section-number">10. </span>泛型与编译期分支<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="auto">
+<h2><span class="section-number">10.1. </span><code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型<a class="headerlink" href="#auto" title="Link to this heading">¶</a></h2>
+<p>在函数或方法的参数、返回类型中使用 <code class="docutils literal notranslate"><span class="pre">auto</span></code>，会把声明变成泛型模板：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func identity:auto(auto value) {
+    return value;
+}
+
+func main:int() {
+    return identity(42);
+}
+</pre></div>
+</div>
+<p>编译器不会为模板本身生成运行时代码。每遇到一种实际类型，就在编译期生成一个具体
+版本；例如分别调用 <code class="docutils literal notranslate"><span class="pre">identity(42)</span></code> 与 <code class="docutils literal notranslate"><span class="pre">identity(1.5)</span></code> 会生成 <code class="docutils literal notranslate"><span class="pre">int</span></code> 和
+<code class="docutils literal notranslate"><span class="pre">float</span></code> 两个版本。完全相同的具体版本只生成一次。普通的非泛型精确重载优先于泛型。</p>
+<p>同一声明中的所有 <code class="docutils literal notranslate"><span class="pre">auto</span></code> 表示同一个类型。因此下面的 <code class="docutils literal notranslate"><span class="pre">pair</span></code> 要求两个参数类型相同：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func pair:auto(auto left, auto right) {
+    return left;
+}
+</pre></div>
+</div>
+</section>
+<section id="id2">
+<h2><span class="section-number">10.2. </span>允许类型集合<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">auto&lt;a,b,...&gt;</span></code> 限制泛型可以绑定的类型：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func add:auto&lt;int,float&gt;(auto&lt;int,float&gt; left,
+                         auto&lt;int,float&gt; right) {
+    return left + right;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">add(1,</span> <span class="pre">2)</span></code> 和 <code class="docutils literal notranslate"><span class="pre">add(1.0,</span> <span class="pre">2.0)</span></code> 合法；<code class="docutils literal notranslate"><span class="pre">add(true,</span> <span class="pre">false)</span></code> 会在编译期报错。
+约束列表中的名称必须是已知且非 <code class="docutils literal notranslate"><span class="pre">void</span></code> 的类型。</p>
+<p>类的实例方法、静态方法和 <code class="docutils literal notranslate"><span class="pre">init</span></code> 构造方法都可以使用相同语法。泛型构造方法仍须
+遵守 <code class="docutils literal notranslate"><span class="pre">init</span></code> 的可见性和继承规则。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">10.3. </span>变量类型推断<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>局部变量、全局常量和成员变量也可以用 <code class="docutils literal notranslate"><span class="pre">auto</span></code>，但必须有初始化器：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value count:auto = 42;
+value ratio:auto&lt;int,float&gt; = 1.5;
+</pre></div>
+</div>
+<p>初始化器类型必须属于 <code class="docutils literal notranslate"><span class="pre">auto&lt;...&gt;</span></code> 的允许集合。全局变量仍只能声明为 <code class="docutils literal notranslate"><span class="pre">const</span></code>。</p>
+</section>
+<section id="compif">
+<h2><span class="section-number">10.4. </span><code class="docutils literal notranslate"><span class="pre">compif</span></code><a class="headerlink" href="#compif" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">compif</span></code> 是编译期条件分支。条件必须能在编译期求值为 <code class="docutils literal notranslate"><span class="pre">bool</span></code>；否则编译失败。
+只有被选中的分支会接受类型检查并进入生成代码，另一分支会被彻底删除：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func increase:auto&lt;int,float&gt;(auto&lt;int,float&gt; value) {
+    compif Type() == int; {
+        return value + 1;
+    } else {
+        return value + 0.5;
+    }
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">compif</span></code> 支持整型、浮点型、布尔型和字符串字面量的常量运算与比较，也支持类型值；
+可以使用 <code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 组合布尔条件。例如 <code class="docutils literal notranslate"><span class="pre">compif</span> <span class="pre">1</span> <span class="pre">+</span> <span class="pre">1</span> <span class="pre">==</span> <span class="pre">2;</span></code> 会在编译期
+直接选择真分支。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">10.5. </span>类型查询<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>泛型的每个具体版本都可以在 <code class="docutils literal notranslate"><span class="pre">compif</span></code> 中查询类型：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Type()</span></code>：当前泛型绑定的类型。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Type(value)</span></code>：表达式 <code class="docutils literal notranslate"><span class="pre">value</span></code> 的静态类型。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value.Type()</span></code>：同样取得 <code class="docutils literal notranslate"><span class="pre">value</span></code> 的静态类型。</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">Tyoe</span></code> 是为兼容早期拼写保留的别名，例如 <code class="docutils literal notranslate"><span class="pre">Tyoe()</span></code> 和 <code class="docutils literal notranslate"><span class="pre">value.Tyoe()</span></code>；新代码
+建议使用 <code class="docutils literal notranslate"><span class="pre">Type</span></code>。这些查询只存在于编译期，不能作为普通运行时函数调用。</p>
+</section>
+<section id="id5">
+<h2><span class="section-number">10.6. </span>模板可见性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>单态化需要模板的函数体，因此调用方必须能看到泛型源码。预编译符号文件只描述已经
+生成的具体函数，不携带泛型模板函数体。跨库使用时，应在库中显式使用所需类型以导出
+对应具体版本，或者把模板放在调用方会一同编译的源码中。</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">10. 泛型与编译期分支</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#auto">10.1. <code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">10.2. 允许类型集合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">10.3. 变量类型推断</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#compif">10.4. <code class="docutils literal notranslate"><span class="pre">compif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">10.5. 类型查询</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">10.6. 模板可见性</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="functions.html" title="previous chapter"><span class="section-number">9. </span>函数</a></li>
+      <li>Next: <a href="caller-qualifiers.html" title="next chapter"><span class="section-number">11. </span>调用者限定符</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/generics.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>3. 受控引用 handle &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="4. 类型限定符" href="type-qualifiers.html" />
+    <link rel="prev" title="2. 值、类型与数组" href="values-and-types.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="handle">
+<h1><span class="section-number">3. </span>受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code><a class="headerlink" href="#handle" title="Link to this heading">¶</a></h1>
+<section id="id1">
+<h2><span class="section-number">3.1. </span>创建与读取<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">handle&lt;T&gt;</span></code> 是目标类型固定为 <code class="docutils literal notranslate"><span class="pre">T</span></code> 的受控共享引用。使用 <code class="docutils literal notranslate"><span class="pre">handle&lt;T&gt;(value)</span></code> 创建，
+使用前缀 <code class="docutils literal notranslate"><span class="pre">*</span></code> 解引用：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value target:handle&lt;int&gt; = handle&lt;int&gt;(40);
+value current:int = *target;
+</pre></div>
+</div>
+<p>handle 作为参数传递时仍然指向同一个目标。所有接收 handle 的函数默认只有读取权限。
+handle 不能作为函数或方法的返回值，也不能存入全局变量或类成员；这样创建者和权限边界
+在编译期始终明确。</p>
+</section>
+<section id="agree">
+<h2><span class="section-number">3.2. </span>写权限与 <code class="docutils literal notranslate"><span class="pre">agree</span></code><a class="headerlink" href="#agree" title="Link to this heading">¶</a></h2>
+<p>创建 handle 的函数称为该 handle 的操作者。操作者可以直接通过解引用写入：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>*target = 41;
+</pre></div>
+</div>
+<p>其他函数默认不能写入。操作者可把函数名传给 <code class="docutils literal notranslate"><span class="pre">agree</span></code>，授予该函数写权限：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func increase:void(handle&lt;int&gt; target) {
+    *target = *target + 1;
+}
+
+func main:int() {
+    value target:handle&lt;int&gt; = handle&lt;int&gt;(40);
+    target.agree(increase);
+    increase(target);
+    return *target;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">agree</span></code> 的参数必须是一个真实函数名，而且该函数必须至少有一个类型相同的 handle
+参数。未获许可的函数尝试通过 <code class="docutils literal notranslate"><span class="pre">*</span></code>、成员或下标赋值时，编译器会拒绝程序。</p>
+</section>
+<section id="free-point">
+<h2><span class="section-number">3.3. </span><code class="docutils literal notranslate"><span class="pre">free</span></code> 与 <code class="docutils literal notranslate"><span class="pre">point</span></code><a class="headerlink" href="#free-point" title="Link to this heading">¶</a></h2>
+<p>只有操作者可以使用这两个成员：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">target.free()</span></code> 解除当前目标；解除后解引用会产生运行时错误。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target.point(value)</span></code> 指向一个新目标；新值的类型必须仍然是原来的 <code class="docutils literal notranslate"><span class="pre">T</span></code>。</p></li>
+</ul>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>target.free();
+target.point(42);
+return *target;
+</pre></div>
+</div>
+<p>即使某个函数通过 <code class="docutils literal notranslate"><span class="pre">agree</span></code> 获得写权限，它仍不能调用 <code class="docutils literal notranslate"><span class="pre">free</span></code> 或 <code class="docutils literal notranslate"><span class="pre">point</span></code>。</p>
+</section>
+<section id="id2">
+<h2><span class="section-number">3.4. </span>实现说明<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>handle 在字节码中使用共享引用表示，因此传参不会复制目标对象。权限规则由编译器静态
+检查；<code class="docutils literal notranslate"><span class="pre">free</span></code> 后的悬空读取则由虚拟机和 AOT 运行时检查。</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">3.1. 创建与读取</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#agree">3.2. 写权限与 <code class="docutils literal notranslate"><span class="pre">agree</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#free-point">3.3. <code class="docutils literal notranslate"><span class="pre">free</span></code> 与 <code class="docutils literal notranslate"><span class="pre">point</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">3.4. 实现说明</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="values-and-types.html" title="previous chapter"><span class="section-number">2. </span>值、类型与数组</a></li>
+      <li>Next: <a href="type-qualifiers.html" title="next chapter"><span class="section-number">4. </span>类型限定符</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/handles.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

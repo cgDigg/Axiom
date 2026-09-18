@@ -31,3 +31,4 @@ native_std_test.txt
 *.wixobj
 *.wixpdb
 *.wxs
+docs/make/

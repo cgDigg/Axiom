@@ -1,19 +1,21 @@
 <!DOCTYPE html>
 
-<html lang="cn-zh" data-content_root="./">
+<html lang="cn" data-content_root="./">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>7. 错误与异常 &#8212; Axiom  documentation</title>
+    <title>13. 错误与异常 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
-    <script src="_static/documentation_options.js?v=b6b4ce74"></script>
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="14. 创建和使用库" href="libraries.html" />
+    <link rel="prev" title="12. 类、成员与继承" href="classes.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -32,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">7. </span>错误与异常<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">13. </span>错误与异常<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="error">
-<h2><span class="section-number">7.1. </span>抛出 Error<a class="headerlink" href="#error" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.1. </span>抛出 Error<a class="headerlink" href="#error" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">throw</span></code> 只接受内置 <code class="docutils literal notranslate"><span class="pre">Error</span></code> 类或其派生类的对象。不能直接抛出 <code class="docutils literal notranslate"><span class="pre">str</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func fail:void() {
     throw Error("operation failed");
@@ -44,7 +46,7 @@
 <p><code class="docutils literal notranslate"><span class="pre">Error(str</span> <span class="pre">message)</span></code> 创建错误对象，其 <code class="docutils literal notranslate"><span class="pre">message</span></code> 成员保存错误消息。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">7.2. </span>捕获异常<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.2. </span>捕获异常<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
     try {
         throw Error("expected");
@@ -59,7 +61,7 @@
 都会进入最近的 <code class="docutils literal notranslate"><span class="pre">catch</span></code>；没有处理器时继续向调用者传播。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">7.3. </span>自定义错误<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.3. </span>自定义错误<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>错误子类必须声明自己的 <code class="docutils literal notranslate"><span class="pre">init</span></code>，因为初始化方法不能继承：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class ParseError {
     override Error;
@@ -86,7 +88,7 @@ func parse:void() {
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
         <div class="sphinxsidebarwrapper">
-<h1 class="logo"><a href="as.html">Axiom</a></h1>
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
 
 
 
@@ -105,11 +107,36 @@ func parse:void() {
     </div>
 </search>
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">13. 错误与异常</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#error">13.1. 抛出 Error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">13.2. 捕获异常</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">13.3. 自定义错误</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+</ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
-  <li><a href="as.html">Documentation overview</a><ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="classes.html" title="previous chapter"><span class="section-number">12. </span>类、成员与继承</a></li>
+      <li>Next: <a href="libraries.html" title="next chapter"><span class="section-number">14. </span>创建和使用库</a></li>
   </ul></li>
 </ul>
 </div>
@@ -126,7 +153,7 @@ func parse:void() {
       <div class="clearer"></div>
     </div>
     <div class="footer">
-      &#169;2026, Codex.
+      &#169;2026, LEM.
       
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
