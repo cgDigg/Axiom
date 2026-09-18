@@ -94,6 +94,19 @@ int main(){
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectff";}));
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_CEcho@_Fsameii";}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(generics)).call("main"))==42);
+    auto handles=axiom::compile_source(R"(
+        func write:void(handle<int> target){*target=*target+1;}
+        func read:int(handle<int> target){return *target;}
+        func main:int(){
+            value target:handle<int>=handle<int>(40);
+            target.agree(write);
+            write(target);
+            target.free();
+            target.point(42);
+            return read(target);
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(handles)).call("main"))==42);
     axiom::bytecode::Program c_shorthand;
 #ifdef _WIN32
     c_shorthand.dependencies={"sample.dll"};

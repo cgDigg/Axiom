@@ -25,6 +25,7 @@ std::string static_id(std::string_view owner,std::string_view name){return "ax_s
 std::string global_id(std::string_view origin,std::string_view name){return "ax_global_"+cpp_id(origin)+"_"+cpp_id(name);}
 std::string function_key(const std::string&symbol,const std::string&origin){return symbol+'\x1f'+origin;}
 std::string cpp_type(const Type&type){
+    if(type.is_handle())return "std::shared_ptr<"+cpp_type(type.element_type())+">";
     if(type.is_array()){
         auto element=cpp_type(type.element_type());
         return type.length?"std::array<"+element+", "+std::to_string(*type.length)+">":"std::vector<"+element+">";
@@ -39,7 +40,7 @@ std::string cpp_type(const Type&type){
     case TypeKind::custom:
         if(type.name=="string")return "std::string";
         return "std::shared_ptr<"+type_id(type.name)+">";
-    case TypeKind::array:case TypeKind::list:break;
+    case TypeKind::array:case TypeKind::list:case TypeKind::generic:case TypeKind::handle:break;
     }
     throw SourceError("unsupported AOT type: "+type.display());
 }
@@ -65,7 +66,7 @@ std::string bytecode_type_code(std::uint32_t type){
     case TypeKind::byte:return "y";
     case TypeKind::custom:return "string";
     case TypeKind::void_type:return "v";
-    case TypeKind::array:case TypeKind::list:break;
+    case TypeKind::array:case TypeKind::list:case TypeKind::generic:case TypeKind::handle:break;
     }
     throw SourceError("unsupported external AOT type");
 }
@@ -335,6 +336,8 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
         }
         if(auto*x=dynamic_cast<NameExpr*>(&expression))return x->global?global_id(x->resolved_origin,x->name):variable(x->name);
         if(dynamic_cast<ListExpr*>(&expression))return emitted_type(expression.inferred)+"{}";
+        if(auto*x=dynamic_cast<HandleExpr*>(&expression))return "std::make_shared<"+emitted_type(x->element)+">("+expr(*x->value)+")";
+        if(auto*x=dynamic_cast<DerefExpr*>(&expression))return "(*("+expr(*x->value)+"))";
         if(auto*x=dynamic_cast<BinaryExpr*>(&expression)){
             auto op=x->op;op=op=="and"?"&&":op=="or"?"||":op=="=<"?"<=":op=="=>"?">=":op;
             return "("+expr(*x->left)+" "+op+" "+expr(*x->right)+")";
@@ -361,6 +364,9 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
             if(x->resolved_symbol=="$array.size")return "static_cast<long long>(("+expr(*x->receiver)+").size())";
             if(x->resolved_symbol=="$list.new")return "ax_list_new("+expr(*x->receiver)+","+expr(*x->arguments.front())+")";
             if(x->resolved_symbol=="$list.delete")return "ax_list_delete("+expr(*x->receiver)+","+expr(*x->arguments.front())+")";
+            if(x->resolved_symbol=="$handle.agree")return "((void)0)";
+            if(x->resolved_symbol=="$handle.free")return "("+expr(*x->receiver)+").reset()";
+            if(x->resolved_symbol=="$handle.point")return expr(*x->receiver)+" = std::make_shared<"+emitted_type(x->receiver->inferred.element_type())+">("+expr(*x->arguments.front())+")";
             return call(x->resolved_symbol,"",x->static_call?"":expr(*x->receiver),x->arguments);
         }
         throw SourceError("unsupported expression in AOT backend");
@@ -626,7 +632,7 @@ static Value native_call(unsigned id,const std::vector<Value>& args){
             case TypeKind::boolean:source<<"return Value(static_cast<bool>("<<call<<"));";break;
             case TypeKind::string:source<<"{auto result="<<call<<";return Value(std::string(result?result:\"\"));}";break;
             case TypeKind::custom:source<<"{auto result="<<call<<";return make_string(result?result:\"\");}";break;
-            case TypeKind::array:case TypeKind::list:throw SourceError("C extension arrays are not supported by AOT: "+function.symbol);
+            case TypeKind::array:case TypeKind::list:case TypeKind::handle:case TypeKind::generic:throw SourceError("C extension aggregate types are not supported by AOT: "+function.symbol);
             }
         }else{
             auto dependency_namespace="axiom_aot_"+cpp_id(std::filesystem::path(program.dependencies[dependency]).stem().string());
@@ -642,7 +648,7 @@ static Value native_call(unsigned id,const std::vector<Value>& args){
                 case TypeKind::boolean:source<<"return Value(static_cast<bool>("<<call<<"));";break;
                 case TypeKind::string:source<<"return Value("<<call<<");";break;
                 case TypeKind::custom:source<<"return make_string("<<call<<");";break;
-                case TypeKind::array:case TypeKind::list:throw SourceError("AOT library arrays are not supported across generated modules: "+function.symbol);
+                case TypeKind::array:case TypeKind::list:case TypeKind::handle:case TypeKind::generic:throw SourceError("AOT library aggregate types are not supported across generated modules: "+function.symbol);
                 }
             }else source<<"std::vector<"<<dependency_namespace<<"::value*> owned;std::vector<const "<<dependency_namespace<<"::value*> values;"<<dependency_namespace<<"::value* result=0;"
                   <<"try{for(const auto& argument:args){"<<dependency_namespace<<"::value* converted=0;switch(argument.kind){"
@@ -661,7 +667,7 @@ static Value native_call(unsigned id,const std::vector<Value>& args){
             case TypeKind::boolean:source<<"converted=Value("<<dependency_namespace<<"::get_bool(result));";break;
             case TypeKind::string:source<<"converted=Value(std::string("<<dependency_namespace<<"::get_str(result)));";break;
             case TypeKind::custom:source<<"converted=make_string("<<dependency_namespace<<"::get_str(result));";break;
-            case TypeKind::array:case TypeKind::list:throw SourceError("AOT library arrays are not supported across generated modules: "+function.symbol);
+            case TypeKind::array:case TypeKind::list:case TypeKind::handle:case TypeKind::generic:throw SourceError("AOT library aggregate types are not supported across generated modules: "+function.symbol);
             }
             if(!direct_symbol)source<<dependency_namespace<<"::release(result);result=0;for(auto item:owned)"<<dependency_namespace<<"::release(item);return converted;}catch(...){if(result)"<<dependency_namespace<<"::release(result);for(auto item:owned)"<<dependency_namespace<<"::release(item);throw;}";
         }

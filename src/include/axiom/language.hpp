@@ -24,7 +24,7 @@ public: explicit Lexer(std::string_view source); [[nodiscard]] std::vector<Token
 private: std::string_view source_; std::size_t position_{}; std::uint32_t line_{1},column_{1};
 };
 
-enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list, generic };
+enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list, generic, handle };
 struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
@@ -36,10 +36,12 @@ struct Type {
     [[nodiscard]] static Type array(Type element, std::optional<std::uint32_t> length=std::nullopt);
     [[nodiscard]] static Type list(Type element);
     [[nodiscard]] static Type generic(std::vector<std::string> allowed={});
+    [[nodiscard]] static Type handle(Type element);
     [[nodiscard]] bool is_array() const noexcept { return kind==TypeKind::array||kind==TypeKind::list; }
     [[nodiscard]] bool is_list() const noexcept { return kind==TypeKind::list; }
     [[nodiscard]] bool is_custom() const noexcept { return kind==TypeKind::custom; }
     [[nodiscard]] bool is_generic() const noexcept { return kind==TypeKind::generic; }
+    [[nodiscard]] bool is_handle() const noexcept { return kind==TypeKind::handle; }
     [[nodiscard]] Type element_type() const;
     [[nodiscard]] std::string display() const;
     explicit operator std::uint32_t() const noexcept { return static_cast<std::uint32_t>(kind); }
@@ -60,6 +62,8 @@ struct MethodCallExpr:Expr { ExprPtr receiver; std::string name; std::vector<Exp
 struct InitListExpr:Expr { std::vector<ExprPtr> arguments; std::string space_name,resolved_symbol; std::uint32_t member_count{}; };
 struct ArrayLiteralExpr:Expr { std::vector<ExprPtr> values; };
 struct ListExpr:Expr { Type element; };
+struct HandleExpr:Expr { Type element; ExprPtr value; };
+struct DerefExpr:Expr { ExprPtr value; };
 struct IndexExpr:Expr { ExprPtr value,index; };
 struct SizeExpr:Expr { ExprPtr value; };
 struct MemberExpr:Expr { ExprPtr value; std::string name,qualifier; std::uint32_t member_index{}; bool static_member{},scope_access{}; };

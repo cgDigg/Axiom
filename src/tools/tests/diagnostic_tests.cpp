@@ -109,4 +109,8 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:auto;return 0;}"); }, "auto variable requires an initializer: item");
     expect_error([] { (void)axiom::compile_source("func main:int(int input){compif input==1;{return 1;}else{return 0;}}"); }, "compif condition is not compile-time computable");
     expect_error([] { (void)axiom::compile_source("func pair:auto(auto left,auto right){return left;}func main:int(){return pair(1,2.0);}"); }, "no matching function overload: pair");
+    expect_error([] { (void)axiom::compile_source("func write:void(handle<int> target){*target=2;}func main:int(){value target:handle<int>=handle<int>(1);write(target);return 0;}"); }, "function is not allowed to write through handle: write");
+    expect_error([] { (void)axiom::compile_source("func release:void(handle<int> target){target.free();}func main:int(){value target:handle<int>=handle<int>(1);target.agree(release);release(target);return 0;}"); }, "free is restricted to the handle operator");
+    expect_error([] { (void)axiom::compile_source("func expose:handle<int>(handle<int> target){return target;}func main:int(){return 0;}"); }, "handle cannot be a function return type: expose");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value target:handle<int>=handle<int>(1);target.point(true);return 0;}"); }, "handle.point target type mismatch");
 }
