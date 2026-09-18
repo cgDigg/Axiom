@@ -89,7 +89,7 @@ std::vector<std::string> c_parameter_codes(const bytecode::Function&function){
 std::vector<Type> parameter_types(const FunctionAst&function){
     std::vector<Type>result;for(const auto&parameter:function.parameters)result.push_back(parameter.type);return result;
 }
-std::string source_function_symbol(const FunctionAst&function){return function.external_symbol.empty()?function_symbol(function.name,parameter_types(function),function.result,function.owner,function.non_type_owner):function.external_symbol;}
+std::string source_function_symbol(const FunctionAst&function){return ast_function_symbol(function);}
 
 class CppEmitter {
 public:
@@ -216,7 +216,7 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
             out_<<"const "<<emitted_type(global.type)<<' '<<global_id(global.origin,global.name)<<" = "<<expr(*global.initializer)<<";\n";
     }
     std::string signature(const FunctionAst&f,bool prototype){
-        auto symbol=function_symbol(f.name,parameter_types(f),f.result,f.owner,f.non_type_owner);
+        auto symbol=source_function_symbol(f);
         std::ostringstream result;result<<emitted_type(f.result)<<' '<<fn_id(symbol,f.origin)<<'(';
         bool comma=false;
         if(!f.owner.empty()&&!f.non_type_owner&&f.visibility!=Visibility::static_access){
@@ -233,7 +233,7 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
         for(auto&function:module_.functions)if(has_body(function))out_<<signature(function,true)<<"\n";
     }
     std::string factory_name(const FunctionAst&method)const{
-        return "ax_make_"+cpp_id(function_symbol(method.name,parameter_types(method),method.result,method.owner,method.non_type_owner));
+        return "ax_make_"+cpp_id(source_function_symbol(method));
     }
     void emit_factories(){
         for(auto&space:module_.spaces)if(is_data_space(space))
@@ -248,7 +248,7 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
                 }else if(method.native_name=="file.init"){
                     if(!method.parameters.empty())out_<<"ax_file_init(value->native_state,a0);";
                 }else{
-                    auto symbol=function_symbol(method.name,parameter_types(method),method.result,space.name,space.non_type);
+                    auto symbol=source_function_symbol(method);
                     out_<<fn_id(symbol,method.origin)<<"(value";
                     for(std::size_t i=0;i<method.parameters.size();++i)out_<<",a"<<i;
                     out_<<");";
@@ -339,6 +339,7 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
         if(auto*x=dynamic_cast<HandleExpr*>(&expression))return "std::make_shared<"+emitted_type(x->element)+">("+expr(*x->value)+")";
         if(auto*x=dynamic_cast<DerefExpr*>(&expression))return "(*("+expr(*x->value)+"))";
         if(auto*x=dynamic_cast<BinaryExpr*>(&expression)){
+            if(x->overloaded){auto&receiver=x->receiver_right?*x->right:*x->left;auto&argument=x->receiver_right?*x->left:*x->right;return fn_id(x->resolved_symbol)+"("+expr(receiver)+","+expr(argument)+")";}
             auto op=x->op;op=op=="and"?"&&":op=="or"?"||":op=="=<"?"<=":op=="=>"?">=":op;
             return "("+expr(*x->left)+" "+op+" "+expr(*x->right)+")";
         }

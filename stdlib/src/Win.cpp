@@ -1,7 +1,7 @@
 #if _WIN32
 #include "object.hpp"
 #include <windows.h>
-AXIOM_C_EXPORT Axiom::Void FMessageBoxAxiomstringstringiiv(Axiom::String title, Axiom::String message, Axiom::Int icon, Axiom::Int buttons) {
+AXIOM_C_EXPORT Axiom::int _FMessageBoxAxstringstringiiv(Axiom::String title, Axiom::String message, Axiom::Int icon, Axiom::Int buttons) {
 	Axiom::Int uType = 0;
 	switch (icon) {
 	case 0: uType |= MB_ICONINFORMATION; break;
@@ -15,7 +15,7 @@ AXIOM_C_EXPORT Axiom::Void FMessageBoxAxiomstringstringiiv(Axiom::String title, 
 	case 2: uType |= MB_YESNO; break;
 	default: uType |= MB_OK; break;
 	}
-	MessageBoxA(NULL, message, title, uType);
+	return MessageBoxA(NULL, message, title, uType);
 }
 AXIOM_C_EXPORT Axiom::Void _FCreateProcessAXstringbiv(Axiom::String applicationName, Axiom::Bool inheritHandles, Axiom::Int creationFlags) {
 	STARTUPINFOA si;
@@ -27,6 +27,9 @@ AXIOM_C_EXPORT Axiom::Void _FCreateProcessAXstringbiv(Axiom::String applicationN
 	CreateProcessA(applicationName, cmdLine, NULL, NULL, inheritHandles, creationFlags, NULL, NULL, &si, &pi);
 	CloseHandle(pi.hProcess);
 	CloseHandle(pi.hThread);
+}
+AXIOM_C_EXPORT Axiom::Int _FCmdsi(Axiom::String commandLine) {
+	return system(commandLine);
 }
 #else
 #error "This file is only for Windows builds."

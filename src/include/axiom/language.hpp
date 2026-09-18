@@ -51,12 +51,14 @@ struct Type {
 [[nodiscard]] std::string function_symbol(std::string_view name,
     const std::vector<Type>& parameters, const Type& result,
     std::string_view owner={}, bool non_type_owner=false);
+struct FunctionAst;
+[[nodiscard]] std::string ast_function_symbol(const FunctionAst& function);
 [[nodiscard]] std::string space_symbol(std::string_view name);
 struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint32_t line{},column{}; };
 using ExprPtr=std::unique_ptr<Expr>;
 struct LiteralExpr:Expr { bytecode::Constant value; };
 struct NameExpr:Expr { std::string name,qualifier,resolved_origin; bool global{}; std::uint32_t global_index{}; };
-struct BinaryExpr:Expr { std::string op; ExprPtr left,right; };
+struct BinaryExpr:Expr { std::string op,resolved_symbol; ExprPtr left,right; bool overloaded{},receiver_right{}; };
 struct CallExpr:Expr { std::string name,qualifier; std::vector<ExprPtr> arguments; bool constructs_space{}; std::uint32_t member_count{}; std::string resolved_symbol,resolved_origin; };
 struct MethodCallExpr:Expr { ExprPtr receiver; std::string name; std::vector<ExprPtr> arguments; std::string resolved_symbol; bool static_call{},scope_access{}; };
 struct InitListExpr:Expr { std::vector<ExprPtr> arguments; std::string space_name,resolved_symbol; std::uint32_t member_count{}; };
@@ -86,7 +88,7 @@ struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
 struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; std::optional<Type> generic_binding; bool non_type_owner{},c_external{},generic_template{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; std::optional<Type> generic_binding; std::optional<std::uint32_t> self_parameter_index; bool non_type_owner{},c_external{},generic_template{},operator_result{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;

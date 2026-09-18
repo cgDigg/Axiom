@@ -18,7 +18,8 @@ endif()
 
 add_library(Win SHARED src/Win.cpp include/object.hpp)
 target_include_directories(Win PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-
+target_link_libraries(Win public user32)
+target_link_libraries(Win public kernel32)
 include(CTest)
 if(BUILD_TESTING)
     add_executable(entity_stdlib_tests tests/entity_tests.cpp)

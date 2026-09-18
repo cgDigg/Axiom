@@ -113,4 +113,8 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func release:void(handle<int> target){target.free();}func main:int(){value target:handle<int>=handle<int>(1);target.agree(release);release(target);return 0;}"); }, "free is restricted to the handle operator");
     expect_error([] { (void)axiom::compile_source("func expose:handle<int>(handle<int> target){return target;}func main:int(){return 0;}"); }, "handle cannot be a function return type: expose");
     expect_error([] { (void)axiom::compile_source("func main:int(){value target:handle<int>=handle<int>(1);target.point(true);return 0;}"); }, "handle.point target type mismatch");
+    expect_error([] { (void)axiom::compile_source("class Number{func init:public void(){return;}func +:int(self,int right){return right;}}func main:int(){return 0;}"); }, "operator return type must include the operator marker");
+    expect_error([] { (void)axiom::compile_source("class Number{func init:public void(){return;}func add:operator int(int right){return right;}}func main:int(){return 0;}"); }, "operator marker and self parameter are only valid for operator methods");
+    expect_error([] { (void)axiom::compile_source("class Number{func init:public void(){return;}func +:operator int(int right){return right;}}func main:int(){return 0;}"); }, "operator overload requires exactly one self parameter and one value parameter");
+    expect_error([] { (void)axiom::compile_source("func +:operator int(self,int right){return right;}func main:int(){return 0;}"); }, "operator overloads must be declared inside a class");
 }

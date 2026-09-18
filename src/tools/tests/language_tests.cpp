@@ -107,6 +107,22 @@ int main(){
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(handles)).call("main"))==42);
+    auto operators=axiom::compile_source(R"(
+        class Number{
+            value amount:private int;
+            func init:public void(int value){member$amount=value;return;}
+            func +:operator int(self,int right){return member$amount+right;}
+            func *:operator int(int left,self){return left*member$amount;}
+        }
+        func main:int(){
+            value number:Number=Number(6);
+            if number+1==7;{return 7*number;}
+            return 0;
+        }
+    )");
+    assert(std::any_of(operators.functions.begin(),operators.functions.end(),[](const auto&function){return function.symbol.find("$self_left")!=std::string::npos;}));
+    assert(std::any_of(operators.functions.begin(),operators.functions.end(),[](const auto&function){return function.symbol.find("$self_right")!=std::string::npos;}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(operators)).call("main"))==42);
     axiom::bytecode::Program c_shorthand;
 #ifdef _WIN32
     c_shorthand.dependencies={"sample.dll"};
