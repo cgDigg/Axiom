@@ -117,4 +117,9 @@ int main() {
     expect_error([] { (void)axiom::compile_source("class Number{func init:public void(){return;}func add:operator int(int right){return right;}}func main:int(){return 0;}"); }, "operator marker and self parameter are only valid for operator methods");
     expect_error([] { (void)axiom::compile_source("class Number{func init:public void(){return;}func +:operator int(int right){return right;}}func main:int(){return 0;}"); }, "operator overload requires exactly one self parameter and one value parameter");
     expect_error([] { (void)axiom::compile_source("func +:operator int(self,int right){return right;}func main:int(){return 0;}"); }, "operator overloads must be declared inside a class");
+    expect_error([] { (void)axiom::compile_source("func null:int(){return 0;}func main:int(){value item:int=null;return item;}"); }, "null return type must include the operator marker");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:int=null;return item;}"); }, "no null operator for type: int");
+    expect_error([] { (void)axiom::compile_source("func null:operator int(){return 0;}func main:int(){value item:auto=null;return item;}"); }, "null requires a contextual type or null:<type>");
+    expect_error([] { (void)axiom::compile_source("func null:operator auto<int,float>(){compif Type()==int;{return 0;}else{return 0.0;}}func pair:auto(auto left,auto right){return left;}func main:int(){return pair(1,null:float);}"); }, "no matching function overload: pair");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:null;return 0;}"); }, "unknown variable type: null");
 }

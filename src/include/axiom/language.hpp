@@ -57,6 +57,7 @@ struct FunctionAst;
 struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint32_t line{},column{}; };
 using ExprPtr=std::unique_ptr<Expr>;
 struct LiteralExpr:Expr { bytecode::Constant value; };
+struct NullExpr:Expr { std::optional<Type> explicit_type; std::string resolved_symbol,resolved_origin; };
 struct NameExpr:Expr { std::string name,qualifier,resolved_origin; bool global{}; std::uint32_t global_index{}; };
 struct BinaryExpr:Expr { std::string op,resolved_symbol; ExprPtr left,right; bool overloaded{},receiver_right{}; };
 struct CallExpr:Expr { std::string name,qualifier; std::vector<ExprPtr> arguments; bool constructs_space{}; std::uint32_t member_count{}; std::string resolved_symbol,resolved_origin; };

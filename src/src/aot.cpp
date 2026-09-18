@@ -335,6 +335,7 @@ template<class T> long long ax_list_delete(std::vector<T>& values,long long inde
             return cpp_quote(std::get<std::string>(x->value));
         }
         if(auto*x=dynamic_cast<NameExpr*>(&expression))return x->global?global_id(x->resolved_origin,x->name):variable(x->name);
+        if(auto*x=dynamic_cast<NullExpr*>(&expression))return fn_id(x->resolved_symbol,x->resolved_origin)+"()";
         if(dynamic_cast<ListExpr*>(&expression))return emitted_type(expression.inferred)+"{}";
         if(auto*x=dynamic_cast<HandleExpr*>(&expression))return "std::make_shared<"+emitted_type(x->element)+">("+expr(*x->value)+")";
         if(auto*x=dynamic_cast<DerefExpr*>(&expression))return "(*("+expr(*x->value)+"))";

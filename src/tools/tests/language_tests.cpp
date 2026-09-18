@@ -123,6 +123,22 @@ int main(){
     assert(std::any_of(operators.functions.begin(),operators.functions.end(),[](const auto&function){return function.symbol.find("$self_left")!=std::string::npos;}));
     assert(std::any_of(operators.functions.begin(),operators.functions.end(),[](const auto&function){return function.symbol.find("$self_right")!=std::string::npos;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(operators)).call("main"))==42);
+    auto null_operators=axiom::compile_source(R"(
+        func null:operator auto<int,float>(){
+            compif Type()==int;{return 40;}
+            else{return 40.0;}
+        }
+        func combine:auto(auto left,auto right){return left+right;}
+        func main:int(){
+            value inferred:int=null;
+            value selected:float=null:float;
+            if inferred==40 and selected==40.0;{return combine(2,null);}
+            return 0;
+        }
+    )");
+    assert(std::any_of(null_operators.functions.begin(),null_operators.functions.end(),[](const auto&function){return function.symbol=="_Fnulli";}));
+    assert(std::any_of(null_operators.functions.begin(),null_operators.functions.end(),[](const auto&function){return function.symbol=="_Fnullf";}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(null_operators)).call("main"))==42);
     axiom::bytecode::Program c_shorthand;
 #ifdef _WIN32
     c_shorthand.dependencies={"sample.dll"};
