@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>16. 字节码、反汇编与 AOT &#8212; Axiom  documentation</title>
+    <title>17. 字节码、反汇编与 AOT &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="prev" title="15. 标准库与 C++ 包装" href="standard-library.html" />
+    <link rel="prev" title="16. 标准库与 C++ 包装" href="standard-library.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -33,9 +33,9 @@
           <div class="body" role="main">
             
   <section id="aot">
-<h1><span class="section-number">16. </span>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">17. </span>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
 <section id="axbin">
-<h2><span class="section-number">16.1. </span>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.1. </span>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 生成 AXBIN 1.2 字节码。可以使用反汇编器检查函数和指令：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axbin-dump</span><span class="p">.</span><span class="n">exe</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
 </pre></div>
@@ -54,7 +54,7 @@
 索引、函数范围和控制流目标。</p>
 </section>
 <section id="c-20">
-<h2><span class="section-number">16.2. </span>生成 C++20<a class="headerlink" href="#c-20" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.2. </span>生成 C++20<a class="headerlink" href="#c-20" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code> 接受已经编译的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>，生成配套的 C++ 源文件与头文件：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axiom-aot</span><span class="p">.</span><span class="n">exe</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="nb">cpp </span><span class="p">-</span><span class="n">-header</span> <span class="n">program</span><span class="p">.</span><span class="n">hpp</span>
 </pre></div>
@@ -72,7 +72,7 @@
 生成头文件时不会把外部简记符号误标记为 <code class="docutils literal notranslate"><span class="pre">dllexport</span></code>。</p>
 </section>
 <section id="id1">
-<h2><span class="section-number">16.3. </span>排查问题<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.3. </span>排查问题<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>遇到编译错误时先根据行列定位源码。遇到运行时错误时，可按以下顺序检查：</p>
 <ol class="arabic simple">
 <li><p>使用 <code class="docutils literal notranslate"><span class="pre">axbin-dump</span></code> 确认入口函数和调用目标。</p></li>
@@ -119,16 +119,17 @@
 <li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">16. 字节码、反汇编与 AOT</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#axbin">16.1. 查看 AXBIN</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#c-20">16.2. 生成 C++20</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id1">16.3. 排查问题</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">10. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">11. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">12. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">13. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">14. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">15. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">16. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">17. 字节码、反汇编与 AOT</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#axbin">17.1. 查看 AXBIN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c-20">17.2. 生成 C++20</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id1">17.3. 排查问题</a></li>
 </ul>
 </li>
 </ul>
@@ -137,7 +138,7 @@
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="standard-library.html" title="previous chapter"><span class="section-number">15. </span>标准库与 C++ 包装</a></li>
+      <li>Previous: <a href="standard-library.html" title="previous chapter"><span class="section-number">16. </span>标准库与 C++ 包装</a></li>
   </ul></li>
 </ul>
 </div>
