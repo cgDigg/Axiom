@@ -7,6 +7,10 @@
 #include <iostream>
 int main(){
     auto valid_names=axiom::Lexer("func _Main2:int(){value Alpha_9:int=0;return Alpha_9;}").scan();assert(!valid_names.empty());
+    auto abbreviated_floats=axiom::Lexer(".125 2. item.value").scan();
+    assert(abbreviated_floats[0].kind==axiom::TokenKind::floating&&abbreviated_floats[0].text=="0.125");
+    assert(abbreviated_floats[1].kind==axiom::TokenKind::floating&&abbreviated_floats[1].text=="2.0");
+    assert(abbreviated_floats[3].kind==axiom::TokenKind::symbol&&abbreviated_floats[3].text==".");
     try{(void)axiom::Lexer("func 1main:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("identifier cannot start with a digit")!=std::string::npos);}
     try{(void)axiom::Lexer("func 中文:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("ASCII")!=std::string::npos);}
     axiom::Parser space_parser(axiom::Lexer("class Box{value number:public int;func init:public int(int value){return value;}func get:private int(){return 1;}}func main:int(){return 0;}").scan());
@@ -28,6 +32,8 @@ int main(){
     assert(axiom::space_symbol("Box")=="_CBox");
     assert(axiom::function_symbol("get",{},axiom::Type::integer,"Box")=="_CBox@_Fgeti");
     assert(axiom::function_symbol("answer",{},axiom::Type::integer,"Tools",true)=="_NI_CTools@_Fansweri");
+    auto float_shorthand=axiom::compile_source("func main:int(){value leading:float=.5;value trailing:float=1.;if leading+trailing==1.5;{return 42;}return 0;}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(float_shorthand)).call("main"))==42);
     auto program=axiom::compile_source(R"(
         value base:const int = 40;
         value offsets:const int[2] = {1, 2};
