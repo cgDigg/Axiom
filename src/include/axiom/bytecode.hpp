@@ -18,7 +18,10 @@ enum class OpCode : std::uint16_t {
     jump, BR, call, RET,
     make_array, load_index, store_index, array_size,
     new_object, load_member, store_member, load_static, store_static,
-    try_begin, try_end, throw_value, free_local, list_new, list_delete
+    try_begin, try_end, throw_value, free_local, list_new, list_delete,
+    LADD, LSUB, LMUL, LDIV, LMOD, LNEG,
+    LEQ, LNE, LLT, LLE, LGT, LGE, LAND, LOR,
+    LCALL, LIFJUMP
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;

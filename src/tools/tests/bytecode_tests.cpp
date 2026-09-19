@@ -22,6 +22,9 @@ int main() {
     assert(opcode_name(OpCode::ADD)=="ADD");
     assert(opcode_name(OpCode::RET)=="RET");
     assert(opcode_name(OpCode::BR)=="BR");
+    assert(opcode_name(OpCode::LADD)=="LADD");
+    assert(opcode_name(OpCode::LCALL)=="LCALL");
+    assert(opcode_name(OpCode::LIFJUMP)=="LIFJUMP");
     assert(output.strings==input.strings);
     assert(output.constants==input.constants);
     assert(output.functions==input.functions);

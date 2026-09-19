@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>11. null 空值生成 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="12. 泛型与编译期分支" href="generics.html" />
+    <link rel="prev" title="10. 操作符重载" href="operator-overloading.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="null">
+<h1><span class="section-number">11. </span><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成<a class="headerlink" href="#null" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">null</span></code> 是一个可重载的空值生成操作符表达式。它不是类型，因此不能写成
+<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">item:null</span></code>。每一种希望支持空值的类型，都需要提供一个无参数的顶层
+<code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func null:operator int() {
+    return 0;
+}
+
+func main:int() {
+    value count:int = null;
+    return count;
+}
+</pre></div>
+</div>
+<p>编译器根据赋值目标、变量声明或实参位置推断 <code class="docutils literal notranslate"><span class="pre">null</span></code> 的类型，再把它编译为对相应
+<code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符函数的 <code class="docutils literal notranslate"><span class="pre">CALL</span></code> 或 <code class="docutils literal notranslate"><span class="pre">LCALL</span></code>。<code class="docutils literal notranslate"><span class="pre">null</span></code> 不能声明为类成员，不能接收
+参数，并且返回类型必须带有 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 设置。</p>
+<section id="id1">
+<h2><span class="section-number">11.1. </span>显式选择类型<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>当上下文不足或希望明确选择某个重载时，使用 <code class="docutils literal notranslate"><span class="pre">null:&lt;类型&gt;</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func null:operator int() { return 0; }
+func null:operator float() { return 0.0; }
+
+func main:int() {
+    value decimal:float = null:float;
+    return 0;
+}
+</pre></div>
+</div>
+<p>冒号后的内容只是重载选择提示，不会让 <code class="docutils literal notranslate"><span class="pre">null</span></code> 成为类型。显式类型与上下文类型不
+一致时，编译器会报错；没有上下文的 <code class="docutils literal notranslate"><span class="pre">auto</span></code> 变量也不能直接用裸 <code class="docutils literal notranslate"><span class="pre">null</span></code> 初始化。</p>
+</section>
+<section id="id2">
+<h2><span class="section-number">11.2. </span>泛型 <code class="docutils literal notranslate"><span class="pre">null</span></code><a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符可以使用受限泛型。编译器会按实际需要的具体类型分别实例化代码：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func null:operator auto&lt;int,float&gt;() {
+    compif Type()==int; { return 0; }
+    else { return 0.0; }
+}
+
+func choose:auto(auto left,auto right) {
+    return left+right;
+}
+
+func main:int() {
+    value integer:int = null;
+    value decimal:float = null:float;
+    return choose(42, null);
+}
+</pre></div>
+</div>
+<p>泛型调用会先由其他实参确定具体类型，再为裸 <code class="docutils literal notranslate"><span class="pre">null</span></code> 选择同一类型的生成函数。
+例如 <code class="docutils literal notranslate"><span class="pre">choose(1,</span> <span class="pre">null:float)</span></code> 中两个泛型位置需要同一具体类型，因此会被拒绝。</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">10. 操作符重载</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">11. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">11.1. 显式选择类型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">11.2. 泛型 <code class="docutils literal notranslate"><span class="pre">null</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">12. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">13. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">14. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">15. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">16. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">17. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">18. 字节码、反汇编与 AOT</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="operator-overloading.html" title="previous chapter"><span class="section-number">10. </span>操作符重载</a></li>
+      <li>Next: <a href="generics.html" title="next chapter"><span class="section-number">12. </span>泛型与编译期分支</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/null.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

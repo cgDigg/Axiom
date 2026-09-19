@@ -184,6 +184,39 @@ int main(){
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::RET&&instruction.a==1;}));
     for(std::size_t index=1;index<instruction_set.code.size();++index)assert(!(instruction_set.code[index-1].opcode==axiom::bytecode::OpCode::RET&&instruction_set.code[index].opcode==axiom::bytecode::OpCode::jump));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(instruction_set)).call("main"))==42);
+    auto local_slots=axiom::compile_source(R"(
+        func add:int(int a,int b){value result:int=a+b;return result;}
+        func subtract:int(int a,int b){value result:int=a-b;return result;}
+        func multiply:int(int a,int b){value result:int=a*b;return result;}
+        func divide:float(int a,int b){value result:float=a/b;return result;}
+        func modulo:int(int a,int b){value result:int=a%b;return result;}
+        func negative:int(int a){value result:int=0-a;return result;}
+        func equal:bool(int a,int b){value result:bool=a==b;return result;}
+        func unequal:bool(int a,int b){value result:bool=a!=b;return result;}
+        func lower:bool(int a,int b){value result:bool=a<b;return result;}
+        func lower_equal:bool(int a,int b){value result:bool=a<=b;return result;}
+        func greater:bool(int a,int b){value result:bool=a>b;return result;}
+        func greater_equal:bool(int a,int b){value result:bool=a>=b;return result;}
+        func both:bool(bool a,bool b){value result:bool=a and b;return result;}
+        func either:bool(bool a,bool b){value result:bool=a or b;return result;}
+        func main:int(){value left:int=40;value right:int=2;value result:int=add(left,right);value expected:int=42;value ok:bool=result==expected;if ok;{return result;}return 0;}
+    )");
+    for(auto opcode:{axiom::bytecode::OpCode::LADD,axiom::bytecode::OpCode::LSUB,axiom::bytecode::OpCode::LMUL,axiom::bytecode::OpCode::LDIV,axiom::bytecode::OpCode::LMOD,axiom::bytecode::OpCode::LNEG,axiom::bytecode::OpCode::LEQ,axiom::bytecode::OpCode::LNE,axiom::bytecode::OpCode::LLT,axiom::bytecode::OpCode::LLE,axiom::bytecode::OpCode::LGT,axiom::bytecode::OpCode::LGE,axiom::bytecode::OpCode::LAND,axiom::bytecode::OpCode::LOR,axiom::bytecode::OpCode::LCALL,axiom::bytecode::OpCode::LIFJUMP})assert(std::any_of(local_slots.code.begin(),local_slots.code.end(),[&](const auto&instruction){return instruction.opcode==opcode;}));
+    axiom::VirtualMachine local_vm(axiom::bytecode::decode(axiom::bytecode::encode(local_slots)));
+    assert(std::get<std::int64_t>(local_vm.call("main"))==42);
+    assert(std::get<std::int64_t>(local_vm.call("subtract",{std::int64_t{9},std::int64_t{4}}))==5);
+    assert(std::get<std::int64_t>(local_vm.call("multiply",{std::int64_t{6},std::int64_t{7}}))==42);
+    assert(std::get<double>(local_vm.call("divide",{std::int64_t{84},std::int64_t{2}}))==42.0);
+    assert(std::get<std::int64_t>(local_vm.call("modulo",{std::int64_t{44},std::int64_t{43}}))==1);
+    assert(std::get<std::int64_t>(local_vm.call("negative",{std::int64_t{42}}))==-42);
+    assert(std::get<bool>(local_vm.call("equal",{std::int64_t{2},std::int64_t{2}})));
+    assert(std::get<bool>(local_vm.call("unequal",{std::int64_t{2},std::int64_t{3}})));
+    assert(std::get<bool>(local_vm.call("lower",{std::int64_t{2},std::int64_t{3}})));
+    assert(std::get<bool>(local_vm.call("lower_equal",{std::int64_t{2},std::int64_t{2}})));
+    assert(std::get<bool>(local_vm.call("greater",{std::int64_t{3},std::int64_t{2}})));
+    assert(std::get<bool>(local_vm.call("greater_equal",{std::int64_t{3},std::int64_t{3}})));
+    assert(std::get<bool>(local_vm.call("both",{true,true})));
+    assert(std::get<bool>(local_vm.call("either",{false,true})));
     auto logical=axiom::compile_source("func main:int(){value a:bool=true and not false;value b:bool=false|true;value c:bool=true&true;if a and b and c;{if false and (1/0==0);{return 1;}if true or (1/0==0);{return 42;}}return 0;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(logical)).call("main"))==42);
     auto overloads=axiom::compile_source("func select:int(int value){return 40;}func select:int(float value){return 2;}func main:int(){return select(1)+select(1.0);}");
@@ -471,12 +504,16 @@ int main(){
     catch(const axiom::SourceError&){}
     const auto library_directory=std::filesystem::current_path()/"library_pipeline_test";std::filesystem::remove_all(library_directory);std::filesystem::create_directories(library_directory);
     {std::ofstream library(library_directory/"math.ax");library<<"export\nfunc add:public int(int left,int right){return left+right;}";}
-    {std::ofstream application(library_directory/"app.ax");application<<"import math;func main:int(){return add(20,22);}";}
+    {std::ofstream application(library_directory/"app.ax");application<<"import math;func main:int(){value result:int=add(20,22);return result;}";}
     auto linked=axiom::compile_file(library_directory/"app.ax");auto linked_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(linked))).call("main");assert(std::get<std::int64_t>(linked_result)==42);
     auto library_artifacts=axiom::compile_library_file(library_directory/"math.ax");auto decoded_library=axiom::bytecode::decode(axiom::bytecode::encode(library_artifacts.program));assert(decoded_library.functions.size()==1&&decoded_library.functions[0].name=="add");assert(library_artifacts.symbols=="add|function|_Faddiii|int|int,int\n");
     axiom::bytecode::write_file(library_artifacts.program,library_directory/"math.axbin");{std::ofstream symbols(library_directory/"math.symbol",std::ios::binary);symbols<<library_artifacts.symbols;}std::filesystem::remove(library_directory/"math.ax");
-    auto external_app=axiom::compile_file(library_directory/"app.ax");assert(external_app.dependencies==std::vector<std::string>{"math.axbin"});auto external_bytes=axiom::bytecode::encode(external_app);
+    auto external_app=axiom::compile_file(library_directory/"app.ax");assert(external_app.dependencies==std::vector<std::string>{"math.axbin"});assert(std::any_of(external_app.code.begin(),external_app.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::LCALL;}));auto external_bytes=axiom::bytecode::encode(external_app);
     auto external_result=axiom::VirtualMachine(axiom::bytecode::decode(external_bytes),library_directory).call("main");assert(std::get<std::int64_t>(external_result)==42);
+    {std::ofstream null_library(library_directory/"nulllib.ax");null_library<<"export\nfunc null:operator int(){return 42;}";}
+    auto null_artifacts=axiom::compile_library_file(library_directory/"nulllib.ax");axiom::bytecode::write_file(null_artifacts.program,library_directory/"nulllib.axbin");{std::ofstream symbols(library_directory/"nulllib.symbol",std::ios::binary);symbols<<null_artifacts.symbols;}std::filesystem::remove(library_directory/"nulllib.ax");
+    {std::ofstream null_app(library_directory/"null_app.ax");null_app<<"import nulllib;func main:int(){value result:int=null;return result;}";}
+    auto null_app_program=axiom::compile_file(library_directory/"null_app.ax");auto null_app_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(null_app_program)),library_directory).call("main");assert(std::get<std::int64_t>(null_app_result)==42);
     {std::ofstream box_library(library_directory/"boxlib.ax");box_library<<"export\npublic class Box{value number:private int;func init:public void(int value){self.number=value;return;}func get:public int(){return self.number;}}";}
     auto box_artifacts=axiom::compile_library_file(library_directory/"boxlib.ax");axiom::bytecode::write_file(box_artifacts.program,library_directory/"boxlib.axbin");{std::ofstream symbols(library_directory/"boxlib.symbol",std::ios::binary);symbols<<box_artifacts.symbols;}std::filesystem::remove(library_directory/"boxlib.ax");
     {std::ofstream box_app(library_directory/"box_app.ax");box_app<<"import boxlib;func main:int(){value box:Box=Box(42);return box.get();}";}

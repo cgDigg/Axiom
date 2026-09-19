@@ -718,6 +718,19 @@ static Value execute(unsigned function_index,const std::vector<Value>& arguments
     case 32:locals.at(instruction.a)=Value();break;
     case 33:{Value value=pop(stack);std::shared_ptr<Array> array=array_of(pop(stack));array->values.push_back(value);stack.push_back(Value(static_cast<long long>(array->values.size())));break;}
     case 34:{long long index=integer_of(pop(stack));std::shared_ptr<Array> array=array_of(pop(stack));if(index<0||static_cast<std::size_t>(index)>=array->values.size())throw std::runtime_error("List.delete index out of bounds");array->values.erase(array->values.begin()+index);stack.push_back(Value(static_cast<long long>(array->values.size())));break;}
+    case 35:{const Value& l=locals.at(instruction.a);const Value& r=locals.at(instruction.b);if(l.kind==Value::text)locals.at(instruction.c)=Value(l.s+r.s);else if(l.kind==Value::integer&&r.kind==Value::integer)locals.at(instruction.c)=Value(l.i+r.i);else locals.at(instruction.c)=Value(number(l)+number(r));break;}
+    case 36:{const Value& l=locals.at(instruction.a);const Value& r=locals.at(instruction.b);if(l.kind==Value::integer&&r.kind==Value::integer)locals.at(instruction.c)=Value(l.i-r.i);else locals.at(instruction.c)=Value(number(l)-number(r));break;}
+    case 37:{const Value& l=locals.at(instruction.a);const Value& r=locals.at(instruction.b);if(l.kind==Value::integer&&r.kind==Value::integer)locals.at(instruction.c)=Value(l.i*r.i);else locals.at(instruction.c)=Value(number(l)*number(r));break;}
+    case 38:{const Value& l=locals.at(instruction.a);const Value& r=locals.at(instruction.b);if(number(r)==0)throw std::runtime_error("division by zero");locals.at(instruction.c)=Value(number(l)/number(r));break;}
+    case 39:{long long l=integer_of(locals.at(instruction.a)),r=integer_of(locals.at(instruction.b));if(!r)throw std::runtime_error("modulo by zero");locals.at(instruction.c)=Value(l%r);break;}
+    case 40:{const Value& value=locals.at(instruction.a);locals.at(instruction.c)=value.kind==Value::integer?Value(-value.i):Value(-number(value));break;}
+    case 41:locals.at(instruction.c)=Value(equal_value(locals.at(instruction.a),locals.at(instruction.b)));break;
+    case 42:locals.at(instruction.c)=Value(!equal_value(locals.at(instruction.a),locals.at(instruction.b)));break;
+    case 43:case 44:case 45:case 46:{long double a=number(locals.at(instruction.a)),b=number(locals.at(instruction.b));bool value=instruction.op==43?a<b:instruction.op==44?a<=b:instruction.op==45?a>b:a>=b;locals.at(instruction.c)=Value(value);break;}
+    case 47:locals.at(instruction.c)=Value(boolean_of(locals.at(instruction.a))&&boolean_of(locals.at(instruction.b)));break;
+    case 48:locals.at(instruction.c)=Value(boolean_of(locals.at(instruction.a))||boolean_of(locals.at(instruction.b)));break;
+    case 49:{std::vector<Value> values(instruction.b);for(unsigned i=instruction.b;i>0;--i)values[i-1]=pop(stack);locals.at(instruction.c)=execute(instruction.a,values);break;}
+    case 50:pc=boolean_of(locals.at(instruction.a))?instruction.b:instruction.c;break;
     default:throw std::runtime_error("unknown AXBIN opcode");
     }}catch(const std::exception&){if(handlers.empty())throw;pc=handlers.back();handlers.pop_back();stack.clear();}}
     throw std::runtime_error("function ended without return");
