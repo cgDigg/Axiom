@@ -484,6 +484,37 @@ int main(){
     assert(std::any_of(dynamic_lists.code.begin(),dynamic_lists.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::list_new;}));
     assert(std::any_of(dynamic_lists.code.begin(),dynamic_lists.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::list_delete;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(dynamic_lists))).call("main"))==42);
+    auto containers=axiom::compile_source(R"(
+        func inspect:int(container<int,str> value){if value.type=="str";{return 42;}return 0;}
+        func make:container<int,str>(){return "made";}
+        value setting:const container<int,str>="global";
+        class Holder{
+            value item:private container<int,str>=1;
+            func init:public void(){return;}
+            func set:public void(){self.item="member";return;}
+            func kind:public str(){return self.item.type;}
+        }
+        func main:int(){
+            value any:container=1;
+            if any.type!="int";{return 0;}
+            any="text";
+            if any.type!="str";{return 0;}
+            if setting.type!="str";{return 0;}
+            if make().type!="str";{return 0;}
+            value holder:Holder=Holder();holder.set();
+            if holder.kind()!="str";{return 0;}
+            value limited:container<int,str>=40;
+            limited="answer";
+            if inspect(limited)!=42;{return 0;}
+            return inspect("direct");
+        }
+    )");
+    assert(std::any_of(containers.code.begin(),containers.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::make_container;}));
+    assert(std::any_of(containers.code.begin(),containers.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::container_type;}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(containers))).call("main"))==42);
+    try{(void)axiom::compile_source("func main:int(){value bad:container<int,str>=true;return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(error.message().find("initializer type mismatch: bad")!=std::string::npos);}
+    try{(void)axiom::compile_source("func main:int(){value bad:container;return bad.type==\"int\";}");assert(false);}catch(const axiom::SourceError&error){assert(error.message().find("use of uninitialized variable: bad")!=std::string::npos);}
+    try{(void)axiom::compile_source("func main:int(){value item:container=1;item.type=\"int\";return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(error.message().find("container.type is read-only")!=std::string::npos);}
     auto integer_math=axiom::compile_source("import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);ioput::printf(text);return 42;}");
     assert(integer_math.functions.size()==4);
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(integer_math)).call("main"))==42);

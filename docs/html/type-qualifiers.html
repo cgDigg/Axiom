@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>4. 类型限定符 &#8212; Axiom  documentation</title>
+    <title>5. 类型限定符 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="5. 全局常量" href="global-constants.html" />
-    <link rel="prev" title="3. 受控引用 handle" href="handles.html" />
+    <link rel="next" title="6. 全局常量" href="global-constants.html" />
+    <link rel="prev" title="4. 受控引用 handle" href="handles.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,15 +34,15 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">4. </span>类型限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">5. </span>类型限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
-<h2><span class="section-number">4.1. </span>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">5.1. </span>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>类型名前可以写 <code class="docutils literal notranslate"><span class="pre">限定符$类型名</span></code>，要求编译器验证这个名字属于指定的类型类别。
 限定符只增加编译期检查，不会创建一种新的运行时类型，也不会改变函数重载或 ABI
 中的类型标识。</p>
 </section>
 <section id="type">
-<h2><span class="section-number">4.2. </span><code class="docutils literal notranslate"><span class="pre">type$</span></code><a class="headerlink" href="#type" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">5.2. </span><code class="docutils literal notranslate"><span class="pre">type$</span></code><a class="headerlink" href="#type" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">type$</span></code> 表示后面的名字必须是 Axiom 内置类型。当前可用的内置类型是
 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code> 和 <code class="docutils literal notranslate"><span class="pre">void</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value count:type$int = 42;
@@ -53,7 +53,7 @@ func ready:type$bool(type$int count) { return count &gt; 0; }
 <code class="docutils literal notranslate"><span class="pre">string</span></code> 和 <code class="docutils literal notranslate"><span class="pre">file</span></code> 是类，因此不能写成 <code class="docutils literal notranslate"><span class="pre">type$string</span></code> 或 <code class="docutils literal notranslate"><span class="pre">type$file</span></code>。</p>
 </section>
 <section id="class">
-<h2><span class="section-number">4.3. </span><code class="docutils literal notranslate"><span class="pre">class$</span></code><a class="headerlink" href="#class" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">5.3. </span><code class="docutils literal notranslate"><span class="pre">class$</span></code><a class="headerlink" href="#class" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">class$</span></code> 表示后面的名字必须由 <code class="docutils literal notranslate"><span class="pre">class</span></code> 声明，并且不能是枚举：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
     value number:private type$int;
@@ -71,7 +71,7 @@ value box:class$Box = class$Box(42);
 命名空间类同样受支持，例如 <code class="docutils literal notranslate"><span class="pre">class$geometry::Point</span></code>。</p>
 </section>
 <section id="enum">
-<h2><span class="section-number">4.4. </span><code class="docutils literal notranslate"><span class="pre">enum$</span></code><a class="headerlink" href="#enum" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">5.4. </span><code class="docutils literal notranslate"><span class="pre">enum$</span></code><a class="headerlink" href="#enum" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">enum$</span></code> 表示后面的名字必须由 <code class="docutils literal notranslate"><span class="pre">enum</span></code> 声明。声明变量和选择枚举成员时都可以
 使用：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>enum Color { Red, Green, Blue }
@@ -83,7 +83,7 @@ value color:enum$Color = enum$Color::Green;
 <code class="docutils literal notranslate"><span class="pre">enum$Color()</span></code> 会在编译期报错。</p>
 </section>
 <section id="list">
-<h2><span class="section-number">4.5. </span>数组与 List<a class="headerlink" href="#list" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">5.5. </span>数组与 List<a class="headerlink" href="#list" title="Link to this heading">¶</a></h2>
 <p>限定符放在实际元素类型之前：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value bytes:type$byte[16];
 value boxes:List&lt;class$Box&gt; = List&lt;class$Box&gt;();
@@ -95,7 +95,7 @@ value colors:List&lt;enum$Color&gt; = List&lt;enum$Color&gt;();
 <code class="docutils literal notranslate"><span class="pre">List&lt;List&lt;...&gt;&gt;</span></code>。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">4.6. </span>类别不匹配<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">5.6. </span>类别不匹配<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>限定类别与实际声明不匹配时，编译器会直接报错。例如 <code class="docutils literal notranslate"><span class="pre">type$Box</span></code>、
 <code class="docutils literal notranslate"><span class="pre">class$int</span></code>、<code class="docutils literal notranslate"><span class="pre">class$Color</span></code> 和 <code class="docutils literal notranslate"><span class="pre">enum$Box</span></code> 都是无效写法。这使同名候选较多的
 代码更明确，也能在声明处尽早发现把类、枚举和内置类型混用的问题。</p>
@@ -133,36 +133,39 @@ value colors:List&lt;enum$Color&gt; = List&lt;enum$Color&gt;();
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">4. 类型限定符</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">4.1. 用途</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#type">4.2. <code class="docutils literal notranslate"><span class="pre">type$</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="#class">4.3. <code class="docutils literal notranslate"><span class="pre">class$</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="#enum">4.4. <code class="docutils literal notranslate"><span class="pre">enum$</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="#list">4.5. 数组与 List</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">4.6. 类别不匹配</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">5. 类型限定符</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">5.1. 用途</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#type">5.2. <code class="docutils literal notranslate"><span class="pre">type$</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#class">5.3. <code class="docutils literal notranslate"><span class="pre">class$</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#enum">5.4. <code class="docutils literal notranslate"><span class="pre">enum$</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#list">5.5. 数组与 List</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">5.6. 类别不匹配</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="handles.html" title="previous chapter"><span class="section-number">3. </span>受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-      <li>Next: <a href="global-constants.html" title="next chapter"><span class="section-number">5. </span>全局常量</a></li>
+      <li>Previous: <a href="handles.html" title="previous chapter"><span class="section-number">4. </span>受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+      <li>Next: <a href="global-constants.html" title="next chapter"><span class="section-number">6. </span>全局常量</a></li>
   </ul></li>
 </ul>
 </div>

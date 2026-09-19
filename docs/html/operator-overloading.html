@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>10. 操作符重载 &#8212; Axiom  documentation</title>
+    <title>11. 操作符重载 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="11. 泛型与编译期分支" href="generics.html" />
-    <link rel="prev" title="9. 函数" href="functions.html" />
+    <link rel="next" title="12. null 空值生成" href="null.html" />
+    <link rel="prev" title="10. 函数" href="functions.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,7 +34,7 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">10. </span>操作符重载<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">11. </span>操作符重载<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>Axiom 允许类型用成员函数定义二元操作符。操作符本身就是函数名，返回类型前必须写
 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 标记：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Number {
@@ -63,7 +63,7 @@ func main:int() {
 <p>这里的返回类型分别是 <code class="docutils literal notranslate"><span class="pre">operator</span> <span class="pre">int</span></code>。如果只写 <code class="docutils literal notranslate"><span class="pre">:int</span></code>，编译器会报告错误；
 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 不能用于普通函数的返回类型。</p>
 <section id="self">
-<h2><span class="section-number">10.1. </span><code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置<a class="headerlink" href="#self" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.1. </span><code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置<a class="headerlink" href="#self" title="Link to this heading">¶</a></h2>
 <p>操作符方法必须有且只有一个裸 <code class="docutils literal notranslate"><span class="pre">self</span></code> 和一个普通参数。<code class="docutils literal notranslate"><span class="pre">self</span></code> 不需要类型和名称，
 它的位置决定当前实例位于表达式哪一侧：</p>
 <ul class="simple">
@@ -74,7 +74,7 @@ func main:int() {
 实例类成员，不能声明为自由函数或静态方法。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">10.2. </span>查找与匹配<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.2. </span>查找与匹配<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>编译器检查二元表达式时，先根据左、右操作数的类型寻找同名操作符方法，再使用内置
 操作规则。查找会遵循 <code class="docutils literal notranslate"><span class="pre">self</span></code> 的方向，参数类型必须匹配；精确类型优先于泛型匹配。
 如果多个候选同样合适，编译器会报告二义性，而不会任意选择一个。</p>
@@ -114,33 +114,35 @@ func main:int() {
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">10. 操作符重载</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#self">10.1. <code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">10.2. 查找与匹配</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">11. 操作符重载</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#self">11.1. <code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">11.2. 查找与匹配</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">11. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">12. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">13. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">14. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">15. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">16. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">17. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="functions.html" title="previous chapter"><span class="section-number">9. </span>函数</a></li>
-      <li>Next: <a href="generics.html" title="next chapter"><span class="section-number">11. </span>泛型与编译期分支</a></li>
+      <li>Previous: <a href="functions.html" title="previous chapter"><span class="section-number">10. </span>函数</a></li>
+      <li>Next: <a href="null.html" title="next chapter"><span class="section-number">12. </span><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
   </ul></li>
 </ul>
 </div>

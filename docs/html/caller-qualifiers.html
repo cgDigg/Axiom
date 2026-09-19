@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>13. 调用者限定符 &#8212; Axiom  documentation</title>
+    <title>14. 调用者限定符 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="14. 类、成员与继承" href="classes.html" />
-    <link rel="prev" title="12. 泛型与编译期分支" href="generics.html" />
+    <link rel="next" title="15. 类、成员与继承" href="classes.html" />
+    <link rel="prev" title="13. 泛型与编译期分支" href="generics.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">13. </span>调用者限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">14. </span>调用者限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
-<h2><span class="section-number">13.1. </span>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">14.1. </span>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>名称前可以使用 <code class="docutils literal notranslate"><span class="pre">限定符$名称</span></code> 明确指定查找范围。变量读取、赋值目标以及函数调用
 使用同一套写法：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>local$total
@@ -51,7 +51,7 @@ lib_math$add(20, 22)
 <code class="docutils literal notranslate"><span class="pre">enum$</span></code> 属于另一组语法，参见 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">13.2. </span>支持的限定符<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">14.2. </span>支持的限定符<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">local$</span></code></dt><dd><p>选择当前函数中声明的局部变量，不包括形参。Axiom 目前不支持局部函数，因此
 <code class="docutils literal notranslate"><span class="pre">local$name()</span></code> 会报错。</p>
@@ -72,7 +72,7 @@ lib_math$add(20, 22)
 </dl>
 </section>
 <section id="id4">
-<h2><span class="section-number">13.3. </span>示例<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">14.3. </span>示例<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value score:const int = 1;
 
 func helper:int() { return 2; }
@@ -106,7 +106,7 @@ class Box {
 </div>
 </section>
 <section id="id5">
-<h2><span class="section-number">13.4. </span>二义性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">14.4. </span>二义性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>不写 <code class="docutils literal notranslate"><span class="pre">$</span></code> 限定符时，编译器收集当前可见的同名候选。多个候选都匹配时会在编译期
 报告二义性，不会按照某个隐式优先级任选一个。例如局部变量与全局常量同名，或两个
 导入库都导出同签名函数时，必须加限定符：</p>
@@ -151,36 +151,37 @@ func main:int() {
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">10. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">11. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">12. 泛型与编译期分支</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">13. 调用者限定符</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">13.1. 用途</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">13.2. 支持的限定符</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">13.3. 示例</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">13.4. 二义性</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">14. 调用者限定符</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">14.1. 用途</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">14.2. 支持的限定符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">14.3. 示例</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">14.4. 二义性</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">14. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">15. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">16. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">17. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">18. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="generics.html" title="previous chapter"><span class="section-number">12. </span>泛型与编译期分支</a></li>
-      <li>Next: <a href="classes.html" title="next chapter"><span class="section-number">14. </span>类、成员与继承</a></li>
+      <li>Previous: <a href="generics.html" title="previous chapter"><span class="section-number">13. </span>泛型与编译期分支</a></li>
+      <li>Next: <a href="classes.html" title="next chapter"><span class="section-number">15. </span>类、成员与继承</a></li>
   </ul></li>
 </ul>
 </div>

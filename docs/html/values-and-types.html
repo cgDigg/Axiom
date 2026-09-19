@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="3. 受控引用 handle" href="handles.html" />
+    <link rel="next" title="3. container 动态值容器" href="containers.html" />
     <link rel="prev" title="1. 开始使用" href="getting-started.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -49,6 +49,8 @@ value flag:byte = 255;
 <code class="docutils literal notranslate"><span class="pre">void</span></code> 只能作为函数返回类型。<code class="docutils literal notranslate"><span class="pre">byte</span></code> 的范围是 0 到 255。
 需要显式验证类型类别时，可以使用 <code class="docutils literal notranslate"><span class="pre">type$</span></code>、<code class="docutils literal notranslate"><span class="pre">class$</span></code> 和 <code class="docutils literal notranslate"><span class="pre">enum$</span></code>；完整规则参见
 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
+<p>浮点字面量可以省略小数点一侧的零。<code class="docutils literal notranslate"><span class="pre">.5</span></code> 等价于 <code class="docutils literal notranslate"><span class="pre">0.5</span></code>，<code class="docutils literal notranslate"><span class="pre">2.</span></code> 等价于
+<code class="docutils literal notranslate"><span class="pre">2.0</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">.</span></code> 仍然是成员访问符，因此 <code class="docutils literal notranslate"><span class="pre">item.value</span></code> 的含义不变。</p>
 <p>变量可以先声明后赋值，但读取之前必须在所有可能的控制流路径上完成初始化：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value answer:int;
 answer = 42;
@@ -131,20 +133,23 @@ pair[1] = 2;
 <li class="toctree-l2"><a class="reference internal" href="#id5">2.4. 运算</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
 </ul>
 
 <div class="relations">
@@ -152,7 +157,7 @@ pair[1] = 2;
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="getting-started.html" title="previous chapter"><span class="section-number">1. </span>开始使用</a></li>
-      <li>Next: <a href="handles.html" title="next chapter"><span class="section-number">3. </span>受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+      <li>Next: <a href="containers.html" title="next chapter"><span class="section-number">3. </span>container 动态值容器</a></li>
   </ul></li>
 </ul>
 </div>

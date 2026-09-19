@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>6. 动态列表 List&lt;T&gt; &#8212; Axiom  documentation</title>
+    <title>7. 动态列表 List&lt;T&gt; &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="7. 枚举" href="enums.html" />
-    <link rel="prev" title="5. 全局常量" href="global-constants.html" />
+    <link rel="next" title="8. 枚举" href="enums.html" />
+    <link rel="prev" title="6. 全局常量" href="global-constants.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="list-t">
-<h1><span class="section-number">6. </span>动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code><a class="headerlink" href="#list-t" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">7. </span>动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code><a class="headerlink" href="#list-t" title="Link to this heading">¶</a></h1>
 <section id="id1">
-<h2><span class="section-number">6.1. </span>创建列表<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">7.1. </span>创建列表<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code> 是 <code class="docutils literal notranslate"><span class="pre">cpp</span></code> 标准库提供的强类型动态数组，使用前需要导入 <code class="docutils literal notranslate"><span class="pre">cpp</span></code>。
 <code class="docutils literal notranslate"><span class="pre">T</span></code> 可以是基础类型、字符串、枚举、类或固定长度数组，但不能是另一个
 <code class="docutils literal notranslate"><span class="pre">List</span></code>。因此 <code class="docutils literal notranslate"><span class="pre">List&lt;List&lt;int&gt;&gt;</span></code> 会在编译期报告 <code class="docutils literal notranslate"><span class="pre">nested</span> <span class="pre">List</span> <span class="pre">is</span> <span class="pre">not</span> <span class="pre">allowed</span></code>：</p>
@@ -54,7 +54,7 @@ func main:int() {
 </div>
 </section>
 <section id="id2">
-<h2><span class="section-number">6.2. </span>添加元素<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">7.2. </span>添加元素<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">new(value)</span></code> 将一个元素追加到列表末尾，并返回添加后的列表长度。参数必须与
 <code class="docutils literal notranslate"><span class="pre">T</span></code> 完全匹配：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value numbers:List&lt;int&gt; = List&lt;int&gt;();
@@ -64,7 +64,7 @@ numbers.new(20);  // 长度为 2
 </div>
 </section>
 <section id="id3">
-<h2><span class="section-number">6.3. </span>删除元素<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">7.3. </span>删除元素<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">delete(index)</span></code> 删除指定下标的元素，后面的元素向前移动，并返回删除后的长度：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>numbers.delete(0);
 </pre></div>
@@ -72,7 +72,7 @@ numbers.new(20);  // 长度为 2
 <p>下标必须是非负 <code class="docutils literal notranslate"><span class="pre">int</span></code> 且小于当前长度，否则运行时报告越界错误。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">6.4. </span>下标访问与修改<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">7.4. </span>下标访问与修改<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>列表使用与数组相同的 <code class="docutils literal notranslate"><span class="pre">[]</span></code> 和 <code class="docutils literal notranslate"><span class="pre">size()</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value first:int = numbers[0];
 numbers[0] = 42;
@@ -84,7 +84,7 @@ value length:int = numbers.size();
 替换。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">6.5. </span>存储对象<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">7.5. </span>存储对象<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>列表可以直接保存类实例及枚举值：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
 
@@ -138,35 +138,38 @@ func main:int() {
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">6.1. 创建列表</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">6.2. 添加元素</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">6.3. 删除元素</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">6.4. 下标访问与修改</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">6.5. 存储对象</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">7.1. 创建列表</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">7.2. 添加元素</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">7.3. 删除元素</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">7.4. 下标访问与修改</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">7.5. 存储对象</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="global-constants.html" title="previous chapter"><span class="section-number">5. </span>全局常量</a></li>
-      <li>Next: <a href="enums.html" title="next chapter"><span class="section-number">7. </span>枚举</a></li>
+      <li>Previous: <a href="global-constants.html" title="previous chapter"><span class="section-number">6. </span>全局常量</a></li>
+      <li>Next: <a href="enums.html" title="next chapter"><span class="section-number">8. </span>枚举</a></li>
   </ul></li>
 </ul>
 </div>
