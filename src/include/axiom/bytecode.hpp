@@ -5,6 +5,7 @@
 #include <string>
 #include <variant>
 #include <vector>
+#include "config.hpp"
 
 namespace axiom::bytecode {
 
@@ -13,15 +14,15 @@ class FormatError final : public std::runtime_error { using runtime_error::runti
 enum class SectionType : std::uint32_t { strings=1, types=2, constants=3, functions=4, code=5, debug=6, dependencies=7 };
 enum class ConstantTag : std::uint8_t { null_value=0, boolean=1, int64=2, float64=3, string=4 };
 enum class OpCode : std::uint16_t {
-    nop, constant, LLCL, SLCL, pop, ADD, multiply, divide,
-    modulo, negate, equal, not_equal, less, less_equal, greater, greater_equal,
-    jump, BR, call, RET,
-    make_array, load_index, store_index, array_size,
-    new_object, load_member, store_member, load_static, store_static,
-    try_begin, try_end, throw_value, free_local, list_new, list_delete,
-    LADD, LSUB, LMUL, LDIV, LMOD, LNEG,
-    LEQ, LNE, LLT, LLE, LGT, LGE, LAND, LOR,
-    LCALL, LIFJUMP, make_container, container_type
+    nop=OPNOP, constant=OPCONSTANT, LLCL=OPLLCL, SLCL=OPSLCL, pop=OPPOP, ADD=OPADD, multiply=OPMULTIPLY, divide=OPDIVIDE,
+    modulo=OPMODULO, negate=OPNEGATE, equal=OPEQUAL, not_equal=OPNOT_EQUAL, less=OPLESS, less_equal=OPLESS_EQUAL, greater=OPGREATER, greater_equal=OPGREATER_EQUAL,
+    jump=OPJUMP, BR=OPBR, call=OPCALL, RET=OPRET,
+    make_array=OPMAKE_ARRAY, load_index=OPLOAD_INDEX, store_index=OPSTORE_INDEX, array_size=OPARRAY_SIZE,
+    new_object=OPNEW_OBJECT, load_member=OPLOAD_MEMBER, store_member=OPSTORE_MEMBER, load_static=OPLOAD_STATIC, store_static=OPSTORE_STATIC,
+    try_begin=OPTRY_BEGIN, try_end=OPTRY_END, throw_value=OPTHROW_VALUE, free_local=OPFREE_LOCAL, list_new=OPLIST_NEW, list_delete=OPLIST_DELETE,
+    LADD=OPLADD, LSUB=OPLSUB, LMUL=OPLMUL, LDIV=OPLDIV, LMOD=OPLMOD, LNEG=OPLNEG,
+    LEQ=OPLEQ, LNE=OPLNE, LLT=OPLLT, LLE=OPLLE, LGT=OPLGT, LGE=OPLGE, LAND=OPLAND, LOR=OPLOR,
+    LCALL=OPLCALL, LIFJUMP=OPLIFJUMP, make_container=OPMAKE_CONTAINER, container_type=OPCONTAINER_TYPE
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
