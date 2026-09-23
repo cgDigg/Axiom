@@ -39,6 +39,25 @@
        return text.size() + object::string_int(number);
    }
 
+``string`` 还提供以下实例成员：
+
+* ``upper(): string``：返回 ASCII 字母转为大写后的新字符串；
+* ``lower(): string``：返回 ASCII 字母转为小写后的新字符串；
+* ``cut(word:string): List<string>``：按完整的 ``word`` 分割字符串。
+
+``cut`` 保留空片段，因此 ``string("a\nb\n").cut(string("\n"))`` 会得到三个
+元素：``"a"``、``"b"`` 和 ``""``。分隔词不能为空，否则运行时会报错。
+``import std`` 会同时提供 ``List``，所以 ``cut`` 的返回值不要求额外导入 ``cpp``。
+
+字符串字面量支持标准反斜杠转义。换行使用 ``\n``，制表使用 ``\t``；例如：
+
+.. code-block:: text
+
+   value lines:string = string("first\nsecond");
+   value parts:List<string> = lines.cut(string("\n"));
+
+这里是反斜杠 ``\``，不是正斜杠 ``/``。
+
 ``object`` 提供基础类型与 ``string`` 之间的显式转换，方法名采用
 ``源类型_目标类型``，例如 ``object::int_string``。
 

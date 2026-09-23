@@ -1,6 +1,7 @@
 #include "axiom/entity.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -51,6 +52,31 @@ std::string String::index(Int position) const {
     if (position < 0 || static_cast<std::size_t>(position) >= impl_->value.size())
         throw Error("string index out of bounds");
     return std::string(1, impl_->value[static_cast<std::size_t>(position)]);
+}
+String String::upper() const {
+    auto result = impl_->value;
+    for (char& item : result)
+        item = static_cast<char>(std::toupper(static_cast<unsigned char>(item)));
+    return String(std::move(result));
+}
+String String::lower() const {
+    auto result = impl_->value;
+    for (char& item : result)
+        item = static_cast<char>(std::tolower(static_cast<unsigned char>(item)));
+    return String(std::move(result));
+}
+List<String> String::cut(const String& word) const {
+    if (word.value().empty()) throw Error("string.cut word cannot be empty");
+    List<String> result;
+    std::size_t begin{};
+    for (;;) {
+        const auto end = impl_->value.find(word.value(), begin);
+        (void)result.append(String(impl_->value.substr(
+            begin, end == std::string::npos ? end : end - begin)));
+        if (end == std::string::npos) break;
+        begin = end + word.value().size();
+    }
+    return result;
 }
 const std::string& String::value() const noexcept { return impl_->value; }
 const char* String::c_str() const noexcept { return impl_->value.c_str(); }

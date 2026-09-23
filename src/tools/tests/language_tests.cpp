@@ -13,6 +13,7 @@ int main(){
     assert(abbreviated_floats[3].kind==axiom::TokenKind::symbol&&abbreviated_floats[3].text==".");
     try{(void)axiom::Lexer("func 1main:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("identifier cannot start with a digit")!=std::string::npos);}
     try{(void)axiom::Lexer("func 中文:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("ASCII")!=std::string::npos);}
+    {auto escaped=axiom::Lexer("\"first\\nsecond\"").scan();assert(escaped.front().kind==axiom::TokenKind::string&&escaped.front().text=="first\nsecond");}
     axiom::Parser space_parser(axiom::Lexer("class Box{value number:public int;func init:public int(int value){return value;}func get:private int(){return 1;}}func main:int(){return 0;}").scan());
     auto space_module=space_parser.parse();
     assert(space_module.spaces.size()==1&&space_module.spaces[0].name=="Box");
@@ -461,6 +462,20 @@ int main(){
     )");
     auto native_std_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_std))).call("main");
     assert(std::get<std::int64_t>(native_std_result)==42);
+    auto string_members=axiom::compile_source(R"(
+        import std;
+        func main:int(){
+            value original:string=string("Alpha\nBeta\n");
+            value upper:string=original.upper();
+            value lower:string=upper.lower();
+            value pieces:List<string>=original.cut(string("\n"));
+            if object::string_str(upper)!="ALPHA\nBETA\n";{return 0;}
+            if object::string_str(lower)!="alpha\nbeta\n";{return 0;}
+            if pieces.size()!=3 or pieces[0].size()!=5 or pieces[1].size()!=4 or pieces[2].size()!=0;{return 0;}
+            return 42;
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(string_members))).call("main"))==42);
     auto native_cpp=axiom::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);

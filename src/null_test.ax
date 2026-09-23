@@ -6,6 +6,6 @@ func combine:auto(auto left,auto right){return left+right;}
 func main:int(){
     value inferred:int=null;
     value typed:float=null:float;
-    if inferred==40 and typed==40.0;{if combine(2,null:float)==42;{return 0;}}
+    if inferred==40 and typed==40.0;{if combine(2,null)==42;{return 0;}}
     return 1;
 }

@@ -9,6 +9,13 @@ int main() {
     const auto text = String::paste(String("forty"), String("-two"));
     assert(text.value() == "forty-two");
     assert(String::int_str(42).value() == "42");
+    assert(String("Axiom 42").upper().value() == "AXIOM 42");
+    assert(String("Axiom 42").lower().value() == "axiom 42");
+    const auto lines = String("first\nsecond\n").cut(String("\n"));
+    assert(lines.size() == 3);
+    assert(lines[0].value() == "first");
+    assert(lines[1].value() == "second");
+    assert(lines[2].value().empty());
 
     List<Int> values;
     assert(values.append(40) == 1);

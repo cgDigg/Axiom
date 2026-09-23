@@ -32,6 +32,9 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+template<class T>
+class List;
+
 class AXIOM_STDLIB_API String {
 public:
     String();
@@ -46,6 +49,9 @@ public:
 
     [[nodiscard]] Int size() const noexcept;
     [[nodiscard]] std::string index(Int position) const;
+    [[nodiscard]] String upper() const;
+    [[nodiscard]] String lower() const;
+    [[nodiscard]] List<String> cut(const String& word) const;
     [[nodiscard]] const std::string& value() const noexcept;
     [[nodiscard]] const char* c_str() const noexcept;
 
@@ -82,9 +88,6 @@ private:
     struct Impl;
     Impl* impl_{};
 };
-
-template<class T>
-class List;
 
 namespace detail {
 template<class>
