@@ -349,7 +349,7 @@ inline std::vector<std::string> ax_string_cut(const std::string& value,const std
             return cpp_quote(std::get<std::string>(x->value));
         }
         if(auto*x=dynamic_cast<NameExpr*>(&expression))return x->global?global_id(x->resolved_origin,x->name):variable(x->name);
-        if(auto*x=dynamic_cast<NullExpr*>(&expression))return fn_id(x->resolved_symbol,x->resolved_origin)+"()";
+        if(auto*x=dynamic_cast<NullExpr*>(&expression)){if(x->builtin_default){const auto&type=*x->explicit_type;if(type.is_custom()&&type.name!="string")return "std::make_shared<"+type_id(type.name)+">()";return emitted_type(type)+"{}";}return fn_id(x->resolved_symbol,x->resolved_origin)+"()";}
         if(dynamic_cast<ListExpr*>(&expression))return emitted_type(expression.inferred)+"{}";
         if(auto*x=dynamic_cast<HandleExpr*>(&expression))return "std::make_shared<"+emitted_type(x->element)+">("+expr(*x->value)+")";
         if(auto*x=dynamic_cast<DerefExpr*>(&expression))return "(*("+expr(*x->value)+"))";

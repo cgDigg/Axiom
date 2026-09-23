@@ -58,6 +58,25 @@
 
 这里是反斜杠 ``\``，不是正斜杠 ``/``。
 
+字符串字面量后缀
+----------------
+
+字符串后缀可以在词法阶段明确区分两种字符串类型：
+
+* ``"text"s`` 的类型是内置 ``str``；
+* ``"text"S`` 的类型是标准库 ``string``，使用前需要 ``import std``；
+* 无后缀字符串继续按 ``str`` 处理，以兼容现有代码。
+
+后缀区分大小写，并且必须紧跟在右引号之后：
+
+.. code-block:: text
+
+   import std;
+
+   value raw:str = "hello"s;
+   value text:string = "hello"S;
+   value empty:string = null;
+
 ``object`` 提供基础类型与 ``string`` 之间的显式转换，方法名采用
 ``源类型_目标类型``，例如 ``object::int_string``。
 

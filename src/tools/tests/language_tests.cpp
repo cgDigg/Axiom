@@ -14,6 +14,7 @@ int main(){
     try{(void)axiom::Lexer("func 1main:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("identifier cannot start with a digit")!=std::string::npos);}
     try{(void)axiom::Lexer("func 中文:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("ASCII")!=std::string::npos);}
     {auto escaped=axiom::Lexer("\"first\\nsecond\"").scan();assert(escaped.front().kind==axiom::TokenKind::string&&escaped.front().text=="first\nsecond");}
+    {auto suffixed=axiom::Lexer("\"object\"S \"raw\"s").scan();assert(suffixed[0].kind==axiom::TokenKind::string_object&&suffixed[0].text=="object");assert(suffixed[1].kind==axiom::TokenKind::string&&suffixed[1].text=="raw");}
     axiom::Parser space_parser(axiom::Lexer("class Box{value number:public int;func init:public int(int value){return value;}func get:private int(){return 1;}}func main:int(){return 0;}").scan());
     auto space_module=space_parser.parse();
     assert(space_module.spaces.size()==1&&space_module.spaces[0].name=="Box");
@@ -476,6 +477,26 @@ int main(){
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(string_members))).call("main"))==42);
+    auto builtin_nulls_and_string_suffixes=axiom::compile_source(R"(
+        import std;
+        func accept_file:int(file value){return 1;}
+        func main:int(){
+            value raw:str="axiom"s;
+            value text:string="Axiom"S;
+            value integer:int=null;
+            value decimal:float=null;
+            value flag:bool=null;
+            value octet:byte=null;
+            value empty_raw:str=null;
+            value empty_text:string=null;
+            value values:List<int>=null;
+            if raw!="axiom"s or object::string_str(text.upper())!="AXIOM"s;{return 0;}
+            if integer!=0 or decimal!=0.0 or flag or octet!=0;{return 0;}
+            if empty_raw!=""s or empty_text.size()!=0 or values.size()!=0;{return 0;}
+            return 41+accept_file(null:file);
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(builtin_nulls_and_string_suffixes))).call("main"))==42);
     auto native_cpp=axiom::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);

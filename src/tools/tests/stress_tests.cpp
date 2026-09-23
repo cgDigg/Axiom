@@ -38,7 +38,7 @@ int main() {
     const std::string maximum_text(512,'x');
     assert(run("func main:int(){value text:str=\""+maximum_text+"\";return 42;}")==42);
     try { (void)axiom::compile_source("func main:int(){value text:str=\""+std::string(513,'x')+"\";return 0;}"); assert(false&&"oversized str accepted"); }
-    catch(const axiom::SourceError&error){assert(std::string(error.what()).find("str literal exceeds 512 characters")!=std::string::npos);}
+    catch(const axiom::SourceError&error){assert(std::string(error.what()).find("string literal exceeds 512 characters")!=std::string::npos);}
     try { (void)axiom::compile_source("func main:int(){return 4294967297;}"); assert(false&&"oversized int literal accepted"); }
     catch(const axiom::SourceError&error){assert(std::string(error.what()).find("int literal out of range")!=std::string::npos);}
     runtime_error([] { auto program=axiom::compile_source("func main:int(){value n:int=4294967296;return n+1;}");(void)axiom::VirtualMachine(std::move(program)).call("main"); },"int value out of range");

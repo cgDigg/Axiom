@@ -16,7 +16,7 @@ struct SourceError final : std::runtime_error {
     [[nodiscard]] std::uint32_t column()const noexcept{return column_;}
 private: std::string message_; std::uint32_t line_{},column_{};
 };
-enum class TokenKind { identifier, integer, floating, string, symbol, end };
+enum class TokenKind { identifier, integer, floating, string, string_object, symbol, end };
 struct Token { TokenKind kind{}; std::string text; std::uint32_t line{}, column{}; };
 
 class Lexer {
@@ -58,8 +58,8 @@ struct FunctionAst;
 [[nodiscard]] std::string space_symbol(std::string_view name);
 struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint32_t line{},column{}; };
 using ExprPtr=std::unique_ptr<Expr>;
-struct LiteralExpr:Expr { bytecode::Constant value; };
-struct NullExpr:Expr { std::optional<Type> explicit_type; std::string resolved_symbol,resolved_origin; };
+struct LiteralExpr:Expr { bytecode::Constant value; bool object_string{}; };
+struct NullExpr:Expr { std::optional<Type> explicit_type; std::string resolved_symbol,resolved_origin; bool builtin_default{}; };
 struct NameExpr:Expr { std::string name,qualifier,resolved_origin; bool global{}; std::uint32_t global_index{}; };
 struct BinaryExpr:Expr { std::string op,resolved_symbol; ExprPtr left,right; bool overloaded{},receiver_right{}; };
 struct CallExpr:Expr { std::string name,qualifier; std::vector<ExprPtr> arguments; bool constructs_space{}; std::uint32_t member_count{}; std::string resolved_symbol,resolved_origin; };
