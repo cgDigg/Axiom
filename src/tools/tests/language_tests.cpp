@@ -497,6 +497,17 @@ int main(){
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(builtin_nulls_and_string_suffixes))).call("main"))==42);
+    auto native_os=axiom::compile_source(R"(
+        import os;
+        func main:int(){
+            value arguments:List<str>=os::argv();
+            value platform:str=os::platform();
+            if arguments.size()!=2 or arguments[0]!="alpha"s or arguments[1]!="beta"s;{return 0;}
+            if platform!="windows"s and platform!="linux"s and platform!="macos"s and platform!="unknown"s;{return 0;}
+            return 42;
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_os)),std::vector<std::string>{"alpha","beta"}).call("main"))==42);
     auto native_cpp=axiom::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);

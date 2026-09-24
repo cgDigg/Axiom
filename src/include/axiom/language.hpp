@@ -130,8 +130,8 @@ using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string
 struct ArrayValue { std::vector<Value> elements; };
 struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; };
 class VirtualMachine {
-public: explicit VirtualMachine(bytecode::Program program); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
-private: bytecode::Program program_; std::vector<Value> statics_; std::vector<void*> c_libraries_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
+public: explicit VirtualMachine(bytecode::Program program,std::vector<std::string> process_arguments={}); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory,std::vector<std::string> process_arguments={}); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
+private: bytecode::Program program_; std::vector<Value> statics_; std::vector<void*> c_libraries_; std::vector<std::string> process_arguments_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
 };
 [[nodiscard]] bytecode::Program compile_source(std::string_view source);
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,

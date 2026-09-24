@@ -121,7 +121,7 @@ public:
             [](const FunctionAst&f){return f.name=="main"&&f.parameters.empty();});
         if(main==module_.functions.end())throw SourceError("AOT executable requires main");
         auto symbol=function_symbol(main->name,{},main->result);
-        out_<<"int main(){try{";
+        out_<<"int main(int argc,char** argv){try{axiom_generated::ax_process_arguments.assign(argv+1,argv+argc);";
         if(main->result==Type::void_type)out_<<"axiom_generated::"<<fn_id(symbol,main->origin)<<"();return 0;";
         else out_<<"return static_cast<int>(axiom_generated::"<<fn_id(symbol,main->origin)<<"());";
         out_<<"}catch(const std::exception& e){std::cerr<<\"Axiom runtime error: \"<<e.what()<<'\\n';return 1;}}\n";
@@ -149,6 +149,18 @@ private:
     }
     void emit_runtime(){
         out_<<R"CPP(
+inline std::vector<std::string> ax_process_arguments;
+inline std::string ax_platform(){
+#if defined(_WIN32)
+    return "windows";
+#elif defined(__APPLE__)
+    return "macos";
+#elif defined(__linux__)
+    return "linux";
+#else
+    return "unknown";
+#endif
+}
 inline std::string ax_to_string(const std::string& value){return value;}
 struct AxContainer { std::any value; std::string type; };
 template<class T> AxContainer ax_make_container(T value,const char* type){return AxContainer{std::any(std::move(value)),type};}
@@ -289,6 +301,8 @@ inline std::vector<std::string> ax_string_cut(const std::string& value,const std
         if(n=="string.upper")return "ax_string_case("+receiver+",true)";
         if(n=="string.lower")return "ax_string_case("+receiver+",false)";
         if(n=="string.cut")return "ax_string_cut("+receiver+","+arg(0)+")";
+        if(n=="os.argv")return "ax_process_arguments";
+        if(n=="os.platform")return "ax_platform()";
         if(n=="file.init")return "ax_file_init(("+receiver+")->native_state,"+arg(0)+")";
         if(n=="file.read")return "ax_file_read(("+receiver+")->native_state)";
         if(n=="file.write")return "ax_file_write(("+receiver+")->native_state,"+arg(0)+",true)";
@@ -559,6 +573,18 @@ struct Function { unsigned parameters,locals,offset,count,flags; };
     source<<"default:throw std::runtime_error(\"bad constant index\");}}\n";
     source<<R"CPP(
 static std::vector<Value> statics;
+static std::vector<std::string> process_arguments;
+static std::string platform_name(){
+#if defined(_WIN32)
+    return "windows";
+#elif defined(__APPLE__)
+    return "macos";
+#elif defined(__linux__)
+    return "linux";
+#else
+    return "unknown";
+#endif
+}
 static Value pop(std::vector<Value>& stack){if(stack.empty())throw std::runtime_error("stack underflow");Value value=stack.back();stack.pop_back();return value;}
 static long double number(const Value& value){if(value.kind==Value::integer)return static_cast<long double>(value.i);if(value.kind==Value::floating)return value.f;throw std::runtime_error("number required");}
 static long long integer_of(const Value& value){if(value.kind!=Value::integer)throw std::runtime_error("int required");return value.i;}
@@ -623,6 +649,8 @@ static Value native_call(unsigned id,const std::vector<Value>& args){
     if(id==56){std::shared_ptr<Object> self=object_of(args.at(0));self->members.at(0)=args.at(1);return Value();}
     if(id==57||id==58){std::string value=text_of(args.at(0));for(char& item:value){unsigned char byte=static_cast<unsigned char>(item);item=static_cast<char>(id==57?std::toupper(byte):std::tolower(byte));}return make_string(value);}
     if(id==59){std::string value=text_of(args.at(0)),word=text_of(args.at(1));if(word.empty())throw std::runtime_error("string.cut word cannot be empty");std::shared_ptr<Array> result(new Array);std::size_t begin=0;for(;;){std::size_t end=value.find(word,begin);result->values.push_back(make_string(value.substr(begin,end==std::string::npos?end:end-begin)));if(end==std::string::npos)break;begin=end+word.size();}return Value(result);}
+    if(id==60){std::shared_ptr<Array> result(new Array);for(const auto& argument:process_arguments)result->values.emplace_back(argument);return Value(result);}
+    if(id==61)return Value(platform_name());
     throw std::runtime_error("unsupported native function");
 }
 )CPP";
@@ -775,7 +803,7 @@ static Value execute(unsigned function_index,const std::vector<Value>& arguments
         source<<"}\n";
     }else{
         source<<"long long run(){Value value=execute("<<program.entry_function<<",std::vector<Value>());if(value.kind==Value::none)return 0;if(value.kind==Value::integer)return value.i;throw std::runtime_error(\"Axiom entry must return int, byte, or void\");}\n"
-              <<"}\n\nint main(){try{return static_cast<int>(axiom_aot::run());}catch(const std::exception& error){std::cerr<<\"Axiom runtime error: \"<<error.what()<<'\\n';return 1;}}\n";
+              <<"}\n\nint main(int argc,char** argv){try{axiom_aot::process_arguments.assign(argv+1,argv+argc);return static_cast<int>(axiom_aot::run());}catch(const std::exception& error){std::cerr<<\"Axiom runtime error: \"<<error.what()<<'\\n';return 1;}}\n";
     }
     result.source=source.str();return result;
 }
