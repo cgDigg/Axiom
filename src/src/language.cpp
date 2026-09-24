@@ -107,7 +107,12 @@ std::vector<Token> Lexer::scan(){
     const auto identifier_part=[&](char value){return ascii_letter(value)||ascii_digit(value)||value=='_';};
     auto advance=[&](){char c=source_[position_++];if(c=='\n'){++line_;column_=1;}else ++column_;return c;};
     while(position_<source_.size()){
-        char c=source_[position_];if(std::isspace(static_cast<unsigned char>(c))){advance();continue;}
+        char c=source_[position_];
+        if(c=='/'){
+            auto end=position_+1;while(end<source_.size()&&(source_[end]==' '||source_[end]=='\t'))++end;
+            if(end<source_.size()&&(source_[end]=='\n'||source_[end]=='\r')){advance();while(position_<end)advance();if(source_[position_]=='\r')advance();if(position_<source_.size()&&source_[position_]=='\n')advance();continue;}
+        }
+        if(std::isspace(static_cast<unsigned char>(c))){advance();continue;}
         auto line=line_,column=column_;
         if(c=='#'||(c=='/'&&position_+1<source_.size()&&source_[position_+1]=='/')){while(position_<source_.size()&&source_[position_]!='\n')advance();continue;}
         if(ascii_letter(c)||c=='_'){std::string s;while(position_<source_.size()&&identifier_part(source_[position_]))s+=advance();add(TokenKind::identifier,std::move(s),line,column);continue;}

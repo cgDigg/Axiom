@@ -15,6 +15,8 @@ int main(){
     try{(void)axiom::Lexer("func 中文:int(){return 0;}").scan();assert(false);}catch(const axiom::SourceError&error){assert(error.line()==1&&error.column()==6);assert(error.message().find("ASCII")!=std::string::npos);}
     {auto escaped=axiom::Lexer("\"first\\nsecond\"").scan();assert(escaped.front().kind==axiom::TokenKind::string&&escaped.front().text=="first\nsecond");}
     {auto suffixed=axiom::Lexer("\"object\"S \"raw\"s").scan();assert(suffixed[0].kind==axiom::TokenKind::string_object&&suffixed[0].text=="object");assert(suffixed[1].kind==axiom::TokenKind::string&&suffixed[1].text=="raw");}
+    {auto continued=axiom::Lexer("40 + /  \r\n2 /\n+ 1").scan();assert(continued.size()==6);assert(continued[0].text=="40"&&continued[1].text=="+"&&continued[2].text=="2"&&continued[3].text=="+"&&continued[4].text=="1");}
+    {auto division=axiom::Lexer("8 / 2").scan();assert(division[1].kind==axiom::TokenKind::symbol&&division[1].text=="/");}
     axiom::Parser space_parser(axiom::Lexer("class Box{value number:public int;func init:public int(int value){return value;}func get:private int(){return 1;}}func main:int(){return 0;}").scan());
     auto space_module=space_parser.parse();
     assert(space_module.spaces.size()==1&&space_module.spaces[0].name=="Box");
@@ -36,6 +38,8 @@ int main(){
     assert(axiom::function_symbol("answer",{},axiom::Type::integer,"Tools",true)=="_NI_CTools@_Fansweri");
     auto float_shorthand=axiom::compile_source("func main:int(){value leading:float=.5;value trailing:float=1.;if leading+trailing==1.5;{return 42;}return 0;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(float_shorthand)).call("main"))==42);
+    auto continued_statement=axiom::compile_source("func main:int(){return 40 + /  \r\n2;}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(continued_statement)).call("main"))==42);
     auto program=axiom::compile_source(R"(
         value base:const int = 40;
         value offsets:const int[2] = {1, 2};
