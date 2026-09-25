@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -79,9 +80,9 @@ public:
     [[nodiscard]] Int overwrite(const String& content) const;
     [[nodiscard]] Int size() const;
     [[nodiscard]] Bool binary() const;
-    [[nodiscard]] std::vector<Byte> bread() const;
-    [[nodiscard]] Int bwrite(const std::vector<Byte>& content) const;
-    [[nodiscard]] Int boverwrite(const std::vector<Byte>& content) const;
+    [[nodiscard]] List<Byte> bread() const;
+    [[nodiscard]] Int bwrite(const List<Byte>& content) const;
+    [[nodiscard]] Int boverwrite(const List<Byte>& content) const;
     [[nodiscard]] const std::filesystem::path& path() const noexcept;
 
 private:
@@ -102,6 +103,9 @@ class List {
     static_assert(!std::is_void_v<T>, "Axiom List element cannot be void");
 public:
     using value_type = T;
+
+    List() = default;
+    List(std::initializer_list<T> values) : values_(values) {}
 
     [[nodiscard]] Int append(T value) {
         values_.push_back(std::move(value));

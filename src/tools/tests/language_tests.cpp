@@ -249,6 +249,21 @@ int main(){
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
     auto byte_literals=axiom::compile_source("func as_byte:byte(){return 255;}func main:int(){value scalar:byte=1;scalar=2;value buffer:byte[3]={1,2,3};return buffer.size()+1;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(byte_literals)).call("main"))==4);
+    const auto binary_list_path=std::filesystem::current_path()/"axiom_file_list_test.bin";
+    {std::ofstream output(binary_list_path,std::ios::binary|std::ios::trunc);output.put(static_cast<char>(40));}
+    auto binary_lists=axiom::compile_source(R"(
+        import std;
+        func main:int(){
+            value data:file=file("axiom_file_list_test.bin");
+            value bytes:List<byte>=data.bread();
+            bytes.new(2);
+            data.boverwrite(bytes);
+            return object::byte_int(bytes[0])+object::byte_int(bytes[1]);
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(binary_lists)).call("main"))==42);
+    {std::ifstream input(binary_list_path,std::ios::binary);std::vector<unsigned char>stored{std::istreambuf_iterator<char>(input),{}};assert(stored==std::vector<unsigned char>({40,2}));}
+    std::filesystem::remove(binary_list_path);
     auto initialized_values=axiom::compile_source("func main:int(){value scalar:int;scalar=40;value items:int[2];items[0]=scalar;items[1]=2;value index:int=1;if true;{scalar=42;}else{scalar=0;}return items[0]+items[index];}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(initialized_values)).call("main"))==42);
     auto sized_uninitialized=axiom::compile_source("func main:int(){value items:int[3];return items.size()+39;}");

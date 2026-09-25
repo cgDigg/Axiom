@@ -113,18 +113,21 @@ Int File::write(const String& content) const { return write_bytes(impl_->path, c
 Int File::overwrite(const String& content) const { return write_bytes(impl_->path, content.value().data(), content.value().size(), false); }
 Int File::size() const { return checked_size(std::filesystem::file_size(impl_->path)); }
 Bool File::binary() const { return read().value().find('\0') != std::string::npos; }
-std::vector<Byte> File::bread() const {
+List<Byte> File::bread() const {
     std::ifstream stream(impl_->path, std::ios::binary);
     if (!stream) throw Error("cannot read file: " + impl_->path.string());
-    std::vector<Byte> result;
-    for (char value; stream.get(value);) result.push_back(static_cast<Byte>(static_cast<unsigned char>(value)));
+    List<Byte> result;
+    for (char value; stream.get(value);)
+        (void)result.append(static_cast<Byte>(static_cast<unsigned char>(value)));
     return result;
 }
-Int File::bwrite(const std::vector<Byte>& content) const {
-    return write_bytes(impl_->path, reinterpret_cast<const char*>(content.data()), content.size(), true);
+Int File::bwrite(const List<Byte>& content) const {
+    std::vector<Byte> bytes(content.begin(), content.end());
+    return write_bytes(impl_->path, reinterpret_cast<const char*>(bytes.data()), bytes.size(), true);
 }
-Int File::boverwrite(const std::vector<Byte>& content) const {
-    return write_bytes(impl_->path, reinterpret_cast<const char*>(content.data()), content.size(), false);
+Int File::boverwrite(const List<Byte>& content) const {
+    std::vector<Byte> bytes(content.begin(), content.end());
+    return write_bytes(impl_->path, reinterpret_cast<const char*>(bytes.data()), bytes.size(), false);
 }
 const std::filesystem::path& File::path() const noexcept { return impl_->path; }
 

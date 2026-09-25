@@ -33,7 +33,9 @@ int main() {
     assert(file.read().value() == "abcdef");
     assert(file.boverwrite({0, 1, 2}) == 3);
     assert(file.binary());
-    assert(file.bread() == std::vector<Byte>({0, 1, 2}));
+    const auto bytes = file.bread();
+    assert(bytes.size() == 3);
+    assert(bytes[0] == 0 && bytes[1] == 1 && bytes[2] == 2);
     std::filesystem::remove(path);
 
     assert(Cpp::max(40, 2) == 40);

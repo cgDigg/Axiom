@@ -105,8 +105,23 @@
    }
 
 实例方法包括 ``read``、``write``、``overwrite``、``size`` 和 ``binary``。
-二进制操作使用 ``bread``、``bwrite`` 与 ``boverwrite``。多个 ``file`` 实例可以同时
-操作不同文件，不共享当前路径。
+二进制操作统一使用动态列表 ``List<byte>``：``bread(): List<byte>`` 读取全部字节，
+``bwrite(List<byte>)`` 追加字节，``boverwrite(List<byte>)`` 覆盖文件。返回的列表可以
+继续调用 ``new``、``delete``、``size``，也可以用 ``[]`` 读写元素：
+
+.. code-block:: text
+
+   import std;
+
+   func main:int() {
+       value data:file = file("data.bin");
+       value bytes:List<byte> = data.bread();
+       bytes.new(255);
+       return data.boverwrite(bytes);
+   }
+
+多个 ``file`` 实例可以同时操作不同文件，不共享当前路径。旧的 ``byte[]`` 参数不再
+与二进制写入方法匹配；需要先把元素加入 ``List<byte>``。
 
 C++ 数学包装
 ------------
