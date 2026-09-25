@@ -69,9 +69,17 @@
 <li><p>源文件采用 UTF-8 编码，但标识符只能使用 ASCII 字母、数字和下划线。</p></li>
 <li><p>标识符区分大小写，且不能以数字开头。</p></li>
 <li><p>普通语句以分号结束，代码块由 <code class="docutils literal notranslate"><span class="pre">{</span></code> 和 <code class="docutils literal notranslate"><span class="pre">}</span></code> 包围。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">//</span></code> 开始行注释。</p></li>
-<li><p>编译诊断采用 <code class="docutils literal notranslate"><span class="pre">line:column:</span> <span class="pre">error:</span> <span class="pre">message</span></code> 格式。</p></li>
+<li><p>语句过长时，可以在行末写 <code class="docutils literal notranslate"><span class="pre">/</span></code> 后换行；<code class="docutils literal notranslate"><span class="pre">/</span></code> 后允许有空格或制表符。</p></li>
 </ul>
+<p>例如，下面仍然是一条完整的返回语句：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>return calculate(first, second) + /
+    calculate(third, fourth);
+</pre></div>
+</div>
+<p>行末 <code class="docutils literal notranslate"><span class="pre">/</span></code> 和随后的换行不会进入语法分析。位于其他位置的 <code class="docutils literal notranslate"><span class="pre">/</span></code> 仍是除法运算符。
+因此需要除法时，应把右操作数写在同一行，例如 <code class="docutils literal notranslate"><span class="pre">total</span> <span class="pre">/</span> <span class="pre">count</span></code>。
+* <code class="docutils literal notranslate"><span class="pre">//</span></code> 开始行注释。
+* 编译诊断采用 <code class="docutils literal notranslate"><span class="pre">line:column:</span> <span class="pre">error:</span> <span class="pre">message</span></code> 格式。</p>
 </section>
 </section>
 
@@ -109,20 +117,25 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">3. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">4. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">5. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">6. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">7. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">8. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">9. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">10. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">11. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">12. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">13. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">14. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">15. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">16. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">19. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">20. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">21. AxiomCore 动态链接库</a></li>
 </ul>
 
 <div class="relations">

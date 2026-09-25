@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="19. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
+    <link rel="next" title="19. os 操作系统库" href="os-library.html" />
     <link rel="prev" title="17. 创建和使用库" href="libraries.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -35,7 +35,8 @@
             
   <section id="c">
 <h1><span class="section-number">18. </span>标准库与 C++ 包装<a class="headerlink" href="#c" title="Link to this heading">¶</a></h1>
-<p><code class="docutils literal notranslate"><span class="pre">std</span></code> 和 <code class="docutils literal notranslate"><span class="pre">cpp</span></code> 是运行时直接提供的原生库，不需要外部 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件。</p>
+<p><code class="docutils literal notranslate"><span class="pre">std</span></code>、<code class="docutils literal notranslate"><span class="pre">cpp</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os</span></code> 是运行时直接提供的原生库，不需要外部 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件。
+操作系统参数和平台信息参见 <a class="reference internal" href="os-library.html"><span class="doc">os 操作系统库</span></a>。</p>
 <section id="id1">
 <h2><span class="section-number">18.1. </span>独立实体库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>仓库的 <code class="docutils literal notranslate"><span class="pre">stdlib/</span></code> 目录还提供独立的 C++20 实体标准库 <code class="docutils literal notranslate"><span class="pre">AxiomStd</span></code>。它不链接
@@ -66,16 +67,48 @@ func main:int() {
 }
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">string</span></code> 还提供以下实例成员：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">upper():</span> <span class="pre">string</span></code>：返回 ASCII 字母转为大写后的新字符串；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">lower():</span> <span class="pre">string</span></code>：返回 ASCII 字母转为小写后的新字符串；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cut(word:string):</span> <span class="pre">List&lt;string&gt;</span></code>：按完整的 <code class="docutils literal notranslate"><span class="pre">word</span></code> 分割字符串。</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">cut</span></code> 保留空片段，因此 <code class="docutils literal notranslate"><span class="pre">string(&quot;a\nb\n&quot;).cut(string(&quot;\n&quot;))</span></code> 会得到三个
+元素：<code class="docutils literal notranslate"><span class="pre">&quot;a&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;b&quot;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>。分隔词不能为空，否则运行时会报错。
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code> 会同时提供 <code class="docutils literal notranslate"><span class="pre">List</span></code>，所以 <code class="docutils literal notranslate"><span class="pre">cut</span></code> 的返回值不要求额外导入 <code class="docutils literal notranslate"><span class="pre">cpp</span></code>。</p>
+<p>字符串字面量支持标准反斜杠转义。换行使用 <code class="docutils literal notranslate"><span class="pre">\n</span></code>，制表使用 <code class="docutils literal notranslate"><span class="pre">\t</span></code>；例如：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value lines:string = string("first\nsecond");
+value parts:List&lt;string&gt; = lines.cut(string("\n"));
+</pre></div>
+</div>
+<p>这里是反斜杠 <code class="docutils literal notranslate"><span class="pre">\</span></code>，不是正斜杠 <code class="docutils literal notranslate"><span class="pre">/</span></code>。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">18.3. </span>字符串字面量后缀<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>字符串后缀可以在词法阶段明确区分两种字符串类型：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;text&quot;s</span></code> 的类型是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;text&quot;S</span></code> 的类型是标准库 <code class="docutils literal notranslate"><span class="pre">string</span></code>，使用前需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code>；</p></li>
+<li><p>无后缀字符串继续按 <code class="docutils literal notranslate"><span class="pre">str</span></code> 处理，以兼容现有代码。</p></li>
+</ul>
+<p>后缀区分大小写，并且必须紧跟在右引号之后：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
+
+value raw:str = "hello"s;
+value text:string = "hello"S;
+value empty:string = null;
+</pre></div>
+</div>
 <p><code class="docutils literal notranslate"><span class="pre">object</span></code> 提供基础类型与 <code class="docutils literal notranslate"><span class="pre">string</span></code> 之间的显式转换，方法名采用
 <code class="docutils literal notranslate"><span class="pre">源类型_目标类型</span></code>，例如 <code class="docutils literal notranslate"><span class="pre">object::int_string</span></code>。</p>
 </section>
-<section id="id3">
-<h2><span class="section-number">18.3. </span>输入输出<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id4">
+<h2><span class="section-number">18.4. </span>输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ioput::printf(string)</span></code> 输出文本，<code class="docutils literal notranslate"><span class="pre">ioput::input(string)</span></code> 显示提示并读取一行。
 旧名称 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 仍为兼容别名。</p>
 </section>
-<section id="id4">
-<h2><span class="section-number">18.4. </span>文件<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2><span class="section-number">18.5. </span>文件<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">file</span></code> 是可实例化类型，每个对象独立保存一个文件路径。构造对象时会打开文件，文件
 不存在则创建：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
@@ -92,8 +125,8 @@ func main:int() {
 二进制操作使用 <code class="docutils literal notranslate"><span class="pre">bread</span></code>、<code class="docutils literal notranslate"><span class="pre">bwrite</span></code> 与 <code class="docutils literal notranslate"><span class="pre">boverwrite</span></code>。多个 <code class="docutils literal notranslate"><span class="pre">file</span></code> 实例可以同时
 操作不同文件，不共享当前路径。</p>
 </section>
-<section id="id5">
-<h2><span class="section-number">18.5. </span>C++ 数学包装<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2><span class="section-number">18.6. </span>C++ 数学包装<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
 
 func main:int() {
@@ -105,8 +138,8 @@ func main:int() {
 <p><code class="docutils literal notranslate"><span class="pre">cpp</span></code> 还提供 <code class="docutils literal notranslate"><span class="pre">abs</span></code>、<code class="docutils literal notranslate"><span class="pre">pow</span></code>、<code class="docutils literal notranslate"><span class="pre">min</span></code>、<code class="docutils literal notranslate"><span class="pre">to_string</span></code>、<code class="docutils literal notranslate"><span class="pre">stoi</span></code>、<code class="docutils literal notranslate"><span class="pre">stod</span></code>、
 <code class="docutils literal notranslate"><span class="pre">sin</span></code>、<code class="docutils literal notranslate"><span class="pre">cos</span></code> 和只读常量 <code class="docutils literal notranslate"><span class="pre">cpp::PI</span></code>。这些接口拥有固定的 Axiom 类型签名。</p>
 </section>
-<section id="id6">
-<h2><span class="section-number">18.6. </span>动态列表<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2><span class="section-number">18.7. </span>动态列表<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>导入 <code class="docutils literal notranslate"><span class="pre">cpp</span></code> 后可以使用泛型动态数组 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code>。<code class="docutils literal notranslate"><span class="pre">new(value)</span></code> 追加元素，
 <code class="docutils literal notranslate"><span class="pre">delete(index)</span></code> 删除元素，<code class="docutils literal notranslate"><span class="pre">size()</span></code> 返回当前长度，并可通过 <code class="docutils literal notranslate"><span class="pre">list[index]</span></code>
 读取或修改元素。<code class="docutils literal notranslate"><span class="pre">T</span></code> 不能是另一个 <code class="docutils literal notranslate"><span class="pre">List</span></code>，嵌套列表会在编译期被拒绝。
@@ -161,13 +194,16 @@ func main:int() {
 <li class="toctree-l1 current"><a class="current reference internal" href="#">18. 标准库与 C++ 包装</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">18.1. 独立实体库</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">18.2. 字符串对象</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">18.3. 输入输出</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">18.4. 文件</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">18.5. C++ 数学包装</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">18.6. 动态列表</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">18.3. 字符串字面量后缀</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">18.4. 输入输出</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">18.5. 文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">18.6. C++ 数学包装</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">18.7. 动态列表</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">19. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">20. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">21. AxiomCore 动态链接库</a></li>
 </ul>
 
 <div class="relations">
@@ -175,7 +211,7 @@ func main:int() {
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="libraries.html" title="previous chapter"><span class="section-number">17. </span>创建和使用库</a></li>
-      <li>Next: <a href="bytecode-and-aot.html" title="next chapter"><span class="section-number">19. </span>字节码、反汇编与 AOT</a></li>
+      <li>Next: <a href="os-library.html" title="next chapter"><span class="section-number">19. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
   </ul></li>
 </ul>
 </div>

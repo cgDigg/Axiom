@@ -36,8 +36,17 @@
   <section id="null">
 <h1><span class="section-number">12. </span><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成<a class="headerlink" href="#null" title="Link to this heading">¶</a></h1>
 <p><code class="docutils literal notranslate"><span class="pre">null</span></code> 是一个可重载的空值生成操作符表达式。它不是类型，因此不能写成
-<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">item:null</span></code>。每一种希望支持空值的类型，都需要提供一个无参数的顶层
-<code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符：</p>
+<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">item:null</span></code>。编译器为内置类型以及导入后可见的标准库类型提供默认空值：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code> 为 <code class="docutils literal notranslate"><span class="pre">0</span></code>；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">float</span></code> 为 <code class="docutils literal notranslate"><span class="pre">0.0</span></code>；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bool</span></code> 为 <code class="docutils literal notranslate"><span class="pre">false</span></code>；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">str</span></code> 和标准库 <code class="docutils literal notranslate"><span class="pre">string</span></code> 为空字符串；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code> 为空列表；</p></li>
+<li><p>标准库 <code class="docutils literal notranslate"><span class="pre">file</span></code> 为空文件对象，必须重新赋予有效对象后才能进行文件操作。</p></li>
+</ul>
+<p>用户类型仍可通过无参数的顶层 <code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符定义空值；用户声明的精确或泛型重载
+优先于上述默认生成规则：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func null:operator int() {
     return 0;
 }
@@ -48,9 +57,9 @@ func main:int() {
 }
 </pre></div>
 </div>
-<p>编译器根据赋值目标、变量声明或实参位置推断 <code class="docutils literal notranslate"><span class="pre">null</span></code> 的类型，再把它编译为对相应
-<code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符函数的 <code class="docutils literal notranslate"><span class="pre">CALL</span></code> 或 <code class="docutils literal notranslate"><span class="pre">LCALL</span></code>。<code class="docutils literal notranslate"><span class="pre">null</span></code> 不能声明为类成员，不能接收
-参数，并且返回类型必须带有 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 设置。</p>
+<p>编译器根据赋值目标、变量声明或实参位置推断 <code class="docutils literal notranslate"><span class="pre">null</span></code> 的类型。用户重载会编译为对
+相应操作符函数的 <code class="docutils literal notranslate"><span class="pre">CALL</span></code> 或 <code class="docutils literal notranslate"><span class="pre">LCALL</span></code>；默认空值由编译器生成。<code class="docutils literal notranslate"><span class="pre">null</span></code> 不能声明
+为类成员，不能接收参数，并且用户重载的返回类型必须带有 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 设置。</p>
 <section id="id1">
 <h2><span class="section-number">12.1. </span>显式选择类型<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>当上下文不足或希望明确选择某个重载时，使用 <code class="docutils literal notranslate"><span class="pre">null:&lt;类型&gt;</span></code>：</p>
@@ -139,7 +148,9 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">19. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">20. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">21. AxiomCore 动态链接库</a></li>
 </ul>
 
 <div class="relations">
