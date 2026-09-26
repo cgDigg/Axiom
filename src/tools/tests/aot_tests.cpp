@@ -13,6 +13,9 @@ int main(){
         if(file_artifacts.source.find("static std::string file_path")!=std::string::npos||file_artifacts.source.find("object_of(args.at(0))->state")==std::string::npos)throw std::runtime_error("bytecode AOT file objects do not keep independent state");
         auto empty_header_artifacts=axiom::generate_aot(file_program,"file.hpp",{std::filesystem::path{}});
         if(empty_header_artifacts.source.find("#include \"\"")!=std::string::npos)throw std::runtime_error("AOT emitted an empty include path");
+        auto nextline_program=axiom::compile_source("import std;func main:int(){return ioput::nextline();}");
+        auto nextline_artifacts=axiom::generate_aot(nextline_program,"nextline.hpp");
+        if(nextline_artifacts.source.find("if(id==62){std::cout<<'\\n'<<std::flush;return Value(1LL);}") == std::string::npos)throw std::runtime_error("AOT ioput.nextline support is incomplete");
         program.strings.push_back(std::string("\xE6\x88\x91\xE6\x98\xAF\xE7\x8C\xAA"));program.constants.push_back(program.strings.back());
         auto unicode=axiom::generate_aot(program,"unicode.hpp");
         if(std::any_of(unicode.source.begin(),unicode.source.end(),[](unsigned char value){return value>=0x80;}))throw std::runtime_error("generated AOT source is not ASCII-safe");

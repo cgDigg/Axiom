@@ -584,6 +584,10 @@ int main(){
     auto integer_math=axiom::compile_source("import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);ioput::printf(text);return 42;}");
     assert(integer_math.functions.size()==4);
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(integer_math)).call("main"))==42);
+    auto nextline=axiom::compile_source("import std;func main:int(){return ioput::nextline()+oiput::nextline();}");
+    std::ostringstream captured_lines;auto* previous_output=std::cout.rdbuf(captured_lines.rdbuf());
+    const auto line_count=axiom::VirtualMachine(std::move(nextline)).call("main");std::cout.rdbuf(previous_output);
+    assert(std::get<std::int64_t>(line_count)==2&&captured_lines.str()=="\n\n");
     auto native_file=axiom::compile_source(R"(
         import std;
         func main:int(){

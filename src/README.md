@@ -23,6 +23,23 @@ src\build.bat
 
 词法、语法与静态检查错误采用 `line:column: error: message` 格式。Parser 会把源位置写入 AST 节点，Checker 在语句、参数、函数、空间及成员诊断中保留对应位置。
 
+## 诊断输出
+
+`axiomc.exe` 在报错时会把出错源码行和标记行一起输出到 stderr。标记行与源码逐字符对齐：`-` 表示正确部分，`~` 表示警告位置，`^` 表示错误位置。警告（如未使用的变量和参数）在编译成功时也会单独显示：
+
+```text
+compile error: 8:5: no matching function overload: add
+  called with: add(int, str)
+  candidates:
+    add(int, int) -> int
+    add(str, str) -> str
+  call trace: main -> helper
+    value x:int = add(1, "hello");
+----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+```
+
+函数、方法、构造函数（`init`）与运算符重载不匹配时，诊断会列出当前调用的实参类型（`called with`）和全部候选签名（`candidates`），泛型模板候选以 `[generic]` 标注。错误发生在函数体内时，`call trace` 用 `->` 从入口函数回溯到出错函数（如 `main -> helper`）。
+
 标识符采用 ASCII 命名规则：首字符为 `a-z`、`A-Z` 或 `_`，其余字符还可以使用 `0-9`。Lexer 会明确拒绝数字开头和非 ASCII 名称。
 
 空间支持在类体内使用 `override Base;` 声明单继承。基类中标记为 `override` 的成员和方法进入派生空间名称查找；完整基类字段布局作为派生对象前缀保留。继承关系和 override 元数据也会写入 `.symbol`，供无源码库导入使用。

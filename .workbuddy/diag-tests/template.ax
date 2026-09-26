@@ -1,0 +1,7 @@
+func pick:int(auto<int, str> a) {
+    return 0;
+}
+func main:int() {
+    value x:int = pick(3.14);
+    return x;
+}

@@ -1,0 +1,48 @@
+########## overload.ax ##########
+warning: unused parameter: b in add
+func add:str(str a, str b) {
+--------------------~-------
+compile error: 8:5: no matching function overload: add
+  called with: add(int, str)
+  candidates:
+    add(int, int) -> int
+    add(str, str) -> str
+  call trace: main -> helper
+    value x:int = add(1, "hello");
+----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+########## template.ax ##########
+compile error: 5:5: no matching function overload: pick
+  called with: pick(float)
+  candidates:
+    pick(auto<int,str>) -> int [generic]
+    value x:int = pick(3.14);
+----^^^^^^^^^^^^^^^^^^^^^^^^^
+
+########## init.ax ##########
+compile error: 9:5: no matching public init: Point
+  called with: Point(str)
+  candidates:
+    init(int) -> void
+    value p:Point = Point("bad");
+----^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+########## method.ax ##########
+compile error: 13:5: no matching method: Box.get
+  called with: Box.get(int, int)
+  candidates:
+    get() -> int
+    value x:int = b.get(1, 2);
+----^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+########## operator.ax ##########
+compile error: 2:5: invalid binary operand types
+  operands: int + str
+    value x:int = 1 + "a";
+----^^^^^^^^^^^^^^^^^^^^^^
+
+########## unused.ax (编译成功，仅警告) ##########
+generated C:/Users/ADMINI~1/AppData/Local/Temp/u.axbin
+warning: unused variable: unused in main
+    value unused:int = 5;
+----~~~~~~---------------

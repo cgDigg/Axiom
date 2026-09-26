@@ -1,0 +1,4 @@
+func main:int() {
+    value unused:int = 5;
+    return 0;
+}

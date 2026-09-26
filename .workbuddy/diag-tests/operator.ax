@@ -1,0 +1,4 @@
+func main:int() {
+    value x:int = 1 + "a";
+    return x;
+}

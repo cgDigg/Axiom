@@ -139,6 +139,7 @@ String input(const String& prompt) {
     std::getline(std::cin, value);
     return String(std::move(value));
 }
+Int nextline() { std::cout << '\n' << std::flush; return 1; }
 }
 
 namespace Object {

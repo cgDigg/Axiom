@@ -84,8 +84,16 @@
 输入输出
 --------
 
-``ioput::printf(string)`` 输出文本，``ioput::input(string)`` 显示提示并读取一行。
-旧名称 ``oiput`` 仍为兼容别名。
+``ioput::printf(string)`` 输出文本，``ioput::input(string)`` 显示提示并读取一行，
+``ioput::nextline()`` 输出一个换行、立即刷新标准输出并返回 ``1``：
+
+.. code-block:: text
+
+   ioput::printf("first"S);
+   ioput::nextline();
+   ioput::printf("second"S);
+
+旧名称 ``oiput`` 仍为兼容别名，包括 ``oiput::nextline()``。
 
 文件
 ----

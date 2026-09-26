@@ -170,6 +170,7 @@ template<class T> std::string ax_to_string(T value){
     else return std::to_string(value);
 }
 inline long long ax_print(const std::string& value){std::cout<<value;return 0;}
+inline long long ax_nextline(){std::cout<<'\n'<<std::flush;return 1;}
 inline std::string ax_input(const std::string& prompt){
     std::cout<<prompt;std::string value;std::getline(std::cin,value);return value;
 }
@@ -314,6 +315,7 @@ inline std::vector<std::string> ax_string_cut(const std::string& value,const std
         if(n=="file.boverwrite")return "ax_file_bwrite(("+receiver+")->native_state,"+arg(0)+",false)";
         if(n=="oiput.printf")return "ax_print("+arg(0)+")";
         if(n=="oiput.input")return "ax_input("+arg(0)+")";
+        if(n=="oiput.nextline")return "ax_nextline()";
         if(n=="cpp.abs")return "std::llabs("+arg(0)+")";
         if(n=="cpp.sqrt")return "std::sqrt(static_cast<long double>("+arg(0)+"))";
         if(n=="cpp.pow")return "std::pow(static_cast<long double>("+arg(0)+"),static_cast<long double>("+arg(1)+"))";
@@ -651,6 +653,7 @@ static Value native_call(unsigned id,const std::vector<Value>& args){
     if(id==59){std::string value=text_of(args.at(0)),word=text_of(args.at(1));if(word.empty())throw std::runtime_error("string.cut word cannot be empty");std::shared_ptr<Array> result(new Array);std::size_t begin=0;for(;;){std::size_t end=value.find(word,begin);result->values.push_back(make_string(value.substr(begin,end==std::string::npos?end:end-begin)));if(end==std::string::npos)break;begin=end+word.size();}return Value(result);}
     if(id==60){std::shared_ptr<Array> result(new Array);for(const auto& argument:process_arguments)result->values.emplace_back(argument);return Value(result);}
     if(id==61)return Value(platform_name());
+    if(id==62){std::cout<<'\n'<<std::flush;return Value(1LL);}
     throw std::runtime_error("unsupported native function");
 }
 )CPP";
