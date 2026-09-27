@@ -4,7 +4,9 @@
 #include <bit>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <limits>
+#include <sstream>
 #include <unordered_map>
 
 namespace axiom::bytecode {
@@ -122,4 +124,27 @@ Program decode(const std::vector<std::uint8_t>& bytes) {
 void write_file(const Program& p,const std::filesystem::path& path){auto bytes=encode(p);std::ofstream out(path,std::ios::binary);if(!out)throw FormatError("cannot open output file");out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));if(!out)throw FormatError("cannot write bytecode file");}
 Program read_file(const std::filesystem::path& path){std::ifstream in(path,std::ios::binary);if(!in)throw FormatError("cannot open bytecode file");std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};return decode(bytes);}
 std::string opcode_name(OpCode op){static const std::array names{"nop","constant","LLCL","SLCL","pop","ADD","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","BR","call","RET","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static","try_begin","try_end","throw_value","free_local","list_new","list_delete","LADD","LSUB","LMUL","LDIV","LMOD","LNEG","LEQ","LNE","LLT","LLE","LGT","LGE","LAND","LOR","LCALL","LIFJUMP","make_container","container_type"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
+
+std::string describe_constant(const Constant& constant){
+    if(std::holds_alternative<std::monostate>(constant))return "null";
+    if(const auto*value=std::get_if<bool>(&constant))return *value?"bool(true)":"bool(false)";
+    if(const auto*value=std::get_if<std::int64_t>(&constant))return "int("+std::to_string(*value)+")";
+    if(const auto*value=std::get_if<double>(&constant)){std::ostringstream out;out<<"float("<<std::setprecision(std::numeric_limits<double>::max_digits10)<<*value<<')';return out.str();}
+    std::string result="str(\"";
+    for(const char value:std::get<std::string>(constant))switch(value){case '\\':result+="\\\\";break;case '"':result+="\\\"";break;case '\n':result+="\\n";break;case '\r':result+="\\r";break;case '\t':result+="\\t";break;default:result+=value;break;}
+    return result+"\")";
+}
+
+std::string instruction_annotation(const Program& program,const Instruction& instruction){
+    if(instruction.opcode==OpCode::constant){
+        if(instruction.a>=program.constants.size())return "constant["+std::to_string(instruction.a)+"] <invalid>";
+        return "constant["+std::to_string(instruction.a)+"] = "+describe_constant(program.constants[instruction.a]);
+    }
+    if(instruction.opcode==OpCode::call||instruction.opcode==OpCode::LCALL){
+        if(instruction.a>=program.functions.size())return "function["+std::to_string(instruction.a)+"] <invalid>";
+        const auto&function=program.functions[instruction.a];
+        return "function["+std::to_string(instruction.a)+"] "+function.name+" "+function.symbol;
+    }
+    return {};
+}
 } // namespace axiom::bytecode

@@ -29,6 +29,12 @@ int main() {
     assert(output.constants==input.constants);
     assert(output.functions==input.functions);
     assert(output.code==input.code);
+    assert(describe_constant(Constant{std::string{"line\n\\\""}})=="str(\"line\\n\\\\\\\"\")");
+    assert(instruction_annotation(output,output.code[0])=="constant[0] = int(40)");
+    Program annotated=output;
+    annotated.functions.push_back({"sum","_Fsumi",0,0,0,0,0,0,0});
+    assert(instruction_annotation(annotated,{OpCode::call,0,0,1,0,0})=="function[1] sum _Fsumi");
+    assert(instruction_annotation(annotated,{OpCode::LCALL,0,0,1,0,2})=="function[1] sum _Fsumi");
     auto damaged=bytes; damaged.back()^=0x40;
     try { (void)decode(damaged); assert(false && "CRC damage was accepted"); }
     catch (const FormatError&) {}

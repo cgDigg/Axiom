@@ -10,6 +10,16 @@
 
    src\dist\bin\axbin-dump.exe program.axbin
 
+反汇编器会在引用型指令后附加解析结果。``constant`` 显示常量池索引、类型和值，
+``call`` 和 ``LCALL`` 显示函数表索引、函数名与完整简记符号。例如：
+
+.. code-block:: text
+
+        2  constant          1 0 0  ; constant[1] = int(20)
+        4  call              2 2 0  ; function[2] first _Ffirstifi
+
+字符串中的换行、制表符、反斜杠和双引号会转义显示，避免破坏每条指令一行的格式。
+
 常见指令包括：
 
 * ``constant``：把常量池中的值压栈。

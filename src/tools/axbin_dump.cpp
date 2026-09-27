@@ -18,7 +18,10 @@ int main(int argc, char** argv) {
                 const auto& ins=program.code.at(pc);
                 std::cout << std::setw(6) << pc << "  " << std::left << std::setw(18)
                           << axiom::bytecode::opcode_name(ins.opcode) << std::right
-                          << ins.a << ' ' << ins.b << ' ' << ins.c << '\n';
+                          << ins.a << ' ' << ins.b << ' ' << ins.c;
+                const auto annotation=axiom::bytecode::instruction_annotation(program,ins);
+                if(!annotation.empty())std::cout<<"  ; "<<annotation;
+                std::cout<<'\n';
             }
         }
         return 0;

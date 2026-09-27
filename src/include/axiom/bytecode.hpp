@@ -64,5 +64,7 @@ struct Program {
 void write_file(const Program& program, const std::filesystem::path& path);
 [[nodiscard]] Program read_file(const std::filesystem::path& path);
 [[nodiscard]] std::string opcode_name(OpCode opcode);
+[[nodiscard]] std::string describe_constant(const Constant& constant);
+[[nodiscard]] std::string instruction_annotation(const Program& program, const Instruction& instruction);
 
 } // namespace axiom::bytecode
