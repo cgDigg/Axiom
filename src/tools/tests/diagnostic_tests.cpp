@@ -120,6 +120,5 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func null:int(){return 0;}func main:int(){value item:int=null;return item;}"); }, "null return type must include the operator marker");
     expect_error([] { (void)axiom::compile_source("class Box{}func main:int(){value item:Box=null;return 0;}"); }, "no null operator for type: Box");
     expect_error([] { (void)axiom::compile_source("func null:operator int(){return 0;}func main:int(){value item:auto=null;return item;}"); }, "null requires a contextual type or null:<type>");
-    expect_error([] { (void)axiom::compile_source("func null:operator auto<int,float>(){compif Type()==int;{return 0;}else{return 0.0;}}func pair:auto(auto left,auto right){return left;}func main:int(){return pair(1,null:float);}"); }, "no matching function overload: pair");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:null;return 0;}"); }, "unknown variable type: null");
 }

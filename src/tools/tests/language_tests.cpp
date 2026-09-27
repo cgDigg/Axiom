@@ -91,21 +91,39 @@ int main(){
         }
         class StaticPicker{
             func choose:static auto(auto value){return value;}
+            func first:static auto(auto left,auto right){return left;}
         }
+        class MixedBox{
+            value saved:private int;
+            func init:public void(auto value,auto marker){member$saved=value;return;}
+            func get:public int(){return member$saved;}
+            func first:public auto(auto left,auto right){return left;}
+        }
+        func first:auto(auto left,auto right){
+            compif right.Type()==float;{return left;}
+            else{return left;}
+        }
+        func constrained:auto<int,float>(auto<int,float> left,auto<bool,str> right){return left;}
         func main:int(){
             value base:auto=40;
             value decimal:auto<int,float>=1.5;
             value echo:Echo=Echo();
             value box:GenericBox=GenericBox(1);
+            value mixed:MixedBox=MixedBox(38,true);
             value checked:int=StaticPicker::choose(echo.same(2));
-            if select(decimal)==2.0;{return select(base);}
+            if mixed.get()!=38 or mixed.first(2,1.5)!=2 or StaticPicker::first(2,false)!=2;{return 0;}
+            if select(decimal)==2.0;{return first(40,1.5)+constrained(2,true);}
             return checked;
         }
     )");
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectii";}));
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectff";}));
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_CEcho@_Fsameii";}));
+    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Ffirstifi";}));
+    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fconstrainedibi";}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(generics)).call("main"))==42);
+    auto independent_null=axiom::compile_source("func pair:auto(auto left,auto right){return left;}func null:operator float(){return 1.5;}func main:int(){return pair(42,null:float);}");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(independent_null)).call("main"))==42);
     auto handles=axiom::compile_source(R"(
         func write:void(handle<int> target){*target=*target+1;}
         func read:int(handle<int> target){return *target;}
