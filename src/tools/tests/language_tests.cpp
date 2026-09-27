@@ -153,6 +153,24 @@ int main(){
     assert(std::any_of(operators.functions.begin(),operators.functions.end(),[](const auto&function){return function.symbol.find("$self_left")!=std::string::npos;}));
     assert(std::any_of(operators.functions.begin(),operators.functions.end(),[](const auto&function){return function.symbol.find("$self_right")!=std::string::npos;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(operators)).call("main"))==42);
+    auto free_operators=axiom::compile_source(R"(
+        class FreeNumber{
+            value amount:private int;
+            func init:public void(int value){member$amount=value;return;}
+            func get:public int(){return member$amount;}
+        }
+        namespace arithmetic{
+            func +:operator int(FreeNumber left,int right){return left.get()+right;}
+        }
+        func *:operator int(int left,FreeNumber right){return left*right.get();}
+        func main:int(){
+            value number:FreeNumber=FreeNumber(6);
+            if number+1==7;{return 7*number;}
+            return 0;
+        }
+    )");
+    assert(std::any_of(free_operators.functions.begin(),free_operators.functions.end(),[](const auto&function){return function.name=="nsp_arithmetic_+";}));
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(free_operators)).call("main"))==42);
     auto null_operators=axiom::compile_source(R"(
         func null:operator auto<int,float>(){
             compif Type()==int;{return 40;}
@@ -631,6 +649,10 @@ int main(){
     axiom::bytecode::write_file(library_artifacts.program,library_directory/"math.axbin");{std::ofstream symbols(library_directory/"math.symbol",std::ios::binary);symbols<<library_artifacts.symbols;}std::filesystem::remove(library_directory/"math.ax");
     auto external_app=axiom::compile_file(library_directory/"app.ax");assert(external_app.dependencies==std::vector<std::string>{"math.axbin"});assert(std::any_of(external_app.code.begin(),external_app.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::LCALL;}));auto external_bytes=axiom::bytecode::encode(external_app);
     auto external_result=axiom::VirtualMachine(axiom::bytecode::decode(external_bytes),library_directory).call("main");assert(std::get<std::int64_t>(external_result)==42);
+    {std::ofstream operator_library(library_directory/"operatorlib.ax");operator_library<<"export\nfunc +:operator int(int left,int right){return 42;}";}
+    auto operator_artifacts=axiom::compile_library_file(library_directory/"operatorlib.ax");assert(operator_artifacts.symbols.find("|free_operator|")!=std::string::npos);axiom::bytecode::write_file(operator_artifacts.program,library_directory/"operatorlib.axbin");{std::ofstream symbols(library_directory/"operatorlib.symbol",std::ios::binary);symbols<<operator_artifacts.symbols;}std::filesystem::remove(library_directory/"operatorlib.ax");
+    {std::ofstream operator_app(library_directory/"operator_app.ax");operator_app<<"import operatorlib;func main:int(){return 1+2;}";}
+    auto operator_app_program=axiom::compile_file(library_directory/"operator_app.ax");auto operator_app_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(operator_app_program)),library_directory).call("main");assert(std::get<std::int64_t>(operator_app_result)==42);
     {std::ofstream null_library(library_directory/"nulllib.ax");null_library<<"export\nfunc null:operator int(){return 42;}";}
     auto null_artifacts=axiom::compile_library_file(library_directory/"nulllib.ax");axiom::bytecode::write_file(null_artifacts.program,library_directory/"nulllib.axbin");{std::ofstream symbols(library_directory/"nulllib.symbol",std::ios::binary);symbols<<null_artifacts.symbols;}std::filesystem::remove(library_directory/"nulllib.ax");
     {std::ofstream null_app(library_directory/"null_app.ax");null_app<<"import nulllib;func main:int(){value result:int=null;return result;}";}

@@ -18,6 +18,16 @@
    4 |     return choose(true);
      | -----------~~~~~~
 
+表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 ``auto``
+展开的实际参数类型，并把标记定位到失败的操作符，而不是整个 ``return`` 语句：
+
+.. code-block:: text
+
+   CS.ax:3:13: error: in function a<string,string>, binary instruction '+': invalid operand types: string and string
+     |
+   3 |     return b+c;
+     | ------------~
+
 重载或泛型匹配失败时，``selected`` 显示当前调用推导出的实参类型，``candidates``
 列出可见候选、返回类型、泛型标记以及参数数量不匹配信息。
 
