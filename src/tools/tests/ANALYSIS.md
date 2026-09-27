@@ -5,7 +5,7 @@
 - `full_features.ax`：类型、算术、函数、控制流、数组、异常、`free`、空间、继承、`self`、`init`、静态成员、命名空间及 `std/cpp` 原生调用。
 - `diagnostic_tests.cpp`：词法、语法、类型、`const`、`void`、数组、权限、继承、控制流、变量生命周期及确定初始化错误。
 - `stress_tests.cpp`：`byte` 边界、数组首尾与越界、十万次循环、非法 `RET` 和 CRC 损坏。
-- `bytecode_tests.cpp`：AXBIN 1.2 往返、版本、魔数、指令名称与校验。
+- `bytecode_tests.cpp`：AXBIN $VERSION$ 往返、版本、魔数、指令名称与校验。
 - `performance_tests.cpp`：编译、AXBIN 编解码和 VM 热循环基准。
 
 ## 本轮反汇编发现并修复的问题

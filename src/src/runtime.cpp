@@ -45,7 +45,7 @@ void require_path(const char* value, const char* name) {
 }
 }
 
-extern "C" const char* axiom_core_version(void) { return "1.0.0"; }
+extern "C" const char* axiom_core_version(void) { return VERSION; }
 
 extern "C" int axiom_core_compile(const char* source_path, const char* output_path,
     char* error_message, size_t error_capacity) {

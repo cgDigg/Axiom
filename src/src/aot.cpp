@@ -564,9 +564,9 @@ struct Function { unsigned parameters,locals,offset,count,flags; };
     for(std::size_t i=0;i<program.constants.size();++i){source<<"case "<<i<<":return ";
         const auto&c=program.constants[i];
         if(std::holds_alternative<std::monostate>(c))source<<"Value()";
-        else if(auto v=std::get_if<bool>(&c))source<<"Value("<<(*v?"true":"false")<<')';
-        else if(auto v=std::get_if<std::int64_t>(&c))source<<"Value("<<*v<<"LL)";
-        else if(auto v=std::get_if<double>(&c)){source<<std::setprecision(17)<<"Value(static_cast<long double>("<<*v<<"))";}
+        else if(auto boolean=std::get_if<bool>(&c))source<<"Value("<<(*boolean?"true":"false")<<')';
+        else if(auto integer=std::get_if<std::int64_t>(&c))source<<"Value("<<*integer<<"LL)";
+        else if(auto floating=std::get_if<double>(&c)){source<<std::setprecision(17)<<"Value(static_cast<long double>("<<*floating<<"))";}
         else source<<"Value("<<cpp_quote(std::get<std::string>(c))<<')';
         source<<";";
     }

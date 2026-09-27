@@ -51,3 +51,4 @@
 #define OPLIFJUMP 50
 #define OPMAKE_CONTAINER 51
 #define OPCONTAINER_TYPE 52
+#define VERSION "1.1.9"

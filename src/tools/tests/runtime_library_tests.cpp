@@ -1,8 +1,10 @@
 #include "axiom/runtime.h"
+#include "axiom/config.hpp"
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <stdexcept>
 #include <string>
 
@@ -32,7 +34,8 @@ int main() {
         }
 
         char error[1024]{};
-        require(std::string(axiom_core_version()) == "1.0.0", "unexpected core version");
+        require(std::string(axiom_core_version()) == VERSION,
+            std::string("unexpected core version: ") + axiom_core_version());
         require(axiom_core_compile(source.string().c_str(), binary.string().c_str(),
                     error, sizeof(error)) == 0,
             std::string("compile failed: ") + error);
@@ -53,9 +56,14 @@ int main() {
         require(axiom_core_compile("", binary.string().c_str(), error, sizeof(error)) != 0,
             "an empty source path should fail");
         require(error[0] != '\0', "a failed call should describe the error");
+    } catch (const std::exception& error) {
+        fs::remove_all(directory);
+        std::cerr << "runtime library test: " << error.what() << '\n';
+        return 1;
     } catch (...) {
         fs::remove_all(directory);
-        throw;
+        std::cerr << "runtime library test: unknown failure\n";
+        return 1;
     }
     fs::remove_all(directory);
     return 0;
