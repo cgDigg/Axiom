@@ -1,0 +1,15 @@
+import std;
+func a:auto(b:auto,c:auto){
+    retrun b+c;
+}
+func +:bool(a:bool,b:bool){
+    retrun a & b;
+}
+func main:int(){
+    a(1,6);
+    a(.8,.7);
+    a(2,.6);
+    a(""S,""S);
+    a(true,false);
+    return 0;
+}

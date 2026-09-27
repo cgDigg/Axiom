@@ -1,6 +1,29 @@
 错误与异常
 ==========
 
+源码诊断
+--------
+
+``axiomc`` 会输出文件、行列、出错源码和范围标记。``-`` 表示定位点之前的正常源码，
+``^`` 用于警告范围，``~`` 用于错误范围：
+
+.. code-block:: text
+
+   example.ax:4:12: error: no matching function overload: choose
+   selected: choose(bool)
+   candidates:
+     choose(int) -> int
+     choose(str) -> str
+     |
+   4 |     return choose(true);
+     | -----------~~~~~~
+
+重载或泛型匹配失败时，``selected`` 显示当前调用推导出的实参类型，``candidates``
+列出可见候选、返回类型、泛型标记以及参数数量不匹配信息。
+
+未被 ``catch`` 处理的运行错误会附加调用链。每一帧包含函数名、完整简记符号以及
+发生错误的字节码 ``pc``，从实际出错函数一直列到入口函数。
+
 抛出 Error
 ----------
 
@@ -52,4 +75,3 @@
    }
 
 ``Error.message`` 是可继承成员，因此派生错误可以在自己的初始化方法中设置它。
-

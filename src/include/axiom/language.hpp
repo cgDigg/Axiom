@@ -134,6 +134,7 @@ public: explicit VirtualMachine(bytecode::Program program,std::vector<std::strin
 private: bytecode::Program program_; std::vector<Value> statics_; std::vector<void*> c_libraries_; std::vector<std::string> process_arguments_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
 };
 [[nodiscard]] bytecode::Program compile_source(std::string_view source);
+[[nodiscard]] std::string format_source_diagnostic(std::string_view source,const SourceError& error,std::string_view path={});
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,
     const std::vector<std::filesystem::path>& library_paths={});
 struct LibraryArtifacts { bytecode::Program program; std::string symbols; };

@@ -121,4 +121,9 @@ int main() {
     expect_error([] { (void)axiom::compile_source("class Box{}func main:int(){value item:Box=null;return 0;}"); }, "no null operator for type: Box");
     expect_error([] { (void)axiom::compile_source("func null:operator int(){return 0;}func main:int(){value item:auto=null;return item;}"); }, "null requires a contextual type or null:<type>");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:null;return 0;}"); }, "unknown variable type: null");
+    {
+        const std::string source="func choose:int(int value){return value;}\nfunc choose:str(str value){return value;}\nfunc main:int(){return choose(true);}";
+        try{(void)axiom::compile_source(source);assert(false&&"mismatched overload accepted");}
+        catch(const axiom::SourceError&error){const auto diagnostic=axiom::format_source_diagnostic(source,error,"sample.ax");assert(diagnostic.find("selected: choose(bool)")!=std::string::npos);assert(diagnostic.find("choose(int) -> int")!=std::string::npos);assert(diagnostic.find("choose(str) -> str")!=std::string::npos);assert(diagnostic.find("return choose(true)")!=std::string::npos);assert(diagnostic.find('~')!=std::string::npos);}
+    }
 }

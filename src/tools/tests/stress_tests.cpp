@@ -42,6 +42,8 @@ int main() {
     try { (void)axiom::compile_source("func main:int(){return 4294967297;}"); assert(false&&"oversized int literal accepted"); }
     catch(const axiom::SourceError&error){assert(std::string(error.what()).find("int literal out of range")!=std::string::npos);}
     runtime_error([] { auto program=axiom::compile_source("func main:int(){value n:int=4294967296;return n+1;}");(void)axiom::VirtualMachine(std::move(program)).call("main"); },"int value out of range");
+    runtime_error([] { auto program=axiom::compile_source("func fail:int(){value data:int[1]={1};return data[2];}func middle:int(){return fail();}func main:int(){return middle();}");(void)axiom::VirtualMachine(std::move(program)).call("main"); },"at fail [_Ffaili]");
+    runtime_error([] { auto program=axiom::compile_source("func fail:int(){value data:int[1]={1};return data[2];}func middle:int(){return fail();}func main:int(){return middle();}");(void)axiom::VirtualMachine(std::move(program)).call("main"); },"at main [_Fmaini]");
     runtime_error([] { auto program=axiom::compile_source("func recurse:int(int depth){if depth==0;{return 0;}return recurse(depth-1);}func main:int(){return recurse(600);}");(void)axiom::VirtualMachine(std::move(program)).call("main"); },"maximum function call depth exceeded");
 
     assert(run("func main:int(){value i:int=0;value sum:int=0;while i<100000;{sum=sum+1;i=i+1;}return sum-99958;}")==42);
