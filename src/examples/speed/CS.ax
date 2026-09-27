@@ -1,11 +1,20 @@
 import std;
-func a:auto(b:auto,c:auto){
-    return b+c;
+func a:void(a:auto,b:auto){
+    compif Type(a)==string;{
+        string::paste(a,b);
+    }
+    else{
+        a+b;
+    }
 }
-
+func +:operator bool(a:bool,b:bool){
+    return a and b;
+}
 func main:int(){
-    a(1,6);
-
-    a(""S,""S);
+    a(3,7);
+    a(string("5"),string("6"));
+    a(.6,.7);
+    a(6,.7);
+    a(.6,7);
     return 0;
 }

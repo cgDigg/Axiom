@@ -368,7 +368,7 @@ inline std::vector<std::string> ax_string_cut(const std::string& value,const std
         if(auto*x=dynamic_cast<HandleExpr*>(&expression))return "std::make_shared<"+emitted_type(x->element)+">("+expr(*x->value)+")";
         if(auto*x=dynamic_cast<DerefExpr*>(&expression))return "(*("+expr(*x->value)+"))";
         if(auto*x=dynamic_cast<BinaryExpr*>(&expression)){
-            if(x->overloaded){auto&receiver=x->receiver_right?*x->right:*x->left;auto&argument=x->receiver_right?*x->left:*x->right;return fn_id(x->resolved_symbol)+"("+expr(receiver)+","+expr(argument)+")";}
+            if(x->overloaded){auto&receiver=x->receiver_right?*x->right:*x->left;auto&argument=x->receiver_right?*x->left:*x->right;auto found=functions_.find(x->resolved_symbol);if(found!=functions_.end()&&!found->second->native_name.empty())return native_call(*found->second,"",{expr(receiver),expr(argument)});return fn_id(x->resolved_symbol)+"("+expr(receiver)+","+expr(argument)+")";}
             auto op=x->op;op=op=="and"?"&&":op=="or"?"||":op=="=<"?"<=":op=="=>"?">=":op;
             return "("+expr(*x->left)+" "+op+" "+expr(*x->right)+")";
         }

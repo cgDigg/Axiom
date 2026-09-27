@@ -513,6 +513,8 @@ int main(){
         func main:int(){
             value text:string=string("hello");
             value number:string=string::int_str(37);
+            value joined:string=text+number;
+            if joined.size()!=7;{return 0;}
             return text.size()+object::string_int(number);
         }
     )");

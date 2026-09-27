@@ -46,6 +46,16 @@
 * ``lower(): string``：返回 ASCII 字母转为小写后的新字符串；
 * ``cut(word:string): List<string>``：按完整的 ``word`` 分割字符串。
 
+两个标准库 ``string`` 值可以使用 ``+`` 拼接，结果仍为 ``string``：
+
+.. code-block:: text
+
+   value prefix:string = "hello "S;
+   value suffix:string = "world"S;
+   value greeting:string = prefix + suffix;
+
+这与内置 ``str`` 的 ``+`` 类型操作相互独立；两边必须是同一种字符串类型。
+
 ``cut`` 保留空片段，因此 ``string("a\nb\n").cut(string("\n"))`` 会得到三个
 元素：``"a"``、``"b"`` 和 ``""``。分隔词不能为空，否则运行时会报错。
 ``import std`` 会同时提供 ``List``，所以 ``cut`` 的返回值不要求额外导入 ``cpp``。
