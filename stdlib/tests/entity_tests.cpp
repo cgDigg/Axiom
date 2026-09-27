@@ -2,8 +2,6 @@
 
 #include <cassert>
 #include <filesystem>
-#include <iostream>
-#include <sstream>
 
 int main() {
     using namespace Axiom::Std;
@@ -43,9 +41,4 @@ int main() {
     assert(Cpp::max(40, 2) == 40);
     assert(Cpp::stoi(String("42")) == 42);
     assert(Object::to_bool(String("true")));
-    std::ostringstream captured;
-    auto* previous = std::cout.rdbuf(captured.rdbuf());
-    assert(Io::nextline() == 1);
-    std::cout.rdbuf(previous);
-    assert(captured.str() == "\n");
 }

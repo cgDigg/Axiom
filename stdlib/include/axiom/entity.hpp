@@ -139,7 +139,6 @@ private:
 namespace Io {
 AXIOM_STDLIB_API Int print(const String& text);
 AXIOM_STDLIB_API String input(const String& prompt);
-AXIOM_STDLIB_API Int nextline();
 }
 
 namespace Object {

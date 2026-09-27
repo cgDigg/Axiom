@@ -120,18 +120,9 @@ private:
     ExprPtr expression(int minimum=0); ExprPtr primary(); ExprPtr init_list(); [[noreturn]] void error(std::string_view) const;
 };
 
-class TypeChecker { public: void check(ModuleAst& module, bool require_main=true); private: std::unordered_map<std::string,std::vector<std::string>> called_by_; };
+class TypeChecker { public: void check(ModuleAst& module, bool require_main=true); };
 class Optimizer { public: void optimize(ModuleAst& module); };
 class Compiler { public: [[nodiscard]] bytecode::Program compile(ModuleAst& module, bool executable=true); };
-// Non-fatal diagnostics (warnings) collected during compilation.
-struct Diagnostic { std::uint32_t line{},column{},length{}; std::string message; };
-[[nodiscard]] std::vector<Diagnostic>& pending_diagnostics();
-// One-based marker span; length 0 marks from column to the end of the line.
-struct MarkerSpan { std::uint32_t column{}; std::uint32_t length{}; char mark{}; };
-// Returns "<source line>\n<marker row>" where the marker row uses '-' as the
-// default mark and overrides positions with the given spans ('~' warning, '^' error).
-[[nodiscard]] std::string render_source_marker(std::string_view source,
-    std::uint32_t line, const std::vector<MarkerSpan>& spans);
 struct ArrayValue;
 struct ObjectValue;
 using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string,
