@@ -22,6 +22,7 @@ CTestTestfile.cmake
 *.lbc
 *.mclbc
 *.symbol
+src/examples/speed/compile_stress.generated.ax
 
 # Test output written by the native standard-library tests
 native_std_test.txt

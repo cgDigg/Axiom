@@ -297,6 +297,8 @@ inline std::vector<std::string> ax_string_cut(const std::string& value,const std
         if(n=="string.size")return "static_cast<long long>(("+receiver+").size())";
         if(n=="string.index")return "std::string(1,("+receiver+").at(ax_index("+arg(0)+",("+receiver+").size())))";
         if(n=="string.paste")return "("+arg(0)+" + "+arg(1)+")";
+        if(n=="string.equal")return "("+arg(0)+" == "+arg(1)+")";
+        if(n=="string.not_equal")return "("+arg(0)+" != "+arg(1)+")";
         if(n=="string.int_str")return "ax_to_string("+arg(0)+")";
         if(n=="string.upper")return "ax_string_case("+receiver+",true)";
         if(n=="string.lower")return "ax_string_case("+receiver+",false)";
@@ -378,7 +380,8 @@ inline std::vector<std::string> ax_string_cut(const std::string& value,const std
             result<<'}';return result.str();
         }
         if(auto*x=dynamic_cast<IndexExpr*>(&expression)){
-            auto value=expr(*x->value);return "("+value+").at(ax_index("+expr(*x->index)+",("+value+").size()))";
+            if(x->overloaded)return fn_id(x->resolved_symbol)+"("+expr(*x->value)+","+expr(*x->index)+")";
+            auto value=expr(*x->value),indexed="("+value+").at(ax_index("+expr(*x->index)+",("+value+").size()))";return x->value->inferred==Type::custom("string")?"std::string(1,"+indexed+")":indexed;
         }
         if(auto*x=dynamic_cast<SizeExpr*>(&expression))return "static_cast<long long>(("+expr(*x->value)+").size())";
         if(auto*x=dynamic_cast<MemberExpr*>(&expression)){
@@ -750,7 +753,7 @@ static Value execute(unsigned function_index,const std::vector<Value>& arguments
     case 18:{std::vector<Value> values(instruction.b);for(unsigned i=instruction.b;i>0;--i)values[i-1]=pop(stack);stack.push_back(execute(instruction.a,values));break;}
     case 19:return instruction.a?pop(stack):Value();
     case 20:{std::shared_ptr<Array> value(new Array);value->values.resize(instruction.a);for(unsigned i=instruction.a;i>0;--i)value->values[i-1]=pop(stack);stack.push_back(Value(value));break;}
-    case 21:{long long index=integer_of(pop(stack));std::shared_ptr<Array> value=array_of(pop(stack));if(index<0||static_cast<std::size_t>(index)>=value->values.size())throw std::runtime_error("array index out of bounds");stack.push_back(value->values[static_cast<std::size_t>(index)]);break;}
+    case 21:{long long index=integer_of(pop(stack));Value value=pop(stack);if(index<0)throw std::runtime_error("array index must be a non-negative int");if(value.kind==Value::object&&value.o&&value.o->type=="string"){if(static_cast<std::size_t>(index)>=value.o->state.size())throw std::runtime_error("string index out of bounds");stack.push_back(make_string(std::string(1,value.o->state[static_cast<std::size_t>(index)])));break;}std::shared_ptr<Array> array=array_of(value);if(static_cast<std::size_t>(index)>=array->values.size())throw std::runtime_error("array index out of bounds");stack.push_back(array->values[static_cast<std::size_t>(index)]);break;}
     case 22:{Value value=pop(stack);long long index=integer_of(pop(stack));std::shared_ptr<Array> array=array_of(pop(stack));if(index<0||static_cast<std::size_t>(index)>=array->values.size())throw std::runtime_error("array index out of bounds");array->values[static_cast<std::size_t>(index)]=value;stack.push_back(value);break;}
     case 23:{std::shared_ptr<Array> value=array_of(pop(stack));stack.push_back(Value(static_cast<long long>(value->values.size())));break;}
     case 24:{std::shared_ptr<Object> value(new Object);value->type=strings[instruction.a];value->members.resize(instruction.b);stack.push_back(Value(value));break;}

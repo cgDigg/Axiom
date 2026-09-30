@@ -69,7 +69,7 @@ struct ArrayLiteralExpr:Expr { std::vector<ExprPtr> values; };
 struct ListExpr:Expr { Type element; };
 struct HandleExpr:Expr { Type element; ExprPtr value; };
 struct DerefExpr:Expr { ExprPtr value; };
-struct IndexExpr:Expr { ExprPtr value,index; };
+struct IndexExpr:Expr { ExprPtr value,index; std::string resolved_symbol; bool overloaded{}; };
 struct SizeExpr:Expr { ExprPtr value; };
 struct MemberExpr:Expr { ExprPtr value; std::string name,qualifier; std::uint32_t member_index{}; bool static_member{},scope_access{},container_type{}; };
 struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
@@ -105,7 +105,9 @@ struct SpaceAst {
     std::vector<FunctionAst> methods;
 };
 struct GlobalAst { std::string name,namespace_name,origin; Type type; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{},slot{}; };
-struct ModuleAst { bool exported{}; std::vector<std::string> imports; std::vector<GlobalAst> globals; std::vector<FunctionAst> functions; std::vector<SpaceAst> spaces; };
+enum class ImportSource : std::uint8_t { automatic, local, standard, file };
+struct ImportAst { std::string name; ImportSource source{ImportSource::automatic}; };
+struct ModuleAst { bool exported{}; std::vector<ImportAst> imports; std::vector<GlobalAst> globals; std::vector<FunctionAst> functions; std::vector<SpaceAst> spaces; };
 
 class Parser {
 public: explicit Parser(std::vector<Token> tokens); [[nodiscard]] ModuleAst parse();

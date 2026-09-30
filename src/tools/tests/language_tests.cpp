@@ -522,11 +522,19 @@ int main(){
     assert(std::get<std::int64_t>(native_std_result)==42);
     auto string_members=axiom::compile_source(R"(
         import std;
+        class IndexedText{
+            value data:private string;
+            func init:public void(string value){self.data=value;return;}
+            func []:operator string(self,index:int){return self.data[index];}
+        }
         func main:int(){
             value original:string=string("Alpha\nBeta\n");
+            value indexed:IndexedText=IndexedText(original);
             value upper:string=original.upper();
             value lower:string=upper.lower();
             value pieces:List<string>=original.cut(string("\n"));
+            value first_character:string=original[0];
+            if first_character!="A"S or original[5]!="\n"S or indexed[1]!="l"S;{return 0;}
             if object::string_str(upper)!="ALPHA\nBETA\n";{return 0;}
             if object::string_str(lower)!="alpha\nbeta\n";{return 0;}
             if pieces.size()!=3 or pieces[0].size()!=5 or pieces[1].size()!=4 or pieces[2].size()!=0;{return 0;}
@@ -534,6 +542,25 @@ int main(){
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(string_members))).call("main"))==42);
+    try{(void)axiom::compile_source("import std;func main:int(){value text:string=\"A\"S;text[0]=\"B\"s;return 0;}");assert(false);}
+    catch(const axiom::SourceError&error){assert(error.message().find("index assignment requires an array")!=std::string::npos);}
+    auto equality_fallbacks=axiom::compile_source(R"(
+        import std;
+        func ==:operator bool(int left,bool right){return true;}
+        func !=:operator bool(int left,bool right){return false;}
+        func main:int(){
+            value first:string="same"S;
+            value second:string="same"S;
+            value third:string="other"S;
+            if first!=second or first==third;{return 0;}
+            if 2==true;{if 2!=true;{return 0;}}
+            else{return 0;}
+            if 1=="1"s;{return 0;}
+            if 1!="1"s;{return 42;}
+            return 0;
+        }
+    )");
+    assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(equality_fallbacks)).call("main"))==42);
     auto builtin_nulls_and_string_suffixes=axiom::compile_source(R"(
         import std;
         func accept_file:int(file value){return 1;}
@@ -644,6 +671,15 @@ int main(){
     try{(void)axiom::compile_source("func main:int(){break;return 0;}");assert(false);}
     catch(const axiom::SourceError&){}
     const auto library_directory=std::filesystem::current_path()/"library_pipeline_test";std::filesystem::remove_all(library_directory);std::filesystem::create_directories(library_directory);
+    const auto standard_directory=library_directory/"std";std::filesystem::create_directories(standard_directory);
+    {std::ofstream standard(standard_directory/"priority.ax");standard<<"export\nfunc selected:public int(){return 42;}";}{std::ofstream local(library_directory/"priority.ax");local<<"export\nfunc selected:public int(){return 1;}";}{std::ofstream application(library_directory/"priority_app.ax");application<<"import priority;func main:int(){return selected();}";}
+    auto priority_program=axiom::compile_file(library_directory/"priority_app.ax",{standard_directory});assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(priority_program)).call("main"))==42);
+    {std::ofstream standard(standard_directory/"standard_only.ax");standard<<"export\nfunc standard_answer:public int(){return 42;}";}{std::ofstream application(library_directory/"standard_app.ax");application<<"from std import standard_only;func main:int(){return standard_answer();}";}
+    auto standard_program=axiom::compile_file(library_directory/"standard_app.ax",{standard_directory});assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(standard_program)).call("main"))==42);
+    {std::ofstream local(library_directory/"local_only.ax");local<<"export\nfunc local_answer:public int(){return 42;}";}{std::ofstream application(library_directory/"local_app.ax");application<<"from local import local_only;func main:int(){return local_answer();}";}
+    auto local_program=axiom::compile_file(library_directory/"local_app.ax",{standard_directory});assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(local_program)).call("main"))==42);
+    {std::ofstream linked(library_directory/"linked_part.ax");linked<<"func linked_answer:int(){return 42;}";}{std::ofstream application(library_directory/"linked_app.ax");application<<"from file import linked_part;func main:int(){return linked_answer();}";}
+    auto file_link_program=axiom::compile_file(library_directory/"linked_app.ax",{standard_directory});assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(file_link_program)).call("main"))==42);
     {std::ofstream library(library_directory/"math.ax");library<<"export\nfunc add:public int(int left,int right){return left+right;}";}
     {std::ofstream application(library_directory/"app.ax");application<<"import math;func main:int(){value result:int=add(20,22);return result;}";}
     auto linked=axiom::compile_file(library_directory/"app.ax");auto linked_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(linked))).call("main");assert(std::get<std::int64_t>(linked_result)==42);

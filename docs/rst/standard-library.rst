@@ -46,6 +46,18 @@
 * ``lower(): string``：返回 ASCII 字母转为小写后的新字符串；
 * ``cut(word:string): List<string>``：按完整的 ``word`` 分割字符串。
 
+``string`` 支持只读下标访问，``text[index]`` 返回长度为 1 的 ``string``。下标从 0
+开始，必须是非负 ``int``；越界会报告 ``string index out of bounds``。当前下标按 UTF-8
+字节计算，因此一个非 ASCII 字符可能占用多个下标。
+
+类也可以用 ``func []:operator`` 声明自己的只读下标操作。例如：
+
+.. code-block:: text
+
+   func []:operator string(self, index:int) {
+       return self.dat[index];
+   }
+
 两个标准库 ``string`` 值可以使用 ``+`` 拼接，结果仍为 ``string``：
 
 .. code-block:: text
@@ -54,7 +66,8 @@
    value suffix:string = "world"S;
    value greeting:string = prefix + suffix;
 
-这与内置 ``str`` 的 ``+`` 类型操作相互独立；两边必须是同一种字符串类型。
+这与内置 ``str`` 的 ``+`` 类型操作相互独立；两边必须是同一种字符串类型。标准库
+``string`` 也重载了 ``==`` 和 ``!=``，按字符串内容比较。
 
 ``cut`` 保留空片段，因此 ``string("a\nb\n").cut(string("\n"))`` 会得到三个
 元素：``"a"``、``"b"`` 和 ``""``。分隔词不能为空，否则运行时会报错。

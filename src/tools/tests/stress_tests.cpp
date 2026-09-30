@@ -34,6 +34,10 @@ int main() {
         auto program=axiom::compile_source("func main:int(){value data:int[1]={42};return data[0-1];}");
         (void)axiom::VirtualMachine(std::move(program)).call("main");
     }, "array index must be a non-negative int");
+    runtime_error([] {
+        auto program=axiom::compile_source("import std;func main:str(){value text:string=\"A\"S;return text[1];}");
+        (void)axiom::VirtualMachine(std::move(program)).call("main");
+    }, "string index out of bounds");
 
     const std::string maximum_text(512,'x');
     assert(run("func main:int(){value text:str=\""+maximum_text+"\";return 42;}")==42);

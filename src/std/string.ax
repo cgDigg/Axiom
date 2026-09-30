@@ -1,0 +1,28 @@
+export
+import std;
+namespace std{
+    public class String{
+        value dat:string;
+        func init:void(data:string){
+            self.dat=data;
+        }
+        func init:void(data:str){
+            self.dat=string(data);
+        }
+        func +:operator string(self,a:std::String){
+            return string::paste(self.dat,a.dat);
+        }
+        func ==:operator bool(self,a:std::String){
+            return self.dat==a.dat;
+        }
+        func !=:operator bool(self,a:std::String){
+            return self.dat!=a.dat;
+        }
+        func size:int(){
+            return self.dat.size();
+        }
+        func []:operator std::String(self,a:int){
+            return std::String(self.dat[a]);
+        }
+    }
+}
