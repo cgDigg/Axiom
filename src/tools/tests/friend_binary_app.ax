@@ -1,0 +1,9 @@
+import friend_binary_library;
+
+func read_binary_vault:int(value:BinaryVault) {
+    return value.secret + value.hidden();
+}
+
+func main:int() {
+    return read_binary_vault(BinaryVault(21));
+}

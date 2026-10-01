@@ -91,6 +91,13 @@ struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
 struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
+enum class FriendKind : std::uint8_t { function, class_type, method };
+struct FriendAst {
+    FriendKind kind{FriendKind::function};
+    std::string target;
+    std::string member;
+    std::uint32_t line{},column{};
+};
 struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; std::optional<Type> generic_binding; std::optional<std::uint32_t> self_parameter_index; bool non_type_owner{},c_external{},generic_template{},operator_result{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
@@ -101,6 +108,7 @@ struct SpaceAst {
     bool enumeration{};
     bool list_template{};
     std::uint32_t line{},column{};
+    std::vector<FriendAst> friends;
     std::vector<SpaceMember> members;
     std::vector<FunctionAst> methods;
 };

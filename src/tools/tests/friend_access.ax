@@ -1,0 +1,77 @@
+class Vault {
+    friend function ::tools::inspect;
+    friend class ::tools::Trusted;
+    friend method ::tools::MethodReader::read;
+
+    value secret:private int;
+
+    func init:public void(value:int) {
+        self.secret = value;
+        return;
+    }
+
+    func hidden:private int() {
+        return 1;
+    }
+
+    func +:private operator int(self, other:Vault) {
+        return self.secret + other.secret;
+    }
+}
+
+class Locked {
+    friend function ::make_locked;
+
+    value number:private int;
+
+    func init:private void(value:int) {
+        self.number = value;
+        return;
+    }
+
+    func read:public int() {
+        return self.number;
+    }
+}
+
+namespace tools {
+    class Trusted {
+        func init:public void() {
+            return;
+        }
+
+        func read:public int(value:Vault) {
+            return (value + value) + value.hidden();
+        }
+    }
+
+    class MethodReader {
+        func init:public void() {
+            return;
+        }
+
+        func read:public int(value:Vault) {
+            return value.secret;
+        }
+
+        func denied:public int(value:Vault) {
+            return 0;
+        }
+    }
+
+    func inspect:int(value:Vault) {
+        return value.secret;
+    }
+}
+
+func make_locked:Locked(value:int) {
+    return Locked(value);
+}
+
+func main:int() {
+    value vault:Vault = Vault(10);
+    value trusted:tools::Trusted = tools::Trusted();
+    value reader:tools::MethodReader = tools::MethodReader();
+    value locked:Locked = make_locked(1);
+    return tools::inspect(vault) + trusted.read(vault) + reader.read(vault) + locked.read();
+}

@@ -233,7 +233,97 @@ Type Parser::type() {
     return result;
 }
 Visibility Parser::visibility(){if(accept("public"))return Visibility::public_access;if(accept("private"))return Visibility::private_access;if(accept("static"))return Visibility::static_access;if(accept("override"))return Visibility::override_access;error("expected visibility");}
-SpaceAst Parser::space(Visibility access){const auto start=tokens_[current_];expect("class");SpaceAst result;result.line=start.line;result.column=start.column;result.name=identifier();result.visibility=access;expect("{");while(!accept("}")){if(accept("override")){if(!result.base_name.empty())error("space can inherit only one base");result.base_name=qualified_identifier();expect(";");continue;}if(tokens_[current_].text=="value"){const auto member_start=tokens_[current_];accept("value");SpaceMember member;member.line=member_start.line;member.column=member_start.column;member.name=identifier();expect(":");if(tokens_[current_].text=="public"||tokens_[current_].text=="private"||tokens_[current_].text=="static"||tokens_[current_].text=="override")member.visibility=visibility();member.constant=accept("const");member.type=type();if(accept("="))member.initializer=expression();expect(";");result.members.push_back(std::move(member));}else{auto method=function();method.owner=result.name;result.methods.push_back(std::move(method));}}result.non_type=std::none_of(result.methods.begin(),result.methods.end(),[](const FunctionAst&method){return method.name=="init"&&method.visibility==Visibility::public_access;});for(auto&method:result.methods)method.non_type_owner=result.non_type;return result;}
+SpaceAst Parser::space(Visibility access) {
+    const auto start = tokens_[current_];
+    expect("class");
+    SpaceAst result;
+    result.line = start.line;
+    result.column = start.column;
+    result.name = identifier();
+    result.visibility = access;
+    expect("{");
+    while (!accept("}")) {
+        if (accept("override")) {
+            if (!result.base_name.empty()) {
+                error("space can inherit only one base");
+            }
+            result.base_name = qualified_identifier();
+            expect(";");
+            continue;
+        }
+        if (accept("friend")) {
+            const auto friend_start = tokens_[current_ - 1];
+            FriendAst item;
+            item.line = friend_start.line;
+            item.column = friend_start.column;
+            if (accept("func") || accept("function")) {
+                item.kind = FriendKind::function;
+            } else if (accept("class")) {
+                item.kind = FriendKind::class_type;
+            } else if (accept("method")) {
+                item.kind = FriendKind::method;
+            } else {
+                error("friend requires func, class, or method");
+            }
+            if (!accept("::")) {
+                error("friend target must use an absolute address beginning with '::'");
+            }
+            std::vector<std::string> parts{identifier()};
+            while (accept("::")) {
+                parts.push_back(identifier());
+            }
+            if (item.kind == FriendKind::method && parts.size() < 2) {
+                error("friend method requires an absolute class and method address");
+            }
+            if (item.kind == FriendKind::method) {
+                item.member = std::move(parts.back());
+                parts.pop_back();
+            }
+            std::string target;
+            for (std::size_t index = 0; index < parts.size(); ++index) {
+                if (index != 0) {
+                    target += "::";
+                }
+                target += parts[index];
+            }
+            item.target = lower_namespace_name(std::move(target));
+            expect(";");
+            result.friends.push_back(std::move(item));
+            continue;
+        }
+        if (tokens_[current_].text == "value") {
+            const auto member_start = tokens_[current_];
+            accept("value");
+            SpaceMember member;
+            member.line = member_start.line;
+            member.column = member_start.column;
+            member.name = identifier();
+            expect(":");
+            if (tokens_[current_].text == "public" || tokens_[current_].text == "private" ||
+                tokens_[current_].text == "static" || tokens_[current_].text == "override") {
+                member.visibility = visibility();
+            }
+            member.constant = accept("const");
+            member.type = type();
+            if (accept("=")) {
+                member.initializer = expression();
+            }
+            expect(";");
+            result.members.push_back(std::move(member));
+        } else {
+            auto method = function();
+            method.owner = result.name;
+            result.methods.push_back(std::move(method));
+        }
+    }
+    result.non_type = std::none_of(result.methods.begin(), result.methods.end(), [](const FunctionAst&method) {
+        return method.name == "init";
+    });
+    for (auto&method : result.methods) {
+        method.non_type_owner = result.non_type;
+    }
+    return result;
+}
 SpaceAst Parser::enumeration(){
     const auto start=tokens_[current_];expect("enum");SpaceAst result;result.line=start.line;result.column=start.column;result.name=identifier();result.non_type=true;result.enumeration=true;expect("{");
     std::int64_t next{};
@@ -474,6 +564,13 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
     std::unordered_map<std::string,std::uint32_t> static_slots;std::uint32_t next_static_slot{};
     for(auto&space:module.spaces){
         if(!spaces.emplace(space.name,&space).second)throw SourceError("duplicate space: "+space.name,space.line,space.column);
+        std::unordered_set<std::string> friend_names;
+        for (const auto&item : space.friends) {
+            const auto key = std::to_string(static_cast<unsigned>(item.kind)) + ":" + item.target + ":" + item.member;
+            if (!friend_names.insert(key).second) {
+                throw SourceError("duplicate friend declaration in " + space.name, item.line, item.column);
+            }
+        }
         std::unordered_map<std::string,bool> member_names;
         for(const auto&member:space.members)if(!member_names.emplace(member.name,true).second)throw SourceError("duplicate member: "+space.name+"."+member.name,member.line,member.column);
         std::unordered_map<std::string,bool> method_signatures;
@@ -523,6 +620,20 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
         for(const auto&parameter:function.parameters){if(parameter.type==Type::void_type)throw SourceError("parameter cannot have void type: "+parameter.name,parameter.line,parameter.column);if(!known_type(parameter.type))throw SourceError("unknown parameter type: "+parameter.type.display(),parameter.line,parameter.column);}
     }
     std::unordered_map<std::string,std::vector<FunctionAst*>> funcs;for(auto&f:module.functions){auto&overloads=funcs[f.name];const auto duplicate=std::any_of(overloads.begin(),overloads.end(),[&](const FunctionAst*existing){if(existing->origin!=f.origin||existing->parameters.size()!=f.parameters.size())return false;if(f.name=="null"&&existing->result!=f.result)return false;for(std::size_t index=0;index<f.parameters.size();++index)if(existing->parameters[index].type!=f.parameters[index].type)return false;return true;});if(duplicate)throw SourceError("duplicate function overload: "+f.name,f.line,f.column);overloads.push_back(&f);}if(require_main&&!funcs.contains("main"))throw SourceError("missing main function",1,1);if(require_main&&(funcs.at("main").size()!=1||!funcs.at("main").front()->parameters.empty()))throw SourceError("main must have exactly one zero-parameter overload",funcs.at("main").front()->line,funcs.at("main").front()->column);
+    auto has_private_access = [](const SpaceAst&declaring, const FunctionAst&accessor) {
+        if (accessor.owner == declaring.name) {
+            return true;
+        }
+        return std::any_of(declaring.friends.begin(), declaring.friends.end(), [&](const FriendAst&item) {
+            if (item.kind == FriendKind::function) {
+                return accessor.owner.empty() && accessor.name == item.target;
+            }
+            if (item.kind == FriendKind::class_type) {
+                return !accessor.owner.empty() && accessor.owner == item.target;
+            }
+            return accessor.owner == item.target && accessor.name == item.member;
+        });
+    };
     std::unordered_set<std::string>handle_write_functions;std::function<void(const Expr*)>collect_agreements=[&](const Expr*value){if(!value)return;if(auto*method_call=dynamic_cast<const MethodCallExpr*>(value)){if(method_call->name=="agree"&&method_call->arguments.size()==1)if(auto*name=dynamic_cast<NameExpr*>(method_call->arguments.front().get()))handle_write_functions.insert(name->name);collect_agreements(method_call->receiver.get());for(const auto&argument:method_call->arguments)collect_agreements(argument.get());}else if(auto*binary=dynamic_cast<const BinaryExpr*>(value)){collect_agreements(binary->left.get());collect_agreements(binary->right.get());}else if(auto*function_call=dynamic_cast<const CallExpr*>(value))for(const auto&argument:function_call->arguments)collect_agreements(argument.get());else if(auto*handle=dynamic_cast<const HandleExpr*>(value))collect_agreements(handle->value.get());else if(auto*deref=dynamic_cast<const DerefExpr*>(value))collect_agreements(deref->value.get());else if(auto*array=dynamic_cast<const ArrayLiteralExpr*>(value))for(const auto&item:array->values)collect_agreements(item.get());else if(auto*index=dynamic_cast<const IndexExpr*>(value)){collect_agreements(index->value.get());collect_agreements(index->index.get());}else if(auto*member=dynamic_cast<const MemberExpr*>(value))collect_agreements(member->value.get());};std::function<void(const std::vector<StmtPtr>&)>collect_statement_agreements=[&](const auto&body){for(const auto&statement:body){if(auto*cast_1=dynamic_cast<const VariableStmt*>(statement.get()))collect_agreements(cast_1->initializer.get());else if(auto*cast_2=dynamic_cast<const AssignStmt*>(statement.get())){collect_agreements(cast_2->target.get());collect_agreements(cast_2->value.get());}else if(auto*cast_3=dynamic_cast<const ReturnStmt*>(statement.get()))collect_agreements(cast_3->value.get());else if(auto*cast_4=dynamic_cast<const ExprStmt*>(statement.get()))collect_agreements(cast_4->value.get());else if(auto*cast_5=dynamic_cast<const IfStmt*>(statement.get())){collect_agreements(cast_5->condition.get());collect_statement_agreements(cast_5->then_body);collect_statement_agreements(cast_5->else_body);}else if(auto*cast_6=dynamic_cast<const CompIfStmt*>(statement.get())){collect_agreements(cast_6->condition.get());collect_statement_agreements(cast_6->then_body);collect_statement_agreements(cast_6->else_body);}else if(auto*cast_7=dynamic_cast<const WhileStmt*>(statement.get())){collect_agreements(cast_7->condition.get());collect_statement_agreements(cast_7->body);}else if(auto*cast_8=dynamic_cast<const LoopStmt*>(statement.get()))collect_statement_agreements(cast_8->body);else if(auto*cast_9=dynamic_cast<const TryStmt*>(statement.get())){collect_statement_agreements(cast_9->body);collect_statement_agreements(cast_9->catch_body);}else if(auto*cast_10=dynamic_cast<const SwitchStmt*>(statement.get())){collect_agreements(cast_10->value.get());for(const auto&item:cast_10->cases)collect_statement_agreements(item.body);collect_statement_agreements(cast_10->default_body);}}};for(const auto&function:module.functions)collect_statement_agreements(function.body);for(const auto&space:module.spaces)for(const auto&method:space.methods)collect_statement_agreements(method.body);
     std::unordered_set<std::string>concrete_symbols;for(auto&function:module.functions)if(!function.generic_template)concrete_symbols.insert(ast_function_symbol(function));for(auto&space:module.spaces)for(auto&method:space.methods)if(!method.generic_template)concrete_symbols.insert(ast_function_symbol(method));std::vector<FunctionAst>generated;
     auto instantiate=[&](const FunctionAst&source,const auto&raw_binding){GenericBindings bindings;if constexpr(std::is_same_v<std::remove_cvref_t<decltype(raw_binding)>,Type>)bindings=uniform_bindings(source,raw_binding);else bindings=raw_binding;auto specialized=specialize_function(source,bindings);auto symbol=ast_function_symbol(specialized);if(concrete_symbols.insert(symbol).second)generated.push_back(specialize_function(source,bindings));return std::pair{std::move(symbol),specialized.result};};
@@ -563,20 +674,49 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                     auto&space=*space_it->second;
                     if(x->qualifier=="class"&&space.enumeration)throw SourceError("class$ requires a class: "+source_name);
                     if(space.non_type)throw SourceError("space is not a constructible type: "+space.name);
-                    FunctionAst* init{};FunctionAst*generic_init{};std::optional<GenericBindings>generic_binding;
-                    for(auto&method:space.methods){if(method.name!="init"||method.visibility!=Visibility::public_access)continue;GenericBindings binding;if(!match_arguments(method,x->arguments,binding))continue;if(method.generic_template){if(generic_init)throw SourceError("ambiguous generic init overload: "+space.name);generic_init=&method;generic_binding=std::move(binding);}else{if(init)throw SourceError("ambiguous init overload: "+space.name);init=&method;}}
-                    if(!init&&generic_init&&generic_binding)init=generic_init;if(!init)throw SourceError("no matching public init: "+space.name);
+                    FunctionAst* init{};
+                    FunctionAst* generic_init{};
+                    std::optional<GenericBindings> generic_binding;
+                    for (auto&method : space.methods) {
+                        const auto accessible_init = method.visibility == Visibility::public_access ||
+                            (method.visibility == Visibility::private_access && has_private_access(space, f));
+                        if (method.name != "init" || !accessible_init) {
+                            continue;
+                        }
+                        GenericBindings binding;
+                        if (!match_arguments(method, x->arguments, binding)) {
+                            continue;
+                        }
+                        if (method.generic_template) {
+                            if (generic_init) {
+                                throw SourceError("ambiguous generic init overload: " + space.name);
+                            }
+                            generic_init = &method;
+                            generic_binding = std::move(binding);
+                        } else {
+                            if (init) {
+                                throw SourceError("ambiguous init overload: " + space.name);
+                            }
+                            init = &method;
+                        }
+                    }
+                    if (!init && generic_init && generic_binding) {
+                        init = generic_init;
+                    }
+                    if (!init) {
+                        throw SourceError("no matching accessible init: " + space.name);
+                    }
                     resolve_null_arguments(*init,x->arguments,init->generic_template?generic_binding:std::optional<GenericBindings>{});x->constructs_space=true;x->member_count=static_cast<std::uint32_t>(physical_members(space).size());if(init->generic_template)x->resolved_symbol=instantiate(*init,*generic_binding).first;else x->resolved_symbol=ast_function_symbol(*init);return e.inferred=Type::custom(space.name);
                 }
                 if(x->qualifier.empty()){std::vector<FunctionAst*>named_candidates;auto add_named=[&](const std::string&name){if(auto found=funcs.find(name);found!=funcs.end())for(auto*candidate:found->second)if(std::find(named_candidates.begin(),named_candidates.end(),candidate)==named_candidates.end())named_candidates.push_back(candidate);};if(source_name.find("::")!=std::string::npos)add_named(lowered_name);else{add_named(namespace_name(source_name));add_named(source_name);}if(!named_candidates.empty()){FunctionAst*selected{};FunctionAst*generic_selected{};std::optional<GenericBindings>generic_binding;for(auto*candidate:named_candidates){GenericBindings binding;if(!match_arguments(*candidate,x->arguments,binding))continue;if(candidate->generic_template){if(generic_selected)throw SourceError("ambiguous generic function reference: "+source_name);generic_selected=candidate;generic_binding=std::move(binding);}else{if(selected)throw SourceError("ambiguous function reference: "+source_name);selected=candidate;}}if(selected){resolve_null_arguments(*selected,x->arguments,std::nullopt);x->name=selected->name;x->resolved_origin=selected->origin;x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}if(generic_selected&&generic_binding){resolve_null_arguments(*generic_selected,x->arguments,generic_binding);auto[symbol,result]=instantiate(*generic_selected,*generic_binding);x->name=generic_selected->name;x->resolved_origin=generic_selected->origin;x->resolved_symbol=std::move(symbol);return e.inferred=result;}throw SourceError(overload_message(source_name,x->arguments,named_candidates),e.line,e.column);}}
-                if(auto split=source_name.rfind("::");split!=std::string::npos){auto owner_name=lower_namespace_name(source_name.substr(0,split)),method_name=source_name.substr(split+2);if(auto owner=spaces.find(owner_name);owner!=spaces.end()){if(x->qualifier=="class"&&owner->second->enumeration)throw SourceError("class$ requires a class: "+source_name.substr(0,split));FunctionAst*selected{};FunctionAst*generic_selected{};std::optional<GenericBindings>generic_binding;for(auto&method:owner->second->methods){const auto scoped=method.visibility==Visibility::static_access||owner->second->non_type;if(method.name!=method_name||!scoped)continue;GenericBindings binding;if(!match_arguments(method,x->arguments,binding))continue;if(method.generic_template){if(generic_selected)throw SourceError("ambiguous generic method call: "+source_name);generic_selected=&method;generic_binding=std::move(binding);}else{if(selected)throw SourceError("ambiguous method call: "+source_name);selected=&method;}}if(!selected&&generic_selected&&generic_binding)selected=generic_selected;if(!selected)throw SourceError("no matching method: "+source_name);if(selected->visibility==Visibility::private_access&&f.owner!=owner_name)throw SourceError("private method access: "+source_name);if(selected->generic_template){auto[symbol,result]=instantiate(*selected,*generic_binding);x->resolved_symbol=std::move(symbol);return e.inferred=result;}x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}}
+                if(auto split=source_name.rfind("::");split!=std::string::npos){auto owner_name=lower_namespace_name(source_name.substr(0,split)),method_name=source_name.substr(split+2);if(auto owner=spaces.find(owner_name);owner!=spaces.end()){if(x->qualifier=="class"&&owner->second->enumeration)throw SourceError("class$ requires a class: "+source_name.substr(0,split));FunctionAst*selected{};FunctionAst*generic_selected{};std::optional<GenericBindings>generic_binding;for(auto&method:owner->second->methods){const auto scoped=method.visibility==Visibility::static_access||owner->second->non_type;if(method.name!=method_name||!scoped)continue;GenericBindings binding;if(!match_arguments(method,x->arguments,binding))continue;if(method.generic_template){if(generic_selected)throw SourceError("ambiguous generic method call: "+source_name);generic_selected=&method;generic_binding=std::move(binding);}else{if(selected)throw SourceError("ambiguous method call: "+source_name);selected=&method;}}if(!selected&&generic_selected&&generic_binding)selected=generic_selected;if(!selected)throw SourceError("no matching method: "+source_name);if(selected->visibility==Visibility::private_access&&!has_private_access(*owner->second,f))throw SourceError("private method access: "+source_name);if(selected->generic_template){auto[symbol,result]=instantiate(*selected,*generic_binding);x->resolved_symbol=std::move(symbol);return e.inferred=result;}x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}}
                 throw SourceError("undefined function: "+source_name);
             }
             if(auto*x=dynamic_cast<MethodCallExpr*>(&e)){
                 if(auto*name=dynamic_cast<NameExpr*>(x->receiver.get());name&&name->name=="self"&&!env.contains("self"))throw SourceError("member$ requires an instance space method");
                 Type owner;bool space_access=false;if(auto*name=dynamic_cast<NameExpr*>(x->receiver.get());name&&spaces.contains(lower_namespace_name(name->name))){name->name=lower_namespace_name(name->name);owner=Type::custom(name->name);space_access=true;x->receiver->inferred=owner;}else owner=expr(*x->receiver);if(owner.is_handle()&&!x->scope_access){auto*name=dynamic_cast<NameExpr*>(x->receiver.get());if(!name||!handle_operators.contains(name->name))throw SourceError(x->name+" is restricted to the handle operator");if(x->name=="agree"){if(x->arguments.size()!=1)throw SourceError("handle.agree requires one function name");auto*function_name=dynamic_cast<NameExpr*>(x->arguments.front().get());if(!function_name)throw SourceError("handle.agree requires a function name");auto found=funcs.find(function_name->name);if(found==funcs.end()||std::none_of(found->second.begin(),found->second.end(),[&](const FunctionAst*candidate){return std::any_of(candidate->parameters.begin(),candidate->parameters.end(),[&](const Parameter&parameter){return parameter.type==owner;});}))throw SourceError("handle.agree target must accept "+owner.display()+": "+function_name->name);x->resolved_symbol="$handle.agree";return e.inferred=Type::void_type;}if(x->name=="free"){if(!x->arguments.empty())throw SourceError("handle.free takes no arguments");x->resolved_symbol="$handle.free";return e.inferred=Type::void_type;}if(x->name=="point"){if(x->arguments.size()!=1)throw SourceError("handle.point requires one object");if(expr(*x->arguments.front())!=owner.element_type())throw SourceError("handle.point target type mismatch");x->resolved_symbol="$handle.point";return e.inferred=Type::void_type;}throw SourceError("unknown handle member: "+x->name);}if(owner.is_array()&&x->name=="size"&&x->arguments.empty()&&!x->scope_access){x->resolved_symbol="$array.size";return e.inferred=Type::integer;}const auto mutable_list=[&](){if(auto*name=dynamic_cast<NameExpr*>(x->receiver.get());name&&(name->global||(env.contains(name->name)&&env.at(name->name).second)))throw SourceError("cannot mutate const List: "+name->name);};if(owner.is_list()&&!x->scope_access&&x->name=="new"&&x->arguments.size()==1){mutable_list();auto actual=expr(*x->arguments.front()),element=owner.element_type();if(actual!=element){if(element==Type::byte)if(auto*literal=dynamic_cast<LiteralExpr*>(x->arguments.front().get()))if(auto*value=std::get_if<std::int64_t>(&literal->value);value&&*value>=0&&*value<=255){literal->inferred=Type::byte;actual=Type::byte;}}if(actual!=element)throw SourceError("List.new element type mismatch");x->resolved_symbol="$list.new";return e.inferred=Type::integer;}if(owner.is_list()&&!x->scope_access&&x->name=="delete"&&x->arguments.size()==1){mutable_list();if(expr(*x->arguments.front())!=Type::integer)throw SourceError("List.delete index must be int");x->resolved_symbol="$list.delete";return e.inferred=Type::integer;}if(space_access!=x->scope_access)throw SourceError(space_access?"space access requires '::'":"instance access requires '.'");if(!owner.is_custom())throw SourceError("method call requires a space object");auto space_it=spaces.find(owner.name);if(space_it==spaces.end())throw SourceError("unknown space type: "+owner.name);
                 FunctionAst* selected{};FunctionAst*generic_selected{};std::optional<GenericBindings>generic_binding;SpaceAst*selected_owner{},*generic_owner{};auto consider=[&](SpaceAst&candidate,bool inherited){for(auto&method:candidate.methods){if(inherited&&(method.name=="init"||method.visibility!=Visibility::override_access))continue;const auto scoped_method=method.visibility==Visibility::static_access||candidate.non_type;if(method.name!=x->name||(space_access!=scoped_method))continue;GenericBindings binding;if(!match_arguments(method,x->arguments,binding))continue;if(method.generic_template){if(generic_selected)throw SourceError("ambiguous generic method call: "+owner.name+"."+x->name);generic_selected=&method;generic_binding=std::move(binding);generic_owner=&candidate;}else{if(selected)throw SourceError("ambiguous method call: "+owner.name+"."+x->name);selected=&method;selected_owner=&candidate;}}};consider(*space_it->second,false);for(auto*base=space_it->second->base_name.empty()?nullptr:spaces.at(space_it->second->base_name);base;base=base->base_name.empty()?nullptr:spaces.at(base->base_name))consider(*base,true);
-                if(!selected&&generic_selected&&generic_binding){selected=generic_selected;selected_owner=generic_owner;}if(!selected)throw SourceError("no matching method: "+owner.name+"."+x->name);if(selected->visibility==Visibility::private_access&&f.owner!=selected_owner->name)throw SourceError("private method access: "+owner.name+"."+x->name);const auto selected_scoped=selected->visibility==Visibility::static_access||selected_owner->non_type;if(space_access&&!selected_scoped)throw SourceError("instance method requires an object: "+owner.name+"."+x->name);if(!space_access&&selected_scoped)throw SourceError("static or non-type method requires space access: "+owner.name+"."+x->name);
+                if(!selected&&generic_selected&&generic_binding){selected=generic_selected;selected_owner=generic_owner;}if(!selected)throw SourceError("no matching method: "+owner.name+"."+x->name);if(selected->visibility==Visibility::private_access&&!has_private_access(*selected_owner,f))throw SourceError("private method access: "+owner.name+"."+x->name);const auto selected_scoped=selected->visibility==Visibility::static_access||selected_owner->non_type;if(space_access&&!selected_scoped)throw SourceError("instance method requires an object: "+owner.name+"."+x->name);if(!space_access&&selected_scoped)throw SourceError("static or non-type method requires space access: "+owner.name+"."+x->name);
                 resolve_null_arguments(*selected,x->arguments,selected->generic_template?generic_binding:std::optional<GenericBindings>{});x->static_call=space_access;if(selected->generic_template){auto[symbol,result]=instantiate(*selected,*generic_binding);x->resolved_symbol=std::move(symbol);return e.inferred=result;}x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;
             }
             if(auto*cast_17=dynamic_cast<ArrayLiteralExpr*>(&e)){if(cast_17->values.empty())throw SourceError("cannot infer empty array type");auto element=expr(*cast_17->values.front());if(element==Type::void_type)throw SourceError("array element cannot have void type");for(std::size_t n=1;n<cast_17->values.size();++n){auto value_type=expr(*cast_17->values[n]);if(value_type==Type::void_type)throw SourceError("array element cannot have void type");if(value_type!=element)throw SourceError("array elements must have one type");}return e.inferred=Type::array(element,static_cast<std::uint32_t>(cast_17->values.size()));}
@@ -587,7 +727,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 const std::array<Type,2>actual{container,index_type};
                 if(container.is_custom()&&spaces.contains(container.name)&&!spaces.at(container.name)->enumeration){auto*current=spaces.at(container.name);for(auto*owner=current;owner;owner=owner->base_name.empty()?nullptr:spaces.at(owner->base_name))for(auto&method:owner->methods)if(method.name=="[]"&&(owner==current||method.visibility==Visibility::override_access))select(method,owner,actual);}
                 for(auto&candidate:module.functions)if(binary_operator_spelling(candidate.name)=="[]")select(candidate,nullptr,actual);
-                if(selected){if(selected_owner&&selected->visibility==Visibility::private_access&&f.owner!=selected_owner->name)throw SourceError("private index operator access: "+selected_owner->name+".[]",x->line,x->column);x->overloaded=true;if(selected->generic_template){auto specialization=instantiate(*selected,*selected_binding);x->resolved_symbol=std::move(specialization.first);return e.inferred=specialization.second;}x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}
+                if(selected){if(selected_owner&&selected->visibility==Visibility::private_access&&!has_private_access(*selected_owner,f))throw SourceError("private index operator access: "+selected_owner->name+".[]",x->line,x->column);x->overloaded=true;if(selected->generic_template){auto specialization=instantiate(*selected,*selected_binding);x->resolved_symbol=std::move(specialization.first);return e.inferred=specialization.second;}x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}
                 const bool standard_string=container==Type::custom("string");if(!container.is_array()&&!standard_string)throw SourceError("indexing requires an array, List, string, or matching [] overload");if(index_type!=Type::integer)throw SourceError("index must be int");if(auto*name=dynamic_cast<NameExpr*>(x->value.get());name&&array_initialized.contains(name->name)){const auto&state=array_initialized.at(name->name);if(auto*literal=dynamic_cast<LiteralExpr*>(x->index.get());literal&&std::holds_alternative<std::int64_t>(literal->value)){auto index=std::get<std::int64_t>(literal->value);if(index>=0&&static_cast<std::size_t>(index)<state.size()&&!state[static_cast<std::size_t>(index)])throw SourceError("use of uninitialized array element: "+name->name+"["+std::to_string(index)+"]");}else if(!std::all_of(state.begin(),state.end(),[](bool value){return value;}))throw SourceError("array may contain uninitialized elements: "+name->name);}return e.inferred=standard_string?Type::custom("string"):container.element_type();
             }
             if(auto*cast_19=dynamic_cast<SizeExpr*>(&e)){if(!expr(*cast_19->value).is_array())throw SourceError("size() requires an array");return e.inferred=Type::integer;}
@@ -596,7 +736,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 Type owner;bool space_access=false;if(auto*name=dynamic_cast<NameExpr*>(x->value.get());name&&spaces.contains(lower_namespace_name(name->name))){name->name=lower_namespace_name(name->name);owner=Type::custom(name->name);space_access=true;x->value->inferred=owner;}else owner=expr(*x->value);if(owner.is_container()){if(x->scope_access)throw SourceError("container.type requires instance access");if(x->name!="type")throw SourceError("unknown container member: "+x->name);if(!x->qualifier.empty())throw SourceError("caller qualifier cannot select container.type");x->container_type=true;return e.inferred=Type::string;}if(space_access!=x->scope_access)throw SourceError(space_access?"space access requires '::'":"instance access requires '.'");if(!owner.is_custom())throw SourceError("member access requires a space object");
                 auto space_it=spaces.find(owner.name);if(space_it==spaces.end())throw SourceError("unknown space type: "+owner.name);if(x->qualifier=="type")throw SourceError("type$ cannot select a member: "+owner.name);if(x->qualifier=="class"&&space_it->second->enumeration)throw SourceError("class$ requires a class: "+owner.name);if(x->qualifier=="enum"&&!space_it->second->enumeration)throw SourceError("enum$ requires an enum: "+owner.name);if(!x->qualifier.empty()&&x->qualifier!="class"&&x->qualifier!="enum")throw SourceError("unknown type qualifier: "+x->qualifier);
                 auto found=visible_member(*space_it->second,x->name);if(!found)throw SourceError("unknown member: "+owner.name+"."+x->name);auto declaring=found->first;auto member=found->second;
-                if(member->visibility==Visibility::private_access&&f.owner!=declaring->name)throw SourceError("private member access: "+owner.name+"."+x->name);
+                if(member->visibility==Visibility::private_access&&!has_private_access(*declaring,f))throw SourceError("private member access: "+owner.name+"."+x->name);
                 if(space_access&&member->visibility!=Visibility::static_access)throw SourceError("instance member requires an object: "+owner.name+"."+x->name);if(!space_access&&member->visibility==Visibility::static_access)throw SourceError("static member requires space access: "+owner.name+"."+x->name);
                 x->static_member=space_access;if(space_access)x->member_index=static_slots.at(declaring->name+"."+x->name);else{auto layout=physical_members(*space_it->second);auto position=std::find_if(layout.begin(),layout.end(),[&](const auto&entry){return entry.second==member;});x->member_index=static_cast<std::uint32_t>(std::distance(layout.begin(),position));}return e.inferred=member->type;
             }
@@ -611,7 +751,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
             if(selected&&free_selected)return binary_error("ambiguous operator overload between a member and a free function");
             if(!selected&&free_selected){selected=free_selected;selected_free=true;selected_right=false;}
             if(!selected){if(generic_ambiguous||free_generic_ambiguous)return binary_error("ambiguous generic operator overload");if(generic_selected&&free_generic)return binary_error("ambiguous generic operator overload between a member and a free function");if(generic_selected&&generic_binding){selected=generic_selected;selected_owner=generic_owner;selected_right=generic_right;}else if(free_generic&&candidate_free_binding){selected=free_generic;selected_free=true;selected_right=false;free_generic_binding=std::move(candidate_free_binding);}}
-            if(selected){if(selected_owner&&selected->visibility==Visibility::private_access&&f.owner!=selected_owner->name)return binary_error("private operator access: "+selected_owner->name+"."+cast_20->op);cast_20->overloaded=true;cast_20->receiver_right=selected_right;if(selected->generic_template){auto specialization=selected_free?instantiate(*selected,*free_generic_binding):instantiate(*selected,*generic_binding);cast_20->resolved_symbol=std::move(specialization.first);return e.inferred=specialization.second;}cast_20->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}
+            if(selected){if(selected_owner&&selected->visibility==Visibility::private_access&&!has_private_access(*selected_owner,f))return binary_error("private operator access: "+selected_owner->name+"."+cast_20->op);cast_20->overloaded=true;cast_20->receiver_right=selected_right;if(selected->generic_template){auto specialization=selected_free?instantiate(*selected,*free_generic_binding):instantiate(*selected,*generic_binding);cast_20->resolved_symbol=std::move(specialization.first);return e.inferred=specialization.second;}cast_20->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;}
             const auto l_enum=l.is_custom()&&spaces.at(l.name)->enumeration,r_enum=r.is_custom()&&spaces.at(r.name)->enumeration;if(l_enum||r_enum){if(!l_enum||!r_enum||l!=r)return binary_error("enum operands must have the same type");if(cast_20->op=="=="||cast_20->op=="!="||cast_20->op=="<"||cast_20->op==">"||cast_20->op=="<="||cast_20->op==">="||cast_20->op=="=<"||cast_20->op=="=>")return e.inferred=Type::boolean;return binary_error("enum values only support comparison");}if(cast_20->op=="=="||cast_20->op=="!="||cast_20->op=="<"||cast_20->op==">"||cast_20->op=="<="||cast_20->op==">="||cast_20->op=="=<"||cast_20->op=="=>")return e.inferred=Type::boolean;if(l==Type::string&&r==Type::string&&cast_20->op=="+")return e.inferred=Type::string;if((l==Type::integer||l==Type::floating)&&(r==Type::integer||r==Type::floating))return e.inferred=(l==Type::floating||r==Type::floating||cast_20->op=="/")?Type::floating:Type::integer;return binary_error("invalid operand types: "+l.display()+" and "+r.display());
         };
         std::function<bool(const Type&,Expr&)> assignable=[&](const Type&target,Expr&source){
@@ -647,7 +787,39 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 else if(auto*index=dynamic_cast<IndexExpr*>(x->target.get())){auto container=expr(*index->value);if(!container.is_array())throw SourceError("index assignment requires an array");if(auto*const_name=dynamic_cast<NameExpr*>(index->value.get());const_name&&(const_name->global||(env.contains(const_name->name)&&env.at(const_name->name).second)))throw SourceError("cannot modify const array: "+const_name->name);if(expr(*index->index)!=Type::integer)throw SourceError("array index must be int");target_type=container.element_type();}
                 else throw SourceError("invalid assignment target");
                 if(auto*init=dynamic_cast<InitListExpr*>(x->value.get())){
-                    if(!target_type.is_custom())throw SourceError("delayed initialization requires a space variable");auto&space=*spaces.at(target_type.name);std::vector<Type>types;for(auto&argument:init->arguments)types.push_back(expr(*argument));FunctionAst* selected{};for(auto&method:space.methods){if(method.name!="init"||method.visibility!=Visibility::public_access||method.parameters.size()!=types.size())continue;bool matches=true;for(std::size_t n=0;n<types.size();++n)matches=matches&&method.parameters[n].type==types[n];if(matches){if(selected)throw SourceError("ambiguous init overload: "+space.name);selected=&method;}}if(!selected)throw SourceError("no matching public init: "+space.name);init->space_name=space.name;init->member_count=static_cast<std::uint32_t>(physical_members(space).size());init->resolved_symbol=ast_function_symbol(*selected);init->inferred=target_type;
+                    if (!target_type.is_custom()) {
+                        throw SourceError("delayed initialization requires a space variable");
+                    }
+                    auto&space = *spaces.at(target_type.name);
+                    std::vector<Type> types;
+                    for (auto&argument : init->arguments) {
+                        types.push_back(expr(*argument));
+                    }
+                    FunctionAst* selected{};
+                    for (auto&method : space.methods) {
+                        const auto accessible_init = method.visibility == Visibility::public_access ||
+                            (method.visibility == Visibility::private_access && has_private_access(space, f));
+                        if (method.name != "init" || !accessible_init || method.parameters.size() != types.size()) {
+                            continue;
+                        }
+                        bool matches = true;
+                        for (std::size_t index = 0; index < types.size(); ++index) {
+                            matches = matches && method.parameters[index].type == types[index];
+                        }
+                        if (matches) {
+                            if (selected) {
+                                throw SourceError("ambiguous init overload: " + space.name);
+                            }
+                            selected = &method;
+                        }
+                    }
+                    if (!selected) {
+                        throw SourceError("no matching accessible init: " + space.name);
+                    }
+                    init->space_name = space.name;
+                    init->member_count = static_cast<std::uint32_t>(physical_members(space).size());
+                    init->resolved_symbol = ast_function_symbol(*selected);
+                    init->inferred = target_type;
                 }else{if(!assignable(target_type,*x->value))throw SourceError("assignment type mismatch");}if(auto*assigned_name=dynamic_cast<NameExpr*>(x->target.get())){initialized.insert(assigned_name->name);if(target_type.is_array()&&target_type.length)array_initialized[assigned_name->name]=std::vector<bool>(*target_type.length,true);}else if(auto*index=dynamic_cast<IndexExpr*>(x->target.get()))if(auto*array_name=dynamic_cast<NameExpr*>(index->value.get());array_name&&array_initialized.contains(array_name->name))if(auto*literal=dynamic_cast<LiteralExpr*>(index->index.get());literal&&std::holds_alternative<std::int64_t>(literal->value)){auto position=std::get<std::int64_t>(literal->value);if(position>=0&&static_cast<std::size_t>(position)<array_initialized[array_name->name].size())array_initialized[array_name->name][static_cast<std::size_t>(position)]=true;}
             }
             else if(auto*cast_23=dynamic_cast<ReturnStmt*>(s.get())){if(f.result==Type::void_type){if(cast_23->value)throw SourceError("void function cannot return a value: "+f.name);}else{if(!cast_23->value||!assignable(f.result,*cast_23->value))throw SourceError("return type mismatch: "+f.name);}returned=true;}
@@ -1084,8 +1256,81 @@ void import_symbols(const std::filesystem::path&path,const std::string&library,c
         if(!line.empty()&&line.back()=='\r')line.pop_back();if(line.empty())continue;auto fields=split_fields(line,'|');if(fields.size()!=5)throw SourceError("invalid symbol line in "+path.string()+": "+line);
         if(fields[1]=="global"){auto metadata=split_fields(fields[4],',');if(metadata.size()!=2||metadata[1].size()<2||metadata[1][1]!=':')throw SourceError("invalid global symbol: "+fields[0]);GlobalAst global;global.name=fields[0];global.namespace_name=metadata[0];global.origin=origin;global.type=symbol_type(fields[3]);global.constant=true;auto literal=std::make_unique<LiteralExpr>();auto payload=metadata[1].substr(2);switch(metadata[1][0]){case'i':literal->value=std::stoll(payload);break;case'f':literal->value=std::stod(payload);break;case'b':literal->value=payload=="1";break;case'S':literal->object_string=true;[[fallthrough]];case's':literal->value=unhex_text(payload);break;default:throw SourceError("invalid global literal tag: "+fields[0]);}global.initializer=std::move(literal);module.globals.push_back(std::move(global));continue;}
         if(fields[1]=="空间"||fields[1]=="枚举"){SpaceAst space;space.name=fields[0];space.base_name=fields[4];space.visibility=Visibility::public_access;space.non_type=true;space.enumeration=fields[1]=="枚举";module.spaces.push_back(std::move(space));continue;}
+        if (fields[1] == "friend_function" || fields[1] == "friend_class" || fields[1] == "friend_method") {
+            auto space = std::find_if(module.spaces.begin(), module.spaces.end(), [&](const SpaceAst&candidate) {
+                return candidate.name == fields[0];
+            });
+            if (space == module.spaces.end()) {
+                throw SourceError("friend appears before its space symbol: " + fields[0]);
+            }
+            FriendAst item;
+            item.kind = fields[1] == "friend_function" ? FriendKind::function
+                : fields[1] == "friend_class" ? FriendKind::class_type
+                : FriendKind::method;
+            item.target = fields[4];
+            if (item.kind == FriendKind::method) {
+                auto separator = item.target.rfind("::");
+                if (separator == std::string::npos) {
+                    throw SourceError("invalid friend method symbol: " + fields[0]);
+                }
+                item.member = item.target.substr(separator + 2);
+                item.target.resize(separator);
+            }
+            space->friends.push_back(std::move(item));
+            continue;
+        }
         if(fields[1]=="成员"||fields[1]=="override_member"){auto separator=fields[0].find('.');if(separator==std::string::npos)throw SourceError("invalid member symbol name: "+fields[0]);auto owner=fields[0].substr(0,separator);auto space=std::find_if(module.spaces.begin(),module.spaces.end(),[&](const SpaceAst&candidate){return candidate.name==owner;});if(space==module.spaces.end())throw SourceError("member appears before its space symbol: "+fields[0]);auto metadata=split_fields(fields[4],',');if(metadata.size()<2||metadata.size()>3)throw SourceError("invalid member metadata: "+fields[0]);SpaceMember member;member.name=fields[0].substr(separator+1);member.type=symbol_type(fields[3]);member.visibility=fields[1]=="override_member"?Visibility::override_access:metadata[0]=="private"?Visibility::private_access:metadata[0]=="static"?Visibility::static_access:Visibility::public_access;member.constant=metadata[1]=="1";if(metadata.size()==3){auto initializer=std::make_unique<LiteralExpr>();initializer->value=std::stoll(metadata[2]);member.initializer=std::move(initializer);}space->members.push_back(std::move(member));continue;}
-        FunctionAst function;function.result=symbol_type(fields[3]);function.external_library=library;function.external_symbol=fields[2];function.origin=origin;function.visibility=Visibility::public_access;if(function.external_symbol.empty())throw SourceError("missing shorthand symbol: "+fields[0]);if(!fields[4].empty()){auto parameters=split_type_list(fields[4]);for(std::size_t index=0;index<parameters.size();++index)function.parameters.push_back({"arg"+std::to_string(index),symbol_type(parameters[index])});}if(fields[1]=="function"||fields[1]=="函数"||fields[1]=="free_operator"){function.name=fields[0];function.operator_result=fields[1]=="free_operator";module.functions.push_back(std::move(function));continue;}const auto scoped_tag=fields[1]=="静态方法",scoped_name=fields[0].find("::")!=std::string::npos;auto separator=fields[0].find(scoped_name?"::":".");if(separator==std::string::npos)throw SourceError("invalid method symbol name: "+fields[0]);auto owner=fields[0].substr(0,separator);function.owner=owner;function.name=fields[0].substr(separator+(scoped_name?2:1));function.visibility=fields[1]=="override_method"?Visibility::override_access:scoped_tag?Visibility::static_access:Visibility::public_access;if(fields[1]=="operator_left"||fields[1]=="operator_right"){function.operator_result=true;function.self_parameter_index=fields[1]=="operator_left"?0u:1u;}auto space=std::find_if(module.spaces.begin(),module.spaces.end(),[&](const SpaceAst&candidate){return candidate.name==owner;});if(space==module.spaces.end())throw SourceError("method appears before its space symbol: "+fields[0]);if(function.name=="init")space->non_type=false;space->methods.push_back(std::move(function));
+        FunctionAst function;
+        function.result = symbol_type(fields[3]);
+        function.external_library = library;
+        function.external_symbol = fields[2];
+        function.origin = origin;
+        function.visibility = Visibility::public_access;
+        if (function.external_symbol.empty()) {
+            throw SourceError("missing shorthand symbol: " + fields[0]);
+        }
+        if (!fields[4].empty()) {
+            auto parameters = split_type_list(fields[4]);
+            for (std::size_t index = 0; index < parameters.size(); ++index) {
+                function.parameters.push_back({"arg" + std::to_string(index), symbol_type(parameters[index])});
+            }
+        }
+        if (fields[1] == "function" || fields[1] == "函数" || fields[1] == "free_operator") {
+            function.name = fields[0];
+            function.operator_result = fields[1] == "free_operator";
+            module.functions.push_back(std::move(function));
+            continue;
+        }
+        const auto private_tag = fields[1] == "private_method" || fields[1] == "private_static_method" ||
+            fields[1] == "private_operator_left" || fields[1] == "private_operator_right";
+        const auto scoped_tag = fields[1] == "静态方法" || fields[1] == "private_static_method";
+        const auto scoped_name = fields[0].find("::") != std::string::npos;
+        auto separator = fields[0].find(scoped_name ? "::" : ".");
+        if (separator == std::string::npos) {
+            throw SourceError("invalid method symbol name: " + fields[0]);
+        }
+        auto owner = fields[0].substr(0, separator);
+        function.owner = owner;
+        function.name = fields[0].substr(separator + (scoped_name ? 2 : 1));
+        function.visibility = private_tag ? Visibility::private_access
+            : fields[1] == "override_method" ? Visibility::override_access
+            : scoped_tag ? Visibility::static_access
+            : Visibility::public_access;
+        if (fields[1] == "operator_left" || fields[1] == "operator_right" ||
+            fields[1] == "private_operator_left" || fields[1] == "private_operator_right") {
+            function.operator_result = true;
+            function.self_parameter_index = fields[1].ends_with("left") ? 0u : 1u;
+        }
+        auto space = std::find_if(module.spaces.begin(), module.spaces.end(), [&](const SpaceAst&candidate) {
+            return candidate.name == owner;
+        });
+        if (space == module.spaces.end()) {
+            throw SourceError("method appears before its space symbol: " + fields[0]);
+        }
+        if (function.name == "init") {
+            space->non_type = false;
+        }
+        space->methods.push_back(std::move(function));
     }
     for(auto&space:module.spaces)for(auto&method:space.methods)method.non_type_owner=space.non_type;
 }
@@ -1120,7 +1365,72 @@ std::string symbol_text(const ModuleAst&module){
     std::ostringstream output;
     for(const auto&global:module.globals)output<<global.name<<"|global|_G"<<global.name<<'|'<<global.type.display()<<'|'<<global.namespace_name<<','<<global_literal(global)<<'\n';
     for(const auto&function:module.functions){if(function.visibility!=Visibility::public_access||function.generic_template)continue;std::vector<Type>types;for(const auto&parameter:function.parameters)types.push_back(parameter.type);output<<function.name<<'|'<<(is_binary_operator_name(function.name)?"free_operator":"function")<<'|'<<ast_function_symbol(function)<<'|'<<function.result.display()<<'|';for(std::size_t index=0;index<types.size();++index){if(index)output<<',';output<<types[index].display();}output<<'\n';}
-    for(const auto&space:module.spaces){if(space.visibility!=Visibility::public_access)continue;output<<space.name<<'|'<<(space.enumeration?"枚举":"空间")<<'|'<<space_symbol(space.name)<<'|'<<space.name<<'|'<<space.base_name<<'\n';for(const auto&member:space.members){auto access=member.visibility==Visibility::private_access?"private":member.visibility==Visibility::static_access?"static":member.visibility==Visibility::override_access?"override":"public";output<<space.name<<'.'<<member.name<<'|'<<(member.visibility==Visibility::override_access?"override_member":"成员")<<'|'<<space_symbol(space.name)<<"@_V"<<member.name<<'|'<<member.type.display()<<'|'<<access<<','<<(member.constant?1:0);if(space.enumeration&&member.initializer)output<<','<<std::get<std::int64_t>(static_cast<LiteralExpr*>(member.initializer.get())->value);output<<'\n';}for(const auto&method:space.methods){if(method.visibility==Visibility::private_access)continue;std::vector<Type>types;for(const auto&parameter:method.parameters)types.push_back(parameter.type);const auto scoped_method=method.visibility==Visibility::static_access||space.non_type;const auto tag=method.self_parameter_index?(*method.self_parameter_index==0?"operator_left":"operator_right"):method.visibility==Visibility::override_access?"override_method":scoped_method?"静态方法":"方法";output<<space.name<<(scoped_method?"::":".")<<method.name<<'|'<<tag<<'|'<<ast_function_symbol(method)<<'|'<<method.result.display()<<'|';for(std::size_t index=0;index<types.size();++index){if(index)output<<',';output<<types[index].display();}output<<'\n';}}
+    for (const auto&space : module.spaces) {
+        if (space.visibility != Visibility::public_access) {
+            continue;
+        }
+        output << space.name << '|' << (space.enumeration ? "枚举" : "空间") << '|'
+               << space_symbol(space.name) << '|' << space.name << '|' << space.base_name << '\n';
+        for (const auto&item : space.friends) {
+            const auto tag = item.kind == FriendKind::function ? "friend_function"
+                : item.kind == FriendKind::class_type ? "friend_class"
+                : "friend_method";
+            output << space.name << '|' << tag << "||void|" << item.target;
+            if (item.kind == FriendKind::method) {
+                output << "::" << item.member;
+            }
+            output << '\n';
+        }
+        for (const auto&member : space.members) {
+            const auto access = member.visibility == Visibility::private_access ? "private"
+                : member.visibility == Visibility::static_access ? "static"
+                : member.visibility == Visibility::override_access ? "override"
+                : "public";
+            output << space.name << '.' << member.name << '|'
+                   << (member.visibility == Visibility::override_access ? "override_member" : "成员") << '|'
+                   << space_symbol(space.name) << "@_V" << member.name << '|'
+                   << member.type.display() << '|' << access << ',' << (member.constant ? 1 : 0);
+            if (space.enumeration && member.initializer) {
+                output << ',' << std::get<std::int64_t>(
+                    static_cast<LiteralExpr*>(member.initializer.get())->value);
+            }
+            output << '\n';
+        }
+        for (const auto&method : space.methods) {
+            if (method.visibility == Visibility::private_access && space.friends.empty()) {
+                continue;
+            }
+            std::vector<Type> types;
+            for (const auto&parameter : method.parameters) {
+                types.push_back(parameter.type);
+            }
+            const auto scoped_method = method.visibility == Visibility::static_access || space.non_type;
+            std::string tag;
+            if (method.self_parameter_index) {
+                if (method.visibility == Visibility::private_access) {
+                    tag = *method.self_parameter_index == 0 ? "private_operator_left" : "private_operator_right";
+                } else {
+                    tag = *method.self_parameter_index == 0 ? "operator_left" : "operator_right";
+                }
+            } else if (method.visibility == Visibility::private_access) {
+                tag = scoped_method ? "private_static_method" : "private_method";
+            } else if (method.visibility == Visibility::override_access) {
+                tag = "override_method";
+            } else {
+                tag = scoped_method ? "静态方法" : "方法";
+            }
+            output << space.name << (scoped_method ? "::" : ".") << method.name << '|'
+                   << tag << '|' << ast_function_symbol(method) << '|'
+                   << method.result.display() << '|';
+            for (std::size_t index = 0; index < types.size(); ++index) {
+                if (index != 0) {
+                    output << ',';
+                }
+                output << types[index].display();
+            }
+            output << '\n';
+        }
+    }
     return output.str();
 }
 }

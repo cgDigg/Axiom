@@ -75,6 +75,10 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func sink:void(){}func main:int(){return sink();}"); }, "return type mismatch");
     expect_error([] { (void)axiom::compile_source("class Hidden{value secret:private int;func init:public void(){return;}}func main:int(){value item:Hidden=Hidden();return item.secret;}"); }, "private member access");
     expect_error([] { (void)axiom::compile_source("class Hidden{func init:public void(){return;}func secret:private int(){return 1;}}func main:int(){value item:Hidden=Hidden();return item.secret();}"); }, "private method access");
+    expect_error([] { (void)axiom::compile_source("class Hidden{friend function helper;func init:public void(){return;}}func main:int(){return 0;}"); }, "friend target must use an absolute address");
+    expect_error([] { (void)axiom::compile_source("class Hidden{friend function ::helper;friend function ::helper;func init:public void(){return;}}func main:int(){return 0;}"); }, "duplicate friend declaration");
+    expect_error([] { (void)axiom::compile_source("class Hidden{func init:private void(){return;}}func main:int(){value item:Hidden=Hidden();return 0;}"); }, "no matching accessible init");
+    expect_error([] { (void)axiom::compile_source("class Vault{friend method ::Reader::allowed;value secret:private int;func init:public void(){self.secret=1;return;}}class Reader{func init:public void(){return;}func allowed:public int(Vault value){return value.secret;}func denied:public int(Vault value){return value.secret;}}func main:int(){return 0;}"); }, "private member access");
     expect_error([] { (void)axiom::compile_source("class Utility{func answer:static int(){return 42;}}func main:int(){value item:Utility;return 0;}"); }, "variable uses non-type space");
     expect_error([] { (void)axiom::compile_source("class A{override B;}class B{override A;}func main:int(){return 0;}"); }, "circular space inheritance");
     expect_error([] { (void)axiom::compile_source("func main:int(){free absent;return 0;}"); }, "cannot free undefined variable");
