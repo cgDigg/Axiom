@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>创建和使用库</h2>
+<h3>源码库</h3>
+<p>可导入的库必须以 <code>export</code> 开头。创建 <code>math.ax</code>：</p>
+<pre><code>export
+
+func add:public int(int left, int right) {
+    return left + right;
+}
+
+func helper:static int() {
+    return 7;
+}</code></pre>
+<p>应用通过 <code>import</code> 使用公开声明：</p>
+<pre><code>import math;
+
+func main:int() {
+    return add(20, 22);
+}</code></pre>
+<p><code>axiomc</code> 会先搜索可执行文件旁边的 <code>std</code> 目录，然后搜索 <code>-I</code> 或<br>
+<code>--library-path</code> 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库<br>
+会优先于项目中的同名库：</p>
+<pre><code>axiomc.exe app.ax -I libs -I vendor -o app.axbin</code></pre>
+<h3>限定导入来源</h3>
+<p><code>from</code> 可以限制库的查找来源：</p>
+<pre><code>from std import collections;
+from local import project_math;
+from file import helpers;</code></pre>
+<p><code>std</code> 只查询编译器旁边的 <code>std</code> 目录；<code>local</code> 只查询当前源文件目录，并要求目标<br>
+库以 <code>export</code> 开头；<code>file</code> 直接链接当前目录下的 <code>helpers.ax</code>，不要求 <code>export</code>，<br>
+其效果相当于项目源文件的一部分。原有的 <code>import name;</code> 保持兼容，并按完整搜索顺序<br>
+查询。</p>
+<h3>多源文件编译</h3>
+<p><code>axiomc</code> 可以一次接收多个 <code>.ax</code> 文件：</p>
+<pre><code>axiomc.exe main.ax helpers.ax -o application</code></pre>
+<p>编译器先生成 <code>application.ax</code>，内容由传入的源文件依次拼接而成，再编译为<br>
+<code>application.axbin</code>。没有 <code>-o</code> 时生成 <code>output.ax</code> 和 <code>output.axbin</code>。也可以将<br>
+<code>-o</code> 写成 <code>application.ax</code> 或 <code>application.axbin</code>；编译器会自动推导另一个文件名。</p>
+<p>多文件工程可在入口中写 <code>from file import helpers;</code>。当 <code>helpers.ax</code> 同时作为命令行<br>
+输入参与拼接时，生成文件会把这条链接声明转换成注释，避免重复载入同一份声明。</p>
+<h3>二进制库</h3>
+<p>使用库模式生成 <code>.axbin</code> 和 <code>.symbol</code>：</p>
+<pre><code>axiomc.exe math.ax --library</code></pre>
+<p>部署时，库的 <code>.axbin</code> 必须与应用字节码位于同一目录。编译应用时，如果搜索路径中<br>
+同时存在 <code>math.symbol</code> 与 <code>math.axbin</code>，编译器会使用它们而不读取 <code>math.ax</code>。</p>
+<h3>公开接口</h3>
+<p>顶层 <code>public</code> 函数和 <code>public class</code> 会写入符号表；顶层 <code>static</code> 声明只在库内<br>
+可见。类成员仍遵守各自的 <code>public</code>、<code>private</code>、<code>static</code> 和 <code>override</code> 规则。</p>
+<h3>C 扩展</h3>
+<p><code>import sample;</code> 也可以导入配套头文件和 DLL/共享库组成的 C 扩展。头文件中的函数<br>
+使用 <code>AXIOM_C_EXPORT</code> 或 <code>extern "C"</code> 声明，语言侧通过 <code>sample::function(...)</code><br>
+调用。当前 C ABI 支持基础类型，单个函数最多四个参数；数组和类对象不能跨 C ABI 传递。</p>
+<p>VM 与 AOT 后端按函数简记符号的 <code>_F...</code> 部分调用动态库。例如语言接口<br>
+<code>sample::add(int,int):int</code> 对应导出名 <code>_Faddiii</code>。动态库可以继续额外导出 <code>add</code><br>
+供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 <code>_F...</code> ABI 声明不会被<br>
+重复导入为语言函数。</p>
+</body>
+</html>

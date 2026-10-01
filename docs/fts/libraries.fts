@@ -1,0 +1,110 @@
+创建和使用库
+------
+
+:: config{
+backcolor: 248,250,252
+}
+
+
+源码库
++++
+
+
+可导入的库必须以 ` export ` 开头。创建 ` math.ax `：
+
+:: codebox{
+export
+
+func add:public int(int left, int right) {
+    return left + right;
+}
+
+func helper:static int() {
+    return 7;
+}
+}
+
+应用通过 ` import ` 使用公开声明：
+
+:: codebox{
+import math;
+
+func main:int() {
+    return add(20, 22);
+}
+}
+
+` axiomc ` 会先搜索可执行文件旁边的 ` std ` 目录，然后搜索 ` -I ` 或
+` --library-path ` 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库
+会优先于项目中的同名库：
+
+:: codebox{
+axiomc.exe app.ax -I libs -I vendor -o app.axbin
+}
+
+限定导入来源
+++++++
+
+
+` from ` 可以限制库的查找来源：
+
+:: codebox{
+from std import collections;
+from local import project_math;
+from file import helpers;
+}
+
+` std ` 只查询编译器旁边的 ` std ` 目录；` local ` 只查询当前源文件目录，并要求目标
+库以 ` export ` 开头；` file ` 直接链接当前目录下的 ` helpers.ax `，不要求 ` export `，
+其效果相当于项目源文件的一部分。原有的 ` import name; ` 保持兼容，并按完整搜索顺序
+查询。
+
+多源文件编译
+++++++
+
+
+` axiomc ` 可以一次接收多个 ` .ax ` 文件：
+
+:: codebox{
+axiomc.exe main.ax helpers.ax -o application
+}
+
+编译器先生成 ` application.ax `，内容由传入的源文件依次拼接而成，再编译为
+` application.axbin `。没有 ` -o ` 时生成 ` output.ax ` 和 ` output.axbin `。也可以将
+` -o ` 写成 ` application.ax ` 或 ` application.axbin `；编译器会自动推导另一个文件名。
+
+多文件工程可在入口中写 ` from file import helpers; `。当 ` helpers.ax ` 同时作为命令行
+输入参与拼接时，生成文件会把这条链接声明转换成注释，避免重复载入同一份声明。
+
+二进制库
+++++
+
+
+使用库模式生成 ` .axbin ` 和 ` .symbol `：
+
+:: codebox{
+axiomc.exe math.ax --library
+}
+
+部署时，库的 ` .axbin ` 必须与应用字节码位于同一目录。编译应用时，如果搜索路径中
+同时存在 ` math.symbol ` 与 ` math.axbin `，编译器会使用它们而不读取 ` math.ax `。
+
+公开接口
+++++
+
+
+顶层 ` public ` 函数和 ` public class ` 会写入符号表；顶层 ` static ` 声明只在库内
+可见。类成员仍遵守各自的 ` public `、` private `、` static ` 和 ` override ` 规则。
+
+C 扩展
+++++
+
+
+` import sample; ` 也可以导入配套头文件和 DLL/共享库组成的 C 扩展。头文件中的函数
+使用 ` AXIOM_C_EXPORT ` 或 ` extern "C" ` 声明，语言侧通过 ` sample::function(...) `
+调用。当前 C ABI 支持基础类型，单个函数最多四个参数；数组和类对象不能跨 C ABI 传递。
+
+VM 与 AOT 后端按函数简记符号的 ` _F... ` 部分调用动态库。例如语言接口
+` sample::add(int,int):int ` 对应导出名 ` _Faddiii `。动态库可以继续额外导出 ` add `
+供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 ` _F... ` ABI 声明不会被
+重复导入为语言函数。

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>AxiomCore 动态链接库</h2>
+<p>编译器、字节码读写器、虚拟机和 AOT 生成器集中在同一个动态链接库中。<br>
+动态库与命令行工具复用同一套核心实现，而对外只暴露与编译器无关的 C ABI。</p>
+<h3>构建产物</h3>
+<p>使用 CMake 构建 <code>src</code> 目录：</p>
+<pre><code>cmake -S src -B src/build
+cmake --build src/build --config Release</code></pre>
+<p>Windows 会生成 <code>AxiomCore.dll</code> 和供链接使用的 <code>AxiomCore.lib</code>；Linux<br>
+生成 <code>libAxiomCore.so</code>，macOS 生成 <code>libAxiomCore.dylib</code>。安装时，公开头文件<br>
+位于 <code>include/axiom/runtime.h</code>。</p>
+<h3>C 接口</h3>
+<p>动态库提供不依赖 C++ 名字修饰的稳定 C 接口：</p>
+<ul>
+<li><code>axiom_core_compile</code>：把 <code>.ax</code> 源码编译为 <code>.axbin</code>；</li>
+<li><code>axiom_core_run</code>：装载并运行 <code>.axbin</code>，可传入 <code>os::argv()</code> 参数；</li>
+<li><code>axiom_core_generate_aot</code>：从字节码生成 C++20 源文件和头文件；</li>
+<li><code>axiom_core_version</code>：取得动态库版本。</li>
+</ul>
+<p>下面的 C 程序演示完整调用过程：</p>
+<pre><code>#include &lt;axiom/runtime.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    char error[1024];
+    if (axiom_core_compile("hello.ax", "hello.axbin", error, sizeof error)) {
+        fprintf(stderr, "compile: %s\n", error);
+        return 1;
+    }
+
+    const char *arguments[] = {"first", "second"};
+    int64_t result = 0;
+    if (axiom_core_run("hello.axbin", 2, arguments, &amp;result,
+                       error, sizeof error)) {
+        fprintf(stderr, "run: %s\n", error);
+        return 1;
+    }
+    return (int)result;
+}</code></pre>
+<p>所有操作成功时返回 <code>0</code>，失败时返回非零值，并把以空字符结尾的错误信息写入<br>
+调用者提供的缓冲区。缓冲区可以为 <code>NULL</code>；此时只返回状态码。路径、参数数组和<br>
+错误缓冲区仍由调用者所有，库不会保存或释放它们。<code>axiom_core_run</code> 的参数数组<br>
+只包含 Axiom 程序能通过 <code>os::argv()</code> 读取的参数，不应包含宿主程序名。</p>
+<h3>链接与部署</h3>
+<p>使用 CMake 的 C 或 C++ 项目可以包含 <code>axiom/runtime.h</code>，并链接 AxiomCore 的导入库。<br>
+运行时应把动态库放在应用程序可搜索的位置；Windows 最简单的做法是把<br>
+<code>AxiomCore.dll</code> 与可执行文件放在同一目录。C++ 工具链内部还可使用<br>
+<code>axiom/language.hpp</code>、<code>axiom/bytecode.hpp</code> 和 <code>axiom/aot.hpp</code> 中的静态库接口，<br>
+跨语言或跨编译器边界时则应优先使用上面的 C 接口。</p>
+</body>
+</html>

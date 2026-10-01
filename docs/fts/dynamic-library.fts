@@ -1,0 +1,79 @@
+AxiomCore 动态链接库
+---------------
+
+:: config{
+backcolor: 248,250,252
+}
+
+
+编译器、字节码读写器、虚拟机和 AOT 生成器集中在同一个动态链接库中。
+动态库与命令行工具复用同一套核心实现，而对外只暴露与编译器无关的 C ABI。
+
+构建产物
+++++
+
+
+使用 CMake 构建 ` src ` 目录：
+
+:: codebox{
+cmake -S src -B src/build
+cmake --build src/build --config Release
+}
+
+Windows 会生成 ` AxiomCore.dll ` 和供链接使用的 ` AxiomCore.lib `；Linux
+生成 ` libAxiomCore.so `，macOS 生成 ` libAxiomCore.dylib `。安装时，公开头文件
+位于 ` include/axiom/runtime.h `。
+
+C 接口
+++++
+
+
+动态库提供不依赖 C++ 名字修饰的稳定 C 接口：
+
+:: list{
+` axiom_core_compile `：把 ` .ax ` 源码编译为 ` .axbin `；
+` axiom_core_run `：装载并运行 ` .axbin `，可传入 ` os::argv() ` 参数；
+` axiom_core_generate_aot `：从字节码生成 C++20 源文件和头文件；
+` axiom_core_version `：取得动态库版本。
+}
+
+
+下面的 C 程序演示完整调用过程：
+
+:: codebox{
+#include <axiom/runtime.h>
+#include <stdint.h>
+#include <stdio.h>
+
+int main(void) {
+    char error[1024];
+    if (axiom_core_compile("hello.ax", "hello.axbin", error, sizeof error)) {
+        fprintf(stderr, "compile: %s\n", error);
+        return 1;
+    }
+
+    const char *arguments[] = {"first", "second"};
+    int64_t result = 0;
+    if (axiom_core_run("hello.axbin", 2, arguments, &result,
+                       error, sizeof error)) {
+        fprintf(stderr, "run: %s\n", error);
+        return 1;
+    }
+    return (int)result;
+}
+}
+
+所有操作成功时返回 ` 0 `，失败时返回非零值，并把以空字符结尾的错误信息写入
+调用者提供的缓冲区。缓冲区可以为 ` NULL `；此时只返回状态码。路径、参数数组和
+错误缓冲区仍由调用者所有，库不会保存或释放它们。` axiom_core_run ` 的参数数组
+只包含 Axiom 程序能通过 ` os::argv() ` 读取的参数，不应包含宿主程序名。
+
+链接与部署
++++++
+
+
+使用 CMake 的 C 或 C++ 项目可以包含 ` axiom/runtime.h `，并链接 AxiomCore 的导入库。
+运行时应把动态库放在应用程序可搜索的位置；Windows 最简单的做法是把
+` AxiomCore.dll ` 与可执行文件放在同一目录。C++ 工具链内部还可使用
+` axiom/language.hpp `、` axiom/bytecode.hpp ` 和 ` axiom/aot.hpp ` 中的静态库接口，
+跨语言或跨编译器边界时则应优先使用上面的 C 接口。

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>错误与异常</h2>
+<h3>源码诊断</h3>
+<p><code>axiomc</code> 会输出文件、行列、出错源码和范围标记。<code>-</code> 表示定位点之前的正常源码，<br>
+<code>^</code> 用于警告范围，<code>~</code> 用于错误范围：</p>
+<pre><code>example.ax:4:12: error: no matching function overload: choose
+selected: choose(bool)
+candidates:
+  choose(int) -&gt; int
+  choose(str) -&gt; str
+  |
+4 |     return choose(true);
+  | -----------~~~~~~</code></pre>
+<p>表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 <code>auto</code><br>
+展开的实际参数类型，并把标记定位到失败的操作符，而不是整个 <code>return</code> 语句：</p>
+<pre><code>CS.ax:3:13: error: in function a&lt;string,string&gt;, binary instruction '+': invalid operand types: string and string
+  |
+3 |     return b+c;
+  | ------------~</code></pre>
+<p>重载或泛型匹配失败时，<code>selected</code> 显示当前调用推导出的实参类型，<code>candidates</code><br>
+列出可见候选、返回类型、泛型标记以及参数数量不匹配信息。</p>
+<p>未被 <code>catch</code> 处理的运行错误会附加调用链。每一帧包含函数名、完整简记符号以及<br>
+发生错误的字节码 <code>pc</code>，从实际出错函数一直列到入口函数。</p>
+<h3>抛出 Error</h3>
+<p><code>throw</code> 只接受内置 <code>Error</code> 类或其派生类的对象。不能直接抛出 <code>str</code>：</p>
+<pre><code>func fail:void() {
+    throw Error("operation failed");
+}</code></pre>
+<p><code>Error(str message)</code> 创建错误对象，其 <code>message</code> 成员保存错误消息。</p>
+<h3>捕获异常</h3>
+<pre><code>func main:int() {
+    try {
+        throw Error("expected");
+    } catch {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<p><code>catch</code> 当前不绑定错误变量。语言抛出的错误、VM 运行错误和受保护 FFI 调用故障<br>
+都会进入最近的 <code>catch</code>；没有处理器时继续向调用者传播。</p>
+<h3>自定义错误</h3>
+<p>错误子类必须声明自己的 <code>init</code>，因为初始化方法不能继承：</p>
+<pre><code>class ParseError {
+    override Error;
+
+    func init:public void(str text) {
+        self.message = text;
+        return;
+    }
+}
+
+func parse:void() {
+    throw ParseError("invalid token");
+}</code></pre>
+<p><code>Error.message</code> 是可继承成员，因此派生错误可以在自己的初始化方法中设置它。</p>
+</body>
+</html>

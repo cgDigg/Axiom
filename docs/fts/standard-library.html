@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>标准库与 C++ 包装</h2>
+<p><code>std</code>、<code>cpp</code> 和 <code>os</code> 是运行时直接提供的原生库，不需要外部 <code>.ax</code> 文件。<br>
+<code>src/std</code> 另外提供位于 <code>std</code> 命名空间中的 Axiom 实体包装，详见<br>
+<a href="entity-standard-library.html">entity-standard-library</a>。操作系统参数和平台信息参见 <a href="os-library.html">os-library</a>。</p>
+<h3>独立实体库</h3>
+<p>仓库的 <code>stdlib/</code> 目录还提供独立的 C++20 实体标准库 <code>AxiomStd</code>。它不链接<br>
+编译器或虚拟机，可以由普通原生程序直接链接。公开头文件为<br>
+<code>stdlib/include/axiom/entity.hpp</code>，包含 <code>Axiom::Std::String</code>、<br>
+<code>Axiom::Std::File</code>、<code>Axiom::Std::List&lt;T&gt;</code>、<code>Io</code>、<code>Object</code> 和 <code>Cpp</code>。</p>
+<pre><code>#include &lt;axiom/entity.hpp&gt;
+
+Axiom::Std::List&lt;Axiom::Std::Int&gt; values;
+values.append(40);
+values.append(2);
+
+auto text = Axiom::Std::String::int_str(values[0] + values[1]);</code></pre>
+<p><code>List&lt;T&gt;</code> 是头文件模板，允许基础类型及用户实体类型，并在编译期拒绝嵌套<br>
+<code>List&lt;List&lt;T&gt;&gt;</code>。实体库的构建和测试命令参见 <code>stdlib/README.md</code>。</p>
+<h3>字符串对象</h3>
+<p>基础 <code>str</code> 最多 512 个字符。需要对象式字符串操作时导入 <code>std</code> 并使用 <code>string</code>：</p>
+<pre><code>import std;
+
+func main:int() {
+    value text:string = string("hello");
+    value number:string = string::int_str(37);
+    return text.size() + object::string_int(number);
+}</code></pre>
+<p><code>string</code> 还提供以下实例成员：</p>
+<ul>
+<li><code>upper(): string</code>：返回 ASCII 字母转为大写后的新字符串；</li>
+<li><code>lower(): string</code>：返回 ASCII 字母转为小写后的新字符串；</li>
+<li><code>cut(word:string): List&lt;string&gt;</code>：按完整的 <code>word</code> 分割字符串。</li>
+</ul>
+<p><code>string</code> 支持只读下标访问，<code>text[index]</code> 返回长度为 1 的 <code>string</code>。下标从 0<br>
+开始，必须是非负 <code>int</code>；越界会报告 <code>string index out of bounds</code>。当前下标按 UTF-8<br>
+字节计算，因此一个非 ASCII 字符可能占用多个下标。</p>
+<p>类也可以用 <code>func []:operator</code> 声明自己的只读下标操作。例如：</p>
+<pre><code>func []:operator string(self, index:int) {
+    return self.dat[index];
+}</code></pre>
+<p>两个标准库 <code>string</code> 值可以使用 <code>+</code> 拼接，结果仍为 <code>string</code>：</p>
+<pre><code>value prefix:string = "hello "S;
+value suffix:string = "world"S;
+value greeting:string = prefix + suffix;</code></pre>
+<p>这与内置 <code>str</code> 的 <code>+</code> 类型操作相互独立；两边必须是同一种字符串类型。标准库<br>
+<code>string</code> 也重载了 <code>==</code> 和 <code>!=</code>，按字符串内容比较。</p>
+<p><code>cut</code> 保留空片段，因此 <code>string("a\nb\n").cut(string("\n"))</code> 会得到三个<br>
+元素：<code>"a"</code>、<code>"b"</code> 和 <code>""</code>。分隔词不能为空，否则运行时会报错。<br>
+<code>import std</code> 会同时提供 <code>List</code>，所以 <code>cut</code> 的返回值不要求额外导入 <code>cpp</code>。</p>
+<p>字符串字面量支持标准反斜杠转义。换行使用 <code>\n</code>，制表使用 <code>\t</code>；例如：</p>
+<pre><code>value lines:string = string("first\nsecond");
+value parts:List&lt;string&gt; = lines.cut(string("\n"));</code></pre>
+<p>这里是反斜杠 <code>\</code>，不是正斜杠 <code>/</code>。</p>
+<h3>字符串字面量后缀</h3>
+<p>字符串后缀可以在词法阶段明确区分两种字符串类型：</p>
+<ul>
+<li><code>"text"s</code> 的类型是内置 <code>str</code>；</li>
+<li><code>"text"S</code> 的类型是标准库 <code>string</code>，使用前需要 <code>import std</code>；</li>
+<li>无后缀字符串继续按 <code>str</code> 处理，以兼容现有代码。</li>
+</ul>
+<p>后缀区分大小写，并且必须紧跟在右引号之后：</p>
+<pre><code>import std;
+
+value raw:str = "hello"s;
+value text:string = "hello"S;
+value empty:string = null;</code></pre>
+<p><code>object</code> 提供基础类型与 <code>string</code> 之间的显式转换，方法名采用<br>
+<code>源类型_目标类型</code>，例如 <code>object::int_string</code>。</p>
+<h3>输入输出</h3>
+<p><code>ioput::printf(string)</code> 输出文本，<code>ioput::input(string)</code> 显示提示并读取一行。<br>
+旧名称 <code>oiput</code> 仍为兼容别名。</p>
+<h3>文件</h3>
+<p><code>file</code> 是可实例化类型，每个对象独立保存一个文件路径。构造对象时会打开文件，文件<br>
+不存在则创建：</p>
+<pre><code>import std;
+
+func main:int() {
+    value source:file = file("source.txt");
+    value target:file = file("target.txt");
+    target.overwrite(source.read());
+    return target.size();
+}</code></pre>
+<p>实例方法包括 <code>read</code>、<code>write</code>、<code>overwrite</code>、<code>size</code> 和 <code>binary</code>。<br>
+二进制操作统一使用动态列表 <code>List&lt;byte&gt;</code>：<code>bread(): List&lt;byte&gt;</code> 读取全部字节，<br>
+<code>bwrite(List&lt;byte&gt;)</code> 追加字节，<code>boverwrite(List&lt;byte&gt;)</code> 覆盖文件。返回的列表可以<br>
+继续调用 <code>new</code>、<code>delete</code>、<code>size</code>，也可以用 <code>[]</code> 读写元素：</p>
+<pre><code>import std;
+
+func main:int() {
+    value data:file = file("data.bin");
+    value bytes:List&lt;byte&gt; = data.bread();
+    bytes.new(255);
+    return data.boverwrite(bytes);
+}</code></pre>
+<p>多个 <code>file</code> 实例可以同时操作不同文件，不共享当前路径。旧的 <code>byte[]</code> 参数不再<br>
+与二进制写入方法匹配；需要先把元素加入 <code>List&lt;byte&gt;</code>。</p>
+<h3>C++ 数学包装</h3>
+<pre><code>import cpp;
+
+func main:int() {
+    value root:float = cpp::sqrt(1764);
+    return cpp::max(40, 2);
+}</code></pre>
+<p><code>cpp</code> 还提供 <code>abs</code>、<code>pow</code>、<code>min</code>、<code>to_string</code>、<code>stoi</code>、<code>stod</code>、<br>
+<code>sin</code>、<code>cos</code> 和只读常量 <code>cpp::PI</code>。这些接口拥有固定的 Axiom 类型签名。</p>
+<h3>动态列表</h3>
+<p>导入 <code>cpp</code> 后可以使用泛型动态数组 <code>List&lt;T&gt;</code>。<code>new(value)</code> 追加元素，<br>
+<code>delete(index)</code> 删除元素，<code>size()</code> 返回当前长度，并可通过 <code>list[index]</code><br>
+读取或修改元素。<code>T</code> 不能是另一个 <code>List</code>，嵌套列表会在编译期被拒绝。<br>
+完整用法参见 <a href="lists.html">lists</a>。</p>
+</body>
+</html>

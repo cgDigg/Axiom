@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>Axiom 教程</h2>
+<p>Axiom 是一门静态类型语言。源文件使用 <code>.ax</code> 扩展名，编译器生成<br>
+<code>.axbin</code> 字节码，再由虚拟机运行。工具链使用 C++20 实现。</p>
+<p>这套教程以可以直接编译的短程序为主，建议按目录顺序阅读。</p>
+<ol>
+<li><a href="getting-started.html">开始使用</a></li>
+<li><a href="values-and-types.html">值、类型与数组</a></li>
+<li><a href="containers.html">container 动态值容器</a></li>
+<li><a href="handles.html">受控引用 <code>handle</code></a></li>
+<li><a href="type-qualifiers.html">类型限定符</a></li>
+<li><a href="global-constants.html">全局常量</a></li>
+<li><a href="lists.html">动态列表 <code>List&lt;T&gt;</code></a></li>
+<li><a href="enums.html">枚举</a></li>
+<li><a href="control-flow.html">条件与控制流</a></li>
+<li><a href="functions.html">函数</a></li>
+<li><a href="operator-overloading.html">操作符重载</a></li>
+<li><a href="null.html"><code>null</code> 空值生成</a></li>
+<li><a href="generics.html">泛型与编译期分支</a></li>
+<li><a href="caller-qualifiers.html">调用者限定符</a></li>
+<li><a href="classes.html">类、成员与继承</a></li>
+<li><a href="errors.html">错误与异常</a></li>
+<li><a href="libraries.html">创建和使用库</a></li>
+<li><a href="standard-library.html">标准库与 C++ 包装</a></li>
+<li><a href="entity-standard-library.html">实体标准库教程</a></li>
+<li><a href="os-library.html"><code>os</code> 操作系统库</a></li>
+<li><a href="performance.html">性能测试与分析</a></li>
+<li><a href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li><a href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ol>
+<h3>快速索引</h3>
+<ul>
+<li>编译源码：<code>axiomc program.ax -o program.axbin</code></li>
+<li>运行字节码：<code>axiom program.axbin</code></li>
+<li>查看反汇编：<code>axbin-dump program.axbin</code></li>
+<li>生成 C++20：<code>axiom-aot program.axbin -o program.cpp</code></li>
+<li>完整语言规范仍可在仓库的 <code>md/</code> 目录中查阅。</li>
+</ul>
+</body>
+</html>

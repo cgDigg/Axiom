@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>操作符重载</h2>
+<p>Axiom 允许在类、文件顶层或命名空间中定义二元操作符。操作符本身就是函数名，返回<br>
+类型前必须写 <code>operator</code> 标记：</p>
+<pre><code>class Number {
+    value amount:private int;
+
+    func init:public void(int value) {
+        member$amount = value;
+        return;
+    }
+
+    func +:operator int(self, int right) {
+        return member$amount + right;
+    }
+
+    func *:operator int(int left, self) {
+        return left * member$amount;
+    }
+}
+
+func main:int() {
+    value number:Number = Number(6);
+    return 7 * number;
+}</code></pre>
+<p>这里的返回类型分别是 <code>operator int</code>。如果只写 <code>:int</code>，编译器会报告错误；<br>
+<code>operator</code> 不能用于普通函数的返回类型。</p>
+<h3><code>self</code> 的位置</h3>
+<p>操作符方法必须有且只有一个裸 <code>self</code> 和一个普通参数。<code>self</code> 不需要类型和名称，<br>
+它的位置决定当前实例位于表达式哪一侧：</p>
+<ul>
+<li><code>func +:operator int(self, int right)</code> 匹配 <code>number + 1</code>；</li>
+<li><code>func *:operator int(int left, self)</code> 匹配 <code>7 * number</code>。</li>
+</ul>
+<p>方法体中的 <code>self</code> 仍表示当前实例，也可以使用 <code>member$</code> 访问其成员。静态方法没有<br>
+实例，因此不能使用这种成员形式。</p>
+<h3>自由函数和命名空间操作符</h3>
+<p>类外操作符写成普通的二参数函数，不使用 <code>self</code>。两个参数的声明顺序就是表达式的<br>
+左、右操作数顺序：</p>
+<pre><code>namespace arithmetic {
+    func +:operator int(Number left, int right) {
+        return left.get() + right;
+    }
+}
+
+func *:operator int(int left, Number right) {
+    return left * right.get();
+}</code></pre>
+<p>顶层和命名空间声明都会参加操作符查找。自由操作符必须恰好有两个带类型的普通参数；<br>
+裸 <code>self</code> 只对类实例操作符有意义。公开的自由操作符也会写入库的 <code>.symbol</code> 文件，<br>
+因此导入实体库后可以直接参与表达式匹配。</p>
+<h3>查找与匹配</h3>
+<p>编译器检查二元表达式时，会同时寻找匹配的成员操作符和自由操作符，再使用内置操作<br>
+规则。成员查找遵循 <code>self</code> 的方向；自由函数按两个参数的位置匹配。精确类型优先于<br>
+泛型匹配。如果成员和自由函数或多个自由函数同样合适，编译器会报告二义性，而不会<br>
+任意选择一个。</p>
+<p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有<br>
+成员的上下文中使用。</p>
+<p>当前支持的操作符名为：<code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>%</code>、<code>==</code>、<code>!=</code>、<br>
+<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code> 和 <code>=&gt;</code>。</p>
+</body>
+</html>

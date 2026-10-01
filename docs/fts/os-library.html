@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2><code>os</code> 操作系统库</h2>
+<p><code>os</code> 是非类型空间，使用前需要导入：</p>
+<pre><code>import os;
+
+func main:int() {
+    value arguments:List&lt;str&gt; = os::argv();
+    value system:str = os::platform();
+    return arguments.size();
+}</code></pre>
+<h3><code>os::argv(): List&lt;str&gt;</code></h3>
+<p>返回传给 Axiom 程序的参数，不包含运行器、字节码文件或 AOT 可执行文件自身的路径。<br>
+字节码程序可以这样接收参数：</p>
+<pre><code>axiom program.axbin first second</code></pre>
+<p>此时 <code>os::argv()</code> 返回 <code>{"first", "second"}</code>。AOT 程序的行为相同：</p>
+<pre><code>program.exe first second</code></pre>
+<p>每次调用都会返回一个新的 <code>List&lt;str&gt;</code>，修改该列表不会影响后续调用。</p>
+<h3><code>os::platform(): str</code></h3>
+<p>返回编译或运行目标的平台标识：</p>
+<ul>
+<li>Windows：<code>"windows"</code>；</li>
+<li>Linux：<code>"linux"</code>；</li>
+<li>macOS：<code>"macos"</code>；</li>
+<li>其他平台：<code>"unknown"</code>。</li>
+</ul>
+<p>返回值是内置 <code>str</code>，不需要导入 <code>std</code>。单独导入 <code>os</code> 时，编译器也会提供<br>
+<code>List</code> 类型，以便声明 <code>argv()</code> 的返回值。</p>
+</body>
+</html>

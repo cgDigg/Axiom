@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>函数</h2>
+<h3>声明与调用</h3>
+<pre><code>func add:int(left:int, right:int) {
+    return left + right;
+}
+
+func main:int() {
+    return add(20, 22);
+}</code></pre>
+<p>编译器也接受 <code>function</code> 关键字，以及 <code>int left</code> 形式的参数声明。<br>
+非 <code>void</code> 函数的所有有效执行路径都必须返回兼容类型的值。</p>
+<h3>无返回值函数</h3>
+<pre><code>func observe:void(value:int) {
+    if value == 0; {
+        return;
+    }
+}</code></pre>
+<p><code>void</code> 调用可以作为独立语句，但不能用于赋值、运算或返回值表达式。</p>
+<h3>重载</h3>
+<p>函数可以按参数类型重载；只有返回类型不同不能构成重载：</p>
+<pre><code>func twice:int(value:int) {
+    return value * 2;
+}
+
+func twice:float(value:float) {
+    return value * 2;
+}</code></pre>
+<p>数组和自定义类也可以作为参数类型。数组参数仍需写明长度，例如 <code>int[4]</code>。</p>
+</body>
+</html>

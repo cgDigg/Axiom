@@ -1,0 +1,47 @@
+[CmdletBinding()]
+param()
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+
+$temporaryDirectory = Join-Path ([IO.Path]::GetTempPath()) ("axiom-fts-docs-" + [guid]::NewGuid().ToString('N'))
+try {
+    & (Join-Path $PSScriptRoot 'build.ps1') -OutputDirectory $temporaryDirectory
+    if ($LASTEXITCODE -ne 0) {
+        throw 'FTS documentation build failed'
+    }
+
+    $rstCount = (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..\rst') -Filter '*.rst' -File).Count
+    $ftsCount = (Get-ChildItem -LiteralPath $temporaryDirectory -Filter '*.fts' -File).Count
+    $htmlCount = (Get-ChildItem -LiteralPath $temporaryDirectory -Filter '*.html' -File).Count
+    if ($ftsCount -ne $rstCount -or $htmlCount -ne $rstCount) {
+        throw "Expected $rstCount FTS and HTML files, got $ftsCount and $htmlCount"
+    }
+    $batchEntries = [IO.File]::ReadAllLines((Join-Path $temporaryDirectory 'batch.txt'))
+    if ($batchEntries.Count -ne $rstCount) {
+        throw "Expected $rstCount batch entries, got $($batchEntries.Count)"
+    }
+
+    $classesFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.fts'))
+    $classesHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.html'))
+    $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
+    $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
+    if (-not $classesFts.Contains('friend function ::audit;')) {
+        throw 'Friend declarations are missing from classes.fts'
+    }
+    if (-not $classesHtml.Contains('friend method ::tools::Reader::read;')) {
+        throw 'Friend declarations are missing from classes.html'
+    }
+    if (-not $indexHtml.Contains('href="classes.html"')) {
+        throw 'The generated index does not link to classes.html'
+    }
+    if (-not $performanceHtml.Contains('编译 5000 函数压力源码')) {
+        throw 'The performance table content was not preserved'
+    }
+
+    Write-Host "FTS documentation test passed: $rstCount chapters"
+} finally {
+    if (Test-Path -LiteralPath $temporaryDirectory) {
+        Remove-Item -LiteralPath $temporaryDirectory -Recurse -Force
+    }
+}

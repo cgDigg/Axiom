@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>开始使用</h2>
+<h3>构建工具链</h3>
+<p>在 Windows PowerShell 中进入仓库根目录，然后运行：</p>
+<pre><code>src\build.bat --check
+src\build.bat</code></pre>
+<p>构建成功后，可执行文件位于 <code>src/dist/bin/</code>。要求 CMake 3.24 或更高版本，<br>
+并安装支持 C++20 的编译器；Windows 推荐 Visual Studio 2022 Build Tools 或更新版本。</p>
+<h3>第一个程序</h3>
+<p>新建 <code>hello.ax</code>：</p>
+<pre><code>func main:int() {
+    value answer:int = 40 + 2;
+    return answer;
+}</code></pre>
+<p>编译并运行：</p>
+<pre><code>src\dist\bin\axiomc.exe hello.ax -o hello.axbin
+src\dist\bin\axiom.exe hello.axbin
+$LASTEXITCODE</code></pre>
+<p><code>main</code> 是程序入口。它返回的 <code>int</code> 或 <code>byte</code> 会成为进程退出码；<br>
+<code>void</code> 对应退出码 0。上面的程序因此以 42 退出。</p>
+<h3>源码基本规则</h3>
+<ul>
+<li>源文件采用 UTF-8 编码，但标识符只能使用 ASCII 字母、数字和下划线。</li>
+<li>标识符区分大小写，且不能以数字开头。</li>
+<li>普通语句以分号结束，代码块由 <code>{</code> 和 <code>}</code> 包围。</li>
+<li>语句过长时，可以在行末写 <code>/</code> 后换行；<code>/</code> 后允许有空格或制表符。</li>
+</ul>
+<p>例如，下面仍然是一条完整的返回语句：</p>
+<pre><code>return calculate(first, second) + /
+    calculate(third, fourth);</code></pre>
+<p>行末 <code>/</code> 和随后的换行不会进入语法分析。位于其他位置的 <code>/</code> 仍是除法运算符。<br>
+因此需要除法时，应把右操作数写在同一行，例如 <code>total / count</code>。</p>
+<ul>
+<li><code>//</code> 开始行注释。</li>
+<li>编译诊断采用 <code>line:column: error: message</code> 格式。</li>
+</ul>
+</body>
+</html>

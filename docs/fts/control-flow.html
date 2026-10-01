@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>条件与控制流</h2>
+<h3>条件表达式</h3>
+<p>比较运算符包括 <code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code> 和 <code>&gt;=</code>。<br>
+逻辑运算使用 <code>and</code>、<code>or</code> 和 <code>not</code>，其中 <code>and</code> 与 <code>or</code> 会短路求值。</p>
+<h3>条件分支</h3>
+<p>注意 <code>if</code> 和 <code>elif</code> 的条件后需要分号：</p>
+<pre><code>if score &gt;= 90; {
+    grade = 3;
+} elif score &gt;= 60; {
+    grade = 2;
+} else {
+    grade = 1;
+}</code></pre>
+<h3>循环</h3>
+<p><code>while</code> 在每次迭代前检查条件，<code>loop</code> 创建无限循环：</p>
+<pre><code>value index:int = 0;
+while index &lt; 10; {
+    index = index + 1;
+    if index == 5; {
+        continue;
+    }
+    if index == 8; {
+        break;
+    }
+}</code></pre>
+<p><code>break</code> 可结束最近的循环或 <code>switch</code>，<code>continue</code> 进入最近循环的下一次迭代。</p>
+<h3>选择语句</h3>
+<pre><code>switch(value) {
+    case 1 { return 10; }
+    case 2 { return 20; }
+    case default { return 0; }
+}</code></pre>
+<p>每个 <code>case</code> 的类型必须与 <code>switch</code> 值一致。</p>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>实体标准库教程</h2>
+<p><code>src/std</code> 提供用 Axiom 源码实现的实体标准库。安装工具链时，这些 <code>.ax</code> 文件会被<br>
+复制到 <code>bin/std</code>，应用通过 <code>from std import ...;</code> 导入。所有公开实体和函数都位于<br>
+<code>std</code> 命名空间，不会把 <code>Int</code>、<code>File</code> 等名称放进应用的全局空间。</p>
+<h3>一次导入全部实体</h3>
+<p><code>core</code> 是聚合入口：</p>
+<pre><code>from std import core;
+
+func main:int() {
+    value left:std::Int = std::Int(40);
+    value right:std::Int = std::Int(2);
+    return left + right;
+}</code></pre>
+<p>也可以只导入所需文件，例如 <code>from std import file;</code> 或<br>
+<code>from std import list;</code>。实体名称使用大写开头，以便与原生 <code>int</code>、<code>file</code> 等类型<br>
+区分。实体内部保存原生值，<code>value()</code> 返回对应原生值；运算符的结果遵循原生类型规则。</p>
+<h3>内置值实体</h3>
+<ul>
+<li>导入文件 | 实体 | 主要接口</li>
+<li><code>int</code> | <code>std::Int</code> | <code>value</code>、算术和比较运算符</li>
+<li><code>float</code> | <code>std::Float</code> | <code>value</code>、算术和比较运算符</li>
+<li><code>bool</code> | <code>std::Bool</code> | <code>value</code>、<code>==</code>、<code>!=</code></li>
+<li><code>byte</code> | <code>std::Byte</code> | <code>value</code>、<code>==</code>、<code>!=</code></li>
+<li><code>str</code> | <code>std::Str</code> | <code>value</code>、拼接、<code>==</code>、<code>!=</code></li>
+<li><code>string</code> | <code>std::String</code> <code>size</code>、拼接、比较和只读 <code>[]</code></li>
+</ul>
+<p>同类实例之间可以读取对方的私有 <code>dat</code> 成员，因此运算符不需要公开实体的内部表示。<br>
+例如 <code>std::Int + std::Int</code> 返回原生 <code>int</code>，而整数除法按语言规则返回 <code>float</code>。</p>
+<h3>泛型列表</h3>
+<p>导入 <code>list</code> 后，<code>std::List&lt;T&gt;</code> 是原生 <code>List&lt;T&gt;</code> 的命名空间限定写法，仍保留元素<br>
+静态类型、下标访问以及禁止嵌套列表的规则。它不是无类型容器：</p>
+<pre><code>from std import list;
+
+func main:int() {
+    value numbers:std::List&lt;int&gt; = std::List&lt;int&gt;();
+    std::append(numbers, 40);
+    std::append(numbers, 2);
+    std::set(numbers, 0, 42);
+    std::erase(numbers, 1);
+    return std::at(numbers, 0);
+}</code></pre>
+<p><code>std::append</code>、<code>erase</code>、<code>length</code>、<code>at</code> 和 <code>set</code> 是编译期单态化的泛型函数。<br>
+传入元素类型不匹配时会在编译期报错。<code>std::List&lt;std::List&lt;int&gt;&gt;</code> 与原写法一样被拒绝。</p>
+<h3>文件、输入输出和系统</h3>
+<p><code>std::File</code> 封装原生 <code>file</code>，提供 <code>read</code>、<code>write</code>、<code>overwrite</code>、<code>size</code>、<br>
+<code>binary</code>、<code>bread</code>、<code>bwrite</code> 和 <code>boverwrite</code>。二进制接口使用<br>
+<code>std::List&lt;byte&gt;</code>（它与 <code>List&lt;byte&gt;</code> 是同一静态类型）。</p>
+<pre><code>from std import file;
+
+func main:int() {
+    value output:std::File = std::File("result.txt"s);
+    output.overwrite("Axiom"S);
+    return output.size();
+}</code></pre>
+<p><code>io</code> 导出 <code>std::print</code>、<code>std::input</code> 和 <code>std::nextline</code>；<code>system</code> 导出<br>
+<code>std::argv</code> 与 <code>std::platform</code>。<code>math</code> 在 <code>std</code> 命名空间中封装 <code>cpp</code> 的固定<br>
+数学接口和 <code>std::PI</code> 常量。</p>
+<h3>发布规则</h3>
+<p>实体库包含泛型源码，因此发布时保留 <code>bin/std/*.ax</code>。编译器首先在自身旁边的<br>
+<code>std</code> 目录查找这些文件。项目不需要把标准实体库复制进自己的源码目录。</p>
+</body>
+</html>
