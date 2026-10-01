@@ -1,0 +1,71 @@
+export
+import std;
+
+namespace std {
+    public class Int {
+        value dat:private int;
+
+        func init:public void(value:int) {
+            self.dat = value;
+            return;
+        }
+
+        func init:public void(value:float) {
+            self.dat = object::float_int(value);
+            return;
+        }
+
+        func init:public void(value:str) {
+            self.dat = object::str_int(value);
+            return;
+        }
+
+        func value:public int() {
+            return self.dat;
+        }
+
+        func +:operator int(self, other:std::Int) {
+            return self.dat + other.dat;
+        }
+
+        func -:operator int(self, other:std::Int) {
+            return self.dat - other.dat;
+        }
+
+        func *:operator int(self, other:std::Int) {
+            return self.dat * other.dat;
+        }
+
+        func /:operator float(self, other:std::Int) {
+            return self.dat / other.dat;
+        }
+
+        func %:operator int(self, other:std::Int) {
+            return self.dat % other.dat;
+        }
+
+        func ==:operator bool(self, other:std::Int) {
+            return self.dat == other.dat;
+        }
+
+        func !=:operator bool(self, other:std::Int) {
+            return self.dat != other.dat;
+        }
+
+        func <:operator bool(self, other:std::Int) {
+            return self.dat < other.dat;
+        }
+
+        func >:operator bool(self, other:std::Int) {
+            return self.dat > other.dat;
+        }
+
+        func <=:operator bool(self, other:std::Int) {
+            return self.dat <= other.dat;
+        }
+
+        func >=:operator bool(self, other:std::Int) {
+            return self.dat >= other.dat;
+        }
+    }
+}

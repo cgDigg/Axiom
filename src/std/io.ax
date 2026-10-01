@@ -1,0 +1,20 @@
+export
+import std;
+
+namespace std {
+    func print:public int(text:string) {
+        return ioput::printf(text);
+    }
+
+    func print:public int(text:str) {
+        return ioput::printf(string(text));
+    }
+
+    func input:public string(prompt:string) {
+        return ioput::input(prompt);
+    }
+
+    func nextline:public int() {
+        return ioput::printf("\n"S);
+    }
+}

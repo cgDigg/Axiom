@@ -1,0 +1,34 @@
+export
+import std;
+
+namespace std {
+    public class Str {
+        value dat:private str;
+
+        func init:public void(value:str) {
+            self.dat = value;
+            return;
+        }
+
+        func init:public void(value:string) {
+            self.dat = object::string_str(value);
+            return;
+        }
+
+        func value:public str() {
+            return self.dat;
+        }
+
+        func +:operator str(self, other:std::Str) {
+            return self.dat + other.dat;
+        }
+
+        func ==:operator bool(self, other:std::Str) {
+            return self.dat == other.dat;
+        }
+
+        func !=:operator bool(self, other:std::Str) {
+            return self.dat != other.dat;
+        }
+    }
+}

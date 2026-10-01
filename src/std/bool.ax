@@ -1,0 +1,35 @@
+export
+import std;
+
+namespace std {
+    public class Bool {
+        value dat:private bool;
+
+        func init:public void(value:bool) {
+            self.dat = value;
+            return;
+        }
+
+        func init:public void(value:int) {
+            self.dat = value != 0;
+            return;
+        }
+
+        func init:public void(value:str) {
+            self.dat = object::str_bool(value);
+            return;
+        }
+
+        func value:public bool() {
+            return self.dat;
+        }
+
+        func ==:operator bool(self, other:std::Bool) {
+            return self.dat == other.dat;
+        }
+
+        func !=:operator bool(self, other:std::Bool) {
+            return self.dat != other.dat;
+        }
+    }
+}

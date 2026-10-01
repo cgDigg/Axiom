@@ -1,0 +1,67 @@
+export
+import std;
+
+namespace std {
+    public class Float {
+        value dat:private float;
+
+        func init:public void(value:float) {
+            self.dat = value;
+            return;
+        }
+
+        func init:public void(value:int) {
+            self.dat = object::int_float(value);
+            return;
+        }
+
+        func init:public void(value:str) {
+            self.dat = object::str_float(value);
+            return;
+        }
+
+        func value:public float() {
+            return self.dat;
+        }
+
+        func +:operator float(self, other:std::Float) {
+            return self.dat + other.dat;
+        }
+
+        func -:operator float(self, other:std::Float) {
+            return self.dat - other.dat;
+        }
+
+        func *:operator float(self, other:std::Float) {
+            return self.dat * other.dat;
+        }
+
+        func /:operator float(self, other:std::Float) {
+            return self.dat / other.dat;
+        }
+
+        func ==:operator bool(self, other:std::Float) {
+            return self.dat == other.dat;
+        }
+
+        func !=:operator bool(self, other:std::Float) {
+            return self.dat != other.dat;
+        }
+
+        func <:operator bool(self, other:std::Float) {
+            return self.dat < other.dat;
+        }
+
+        func >:operator bool(self, other:std::Float) {
+            return self.dat > other.dat;
+        }
+
+        func <=:operator bool(self, other:std::Float) {
+            return self.dat <= other.dat;
+        }
+
+        func >=:operator bool(self, other:std::Float) {
+            return self.dat >= other.dat;
+        }
+    }
+}

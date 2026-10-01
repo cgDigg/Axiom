@@ -144,7 +144,94 @@ std::string Parser::identifier(){if(tokens_[current_].kind!=TokenKind::identifie
 std::string Parser::qualified_identifier(){auto result=identifier();while(accept("::"))result+="::"+identifier();return lower_namespace_name(std::move(result));}
 void Parser::expect_list_close(){if(accept(">"))return;if(tokens_[current_].text==">="){tokens_[current_].text="=";++tokens_[current_].column;return;}error("expected '>'");}
 [[noreturn]] void Parser::error(std::string_view msg)const{const auto&t=tokens_[current_];throw SourceError(std::string(msg),t.line,t.column);}
-Type Parser::type(){auto n=qualified_identifier(),qualifier=std::string{};if(accept("$")){qualifier=std::move(n);if(qualifier!="type"&&qualifier!="class"&&qualifier!="enum")error("unknown type qualifier");n=qualified_identifier();}Type result;if(n=="List"){if(!accept("<"))error("List requires an element type");result=Type::list(type());expect_list_close();}else if(n=="handle"){if(!accept("<"))error("handle requires a target type");result=Type::handle(type());expect_list_close();}else if(n=="container"){std::vector<std::string>allowed;if(accept("<")){do{auto candidate=type();if(candidate.is_generic()||candidate.is_container()||candidate==Type::void_type||candidate.is_handle())error("container constraint must be a concrete storable type");if(std::find(allowed.begin(),allowed.end(),candidate.display())!=allowed.end())error("duplicate container constraint type");allowed.push_back(candidate.display());}while(accept(","));expect_list_close();if(allowed.empty())error("container constraint list cannot be empty");}result=Type::container(std::move(allowed));}else if(n=="auto"){std::vector<std::string>allowed;if(accept("<")){do{auto candidate=type();if(candidate.is_generic()||candidate==Type::void_type)error("auto constraint must be a concrete non-void type");allowed.push_back(candidate.display());}while(accept(","));expect_list_close();if(allowed.empty())error("auto constraint list cannot be empty");}result=Type::generic(std::move(allowed));}else result=n=="int"?Type::integer:n=="float"?Type::floating:n=="bool"?Type::boolean:n=="str"?Type::string:n=="byte"?Type::byte:n=="void"?Type::void_type:Type::custom(n);if(!qualifier.empty()){if(result.is_list()||result.is_generic()||result.is_handle()||result.is_container())error("type qualifier cannot prefix this type");result.qualifier=std::move(qualifier);}if(accept("[")){if(tokens_[current_].kind!=TokenKind::integer)error("array length is required");const auto raw=std::stoull(tokens_[current_++].text);if(raw==0||raw>std::numeric_limits<std::uint32_t>::max())error("invalid array length");expect("]");result=Type::array(std::move(result),static_cast<std::uint32_t>(raw));}return result;}
+Type Parser::type() {
+    auto n = qualified_identifier();
+    auto qualifier = std::string{};
+    if (accept("$")) {
+        qualifier = std::move(n);
+        if (qualifier != "type" && qualifier != "class" && qualifier != "enum") {
+            error("unknown type qualifier");
+        }
+        n = qualified_identifier();
+    }
+
+    Type result;
+    if (n == "List" || n == "nsp_std_List") {
+        if (!accept("<")) {
+            error("List requires an element type");
+        }
+        result = Type::list(type());
+        expect_list_close();
+    } else if (n == "handle") {
+        if (!accept("<")) {
+            error("handle requires a target type");
+        }
+        result = Type::handle(type());
+        expect_list_close();
+    } else if (n == "container") {
+        std::vector<std::string> allowed;
+        if (accept("<")) {
+            do {
+                auto candidate = type();
+                if (candidate.is_generic() || candidate.is_container() || candidate == Type::void_type || candidate.is_handle()) {
+                    error("container constraint must be a concrete storable type");
+                }
+                if (std::find(allowed.begin(), allowed.end(), candidate.display()) != allowed.end()) {
+                    error("duplicate container constraint type");
+                }
+                allowed.push_back(candidate.display());
+            } while (accept(","));
+            expect_list_close();
+            if (allowed.empty()) {
+                error("container constraint list cannot be empty");
+            }
+        }
+        result = Type::container(std::move(allowed));
+    } else if (n == "auto") {
+        std::vector<std::string> allowed;
+        if (accept("<")) {
+            do {
+                auto candidate = type();
+                if (candidate.is_generic() || candidate == Type::void_type) {
+                    error("auto constraint must be a concrete non-void type");
+                }
+                allowed.push_back(candidate.display());
+            } while (accept(","));
+            expect_list_close();
+            if (allowed.empty()) {
+                error("auto constraint list cannot be empty");
+            }
+        }
+        result = Type::generic(std::move(allowed));
+    } else {
+        result = n == "int" ? Type::integer
+            : n == "float" ? Type::floating
+            : n == "bool" ? Type::boolean
+            : n == "str" ? Type::string
+            : n == "byte" ? Type::byte
+            : n == "void" ? Type::void_type
+            : Type::custom(n);
+    }
+
+    if (!qualifier.empty()) {
+        if (result.is_list() || result.is_generic() || result.is_handle() || result.is_container()) {
+            error("type qualifier cannot prefix this type");
+        }
+        result.qualifier = std::move(qualifier);
+    }
+    if (accept("[")) {
+        if (tokens_[current_].kind != TokenKind::integer) {
+            error("array length is required");
+        }
+        const auto raw = std::stoull(tokens_[current_++].text);
+        if (raw == 0 || raw > std::numeric_limits<std::uint32_t>::max()) {
+            error("invalid array length");
+        }
+        expect("]");
+        result = Type::array(std::move(result), static_cast<std::uint32_t>(raw));
+    }
+    return result;
+}
 Visibility Parser::visibility(){if(accept("public"))return Visibility::public_access;if(accept("private"))return Visibility::private_access;if(accept("static"))return Visibility::static_access;if(accept("override"))return Visibility::override_access;error("expected visibility");}
 SpaceAst Parser::space(Visibility access){const auto start=tokens_[current_];expect("class");SpaceAst result;result.line=start.line;result.column=start.column;result.name=identifier();result.visibility=access;expect("{");while(!accept("}")){if(accept("override")){if(!result.base_name.empty())error("space can inherit only one base");result.base_name=qualified_identifier();expect(";");continue;}if(tokens_[current_].text=="value"){const auto member_start=tokens_[current_];accept("value");SpaceMember member;member.line=member_start.line;member.column=member_start.column;member.name=identifier();expect(":");if(tokens_[current_].text=="public"||tokens_[current_].text=="private"||tokens_[current_].text=="static"||tokens_[current_].text=="override")member.visibility=visibility();member.constant=accept("const");member.type=type();if(accept("="))member.initializer=expression();expect(";");result.members.push_back(std::move(member));}else{auto method=function();method.owner=result.name;result.methods.push_back(std::move(method));}}result.non_type=std::none_of(result.methods.begin(),result.methods.end(),[](const FunctionAst&method){return method.name=="init"&&method.visibility==Visibility::public_access;});for(auto&method:result.methods)method.non_type_owner=result.non_type;return result;}
 SpaceAst Parser::enumeration(){
@@ -242,13 +329,36 @@ ExprPtr Parser::primary(){
             else{
                 std::string name=token.text,qualifier;
                 while(tokens_[current_].text=="::"&&tokens_[current_+1].kind==TokenKind::identifier){current_+=2;name+="::"+tokens_[current_-1].text;}
-                if(accept("$")){qualifier=std::move(name);name=identifier();while(tokens_[current_].text=="::"&&tokens_[current_+1].kind==TokenKind::identifier){current_+=2;name+="::"+tokens_[current_-1].text;}}
-                if(accept("(")){
+                if(name=="std::List"&&accept("<")){
+                    auto list=std::make_unique<ListExpr>();
+                    list->element=type();
+                    expect_list_close();
+                    expect("(");
+                    expect(")");
+                    result=std::move(list);
+                }
+                else if(accept("$")){qualifier=std::move(name);name=identifier();while(tokens_[current_].text=="::"&&tokens_[current_+1].kind==TokenKind::identifier){current_+=2;name+="::"+tokens_[current_-1].text;}}
+                if(!result&&accept("(")){
                     if(qualifier=="member"){auto self=std::make_unique<NameExpr>();self->name="self";auto e=std::make_unique<MethodCallExpr>();e->receiver=std::move(self);e->name=std::move(name);if(!accept(")")){do{e->arguments.push_back(expression());}while(accept(","));expect(")");}result=std::move(e);}
                     else{auto e=std::make_unique<CallExpr>();e->name=std::move(name);e->qualifier=std::move(qualifier);if(!accept(")")){do{e->arguments.push_back(expression());}while(accept(","));expect(")");}result=std::move(e);}
-                }else if(qualifier=="member"){auto self=std::make_unique<NameExpr>();self->name="self";auto e=std::make_unique<MemberExpr>();e->value=std::move(self);e->name=std::move(name);result=std::move(e);}
-                else if(auto split=name.rfind("::");split!=std::string::npos){auto receiver=std::make_unique<NameExpr>();receiver->name=name.substr(0,split);auto e=std::make_unique<MemberExpr>();e->value=std::move(receiver);e->name=name.substr(split+2);e->qualifier=std::move(qualifier);e->scope_access=true;result=std::move(e);}
-                else{auto e=std::make_unique<NameExpr>();e->name=std::move(name);e->qualifier=std::move(qualifier);result=std::move(e);}
+                }else if(!result&&qualifier=="member"){auto self=std::make_unique<NameExpr>();self->name="self";auto e=std::make_unique<MemberExpr>();e->value=std::move(self);e->name=std::move(name);result=std::move(e);}
+                else if(!result){
+                    if(auto split=name.rfind("::");split!=std::string::npos){
+                        auto receiver=std::make_unique<NameExpr>();
+                        receiver->name=name.substr(0,split);
+                        auto member=std::make_unique<MemberExpr>();
+                        member->value=std::move(receiver);
+                        member->name=name.substr(split+2);
+                        member->qualifier=std::move(qualifier);
+                        member->scope_access=true;
+                        result=std::move(member);
+                    }else{
+                        auto value=std::make_unique<NameExpr>();
+                        value->name=std::move(name);
+                        value->qualifier=std::move(qualifier);
+                        result=std::move(value);
+                    }
+                }
             }
         }else error("expected expression");
     }

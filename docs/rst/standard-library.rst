@@ -2,7 +2,8 @@
 =================
 
 ``std``、``cpp`` 和 ``os`` 是运行时直接提供的原生库，不需要外部 ``.ax`` 文件。
-操作系统参数和平台信息参见 :doc:`os-library`。
+``src/std`` 另外提供位于 ``std`` 命名空间中的 Axiom 实体包装，详见
+:doc:`entity-standard-library`。操作系统参数和平台信息参见 :doc:`os-library`。
 
 独立实体库
 ----------

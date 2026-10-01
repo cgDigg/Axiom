@@ -1,0 +1,12 @@
+export
+import os;
+
+namespace std {
+    func argv:public List<str>() {
+        return os::argv();
+    }
+
+    func platform:public str() {
+        return os::platform();
+    }
+}
