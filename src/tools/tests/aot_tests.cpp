@@ -1,55 +1,155 @@
 #include "axiom/aot.hpp"
-#include <algorithm>
+#include "axiom/language.hpp"
+
+#include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
-int main(){
-    try{
-        const auto root=std::filesystem::path(AXIOM_TEST_SOURCE_DIR);
-        auto program=axiom::compile_file(root/"examples"/"basic.ax");
-        auto artifacts=axiom::generate_aot(program,"basic.hpp");
-        if(artifacts.source.find("int main(int argc,char** argv)") == std::string::npos||artifacts.source.find("static const Instruction code[]") == std::string::npos||artifacts.source.find("axiom/language.hpp") != std::string::npos||artifacts.header.find("long long run()") == std::string::npos)throw std::runtime_error("generated AOT artifacts are incomplete or not standalone");
-        auto file_program=axiom::compile_source("import std;func main:int(){value first:file=file(\"a.txt\");value second:file=file(\"b.txt\");return first.size()+second.size();}");
-        auto file_artifacts=axiom::generate_aot(file_program,"file.hpp");
-        if(file_artifacts.source.find("static std::string file_path")!=std::string::npos||file_artifacts.source.find("object_of(args.at(0))->state")==std::string::npos)throw std::runtime_error("bytecode AOT file objects do not keep independent state");
-        if(file_artifacts.source.find("value.o->type==\"string\"")==std::string::npos)throw std::runtime_error("bytecode AOT string indexing support is incomplete");
-        auto empty_header_artifacts=axiom::generate_aot(file_program,"file.hpp",{std::filesystem::path{}});
-        if(empty_header_artifacts.source.find("#include \"\"")!=std::string::npos)throw std::runtime_error("AOT emitted an empty include path");
-        program.strings.push_back(std::string("\xE6\x88\x91\xE6\x98\xAF\xE7\x8C\xAA"));program.constants.push_back(program.strings.back());
-        auto unicode=axiom::generate_aot(program,"unicode.hpp");
-        if(std::any_of(unicode.source.begin(),unicode.source.end(),[](unsigned char value){return value>=0x80;}))throw std::runtime_error("generated AOT source is not ASCII-safe");
-        auto library=axiom::generate_aot(program,"math.hpp",{},true,{program.functions.front().symbol});
-        if(library.source.find("int main(")!=std::string::npos||library.header.find("AXIOM_AOT_EXPORT") == std::string::npos||library.source.find(program.functions.front().symbol)==std::string::npos||library.header.find("namespace axiom_aot_math") == std::string::npos||library.header.find("extern \"C\" AXIOM_AOT_EXPORT long long "+program.functions.front().symbol+"(") == std::string::npos)throw std::runtime_error("AOT library exports are incomplete");
-        auto c_program=axiom::compile_source("func main:int(){return 0;}");c_program.dependencies={"sample.dll"};c_program.functions.push_back({"add","_NI_Csample@_Faddiii",static_cast<std::uint32_t>(axiom::TypeKind::integer),2,2,0,0,0,0x20000000u});
-        auto c_artifacts=axiom::generate_aot(c_program,"c_app.hpp",{"sample.hpp"});
-        if(c_artifacts.source.find("::_Faddiii(static_cast<Axiom::Int>(integer_of(args.at(0)))") == std::string::npos||c_artifacts.source.find("::add(static_cast<Axiom::Int>(integer_of(args.at(0)))") != std::string::npos||c_artifacts.source.find("AOT external function must be supplied") != std::string::npos)throw std::runtime_error("AOT C extension shorthand bridge is incomplete");
-        const auto directory=std::filesystem::temp_directory_path();auto binary=directory/"axiom_aot_basic.axbin",cpp=directory/"axiom_aot_basic.cpp",header=directory/"axiom_aot_basic.hpp",file_source=directory/"axiom_aot_file.ax",string_operator_source=directory/"aot_string_operator.ax",handle_source=directory/"axiom_aot_handle.ax",library_source=directory/"axiom_aot_math.ax",library_binary=directory/"axiom_aot_math.axbin",library_symbols=directory/"axiom_aot_math.symbol",library_cpp=directory/"axiom_aot_math.cpp",library_header=directory/"axiom_aot_math.hpp",library_app_source=directory/"axiom_aot_math_app.ax",library_app_binary=directory/"axiom_aot_math_app.axbin",library_app_cpp=directory/"axiom_aot_math_app.cpp",library_app_header=directory/"axiom_aot_math_app.hpp",dependency_binary=directory/"axiom_aot_dependency.axbin",dependency_cpp=directory/"axiom_aot_dependency.cpp",dependency_header=directory/"axiom_aot_dependency.hpp",imported_header=directory/"helper.hpp",alpha_source=directory/"aot_alpha.ax",beta_source=directory/"aot_beta.ax",qualified_source=directory/"aot_qualified.ax";
-        axiom::bytecode::write_file(program,binary);axiom::generate_aot_files(binary,cpp,header);
-        if(!std::filesystem::is_regular_file(cpp)||!std::filesystem::is_regular_file(header))throw std::runtime_error("AOT output pair was not written");
-        {std::ofstream source(library_source);source<<"export;func add:int(int left,int right){return left+right;}";}
-        auto compiled_library=axiom::compile_library_file(library_source);axiom::bytecode::write_file(compiled_library.program,library_binary);{std::ofstream symbols(library_symbols);symbols<<compiled_library.symbols;}
-        axiom::generate_aot_files(library_binary,library_cpp,library_header,{},true);{std::ifstream generated(library_cpp);std::string text(std::istreambuf_iterator<char>(generated),{});if(text.find("int main(")!=std::string::npos||text.find("extern \"C\" long long _Faddiii(")==std::string::npos)throw std::runtime_error("file AOT library mode did not export public symbols");}
-        {std::ofstream source(library_app_source);source<<"import axiom_aot_math;func main:int(){return add(40,2);}";}auto library_app=axiom::compile_file(library_app_source);axiom::bytecode::write_file(library_app,library_app_binary);axiom::generate_aot_files(library_app_binary,library_app_cpp,library_app_header,{directory});{std::ifstream generated(library_app_cpp);std::string text(std::istreambuf_iterator<char>(generated),{});if(text.find("#include \"axiom_aot_math.hpp\"")==std::string::npos||text.find("axiom_aot_axiom_aot_math::_Faddiii(") == std::string::npos||text.find("axiom_aot_axiom_aot_math::invoke") != std::string::npos)throw std::runtime_error("AOT binary library shorthand-symbol bridge is incomplete");}
-        auto dependency_program=program;dependency_program.dependencies={"helper.axbin"};axiom::bytecode::write_file(dependency_program,dependency_binary);{std::ofstream imported(imported_header);imported<<"#pragma once\n";}axiom::generate_aot_files(dependency_binary,dependency_cpp,dependency_header);{std::ifstream generated(dependency_cpp);std::string text(std::istreambuf_iterator<char>(generated),{});if(text.find("#include \"helper.hpp\"")==std::string::npos)throw std::runtime_error("AOT did not quote-include the dependency header");}
-        {std::ofstream source(file_source);source<<"import std;import cpp;import os;value offset:const int=2;enum Mode{Read,Write=4}func main:int(){value selected:Mode=Mode::Write;value values:List<int>=null;values.new(1);values.delete(0);value text:string=\"A\\nB\"S;value raw:str=\"raw\"s;value zero:int=null;value arguments:List<str>=os::argv();value platform:str=os::platform();value pieces:List<string>=text.cut(\"\\n\"S);value handle:file=file(\"a.txt\");if selected==Mode::Read or raw!=\"raw\"s or platform==\"\"s or text[0]!=\"A\"S;{return 0;}return handle.size()+values.size()+arguments.size()+text.upper().lower().size()+pieces.size()+zero+offset;}";}
-        auto file_module=axiom::load_aot_module_file(file_source);auto file_cpp=axiom::generate_cpp(file_module);
-        if(file_cpp.find("struct ax_type_file")==std::string::npos||file_cpp.find("std::string native_state")==std::string::npos||file_cpp.find("ax_file_size")==std::string::npos)throw std::runtime_error("source AOT file type support is incomplete");
-        {std::ofstream source(string_operator_source);source<<"import std;class Indexed{value data:private string;func init:public void(string value){self.data=value;return;}func []:operator string(self,index:int){return self.data[index];}}func main:int(){value left:string=\"a\"S;value right:string=\"b\"S;value indexed:Indexed=Indexed(left);return (indexed[0]+right).size();}";}
-        auto string_operator_module=axiom::load_aot_module_file(string_operator_source);auto string_operator_cpp=axiom::generate_cpp(string_operator_module);if(string_operator_cpp.find("string.paste")==std::string::npos&&string_operator_cpp.find("+ v_")==std::string::npos)throw std::runtime_error("source AOT standard string operator support is incomplete");
-        if(file_cpp.find("long long ax_static_Mode_Read = 0LL")==std::string::npos||file_cpp.find("std::shared_ptr<ax_type_Mode>")!=std::string::npos)throw std::runtime_error("source AOT enum support is incomplete");
-        if(file_cpp.find("std::vector<long long>")==std::string::npos||file_cpp.find("ax_list_new")==std::string::npos||file_cpp.find("ax_list_delete")==std::string::npos)throw std::runtime_error("source AOT List support is incomplete");
-        if(file_cpp.find("ax_string_case")==std::string::npos||file_cpp.find("ax_string_cut")==std::string::npos)throw std::runtime_error("source AOT string member support is incomplete");
-        if(file_cpp.find("std::string(1,")==std::string::npos)throw std::runtime_error("source AOT string indexing support is incomplete");
-        if(file_cpp.find("ax_process_arguments")==std::string::npos||file_cpp.find("ax_platform()") == std::string::npos||file_cpp.find("int main(int argc,char** argv)")==std::string::npos)throw std::runtime_error("source AOT os support is incomplete");
-        if(file_cpp.find("const long long ax_global___root_offset = 2LL;")==std::string::npos)throw std::runtime_error("source AOT global const support is incomplete");
-        axiom::Parser operator_parser(axiom::Lexer("class Number{value amount:private int;func init:public void(int value){member$amount=value;return;}func +:operator int(self,int right){return member$amount+right;}func *:operator int(int left,self){return left*member$amount;}}func main:int(){value number:Number=Number(6);return (number+1)+(7*number);}").scan());
-        auto operator_module=operator_parser.parse();axiom::TypeChecker{}.check(operator_module);axiom::Optimizer{}.optimize(operator_module);auto operator_cpp=axiom::generate_cpp(operator_module);
-        if(operator_cpp.find("_24_self_left")==std::string::npos||operator_cpp.find("_24_self_right")==std::string::npos)throw std::runtime_error("source AOT operator overload support is incomplete");
-        axiom::Parser null_parser(axiom::Lexer("func null:operator int(){return 42;}func main:int(){value item:int=null;return item;}").scan());auto null_module=null_parser.parse();axiom::TypeChecker{}.check(null_module);axiom::Optimizer{}.optimize(null_module);auto null_cpp=axiom::generate_cpp(null_module);if(null_cpp.find("ax_fn__Fnulli()") == std::string::npos)throw std::runtime_error("source AOT null operator support is incomplete");
-        axiom::Parser container_parser(axiom::Lexer("func inspect:int(container<int,str> value){if value.type==\"str\";{return 42;}return 0;}func main:int(){value item:container<int,str>=1;item=\"ok\";return inspect(item);}").scan());auto container_module=container_parser.parse();axiom::TypeChecker{}.check(container_module);axiom::Optimizer{}.optimize(container_module);auto container_cpp=axiom::generate_cpp(container_module);if(container_cpp.find("struct AxContainer") == std::string::npos||container_cpp.find("ax_make_container") == std::string::npos||container_cpp.find(").type") == std::string::npos)throw std::runtime_error("source AOT container support is incomplete");
-        {std::ofstream source(handle_source);source<<"func write:void(handle<int> value){*value=42;}func main:int(){value item:handle<int>=handle<int>(1);item.agree(write);write(item);item.free();item.point(42);return *item;}";}auto handle_module=axiom::load_aot_module_file(handle_source);auto handle_cpp=axiom::generate_cpp(handle_module);if(handle_cpp.find("std::shared_ptr<long long>")==std::string::npos||handle_cpp.find("std::make_shared<long long>")==std::string::npos||handle_cpp.find(".reset()") == std::string::npos)throw std::runtime_error("source AOT handle support is incomplete");
-        {std::ofstream source(alpha_source);source<<"export\nfunc choose:public int(){return 40;}";}{std::ofstream source(beta_source);source<<"export\nfunc choose:public int(){return 2;}";}{std::ofstream source(qualified_source);source<<"import aot_alpha;import aot_beta;func main:int(){return lib_aot_alpha$choose()+lib_aot_beta$choose();}";}
-        auto qualified_module=axiom::load_aot_module_file(qualified_source);auto qualified_cpp=axiom::generate_cpp(qualified_module);if(qualified_cpp.find("ax_fn__Fchoosei_from_aot_alpha")==std::string::npos||qualified_cpp.find("ax_fn__Fchoosei_from_aot_beta")==std::string::npos)throw std::runtime_error("source AOT caller qualifier support is incomplete");
-        std::error_code cleanup_error;for(const auto&path:{binary,cpp,header,file_source,string_operator_source,handle_source,library_source,library_binary,library_symbols,library_cpp,library_header,library_app_source,library_app_binary,library_app_cpp,library_app_header,dependency_binary,dependency_cpp,dependency_header,imported_header,alpha_source,beta_source,qualified_source})std::filesystem::remove(path,cleanup_error);
-        std::cout<<"AOT generation passed\n";return 0;
-    }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}
+#include <stdexcept>
+#include <string>
+
+namespace {
+
+void require(bool condition, const std::string& message) {
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
+}
+
+std::string read_file(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        throw std::runtime_error("cannot read test output: " + path.string());
+    }
+    return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+}
+
+template<class Operation>
+void expect_error(Operation operation, std::string_view expected) {
+    try {
+        operation();
+    } catch (const std::exception& error) {
+        require(std::string(error.what()).find(expected) != std::string::npos,
+            "unexpected AOT error: " + std::string(error.what()));
+        return;
+    }
+    throw std::runtime_error("expected AOT failure containing: " + std::string(expected));
+}
+
+std::filesystem::path unique_test_directory() {
+    const auto suffix = std::chrono::steady_clock::now().time_since_epoch().count();
+    return std::filesystem::temp_directory_path() /
+        ("axiom_aot_assembly_test_" + std::to_string(suffix));
+}
+
+} // namespace
+
+int main() {
+    namespace fs = std::filesystem;
+    const auto directory = unique_test_directory();
+    fs::create_directories(directory);
+    try {
+        const auto syntax = axiom::configured_assembly_syntax();
+        const auto syntax_name = std::string(axiom::assembly_syntax_name(syntax));
+        const auto assembly_extension = std::string(axiom::assembly_file_extension(syntax));
+        const auto object_extension = std::string(axiom::object_file_extension());
+        const axiom::AotToolchain toolchain{
+            AXIOM_TEST_ASSEMBLER,
+            AXIOM_TEST_LINKER,
+            axiom::AotToolchainFlavor::placeholder
+        };
+
+        auto program = axiom::compile_source("func main:int(){return 42;}");
+        const auto artifacts = axiom::generate_aot(program);
+        require(artifacts.syntax == syntax, "AOT did not use the configured assembly syntax");
+        require(artifacts.assembly.starts_with(
+                    syntax == axiom::AssemblySyntax::masm
+                        ? "; axiom-aot-syntax: masm"
+                        : "# axiom-aot-syntax: gas"),
+            "assembly syntax marker is missing");
+        require(artifacts.assembly.find("axiom_program:") != std::string::npos,
+            "encoded AXBIN payload is missing");
+        require(artifacts.assembly.find("function[0] main") != std::string::npos,
+            "function annotation is missing");
+        require(artifacts.assembly.find("constant[0] = int(42)") != std::string::npos,
+            "constant annotation is missing");
+        require(artifacts.assembly.find("axiom_aot_entry") != std::string::npos,
+            "executable assembly entry is missing");
+        require(artifacts.assembly.find("#include") == std::string::npos &&
+                artifacts.assembly.find("std::") == std::string::npos,
+            "AOT output still contains C++ source");
+
+        const auto binary = directory / "program.axbin";
+        auto assembly = directory / "program";
+        assembly.replace_extension(assembly_extension);
+        auto object = directory / "program";
+        object.replace_extension(object_extension);
+        const auto linked = directory / "program.fake";
+        axiom::bytecode::write_file(program, binary);
+        axiom::build_aot(binary, assembly, object, linked, toolchain);
+
+        require(fs::is_regular_file(assembly), "AOT assembly file was not created");
+        require(read_file(object).starts_with("AXIOM_FAKE_OBJECT 1\n"),
+            "placeholder assembler output is invalid");
+        const auto linked_text = read_file(linked);
+        require(linked_text.starts_with("AXIOM_FAKE_LINKED 1\n"),
+            "placeholder linker output is invalid");
+        require(linked_text.find("kind=executable") != std::string::npos,
+            "placeholder linker did not receive executable mode");
+
+        expect_error([&] {
+            axiom::run_aot_toolchain(assembly, object, linked,
+                {directory / "missing-assembler", AXIOM_TEST_LINKER,
+                    axiom::AotToolchainFlavor::placeholder});
+        }, "AOT assembler does not exist");
+        expect_error([&] {
+            axiom::run_aot_toolchain(assembly, object, object, toolchain);
+        }, "must be different");
+
+        const auto library_source = directory / "math.ax";
+        const auto library_binary = directory / "math.axbin";
+        const auto library_symbols = directory / "math.symbol";
+        auto library_assembly = directory / "math";
+        library_assembly.replace_extension(assembly_extension);
+        auto library_object = directory / "math";
+        library_object.replace_extension(object_extension);
+        const auto library_linked = directory / "math.fake";
+        {
+            std::ofstream source(library_source, std::ios::binary | std::ios::trunc);
+            source << "export\nfunc add:public int(left:int,right:int){return left+right;}\n";
+        }
+        const auto library = axiom::compile_library_file(library_source);
+        axiom::bytecode::write_file(library.program, library_binary);
+        {
+            std::ofstream symbols(library_symbols, std::ios::binary | std::ios::trunc);
+            symbols << library.symbols;
+        }
+        axiom::build_aot(library_binary, library_assembly, library_object,
+            library_linked, toolchain, true);
+        const auto library_text = read_file(library_assembly);
+        require(library_text.find("axiom_aot_library_entry") != std::string::npos,
+            "library assembly entry is missing");
+        require(library_text.find("export[0] _Faddiii") != std::string::npos,
+            "library export metadata is missing");
+        require(read_file(library_linked).find("kind=library") != std::string::npos,
+            "placeholder linker did not receive library mode");
+
+        auto missing_symbol_binary = directory / "missing-symbol.axbin";
+        axiom::bytecode::write_file(program, missing_symbol_binary);
+        expect_error([&] {
+            axiom::generate_aot_file(missing_symbol_binary, library_assembly, true);
+        }, "requires symbol file");
+        expect_error([&] {
+            axiom::generate_aot_file(binary, directory / "wrong.cpp", false);
+        }, "assembly output must use");
+
+        fs::remove_all(directory);
+        std::cout << "AOT assembly generation passed using " << syntax_name << '\n';
+        return 0;
+    } catch (const std::exception& error) {
+        std::error_code ignored;
+        fs::remove_all(directory, ignored);
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }

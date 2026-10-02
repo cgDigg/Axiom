@@ -25,7 +25,9 @@ C 接口
 
 * ``axiom_core_compile``：把 ``.ax`` 源码编译为 ``.axbin``；
 * ``axiom_core_run``：装载并运行 ``.axbin``，可传入 ``os::argv()`` 参数；
-* ``axiom_core_generate_aot``：从字节码生成 C++20 源文件和头文件；
+* ``axiom_core_aot_assembly_syntax``：取得构建时选择的 ``masm`` 或 ``gas``；
+* ``axiom_core_aot_assembly_extension``：取得对应的 ``.asm`` 或 ``.s``；
+* ``axiom_core_generate_aot``：生成汇编并调用指定的汇编器与链接器；
 * ``axiom_core_version``：取得动态库版本。
 
 下面的 C 程序演示完整调用过程：
@@ -57,6 +59,12 @@ C 接口
 调用者提供的缓冲区。缓冲区可以为 ``NULL``；此时只返回状态码。路径、参数数组和
 错误缓冲区仍由调用者所有，库不会保存或释放它们。``axiom_core_run`` 的参数数组
 只包含 Axiom 程序能通过 ``os::argv()`` 读取的参数，不应包含宿主程序名。
+
+``axiom_core_generate_aot`` 依次接收 AXBIN、汇编、目标文件、链接产物、汇编器和
+链接器路径。``use_system_tools`` 非零时采用系统 ``as``/``ld`` 参数形式，否则采用
+仓库占位工具的参数形式；``library_mode`` 非零时生成库入口。Windows 随发布目录提供
+的占位工具只验证流程，不生成可运行程序。Linux 和 macOS 可传入 ``as`` 与 ``ld``，
+当前链接阶段生成保留运行库入口的可重定位产物。
 
 链接与部署
 ----------

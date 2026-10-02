@@ -19,8 +19,14 @@ int main() {
     const auto directory = fs::current_path() / "runtime_library_test";
     const auto source = directory / "program.ax";
     const auto binary = directory / "program.axbin";
-    const auto cpp_output = directory / "program.cpp";
-    const auto header_output = directory / "program.hpp";
+    auto assembly_output = directory / "program";
+    assembly_output.replace_extension(axiom_core_aot_assembly_extension());
+#if defined(_WIN32)
+    const auto object_output = directory / "program.obj";
+#else
+    const auto object_output = directory / "program.o";
+#endif
+    const auto linked_output = directory / "program.fake";
 
     fs::create_directories(directory);
     try {
@@ -47,11 +53,16 @@ int main() {
             std::string("run failed: ") + error);
         require(result == 2, "the VM did not receive the supplied argument list");
 
-        require(axiom_core_generate_aot(binary.string().c_str(), cpp_output.string().c_str(),
-                    header_output.string().c_str(), error, sizeof(error)) == 0,
+        require(std::string(axiom_core_aot_assembly_syntax()) == "masm" ||
+                std::string(axiom_core_aot_assembly_syntax()) == "gas",
+            "AxiomCore returned an invalid assembly syntax");
+        require(axiom_core_generate_aot(binary.string().c_str(), assembly_output.string().c_str(),
+                    object_output.string().c_str(), linked_output.string().c_str(),
+                    AXIOM_TEST_ASSEMBLER, AXIOM_TEST_LINKER, 0, 0,
+                    error, sizeof(error)) == 0,
             std::string("AOT generation failed: ") + error);
-        require(fs::exists(cpp_output) && fs::exists(header_output),
-            "AOT output files were not created");
+        require(fs::exists(assembly_output) && fs::exists(object_output) && fs::exists(linked_output),
+            "AOT assembly pipeline outputs were not created");
 
         require(axiom_core_compile("", binary.string().c_str(), error, sizeof(error)) != 0,
             "an empty source path should fail");

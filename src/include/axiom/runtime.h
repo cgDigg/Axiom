@@ -20,6 +20,12 @@ extern "C" {
 /* The returned version string is owned by AxiomCore and must not be freed. */
 AXIOM_CORE_API const char* axiom_core_version(void);
 
+/* The assembly dialect selected when AxiomCore was compiled: "masm" or "gas". */
+AXIOM_CORE_API const char* axiom_core_aot_assembly_syntax(void);
+
+/* The matching assembly source extension: ".asm" or ".s". */
+AXIOM_CORE_API const char* axiom_core_aot_assembly_extension(void);
+
 /* Compile an executable .ax source file to .axbin. */
 AXIOM_CORE_API int axiom_core_compile(
     const char* source_path,
@@ -36,11 +42,16 @@ AXIOM_CORE_API int axiom_core_run(
     char* error_message,
     size_t error_capacity);
 
-/* Generate a standalone C++20 source/header pair from an .axbin file. */
+/* Generate assembly, invoke the assembler, and invoke the linker for an .axbin file. */
 AXIOM_CORE_API int axiom_core_generate_aot(
     const char* binary_path,
-    const char* cpp_output_path,
-    const char* header_output_path,
+    const char* assembly_output_path,
+    const char* object_output_path,
+    const char* linked_output_path,
+    const char* assembler_path,
+    const char* linker_path,
+    int use_system_tools,
+    int library_mode,
     char* error_message,
     size_t error_capacity);
 

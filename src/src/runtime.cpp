@@ -47,6 +47,14 @@ void require_path(const char* value, const char* name) {
 
 extern "C" const char* axiom_core_version(void) { return VERSION; }
 
+extern "C" const char* axiom_core_aot_assembly_syntax(void) {
+    return axiom::configured_assembly_syntax() == axiom::AssemblySyntax::masm ? "masm" : "gas";
+}
+
+extern "C" const char* axiom_core_aot_assembly_extension(void) {
+    return axiom::configured_assembly_syntax() == axiom::AssemblySyntax::masm ? ".asm" : ".s";
+}
+
 extern "C" int axiom_core_compile(const char* source_path, const char* output_path,
     char* error_message, size_t error_capacity) {
     return guarded([&] {
@@ -79,12 +87,30 @@ extern "C" int axiom_core_run(const char* binary_path, int argc, const char* con
     }, error_message, error_capacity);
 }
 
-extern "C" int axiom_core_generate_aot(const char* binary_path, const char* cpp_output_path,
-    const char* header_output_path, char* error_message, size_t error_capacity) {
+extern "C" int axiom_core_generate_aot(const char* binary_path,
+    const char* assembly_output_path,
+    const char* object_output_path,
+    const char* linked_output_path,
+    const char* assembler_path,
+    const char* linker_path,
+    int use_system_tools,
+    int library_mode,
+    char* error_message,
+    size_t error_capacity) {
     return guarded([&] {
         require_path(binary_path, "binary");
-        require_path(cpp_output_path, "C++ output");
-        require_path(header_output_path, "header output");
-        axiom::generate_aot_files(binary_path, cpp_output_path, header_output_path);
+        require_path(assembly_output_path, "assembly output");
+        require_path(object_output_path, "object output");
+        require_path(linked_output_path, "linked output");
+        require_path(assembler_path, "assembler");
+        require_path(linker_path, "linker");
+        const axiom::AotToolchain toolchain{
+            assembler_path,
+            linker_path,
+            use_system_tools ? axiom::AotToolchainFlavor::system
+                             : axiom::AotToolchainFlavor::placeholder
+        };
+        axiom::build_aot(binary_path, assembly_output_path, object_output_path,
+            linked_output_path, toolchain, library_mode != 0);
     }, error_message, error_capacity);
 }

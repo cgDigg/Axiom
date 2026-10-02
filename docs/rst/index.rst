@@ -40,5 +40,5 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
 * 编译源码：``axiomc program.ax -o program.axbin``
 * 运行字节码：``axiom program.axbin``
 * 查看反汇编：``axbin-dump program.axbin``
-* 生成 C++20：``axiom-aot program.axbin -o program.cpp``
+* 生成汇编并构建 AOT 产物：``axiom-aot program.axbin -o program.exe``
 * 完整语言规范仍可在仓库的 ``md/`` 目录中查阅。

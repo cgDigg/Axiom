@@ -63,30 +63,59 @@ src\dist\bin\axbin-dump.exe program.axbin
 每条指令固定为 16 字节。文件包含 CRC32 校验；运行器在执行前验证版本、节边界、
 索引、函数范围和控制流目标。
 
-生成 C++20
-++++++++
+生成汇编并调用工具链
+++++++++++
 
 
-` axiom-aot ` 接受已经编译的 ` .axbin `，生成配套的 C++ 源文件与头文件：
+` axiom-aot ` 接受已经编译并验证的 ` .axbin `，把字节码嵌入汇编数据段，生成入口
+桩，然后依次调用汇编器和链接器：
 
 :: codebox{
-src\dist\bin\axiom-aot.exe program.axbin -o program.cpp --header program.hpp
+src\dist\bin\axiom-aot.exe program.axbin -o program.exe
 }
 
-可以通过 ` -I ` 或 ` --header-dir ` 添加 AOT 所需的头文件搜索目录。AOT 输入必须是
-预编译 AXBIN；源码需要先交给 ` axiomc ` 完成语法和类型检查。
+输出包含汇编源文件、目标文件和 ` -o ` 指定的链接产物。可用 ` --assembly `、
+` --object `、` --assembler ` 和 ` --linker ` 分别覆盖路径。三种输出必须使用不同路径。
+AOT 输入必须是预编译 AXBIN；源码仍要先交给 ` axiomc ` 完成语法和类型检查。
 
-非标准依赖会生成双引号形式的本地头文件包含。Axiom ` .axbin ` 库通过其 AOT
-简记符号（例如 ` _Faddiii `）完成直接调用，C 扩展则根据 AXBIN 签名直接调用头文件声明的 ` extern "C" `
-符号。跨 AOT 库边界当前支持基础标量、` str ` 和 ` string `。
+汇编语法在构建 AOT 编译器时确定，不能在单次命令中混用：
 
-库模式还会把 ` .symbol ` 中可由基础 C++ 类型表达的顶层公开函数生成为真实的
-` extern "C" ` 导出。例如 ` ms|function|_Fmsi|int| ` 会在 DLL/共享库中导出
-` _Fmsi `。检测到同名 ` .symbol ` 却未指定 ` --library ` 或 ` -LIB ` 时，生成器
-会拒绝误生成可执行入口并给出库模式提示。
+:: codebox{
+cmake -S src -B src/build-masm -DAXIOM_AOT_ASSEMBLY_SYNTAX=MASM
+cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS
+}
 
-库实现文件自动定义 ` AXIOM_AOT_BUILD_LIBRARY ` 以启用导出属性；普通调用方包含
-生成头文件时不会把外部简记符号误标记为 ` dllexport `。
+` MASM ` 生成 Intel/MASM 格式的 ` .asm ` 和 Windows ` .obj `；` GAS ` 生成
+` .s `，在非 Windows 平台生成 ` .o `。Linux 使用 ELF/GNU as 指令，macOS 使用
+Mach-O 系统汇编器指令；x86-64 与 ARM64 入口寄存器按构建目标选择。MSVC 构建默认
+选择 MASM，其他编译器默认选择 GAS。生成文件同时以注释列出函数、AXBIN 指令、
+` CALL ` 目标和常量说明，便于定位编译结果。
+
+工具链选择
+^^^^^
+
+
+Windows 构建目前把验证流程用的 ` axiom-as ` 和 ` axiom-ld ` 安装到 ` bin/tools `。
+它们只验证输入、参数传递和产物顺序，生成带 ` AXIOM_FAKE_OBJECT ` 与
+` AXIOM_FAKE_LINKED ` 标记的占位文件，不是可执行程序。接入真正工具链时可显式指定：
+
+:: codebox{
+axiom-aot program.axbin -o program.exe --assembler tools\my-as.exe \
+  --linker tools\my-ld.exe --system-tools
+}
+
+Linux 和 macOS 默认直接调用系统 ` as ` 与 ` ld `。当前链接命令使用 ` ld -r ` 生成
+可重定位产物，以保留尚待实体运行库提供的 ` axiom_aot_execute ` 或
+` axiom_aot_load_library ` 入口；因此它验证真实汇编、目标文件和链接流程，但尚不等同
+于可直接启动的最终程序。` --placeholder-tools ` 可切回占位工具参数约定。
+
+库模式使用 ` --library ` 或 ` -LIB `，要求输入旁存在同名 ` .symbol `。生成的汇编
+包含公开简记符号表，并把入口改为 ` axiom_aot_library_entry `。检测到 ` .symbol `
+却未启用库模式时，生成器会拒绝继续，避免把库误作程序。
+
+动态库中的 ` axiom_core_aot_assembly_syntax ` 和
+` axiom_core_aot_assembly_extension ` 可查询当前构建选择；
+` axiom_core_generate_aot ` 使用同一生成器和工具链流程。
 
 排查问题
 ++++

@@ -1,28 +1,60 @@
 #pragma once
-#include "axiom/language.hpp"
+
+#include "axiom/bytecode.hpp"
+
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace axiom {
-struct AotOptions {
-    std::vector<std::filesystem::path> library_paths;
-    std::vector<std::filesystem::path> header_directories;
-};
-struct AotArtifacts { std::string header; std::string source; };
 
-[[nodiscard]] std::string generate_cpp(ModuleAst& module,
-    const std::vector<std::filesystem::path>& headers={});
-void generate_cpp_file(const std::filesystem::path& source,
-    const std::filesystem::path& output, const AotOptions& options={});
+enum class AssemblySyntax {
+    masm,
+    gas
+};
+
+struct AotArtifacts {
+    AssemblySyntax syntax{AssemblySyntax::masm};
+    std::string assembly;
+    std::vector<std::string> exported_symbols;
+};
+
+enum class AotToolchainFlavor {
+    placeholder,
+    system
+};
+
+struct AotToolchain {
+    std::filesystem::path assembler;
+    std::filesystem::path linker;
+    AotToolchainFlavor flavor{AotToolchainFlavor::placeholder};
+};
+
+[[nodiscard]] AssemblySyntax configured_assembly_syntax() noexcept;
+[[nodiscard]] std::string_view assembly_syntax_name(AssemblySyntax syntax) noexcept;
+[[nodiscard]] std::string_view assembly_file_extension(AssemblySyntax syntax) noexcept;
+[[nodiscard]] std::string_view object_file_extension() noexcept;
+
 [[nodiscard]] AotArtifacts generate_aot(const bytecode::Program& program,
-    std::string_view header_name,
-    const std::vector<std::filesystem::path>& imported_headers={},
-    bool library_mode=false,
-    const std::vector<std::string>& exported_symbols={});
-void generate_aot_files(const std::filesystem::path& input,
-    const std::filesystem::path& cpp_output,
-    const std::filesystem::path& header_output,
-    const std::vector<std::filesystem::path>& header_directories={},
-    bool library_mode=false);
+    bool library_mode = false,
+    const std::vector<std::string>& exported_symbols = {});
+
+void generate_aot_file(const std::filesystem::path& input,
+    const std::filesystem::path& assembly_output,
+    bool library_mode = false);
+
+void run_aot_toolchain(const std::filesystem::path& assembly_input,
+    const std::filesystem::path& object_output,
+    const std::filesystem::path& linked_output,
+    const AotToolchain& toolchain,
+    bool library_mode = false);
+
+void build_aot(const std::filesystem::path& input,
+    const std::filesystem::path& assembly_output,
+    const std::filesystem::path& object_output,
+    const std::filesystem::path& linked_output,
+    const AotToolchain& toolchain,
+    bool library_mode = false);
+
 } // namespace axiom

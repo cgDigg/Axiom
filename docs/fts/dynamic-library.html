@@ -22,7 +22,9 @@ cmake --build src/build --config Release</code></pre>
 <ul>
 <li><code>axiom_core_compile</code>：把 <code>.ax</code> 源码编译为 <code>.axbin</code>；</li>
 <li><code>axiom_core_run</code>：装载并运行 <code>.axbin</code>，可传入 <code>os::argv()</code> 参数；</li>
-<li><code>axiom_core_generate_aot</code>：从字节码生成 C++20 源文件和头文件；</li>
+<li><code>axiom_core_aot_assembly_syntax</code>：取得构建时选择的 <code>masm</code> 或 <code>gas</code>；</li>
+<li><code>axiom_core_aot_assembly_extension</code>：取得对应的 <code>.asm</code> 或 <code>.s</code>；</li>
+<li><code>axiom_core_generate_aot</code>：生成汇编并调用指定的汇编器与链接器；</li>
 <li><code>axiom_core_version</code>：取得动态库版本。</li>
 </ul>
 <p>下面的 C 程序演示完整调用过程：</p>
@@ -50,6 +52,11 @@ int main(void) {
 调用者提供的缓冲区。缓冲区可以为 <code>NULL</code>；此时只返回状态码。路径、参数数组和<br>
 错误缓冲区仍由调用者所有，库不会保存或释放它们。<code>axiom_core_run</code> 的参数数组<br>
 只包含 Axiom 程序能通过 <code>os::argv()</code> 读取的参数，不应包含宿主程序名。</p>
+<p><code>axiom_core_generate_aot</code> 依次接收 AXBIN、汇编、目标文件、链接产物、汇编器和<br>
+链接器路径。<code>use_system_tools</code> 非零时采用系统 <code>as</code>/<code>ld</code> 参数形式，否则采用<br>
+仓库占位工具的参数形式；<code>library_mode</code> 非零时生成库入口。Windows 随发布目录提供<br>
+的占位工具只验证流程，不生成可运行程序。Linux 和 macOS 可传入 <code>as</code> 与 <code>ld</code>，<br>
+当前链接阶段生成保留运行库入口的可重定位产物。</p>
 <h3>链接与部署</h3>
 <p>使用 CMake 的 C 或 C++ 项目可以包含 <code>axiom/runtime.h</code>，并链接 AxiomCore 的导入库。<br>
 运行时应把动态库放在应用程序可搜索的位置；Windows 最简单的做法是把<br>
