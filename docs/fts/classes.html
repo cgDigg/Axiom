@@ -79,7 +79,7 @@ box = (42);</code></pre>
 <pre><code>Counter::total = 1;
 Counter::reset();</code></pre>
 <h3>继承</h3>
-<p>类体中的 <code>override Base;</code> 声明单继承。只有基类中标记为 <code>override</code> 的成员和<br>
+<p>类体中的 <code>extends Base;</code> 声明单继承。只有基类中标记为 <code>override</code> 的成员和<br>
 方法进入派生类的名称查找：</p>
 <pre><code>class Base {
     value number:override int = 1;
@@ -88,7 +88,7 @@ Counter::reset();</code></pre>
 }
 
 class Child {
-    override Base;
+    extends Base;
     func init:public void(int value) {
         self.number = value;
         return;

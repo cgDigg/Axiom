@@ -103,7 +103,7 @@ Axiom 使用 ``class`` 声明空间类型，初始化方法固定命名为 ``ini
 继承
 ----
 
-类体中的 ``override Base;`` 声明单继承。只有基类中标记为 ``override`` 的成员和
+类体中的 ``extends Base;`` 声明单继承。只有基类中标记为 ``override`` 的成员和
 方法进入派生类的名称查找：
 
 .. code-block:: text
@@ -115,7 +115,7 @@ Axiom 使用 ``class`` 声明空间类型，初始化方法固定命名为 ``ini
    }
 
    class Child {
-       override Base;
+       extends Base;
        func init:public void(int value) {
            self.number = value;
            return;

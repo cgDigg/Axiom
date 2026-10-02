@@ -49,7 +49,7 @@ candidates:
 <h3>自定义错误</h3>
 <p>错误子类必须声明自己的 <code>init</code>，因为初始化方法不能继承：</p>
 <pre><code>class ParseError {
-    override Error;
+    extends Error;
 
     func init:public void(str text) {
         self.message = text;

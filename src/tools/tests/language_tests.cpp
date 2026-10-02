@@ -277,7 +277,7 @@ int main(){
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(exceptions)).call("main"))==42);
     try{(void)axiom::compile_source("func main:int(){throw \"failure\";}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("throw expression must be Error or a derived type")!=std::string::npos);}
-    auto derived_error=axiom::compile_source("class DetailedError{override Error;func init:public void(str text){self.message=text;return;}}func main:int(){throw DetailedError(\"details\");return 0;}");
+    auto derived_error=axiom::compile_source("class DetailedError{extends Error;func init:public void(str text){self.message=text;return;}}func main:int(){throw DetailedError(\"details\");return 0;}");
     try{(void)axiom::VirtualMachine(std::move(derived_error)).call("main");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message()=="details");}
     auto freed=axiom::compile_source("func main:int(){value item:int=1;free item;value item:int=42;return item;}");
@@ -490,7 +490,7 @@ int main(){
             func answer:override int(){return self.number+2;}
         }
         class Child{
-            override Base;
+            extends Base;
             func init:public void(){self.number=40;return;}
         }
         func main:int(){value child:Child=Child();return child.answer();}
@@ -498,15 +498,15 @@ int main(){
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(inherited_space)).call("main"))==42);
     auto multilevel_inheritance=axiom::compile_source(R"(
         class Root{value number:override int=1;func init:public void(){return;}func read:override int(){return self.number;}}
-        class Middle{override Root;func init:public void(){self.number=20;return;}}
-        class Leaf{override Middle;func init:public void(){self.number=42;return;}}
+        class Middle{extends Root;func init:public void(){self.number=20;return;}}
+        class Leaf{extends Middle;func init:public void(){self.number=42;return;}}
         func main:int(){value leaf:Leaf=Leaf();return leaf.read();}
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(multilevel_inheritance)).call("main"))==42);
-    try{(void)axiom::compile_source("class Child{override Missing;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("unknown base space: Missing")!=std::string::npos);}
-    try{(void)axiom::compile_source("class A{override B;func init:public void(){return;}}class B{override A;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("circular space inheritance")!=std::string::npos);}
-    try{(void)axiom::compile_source("class Base{func init:public void(){return;}func hidden:public int(){return 1;}}class Child{override Base;func init:public void(){return;}}func main:int(){value child:Child=Child();return child.hidden();}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("no matching method: Child.hidden")!=std::string::npos);}
-    try{(void)axiom::compile_source("class Base{func init:public void(){return;}}class Child{override Base;}func main:int(){value child:Child=Child();return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("non-type space cannot be used as a value type: Child")!=std::string::npos);}
+    try{(void)axiom::compile_source("class Child{extends Missing;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("unknown base space: Missing")!=std::string::npos);}
+    try{(void)axiom::compile_source("class A{extends B;func init:public void(){return;}}class B{extends A;func init:public void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("circular space inheritance")!=std::string::npos);}
+    try{(void)axiom::compile_source("class Base{func init:public void(){return;}func hidden:public int(){return 1;}}class Child{extends Base;func init:public void(){return;}}func main:int(){value child:Child=Child();return child.hidden();}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("no matching method: Child.hidden")!=std::string::npos);}
+    try{(void)axiom::compile_source("class Base{func init:public void(){return;}}class Child{extends Base;}func main:int(){value child:Child=Child();return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("non-type space cannot be used as a value type: Child")!=std::string::npos);}
     try{(void)axiom::compile_source("class Base{func init:override void(){return;}}func main:int(){return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(std::string(error.what()).find("init method cannot be inherited: Base.init")!=std::string::npos);}
     auto native_std=axiom::compile_source(R"(
         import std;
@@ -717,7 +717,7 @@ int main(){
     auto enum_artifacts=axiom::compile_library_file(library_directory/"enumlib.ax");axiom::bytecode::write_file(enum_artifacts.program,library_directory/"enumlib.axbin");{std::ofstream symbols(library_directory/"enumlib.symbol",std::ios::binary);symbols<<enum_artifacts.symbols;}std::filesystem::remove(library_directory/"enumlib.ax");
     {std::ofstream enum_app(library_directory/"enum_app.ax");enum_app<<"import enumlib;func main:int(){value answer:Answer=Answer::Right;switch(answer){case Answer::Right{return 42;}case default{return 0;}}return 0;}";}
     auto enum_program=axiom::compile_file(library_directory/"enum_app.ax");auto enum_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(enum_program)),library_directory).call("main");assert(std::get<std::int64_t>(enum_result)==42);
-    {std::ofstream inheritance_library(library_directory/"inheritance.ax");inheritance_library<<"export\npublic class Base{value number:override int=1;func init:public void(){return;}func answer:override int(){return self.number;}}public class Child{override Base;func init:public void(int value){self.number=value;return;}}";}
+    {std::ofstream inheritance_library(library_directory/"inheritance.ax");inheritance_library<<"export\npublic class Base{value number:override int=1;func init:public void(){return;}func answer:override int(){return self.number;}}public class Child{extends Base;func init:public void(int value){self.number=value;return;}}";}
     auto inheritance_artifacts=axiom::compile_library_file(library_directory/"inheritance.ax");axiom::bytecode::write_file(inheritance_artifacts.program,library_directory/"inheritance.axbin");{std::ofstream symbols(library_directory/"inheritance.symbol",std::ios::binary);symbols<<inheritance_artifacts.symbols;}std::filesystem::remove(library_directory/"inheritance.ax");
     {std::ofstream inheritance_app(library_directory/"inheritance_app.ax");inheritance_app<<"import inheritance;func main:int(){value child:Child=Child(42);return child.answer();}";}
     auto inheritance_program=axiom::compile_file(library_directory/"inheritance_app.ax");auto inheritance_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(inheritance_program)),library_directory).call("main");assert(std::get<std::int64_t>(inheritance_result)==42);

@@ -72,7 +72,7 @@
 .. code-block:: text
 
    class ParseError {
-       override Error;
+       extends Error;
 
        func init:public void(str text) {
            self.message = text;

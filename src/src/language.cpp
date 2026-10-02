@@ -265,13 +265,16 @@ SpaceAst Parser::space(Visibility access) {
     result.visibility = access;
     expect("{");
     while (!accept("}")) {
-        if (accept("override")) {
+        if (accept("extends")) {
             if (!result.base_name.empty()) {
                 error("space can inherit only one base");
             }
             result.base_name = qualified_identifier();
             expect(";");
             continue;
+        }
+        if (tokens_[current_].text == "override") {
+            error("class inheritance uses extends, not override");
         }
         if (accept("friend")) {
             const auto friend_start = tokens_[current_ - 1];

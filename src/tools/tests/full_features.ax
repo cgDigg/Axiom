@@ -9,7 +9,7 @@ class Base {
 }
 
 class Counter {
-    override Base;
+    extends Base;
     value total:static int = 1;
     value number:private int = 0;
 
