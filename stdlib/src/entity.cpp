@@ -13,6 +13,29 @@ struct String::Impl { std::string value; };
 struct File::Impl { std::filesystem::path path; };
 
 namespace {
+bool is_single_utf8_character(std::string_view value) {
+    if (value.empty()) return false;
+
+    const auto first = static_cast<unsigned char>(value.front());
+    std::size_t width{};
+    if (first <= 0x7f) width = 1;
+    else if (first >= 0xc2 && first <= 0xdf) width = 2;
+    else if (first >= 0xe0 && first <= 0xef) width = 3;
+    else if (first >= 0xf0 && first <= 0xf4) width = 4;
+    else return false;
+
+    if (value.size() != width) return false;
+    for (std::size_t index = 1; index < width; ++index) {
+        const auto byte = static_cast<unsigned char>(value[index]);
+        if (byte < 0x80 || byte > 0xbf) return false;
+    }
+    if (width == 3 && first == 0xe0 && static_cast<unsigned char>(value[1]) < 0xa0) return false;
+    if (width == 3 && first == 0xed && static_cast<unsigned char>(value[1]) >= 0xa0) return false;
+    if (width == 4 && first == 0xf0 && static_cast<unsigned char>(value[1]) < 0x90) return false;
+    if (width == 4 && first == 0xf4 && static_cast<unsigned char>(value[1]) > 0x8f) return false;
+    return true;
+}
+
 Int checked_size(std::uintmax_t value) {
     if (value > static_cast<std::uintmax_t>(std::numeric_limits<Int>::max()))
         throw Error("size exceeds Axiom Int range");
@@ -65,16 +88,19 @@ String String::lower() const {
         item = static_cast<char>(std::tolower(static_cast<unsigned char>(item)));
     return String(std::move(result));
 }
-List<String> String::cut(const String& word) const {
-    if (word.value().empty()) throw Error("string.cut word cannot be empty");
+List<String> String::cut(const String& separator) const {
+    if (!is_single_utf8_character(separator.value())) {
+        throw Error("string.cut separator must contain exactly one character");
+    }
+
     List<String> result;
     std::size_t begin{};
     for (;;) {
-        const auto end = impl_->value.find(word.value(), begin);
+        const auto end = impl_->value.find(separator.value(), begin);
         (void)result.append(String(impl_->value.substr(
             begin, end == std::string::npos ? end : end - begin)));
         if (end == std::string::npos) break;
-        begin = end + word.value().size();
+        begin = end + separator.value().size();
     }
     return result;
 }

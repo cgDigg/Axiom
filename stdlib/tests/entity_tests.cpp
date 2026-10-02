@@ -16,6 +16,19 @@ int main() {
     assert(lines[0].value() == "first");
     assert(lines[1].value() == "second");
     assert(lines[2].value().empty());
+    const auto unicode_parts = String("甲分乙分").cut(String("分"));
+    assert(unicode_parts.size() == 3);
+    assert(unicode_parts[0].value() == "甲");
+    assert(unicode_parts[1].value() == "乙");
+    assert(unicode_parts[2].value().empty());
+    for (const auto* separator : {"", "--"}) {
+        try {
+            (void)String("a-b").cut(String(separator));
+            assert(false);
+        } catch (const Error& error) {
+            assert(std::string(error.what()).find("exactly one character") != std::string::npos);
+        }
+    }
 
     List<Int> values;
     assert(values.append(40) == 1);

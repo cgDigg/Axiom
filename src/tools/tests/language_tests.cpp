@@ -533,15 +533,29 @@ int main(){
             value upper:string=original.upper();
             value lower:string=upper.lower();
             value pieces:List<string>=original.cut(string("\n"));
+            value unicode_pieces:List<string>=string("甲分乙分").cut(string("分"));
             value first_character:string=original[0];
             if first_character!="A"S or original[5]!="\n"S or indexed[1]!="l"S;{return 0;}
             if object::string_str(upper)!="ALPHA\nBETA\n";{return 0;}
             if object::string_str(lower)!="alpha\nbeta\n";{return 0;}
             if pieces.size()!=3 or pieces[0].size()!=5 or pieces[1].size()!=4 or pieces[2].size()!=0;{return 0;}
+            if unicode_pieces.size()!=3 or unicode_pieces[0]!="甲"S or unicode_pieces[1]!="乙"S or unicode_pieces[2].size()!=0;{return 0;}
             return 42;
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(string_members))).call("main"))==42);
+    for (const auto* separator : {"", "--"}) {
+        auto invalid_cut = axiom::compile_source(
+            std::string("import std;func main:int(){value text:string=\"a-b\"S;value parts:List<string>=text.cut(\"")
+            + separator
+            + "\"S);return parts.size();}");
+        try {
+            (void)axiom::VirtualMachine(std::move(invalid_cut)).call("main");
+            assert(false);
+        } catch (const axiom::SourceError& error) {
+            assert(error.message().find("exactly one character") != std::string::npos);
+        }
+    }
     try{(void)axiom::compile_source("import std;func main:int(){value text:string=\"A\"S;text[0]=\"B\"s;return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("index assignment requires an array")!=std::string::npos);}
     auto equality_fallbacks=axiom::compile_source(R"(

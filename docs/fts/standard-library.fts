@@ -53,7 +53,7 @@ func main:int() {
 :: list{
 ` upper(): string `：返回 ASCII 字母转为大写后的新字符串；
 ` lower(): string `：返回 ASCII 字母转为小写后的新字符串；
-` cut(word:string): List<string> `：按完整的 ` word ` 分割字符串。
+` cut(separator:string): List<string> `：按单个字符分割字符串。
 }
 
 
@@ -80,8 +80,11 @@ value greeting:string = prefix + suffix;
 这与内置 ` str ` 的 ` + ` 类型操作相互独立；两边必须是同一种字符串类型。标准库
 ` string ` 也重载了 ` == ` 和 ` != `，按字符串内容比较。
 
-` cut ` 保留空片段，因此 ` string("a\nb\n").cut(string("\n")) ` 会得到三个
-元素：` "a" `、` "b" ` 和 ` "" `。分隔词不能为空，否则运行时会报错。
+` cut ` 的参数必须恰好包含一个 Unicode 字符；空字符串和包含多个字符的字符串都会
+在运行时报告 ` string.cut separator must contain exactly one character `。分隔符可
+以多个 UTF-8 字节编码，例如 ` string("甲分乙").cut(string("分")) ` 合法。` cut `
+保留空片段，因此 ` string("a\nb\n").cut(string("\n")) ` 会得到三个元素：
+` "a" `、` "b" ` 和 ` "" `。
 ` import std ` 会同时提供 ` List `，所以 ` cut ` 的返回值不要求额外导入 ` cpp `。
 
 字符串字面量支持标准反斜杠转义。换行使用 ` \n `，制表使用 ` \t `；例如：

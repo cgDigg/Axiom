@@ -52,7 +52,7 @@ public:
     [[nodiscard]] std::string index(Int position) const;
     [[nodiscard]] String upper() const;
     [[nodiscard]] String lower() const;
-    [[nodiscard]] List<String> cut(const String& word) const;
+    [[nodiscard]] List<String> cut(const String& separator) const;
     [[nodiscard]] const std::string& value() const noexcept;
     [[nodiscard]] const char* c_str() const noexcept;
 

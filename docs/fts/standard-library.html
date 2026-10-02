@@ -38,7 +38,7 @@ func main:int() {
 <ul>
 <li><code>upper(): string</code>：返回 ASCII 字母转为大写后的新字符串；</li>
 <li><code>lower(): string</code>：返回 ASCII 字母转为小写后的新字符串；</li>
-<li><code>cut(word:string): List&lt;string&gt;</code>：按完整的 <code>word</code> 分割字符串。</li>
+<li><code>cut(separator:string): List&lt;string&gt;</code>：按单个字符分割字符串。</li>
 </ul>
 <p><code>string</code> 支持只读下标访问，<code>text[index]</code> 返回长度为 1 的 <code>string</code>。下标从 0<br>
 开始，必须是非负 <code>int</code>；越界会报告 <code>string index out of bounds</code>。当前下标按 UTF-8<br>
@@ -53,8 +53,11 @@ value suffix:string = "world"S;
 value greeting:string = prefix + suffix;</code></pre>
 <p>这与内置 <code>str</code> 的 <code>+</code> 类型操作相互独立；两边必须是同一种字符串类型。标准库<br>
 <code>string</code> 也重载了 <code>==</code> 和 <code>!=</code>，按字符串内容比较。</p>
-<p><code>cut</code> 保留空片段，因此 <code>string("a\nb\n").cut(string("\n"))</code> 会得到三个<br>
-元素：<code>"a"</code>、<code>"b"</code> 和 <code>""</code>。分隔词不能为空，否则运行时会报错。<br>
+<p><code>cut</code> 的参数必须恰好包含一个 Unicode 字符；空字符串和包含多个字符的字符串都会<br>
+在运行时报告 <code>string.cut separator must contain exactly one character</code>。分隔符可<br>
+以多个 UTF-8 字节编码，例如 <code>string("甲分乙").cut(string("分"))</code> 合法。<code>cut</code><br>
+保留空片段，因此 <code>string("a\nb\n").cut(string("\n"))</code> 会得到三个元素：<br>
+<code>"a"</code>、<code>"b"</code> 和 <code>""</code>。<br>
 <code>import std</code> 会同时提供 <code>List</code>，所以 <code>cut</code> 的返回值不要求额外导入 <code>cpp</code>。</p>
 <p>字符串字面量支持标准反斜杠转义。换行使用 <code>\n</code>，制表使用 <code>\t</code>；例如：</p>
 <pre><code>value lines:string = string("first\nsecond");

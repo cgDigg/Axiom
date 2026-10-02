@@ -61,6 +61,28 @@ std::optional<std::string_view> binary_operator_spelling(std::string_view name){
 }
 bool is_binary_operator_name(std::string_view name){return binary_operator_spelling(name).has_value();}
 bool is_null_operator_name(std::string_view name){return name=="null"||(name.starts_with("nsp_")&&name.ends_with("_null"));}
+bool is_single_utf8_character(std::string_view value) {
+    if (value.empty()) return false;
+
+    const auto first = static_cast<unsigned char>(value.front());
+    std::size_t width{};
+    if (first <= 0x7f) width = 1;
+    else if (first >= 0xc2 && first <= 0xdf) width = 2;
+    else if (first >= 0xe0 && first <= 0xef) width = 3;
+    else if (first >= 0xf0 && first <= 0xf4) width = 4;
+    else return false;
+
+    if (value.size() != width) return false;
+    for (std::size_t index = 1; index < width; ++index) {
+        const auto byte = static_cast<unsigned char>(value[index]);
+        if (byte < 0x80 || byte > 0xbf) return false;
+    }
+    if (width == 3 && first == 0xe0 && static_cast<unsigned char>(value[1]) < 0xa0) return false;
+    if (width == 3 && first == 0xed && static_cast<unsigned char>(value[1]) >= 0xa0) return false;
+    if (width == 4 && first == 0xf0 && static_cast<unsigned char>(value[1]) < 0x90) return false;
+    if (width == 4 && first == 0xf4 && static_cast<unsigned char>(value[1]) > 0x8f) return false;
+    return true;
+}
 std::optional<bytecode::Constant> fold_binary(const std::string&op,const bytecode::Constant&left,const bytecode::Constant&right);
 constexpr std::int64_t axiom_int_min=-4294967296LL;
 constexpr std::int64_t axiom_int_max=4294967296LL;
@@ -1163,7 +1185,24 @@ Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&a
     if(name=="oiput.printf"){const auto&value=text(args.at(0));std::cout<<value;return static_cast<std::int64_t>(value.size());}if(name=="oiput.input"){std::cout<<text(args.at(0));std::string value;std::getline(std::cin,value);return make_string(std::move(value));}
     if(name=="cpp.abs")return std::abs(std::get<std::int64_t>(args.at(0)));if(name=="cpp.sqrt")return std::sqrt(number(args.at(0)));if(name=="cpp.pow")return std::pow(number(args.at(0)),number(args.at(1)));if(name=="cpp.min")return std::min(std::get<std::int64_t>(args.at(0)),std::get<std::int64_t>(args.at(1)));if(name=="cpp.max")return std::max(std::get<std::int64_t>(args.at(0)),std::get<std::int64_t>(args.at(1)));if(name=="cpp.to_string")return std::to_string(std::get<std::int64_t>(args.at(0)));if(name=="cpp.stoi")return std::stoll(std::get<std::string>(args.at(0)));if(name=="cpp.stod")return std::stod(std::get<std::string>(args.at(0)));if(name=="cpp.sin")return std::sin(number(args.at(0)));if(name=="cpp.cos")return std::cos(number(args.at(0)));
     if(name=="string.upper"||name=="string.lower"){auto result=text(args.at(0));for(char&value:result){auto byte=static_cast<unsigned char>(value);value=static_cast<char>(name=="string.upper"?std::toupper(byte):std::tolower(byte));}return make_string(std::move(result));}
-    if(name=="string.cut"){const auto&value=text(args.at(0));const auto&word=text(args.at(1));if(word.empty())throw SourceError("string.cut word cannot be empty");auto result=std::make_shared<ArrayValue>();std::size_t begin{};for(;;){auto end=value.find(word,begin);result->elements.push_back(make_string(value.substr(begin,end==std::string::npos?end:end-begin)));if(end==std::string::npos)break;begin=end+word.size();}return result;}
+    if (name == "string.cut") {
+        const auto& value = text(args.at(0));
+        const auto& separator = text(args.at(1));
+        if (!is_single_utf8_character(separator)) {
+            throw SourceError("string.cut separator must contain exactly one character");
+        }
+
+        auto result = std::make_shared<ArrayValue>();
+        std::size_t begin{};
+        for (;;) {
+            const auto end = value.find(separator, begin);
+            result->elements.push_back(make_string(value.substr(
+                begin, end == std::string::npos ? end : end - begin)));
+            if (end == std::string::npos) break;
+            begin = end + separator.size();
+        }
+        return result;
+    }
     if(name=="os.argv"){auto result=std::make_shared<ArrayValue>();for(const auto&argument:process_arguments_)result->elements.emplace_back(argument);return result;}
     if(name=="os.platform"){
 #if defined(_WIN32)
