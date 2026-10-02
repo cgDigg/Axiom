@@ -64,6 +64,10 @@ int main(int argc, char** argv) {
                     throw std::runtime_error("--syntax requires masm or gas");
                 }
                 syntax = argv[index];
+            } else if (argument == "/nologo" || argument == "/c") {
+                continue;
+            } else if (argument.starts_with("/Fo")) {
+                output = argument.substr(3);
             } else if (input.empty()) {
                 input = argument;
             } else {
@@ -71,12 +75,20 @@ int main(int argc, char** argv) {
             }
         }
         if (input.empty() || output.empty()) {
-            throw std::runtime_error("usage: axiom-as <input> -o <object> --syntax <masm|gas>");
+            throw std::runtime_error(
+                "usage: axiom-as <input> -o <object> [--syntax <masm|gas>] or MASM /Fo<object>");
+        }
+        const auto source = read_file(input);
+        if (syntax.empty()) {
+            if (source.starts_with("; axiom-aot-syntax: masm")) {
+                syntax = "masm";
+            } else if (source.starts_with("# axiom-aot-syntax: gas")) {
+                syntax = "gas";
+            }
         }
         if (syntax != "masm" && syntax != "gas") {
             throw std::runtime_error("unsupported placeholder assembly syntax: " + syntax);
         }
-        const auto source = read_file(input);
         const auto marker = syntax == "masm" ? "; axiom-aot-syntax: masm" : "# axiom-aot-syntax: gas";
         if (!source.starts_with(marker)) {
             throw std::runtime_error("assembly syntax marker does not match --syntax");

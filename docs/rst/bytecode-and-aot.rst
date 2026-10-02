@@ -80,14 +80,18 @@ Mach-O 系统汇编器指令；x86-64 与 ARM64 入口寄存器按构建目标�
 工具链选择
 ^^^^^^^^^^
 
-Windows 构建目前把验证流程用的 ``axiom-as`` 和 ``axiom-ld`` 安装到 ``bin/tools``。
-它们只验证输入、参数传递和产物顺序，生成带 ``AXIOM_FAKE_OBJECT`` 与
-``AXIOM_FAKE_LINKED`` 标记的占位文件，不是可执行程序。接入真正工具链时可显式指定：
+Windows 默认调用 ``bin/tools/axiom-as.exe`` 和 ``bin/tools/axiom-ld.exe``，并按
+MASM/MSVC 工具约定传递 ``/c /Fo...``、``/OUT:...``、``/DLL`` 或 ``/ENTRY``。
+因此可以用真实工具替换这两个文件而无需额外开关，也可以显式指定路径：
 
 .. code-block:: powershell
 
    axiom-aot program.axbin -o program.exe --assembler tools\my-as.exe \
-     --linker tools\my-ld.exe --system-tools
+     --linker tools\my-ld.exe
+
+仓库构建出的同名工具是验证流程用的占位实现，并兼容上述默认参数；在被真实工具
+替换前，其产物仍带 ``AXIOM_FAKE_OBJECT`` 与 ``AXIOM_FAKE_LINKED`` 标记，不是可执行
+程序。``--placeholder-tools`` 可显式使用带 ``--syntax``/``--kind`` 的占位协议。
 
 Linux 和 macOS 默认直接调用系统 ``as`` 与 ``ld``。当前链接命令使用 ``ld -r`` 生成
 可重定位产物，以保留尚待实体运行库提供的 ``axiom_aot_execute`` 或

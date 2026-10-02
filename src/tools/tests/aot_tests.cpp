@@ -97,6 +97,20 @@ int main() {
         require(linked_text.find("kind=executable") != std::string::npos,
             "placeholder linker did not receive executable mode");
 
+        auto system_object = directory / "program-system";
+        system_object.replace_extension(object_extension);
+        const auto system_linked = directory / "program-system.fake";
+        const axiom::AotToolchain system_toolchain{
+            AXIOM_TEST_ASSEMBLER,
+            AXIOM_TEST_LINKER,
+            axiom::AotToolchainFlavor::system
+        };
+        axiom::run_aot_toolchain(assembly, system_object, system_linked, system_toolchain);
+        require(read_file(system_object).starts_with("AXIOM_FAKE_OBJECT 1\n"),
+            "system assembler argument path did not create an object");
+        require(read_file(system_linked).find("kind=executable") != std::string::npos,
+            "system linker argument path did not create executable output");
+
         expect_error([&] {
             axiom::run_aot_toolchain(assembly, object, linked,
                 {directory / "missing-assembler", AXIOM_TEST_LINKER,
@@ -133,6 +147,24 @@ int main() {
             "library export metadata is missing");
         require(read_file(library_linked).find("kind=library") != std::string::npos,
             "placeholder linker did not receive library mode");
+
+        auto system_library_object = directory / "math-system";
+        system_library_object.replace_extension(object_extension);
+        const auto system_library_linked = directory / "math-system.fake";
+        axiom::run_aot_toolchain(library_assembly, system_library_object,
+            system_library_linked, system_toolchain, true);
+#if defined(_WIN32)
+        if (syntax == axiom::AssemblySyntax::masm) {
+            require(read_file(system_library_linked).find("kind=library") != std::string::npos,
+                "MSVC linker did not receive library mode");
+        } else {
+            require(fs::is_regular_file(system_library_linked),
+                "system linker did not create the library-mode relocatable output");
+        }
+#else
+        require(fs::is_regular_file(system_library_linked),
+            "system linker did not create the library-mode relocatable output");
+#endif
 
         auto missing_symbol_binary = directory / "missing-symbol.axbin";
         axiom::bytecode::write_file(program, missing_symbol_binary);

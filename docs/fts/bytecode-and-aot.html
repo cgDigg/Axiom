@@ -57,11 +57,14 @@ Mach-O 系统汇编器指令；x86-64 与 ARM64 入口寄存器按构建目标�
 选择 MASM，其他编译器默认选择 GAS。生成文件同时以注释列出函数、AXBIN 指令、<br>
 <code>CALL</code> 目标和常量说明，便于定位编译结果。</p>
 <h4>工具链选择</h4>
-<p>Windows 构建目前把验证流程用的 <code>axiom-as</code> 和 <code>axiom-ld</code> 安装到 <code>bin/tools</code>。<br>
-它们只验证输入、参数传递和产物顺序，生成带 <code>AXIOM_FAKE_OBJECT</code> 与<br>
-<code>AXIOM_FAKE_LINKED</code> 标记的占位文件，不是可执行程序。接入真正工具链时可显式指定：</p>
+<p>Windows 默认调用 <code>bin/tools/axiom-as.exe</code> 和 <code>bin/tools/axiom-ld.exe</code>，并按<br>
+MASM<em>MSVC 工具约定传递 `</em>c <em>Fo... <code>、</code></em>OUT:... <code>、</code> <em>DLL <code>或</code></em>ENTRY `。<br>
+因此可以用真实工具替换这两个文件而无需额外开关，也可以显式指定路径：</p>
 <pre><code>axiom-aot program.axbin -o program.exe --assembler tools\my-as.exe \
-  --linker tools\my-ld.exe --system-tools</code></pre>
+  --linker tools\my-ld.exe</code></pre>
+<p>仓库构建出的同名工具是验证流程用的占位实现，并兼容上述默认参数；在被真实工具<br>
+替换前，其产物仍带 <code>AXIOM_FAKE_OBJECT</code> 与 <code>AXIOM_FAKE_LINKED</code> 标记，不是可执行<br>
+程序。<code>--placeholder-tools</code> 可显式使用带 <code>--syntax</code>/<code>--kind</code> 的占位协议。</p>
 <p>Linux 和 macOS 默认直接调用系统 <code>as</code> 与 <code>ld</code>。当前链接命令使用 <code>ld -r</code> 生成<br>
 可重定位产物，以保留尚待实体运行库提供的 <code>axiom_aot_execute</code> 或<br>
 <code>axiom_aot_load_library</code> 入口；因此它验证真实汇编、目标文件和链接流程，但尚不等同<br>

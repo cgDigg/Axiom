@@ -35,7 +35,7 @@ axiom::AotToolchain default_toolchain(const std::filesystem::path& executable) {
 #if defined(_WIN32)
     const auto tools = std::filesystem::absolute(executable).parent_path() / "tools";
     return {tools / "axiom-as.exe", tools / "axiom-ld.exe",
-        axiom::AotToolchainFlavor::placeholder};
+        axiom::AotToolchainFlavor::system};
 #else
     (void)executable;
     return {"as", "ld", axiom::AotToolchainFlavor::system};

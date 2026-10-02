@@ -381,9 +381,21 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
     }
 
     if (toolchain.flavor == AotToolchainFlavor::system) {
+#if defined(_WIN32)
+        if (configured_assembly_syntax() == AssemblySyntax::masm) {
+            run_tool(toolchain.assembler,
+                {"/nologo", "/c", "/Fo" + object_output.string(), assembly_input.string()},
+                "MASM assembler");
+        } else {
+            run_tool(toolchain.assembler,
+                {assembly_input.string(), "-o", object_output.string()},
+                "system assembler");
+        }
+#else
         run_tool(toolchain.assembler,
             {assembly_input.string(), "-o", object_output.string()},
             "system assembler");
+#endif
     } else {
         run_tool(toolchain.assembler,
             {assembly_input.string(), "-o", object_output.string(), "--syntax",
@@ -395,9 +407,29 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
     }
 
     if (toolchain.flavor == AotToolchainFlavor::system) {
+#if defined(_WIN32)
+        if (configured_assembly_syntax() == AssemblySyntax::masm) {
+            std::vector<std::string> arguments{"/NOLOGO"};
+            if (library_mode) {
+                arguments.emplace_back("/DLL");
+                arguments.emplace_back("/EXPORT:axiom_aot_library_entry");
+            } else {
+                arguments.emplace_back("/SUBSYSTEM:CONSOLE");
+                arguments.emplace_back("/ENTRY:axiom_aot_entry");
+            }
+            arguments.push_back("/OUT:" + linked_output.string());
+            arguments.push_back(object_output.string());
+            run_tool(toolchain.linker, arguments, "MSVC linker");
+        } else {
+            run_tool(toolchain.linker,
+                {"-r", object_output.string(), "-o", linked_output.string()},
+                "system linker");
+        }
+#else
         run_tool(toolchain.linker,
             {"-r", object_output.string(), "-o", linked_output.string()},
             "system linker");
+#endif
     } else {
         run_tool(toolchain.linker,
             {object_output.string(), "-o", linked_output.string(), "--kind",

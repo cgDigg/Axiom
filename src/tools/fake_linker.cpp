@@ -53,6 +53,14 @@ int main(int argc, char** argv) {
                     throw std::runtime_error("--kind requires executable or library");
                 }
                 kind = argv[index];
+            } else if (argument == "/NOLOGO" || argument == "/SUBSYSTEM:CONSOLE" ||
+                       argument == "/ENTRY:axiom_aot_entry" || argument == "-r" ||
+                       argument.starts_with("/EXPORT:")) {
+                continue;
+            } else if (argument == "/DLL") {
+                kind = "library";
+            } else if (argument.starts_with("/OUT:")) {
+                output = argument.substr(5);
             } else if (input.empty()) {
                 input = argument;
             } else {
@@ -61,6 +69,9 @@ int main(int argc, char** argv) {
         }
         if (input.empty() || output.empty()) {
             throw std::runtime_error("usage: axiom-ld <object> -o <output> --kind <executable|library>");
+        }
+        if (kind.empty()) {
+            kind = "executable";
         }
         if (kind != "executable" && kind != "library") {
             throw std::runtime_error("unsupported placeholder output kind: " + kind);
