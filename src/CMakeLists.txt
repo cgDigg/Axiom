@@ -98,6 +98,9 @@ add_test(NAME aot_native_lowering COMMAND aot_native_tests)
 add_executable(aot_object_tests tools/tests/aot_object_tests.cpp)
 target_link_libraries(aot_object_tests PRIVATE axiom_bytecode)
 add_test(NAME aot_object_lowering COMMAND aot_object_tests)
+add_executable(aot_group_tests tools/tests/aot_group_tests.cpp)
+target_link_libraries(aot_group_tests PRIVATE axiom_bytecode)
+add_test(NAME aot_group_lowering COMMAND aot_group_tests)
 if(WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM")
     find_program(AXIOM_NATIVE_ASSEMBLER NAMES ml64.exe)
     find_program(AXIOM_NATIVE_LINKER NAMES link.exe)
@@ -127,6 +130,8 @@ if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
         ((WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM") OR
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
     add_test(NAME aot_object_execution COMMAND aot_object_tests
+        "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    add_test(NAME aot_group_execution COMMAND aot_group_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
 endif()
 add_executable(runtime_library_tests tools/tests/runtime_library_tests.cpp)

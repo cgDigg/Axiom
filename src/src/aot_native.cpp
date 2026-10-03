@@ -41,7 +41,7 @@ bool supported_builtin(const bytecode::Function& function) {
         (id == 1 && function.symbol == "_Cstring@_Fsizei") ||
         (id == 4 && function.symbol == "_F==stringstringb") ||
         (id == 5 && function.symbol == "_F!=stringstringb") ||
-        (id == 59 && function.symbol == "_CError@_Finitsv");
+        (id == 58 && function.symbol == "_CError@_Finitsv");
 }
 
 [[noreturn]] void fail(const bytecode::Function& function, std::uint32_t pc,
@@ -69,7 +69,7 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
     }
     const auto codes = function.symbol.substr(marker + 2 + function.name.size());
     Signature result;
-    const bool receives_self = (function.flags & 1u) != 0 ||
+    const bool receives_self = ((function.flags & 0xe0000000u) == 0 && (function.flags & 1u) != 0) ||
         (supported_builtin(function) && function.symbol.starts_with("_C"));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
@@ -274,7 +274,7 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         case OpCode::pop: (void)pop(); break;
         case OpCode::make_array:
             if (instruction.a != 0) {
-                fail(function, pc, "native AOT currently supports only empty List<string> construction");
+                fail(function, pc, "unsupported opcode make_array: only empty List<string> construction is supported");
             }
             state.stack.push_back(Kind::string_list);
             break;
@@ -751,6 +751,11 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 output.line("call axiom_native_allocate");
                 output.line("mov " + output.pointer("[rax]") + ", " + std::to_string(
                     program.strings[instruction.a] == "string" ? 1u : instruction.b));
+                if (program.strings[instruction.a] == "string") {
+                    output.line("lea r11, [" + std::string(output.masm ? "" : "rip+") + "axiom_empty_str]");
+                    output.line("mov " + output.pointer("[rax+8]") + ", r11");
+                    output.line("mov " + output.pointer("[rax+16]") + ", 5");
+                }
                 store(temporary(size));
                 break;
             case OpCode::make_array:
@@ -1264,6 +1269,9 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
             }
         }
     }
+    output.text << (output.masm ? "ALIGN 8\n" : ".balign 8\n");
+    output.label("axiom_empty_str");
+    output.line(output.masm ? "DQ 0" : ".quad 0");
     if (object_runtime) {
         if (output.masm) {
             output.text << ".data?\nALIGN 8\naxiom_arena_used DQ ?\n"
