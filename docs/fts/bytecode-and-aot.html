@@ -74,14 +74,21 @@ cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS</code></pre>
 <p><code>MASM</code> 输出 <code>.asm</code>；<code>GAS</code> 输出带 <code>.intel_syntax noprefix</code> 的 <code>.s</code>。<br>
 两者都使用 x86-64 指令。MSVC 默认选择 MASM，其他编译器默认选择 GAS；<br>
 ARM64 尚未实现，生成器会明确拒绝该目标，不生成假的入口代码。</p>
-<p>当前原生后端支持 <code>int</code>、<code>byte</code>、<code>bool</code>、<code>float</code>、<code>void</code> 函数签名，<br>
+<p>当前原生后端支持 <code>int</code>、<code>byte</code>、<code>bool</code>、<code>float</code>、<code>str</code>、已知类和 <code>void</code> 函数签名，<br>
 标量常量、局部变量、标量全局常量、算术<em>比较</em>布尔运算、条件分支、循环、递归、<br>
 多参数调用，以及使用这些操作的具体泛型实例。整数除法仍返回 <code>float</code>，<br>
 不是截断整数除法；整数范围仍为 -4294967296 到 4294967296。</p>
-<p>只降低程序入口和公开库函数能到达的函数。可达函数使用字符串、数组、List、对象、<br>
-handle、container、异常或 VM 内置/外部库函数时，会在生成阶段报错，指出函数名、<br>
+<p>基础类方法、构造函数、<code>new_object</code>、<code>load_member</code> 和 <code>store_member</code> 也直接<br>
+生成原生指令。实例方法的隐式 <code>self</code> 是第一个指针参数，不包含在简记符号的显式<br>
+参数列表中。例如 <code>FileNotFoundError.init(message:str)</code> 的机器函数实际接收<br>
+<code>(self, message)</code>，而符号仍以 <code>_Finitsv</code> 结尾。继承字段沿用前端的成员布局。<br>
+成员类型从可达写入推导；无法推导或跨类签名转换不匹配时，明确报错，不猜测布局。</p>
+<p>只降低程序入口和公开库函数能到达的函数。<code>str</code> 目前支持常量、参数、返回值、<br>
+复制和成员存取；字符串运算、数组、List、handle、container、异常或 VM 内置/外部库<br>
+函数仍会在生成阶段报错，指出函数名、<br>
 简记符号、指令序号和不支持的操作。不会回退到 VM，也不会产生伪装成原生程序的映像。<br>
-因此当前 <code>Error</code> 等对象标准库不能直接生成原生库，仍需要后续对象后端实现。</p>
+因此 <code>Error</code> 派生类的消息构造函数可以生成原生库，但 <code>throw</code><em><code>try</code></em><code>catch</code><br>
+和实体 <code>string</code> 类型的完整操作还未实现。</p>
 <p>原生保护检查整数溢出/越界、除零、取模零和最多 32 层调用深度。触发保护会执行<br>
 <code>ud2</code> 终止进程，当前不提供 VM 的可捕获 SourceError 或调用链。<br>
 单函数栈帧不能超过 4096 字节；超过时生成器报错。</p>
@@ -90,6 +97,30 @@ handle、container、异常或 VM 内置/外部库函数时，会在生成阶段
 System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用 XMM 寄存器，<br>
 多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 <code>int64_t</code>、<br>
 <code>uint8_t</code>、<code>bool</code> 和 <code>double</code>。导出函数内部的调用深度管理不占用用户参数。</p>
+<h4>对象与 str 的宿主 ABI</h4>
+<p>公开布局见 <code>include/axiom/native_abi.h</code>。<code>str</code> 是指向长度头的指针：头部为<br>
+<code>uint64_t size</code>，后面紧接 <code>size</code> 字节，最多 512 字节，不依赖 NUL 结束。<br>
+对象是指向 <code>uint64_t member_count</code> 头的指针，后面紧接对应数量的成员槽；每槽<br>
+包含 <code>uint64_t value</code> 和 <code>uint64_t tag</code>。标签 0 表示未初始化，1<em>2</em>3 表示<br>
+int<em>float</em>bool，5 表示 str 指针，6 表示对象指针。浮点槽保存 double 的原始位。</p>
+<p>宿主可以提供这样的构造函数参数存储（调用前必须正确设置长度并初始化槽）：</p>
+<pre><code>struct Message {
+    axiom_native_str header;
+    unsigned char bytes[512];
+} message;
+struct ErrorInstance {
+    axiom_native_object header;
+    axiom_native_member members[1];
+} error;</code></pre>
+<p><code>init</code> 的宿主原型为 <code>void (*)(axiom_native_object*, const axiom_native_str*)</code>。<br>
+宿主指针必须指向足够的有效内存；生成代码检查空指针、str 长度、成员索引和初始化<br>
+标签，但不能判断任意宿主地址是否真的可读写。普通 str 参数/返回值可引用调用者的<br>
+存储；该存储须覆盖使用期间。写入 str 成员时会复制长度和全部字节，因此对象不会<br>
+借用调用者即将失效或被修改的消息缓冲区，也会保留内嵌 NUL。</p>
+<p>原生对象与成员 str 副本分配在每个模块的 1 MiB arena 中，使用原子分配计数。<br>
+模块拥有的指针直到 DLL 卸载或进程退出才失效，宿主不得自行 free。<br>
+目前 arena 不单独回收；<code>free_local</code> 只解除局部引用，重复构造/赋值仍会消耗 arena。<br>
+空间耗尽、访问未初始化成员或标签不符时执行 <code>ud2</code>；这不是可捕获的 Axiom 异常。</p>
 <p>库模式使用 <code>--library</code> 或 <code>-LIB</code>，要求输入旁有同名 <code>.symbol</code>。<br>
 公开函数以简记符号直接导出，例如 <code>add(int,int):int</code> 导出为 <code>_Faddiii</code>，<br>
 宿主取得该地址后调用的就是本机函数，不是 AXBIN 加载描述符。<br>
@@ -119,6 +150,8 @@ macOS 默认使用系统 <code>as -arch x86_64</code> 与 <code>ld</code>，库�
 <p>新增 <code>aot_native_lowering</code> 测试检查真实控制流、无 VM 映像和不支持功能的诊断。<br>
 构建环境能找到原生工具时，<code>aot_native_execution</code> 会汇编、链接并执行本机库，<br>
 对比 VM 结果；Windows 存在 kernel32 导入库时还测试 EXE 和异常保护。<br>
+<code>aot_object_lowering</code> 和 <code>aot_object_execution</code> 回归测试覆盖 Error 派生类构造、<br>
+对象成员、原生分配、str 复制与长度边界，并在子进程中验证保护指令。<br>
 本次在 Windows x64 的真实 MASM/MSVC 工具链验证了 DLL、EXE；<br>
 Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <p>生成的汇编注释保留函数、指令、调用目标和常量说明，可与 <code>axbin-dump</code> 对照。<br>

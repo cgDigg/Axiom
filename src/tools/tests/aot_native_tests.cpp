@@ -251,7 +251,7 @@ int main(int argc, char** argv) {
         }, "unsupported opcode make_array");
         expect_error([&] {
             auto invalid = axiom::compile_source("func main:int() { return 1; }");
-            invalid.constants[0] = std::string("unsupported");
+            invalid.constants[0] = std::monostate{};
             (void)axiom::generate_aot(invalid);
         }, "unsupported constant");
         expect_error([&] {

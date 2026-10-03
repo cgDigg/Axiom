@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <bit>
 #include <deque>
+#include <map>
 #include <optional>
 #include <sstream>
 
@@ -11,7 +12,17 @@ namespace axiom {
 namespace {
 
 using bytecode::OpCode;
-enum class Kind { unset, integer, floating, boolean, empty };
+enum class Kind { unset, integer, floating, boolean, empty, string, object = 32 };
+using ObjectKinds = std::map<std::string, Kind>;
+using MemberKinds = std::map<std::pair<Kind, std::uint32_t>, Kind>;
+
+bool object_kind(Kind kind) {
+    return static_cast<unsigned>(kind) >= static_cast<unsigned>(Kind::object);
+}
+
+unsigned member_tag(Kind kind) {
+    return object_kind(kind) ? 6u : static_cast<unsigned>(kind);
+}
 
 struct Signature {
     std::vector<Kind> arguments;
@@ -31,37 +42,76 @@ Kind code_kind(char code) {
     case 'y': return Kind::integer;
     case 'f': return Kind::floating;
     case 'b': return Kind::boolean;
+    case 's': return Kind::string;
     case 'v': return Kind::empty;
     default: return Kind::unset;
     }
 }
 
-Signature signature(const bytecode::Function& function) {
+Signature signature(const bytecode::Function& function, const ObjectKinds& objects) {
     const auto marker = function.symbol.rfind("_F" + function.name);
-    if (marker == std::string::npos || (function.flags & 1u) != 0) {
+    if (marker == std::string::npos) {
         fail(function, function.code_offset, "unsupported native signature");
     }
     const auto codes = function.symbol.substr(marker + 2 + function.name.size());
-    if (codes.size() != static_cast<std::size_t>(function.parameter_count) + 1) {
-        fail(function, function.code_offset, "only int, byte, bool, float and void signatures are supported");
-    }
     Signature result;
-    for (std::size_t index = 0; index < codes.size(); ++index) {
-        const auto kind = code_kind(codes[index]);
-        if (kind == Kind::unset || (kind == Kind::empty && index != function.parameter_count)) {
-            fail(function, function.code_offset, "unsupported native parameter/return type");
+    const bool receives_self = (function.flags & 1u) != 0;
+    if (receives_self) {
+        const auto owner_begin = function.symbol.find("_C");
+        const auto owner_end = function.symbol.find('@', owner_begin);
+        if (owner_begin == std::string::npos || owner_end == std::string::npos || function.parameter_count == 0) {
+            fail(function, function.code_offset, "invalid class method owner/self parameter");
         }
-        if (index == function.parameter_count) {
-            result.result = kind;
-        } else {
-            result.arguments.push_back(kind);
-            result.bytes.push_back(codes[index] == 'y');
-        }
+        const auto owner = function.symbol.substr(owner_begin + 2, owner_end - owner_begin - 2);
+        result.arguments.push_back(objects.at(owner));
+        result.bytes.push_back(false);
     }
+    const auto count = function.parameter_count - (receives_self ? 1u : 0u) + 1u;
+    using Code = std::pair<Kind, bool>;
+    std::vector<std::vector<Code>> matches;
+    std::vector<Code> current;
+    auto parse = [&](auto&& recurse, std::size_t position) -> void {
+        if (matches.size() > 1) {
+            return;
+        }
+        if (current.size() == count) {
+            if (position == codes.size()) {
+                matches.push_back(current);
+            }
+            return;
+        }
+        if (position == codes.size()) {
+            return;
+        }
+        const auto kind = code_kind(codes[position]);
+        if (kind != Kind::unset && (kind != Kind::empty || current.size() + 1 == count)) {
+            current.push_back({kind, codes[position] == 'y'});
+            recurse(recurse, position + 1);
+            current.pop_back();
+        }
+        for (const auto& [name, object] : objects) {
+            if (codes.compare(position, name.size(), name) == 0) {
+                current.push_back({object, false});
+                recurse(recurse, position + name.size());
+                current.pop_back();
+            }
+        }
+    };
+    parse(parse, 0);
+    if (matches.size() != 1) {
+        fail(function, function.code_offset, "unsupported or ambiguous native type signature");
+    }
+    for (std::size_t index = 0; index + 1 < matches[0].size(); ++index) {
+        result.arguments.push_back(matches[0][index].first);
+        result.bytes.push_back(matches[0][index].second);
+    }
+    result.result = matches[0].back().first;
     const auto result_type = static_cast<TypeKind>(function.return_type);
     const auto expected = result_type == TypeKind::floating ? Kind::floating :
         result_type == TypeKind::boolean ? Kind::boolean :
         result_type == TypeKind::void_type ? Kind::empty :
+        result_type == TypeKind::string ? Kind::string :
+        result_type == TypeKind::custom && object_kind(result.result) ? result.result :
         (result_type == TypeKind::integer || result_type == TypeKind::byte) ? Kind::integer : Kind::unset;
     if (expected != result.result) {
         fail(function, function.code_offset, "signature and return type disagree");
@@ -119,7 +169,8 @@ struct Analysis {
 };
 
 Analysis analyze(const bytecode::Program& program, const bytecode::Function& function,
-    const std::vector<Signature>& signatures, std::size_t static_count) {
+    const std::vector<Signature>& signatures, std::size_t static_count,
+    const ObjectKinds& objects, const MemberKinds& members, MemberKinds* inferred = nullptr) {
     Analysis result;
     result.states.resize(function.code_count);
     State initial;
@@ -186,6 +237,11 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
                 state.stack.push_back(Kind::floating);
             } else if (std::holds_alternative<bool>(constant)) {
                 state.stack.push_back(Kind::boolean);
+            } else if (const auto* string = std::get_if<std::string>(&constant)) {
+                if (string->size() > 512) {
+                    fail(function, pc, "str constant exceeds 512 bytes");
+                }
+                state.stack.push_back(Kind::string);
             } else {
                 fail(function, pc, "unsupported constant: " + bytecode::describe_constant(constant));
             }
@@ -195,6 +251,40 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         case OpCode::SLCL: state.locals[instruction.a] = pop(); break;
         case OpCode::free_local: state.locals[instruction.a] = Kind::unset; break;
         case OpCode::pop: (void)pop(); break;
+        case OpCode::new_object:
+            if (instruction.b > 65535) {
+                fail(function, pc, "object member count exceeds native arena capacity");
+            }
+            state.stack.push_back(objects.at(program.strings[instruction.a]));
+            break;
+        case OpCode::store_member: {
+            const auto value = pop();
+            const auto receiver = pop();
+            if (!object_kind(receiver) || value == Kind::empty || (value == Kind::unset && !inferred)) {
+                fail(function, pc, "member store requires an object and initialized value");
+            }
+            if (inferred && value != Kind::unset) {
+                const auto key = std::make_pair(receiver, instruction.a);
+                if (auto found = inferred->find(key); found != inferred->end() && found->second != value) {
+                    fail(function, pc, "inconsistent native member type");
+                }
+                (*inferred)[key] = value;
+            }
+            state.stack.push_back(value);
+            break;
+        }
+        case OpCode::load_member: {
+            const auto receiver = pop();
+            if (!object_kind(receiver)) {
+                fail(function, pc, "member load requires an object");
+            }
+            const auto found = members.find({receiver, instruction.a});
+            if (found == members.end() && !inferred) {
+                fail(function, pc, "native member type cannot be inferred from reachable member stores");
+            }
+            state.stack.push_back(found == members.end() ? Kind::unset : found->second);
+            break;
+        }
         case OpCode::load_static: state.stack.push_back(state.statics[instruction.a]); break;
         case OpCode::store_static: {
             const auto value = pop();
@@ -210,7 +300,7 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
             }
             for (std::size_t index = instruction.b; index-- > 0;) {
                 const auto actual = pop();
-                if (actual != target.arguments[index]) {
+                if (actual != target.arguments[index] && !(inferred && actual == Kind::unset)) {
                     fail(function, pc, "call argument type does not match native signature");
                 }
             }
@@ -223,14 +313,15 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         }
         case OpCode::jump: merge(instruction.a, state); continue;
         case OpCode::BR:
-            if (pop() != Kind::boolean) {
+            if (const auto value = pop(); value != Kind::boolean && !(inferred && value == Kind::unset)) {
                 fail(function, pc, "branch requires bool");
             }
             merge(instruction.a, state);
             merge(instruction.b, state);
             continue;
         case OpCode::LIFJUMP:
-            if (state.locals[instruction.a] != Kind::boolean) {
+            if (state.locals[instruction.a] != Kind::boolean &&
+                !(inferred && state.locals[instruction.a] == Kind::unset)) {
                 fail(function, pc, "branch requires initialized bool slot");
             }
             merge(instruction.b, state);
@@ -238,7 +329,7 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
             continue;
         case OpCode::RET: {
             const auto value = instruction.a == 1 ? pop() : Kind::empty;
-            if (value != signatures[function_index].result) {
+            if (value != signatures[function_index].result && !(inferred && value == Kind::unset)) {
                 fail(function, pc, "return type does not match native signature");
             }
             continue;
@@ -377,6 +468,9 @@ void binary(Emitter& output, OpCode original, Kind left, Kind right) {
     if (left == Kind::unset || right == Kind::unset || left == Kind::empty || right == Kind::empty) {
         throw SourceError("native AOT: use of uninitialized or void operand");
     }
+    if (left == Kind::string || right == Kind::string || object_kind(left) || object_kind(right)) {
+        throw SourceError("native string/object arithmetic is not yet supported");
+    }
     const auto op = base_operation(original);
     const bool comparison = op == OpCode::equal || op == OpCode::not_equal ||
         op == OpCode::less || op == OpCode::less_equal || op == OpCode::greater ||
@@ -454,7 +548,7 @@ void binary(Emitter& output, OpCode original, Kind left, Kind right) {
 }
 
 void emit_function(Emitter& output, const bytecode::Program& program, std::size_t index,
-    const std::vector<Signature>& signatures, const Analysis& analysis) {
+    const std::vector<Signature>& signatures, const Analysis& analysis, const MemberKinds& members) {
     const auto& function = program.functions[index];
     const auto& type = signatures[index];
     const auto depth_slot = static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
@@ -508,6 +602,15 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
             output.line("mov rax, " + output.memory(argument));
             output.line("test eax, eax"); // Clear OF before checking caller-provided int.
             check_integer(output);
+        } else if (type.arguments[argument] == Kind::string) {
+            output.line("mov rax, " + output.memory(argument));
+            output.line("test rax, rax");
+            output.line("jz axiom_native_trap");
+            output.line("cmp " + output.pointer("[rax]") + ", 512");
+            output.line("ja axiom_native_trap");
+        } else if (object_kind(type.arguments[argument])) {
+            output.line("cmp " + output.memory(argument) + ", 0");
+            output.line("je axiom_native_trap");
         }
     }
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
@@ -543,6 +646,9 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                     output.line("mov rax, " + std::to_string(*integer));
                 } else if (auto floating = std::get_if<double>(&constant)) {
                     output.line("mov rax, " + std::to_string(std::bit_cast<std::uint64_t>(*floating)));
+                } else if (std::holds_alternative<std::string>(constant)) {
+                    output.line("lea rax, [" + std::string(output.masm ? "" : "rip+") +
+                        "axiom_str_" + std::to_string(instruction.a) + "]");
                 } else {
                     output.line(std::string("mov eax, ") + (std::get<bool>(constant) ? "1" : "0"));
                 }
@@ -560,6 +666,46 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 load("rax", temporary(size - 1));
                 store(output.memory(instruction.a));
                 break;
+            case OpCode::new_object:
+                output.line("mov rax, " + std::to_string(8ull + 16ull * instruction.b));
+                output.line("call axiom_native_allocate");
+                output.line("mov " + output.pointer("[rax]") + ", " + std::to_string(instruction.b));
+                store(temporary(size));
+                break;
+            case OpCode::store_member: {
+                const auto kind = state.stack.back();
+                load("r10", temporary(size - 2));
+                output.line("test r10, r10");
+                output.line("jz axiom_native_trap");
+                output.line("cmp " + output.pointer("[r10]") + ", " + std::to_string(instruction.a));
+                output.line("jbe axiom_native_trap");
+                load("rax", temporary(size - 1));
+                if (kind == Kind::string) {
+                    output.line("call axiom_native_copy_str");
+                    load("r10", temporary(size - 2));
+                }
+                const auto offset = 8ull + 16ull * instruction.a;
+                store(output.pointer("[r10+" + std::to_string(offset) + "]"));
+                output.line("mov " + output.pointer("[r10+" + std::to_string(offset + 8) + "]") +
+                    ", " + std::to_string(member_tag(kind)));
+                store(temporary(size - 2));
+                break;
+            }
+            case OpCode::load_member: {
+                const auto kind = members.at({state.stack.back(), instruction.a});
+                load("r10", temporary(size - 1));
+                output.line("test r10, r10");
+                output.line("jz axiom_native_trap");
+                output.line("cmp " + output.pointer("[r10]") + ", " + std::to_string(instruction.a));
+                output.line("jbe axiom_native_trap");
+                const auto offset = 8ull + 16ull * instruction.a;
+                output.line("cmp " + output.pointer("[r10+" + std::to_string(offset + 8) + "]") +
+                    ", " + std::to_string(member_tag(kind)));
+                output.line("jne axiom_native_trap");
+                load("rax", output.pointer("[r10+" + std::to_string(offset) + "]"));
+                store(temporary(size - 1));
+                break;
+            }
             case OpCode::load_static:
                 if (state.statics[instruction.a] == Kind::unset) {
                     throw SourceError("static value has no known initialized native type");
@@ -655,6 +801,47 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
     output.end(fn_label(index));
 }
 
+void emit_object_helpers(Emitter& output) {
+    const auto relative = std::string(output.masm ? "" : "rip+");
+    output.begin("axiom_native_allocate");
+    output.line("mov rcx, rax");
+    output.line("lock xadd " + output.pointer("[" + relative + "axiom_arena_used]") + ", rax");
+    output.line("mov rdx, 1048576");
+    output.line("sub rdx, rcx");
+    output.line("jc axiom_native_trap");
+    output.line("cmp rax, rdx");
+    output.line("ja axiom_native_trap");
+    output.line("lea r11, [" + relative + "axiom_object_arena]");
+    output.line("add rax, r11");
+    output.line("ret");
+    output.end("axiom_native_allocate");
+
+    output.begin("axiom_native_copy_str");
+    output.line("test rax, rax");
+    output.line("jz axiom_native_trap");
+    output.line("mov rcx, " + output.pointer("[rax]"));
+    output.line("cmp rcx, 512");
+    output.line("ja axiom_native_trap");
+    // Preserve Windows nonvolatile registers and align the helper call on both ABIs.
+    output.line("push rsi");
+    output.line("push rdi");
+    output.line("sub rsp, 40");
+    output.line("mov rsi, rax");
+    output.line("lea rax, [rcx+15]");
+    output.line("and rax, -8");
+    output.line("call axiom_native_allocate");
+    output.line("mov rdi, rax");
+    output.line("mov rcx, " + output.pointer("[rsi]"));
+    output.line("add rcx, 8");
+    output.line("cld");
+    output.line("rep movsb");
+    output.line("add rsp, 40");
+    output.line("pop rdi");
+    output.line("pop rsi");
+    output.line("ret");
+    output.end("axiom_native_copy_str");
+}
+
 } // namespace
 
 AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mode,
@@ -727,24 +914,63 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
             if ((op == OpCode::load_static || op == OpCode::store_static) && instruction.a >= 65536) {
                 fail(function, pc, "native static slot limit exceeded");
             }
+            if ((op == OpCode::load_member || op == OpCode::store_member) && instruction.a >= 65536) {
+                fail(function, pc, "native member slot limit exceeded");
+            }
             if (instruction.opcode == OpCode::call || instruction.opcode == OpCode::LCALL) {
                 retain(instruction.a);
             }
         }
     }
+    ObjectKinds objects;
+    auto add_object = [&](const std::string& name) {
+        if (!objects.contains(name)) {
+            objects.emplace(name, static_cast<Kind>(static_cast<unsigned>(Kind::object) + objects.size()));
+        }
+    };
+    for (const auto& function : program.functions) {
+        if (const auto begin = function.symbol.find("_C"); begin != std::string::npos) {
+            if (const auto end = function.symbol.find('@', begin); end != std::string::npos) {
+                add_object(function.symbol.substr(begin + 2, end - begin - 2));
+            }
+        }
+    }
+    for (const auto& instruction : program.code) {
+        if (instruction.opcode == OpCode::new_object) {
+            add_object(program.strings[instruction.a]);
+        }
+    }
     std::vector<Signature> signatures(program.functions.size());
     std::size_t static_count{};
+    bool object_runtime{};
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         if (reachable[index]) {
-            signatures[index] = signature(program.functions[index]);
+            signatures[index] = signature(program.functions[index], objects);
             const auto& function = program.functions[index];
             for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
                 const auto& instruction = program.code[pc];
+                if (instruction.opcode == OpCode::new_object || instruction.opcode == OpCode::store_member) {
+                    object_runtime = true;
+                }
                 if (instruction.opcode == OpCode::load_static || instruction.opcode == OpCode::store_static) {
                     static_count = std::max(static_count, static_cast<std::size_t>(instruction.a) + 1);
                 }
             }
         }
+    }
+    MemberKinds members;
+    for (std::size_t iteration = 0; iteration <= program.code.size(); ++iteration) {
+        auto inferred = members;
+        for (std::size_t index = 0; index < program.functions.size(); ++index) {
+            if (reachable[index]) {
+                (void)analyze(program, program.functions[index], signatures, static_count,
+                    objects, members, &inferred);
+            }
+        }
+        if (inferred == members) {
+            break;
+        }
+        members = std::move(inferred);
     }
     Emitter output;
     output.comment(std::string("axiom-aot-syntax: ") + (output.masm ? "masm" : "gas"));
@@ -754,10 +980,45 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
         if (!library_mode) {
             output.text << "EXTERN ExitProcess:PROC\n";
         }
-        output.text << ".data\n";
     } else {
-        output.text << ".intel_syntax noprefix\n.data\n";
+        output.text << ".intel_syntax noprefix\n";
     }
+    if (output.masm) {
+        output.text << ".const\n";
+    } else {
+#if defined(__APPLE__)
+        output.text << ".section __TEXT,__const\n";
+#elif defined(_WIN32)
+        output.text << ".section .rdata,\"dr\"\n";
+#else
+        output.text << ".section .rodata\n";
+#endif
+    }
+    for (std::size_t index = 0; index < program.constants.size(); ++index) {
+        if (const auto* value = std::get_if<std::string>(&program.constants[index])) {
+            output.text << (output.masm ? "ALIGN 8\n" : ".balign 8\n");
+            output.label("axiom_str_" + std::to_string(index));
+            output.line(std::string(output.masm ? "DQ " : ".quad ") + std::to_string(value->size()));
+            for (const unsigned char byte : *value) {
+                output.line(std::string(output.masm ? "DB " : ".byte ") + std::to_string(byte));
+            }
+        }
+    }
+    if (object_runtime) {
+        if (output.masm) {
+            output.text << ".data?\nALIGN 8\naxiom_arena_used DQ ?\n"
+                "axiom_object_arena BYTE 1048576 DUP(?)\n";
+        } else {
+#if defined(__APPLE__)
+            output.text << ".zerofill __DATA,__bss,axiom_arena_used,8,3\n"
+                ".zerofill __DATA,__bss,axiom_object_arena,1048576,3\n";
+#else
+            output.text << ".bss\n.balign 8\naxiom_arena_used:\n.zero 8\n"
+                "axiom_object_arena:\n.zero 1048576\n";
+#endif
+        }
+    }
+    output.text << ".data\n";
     for (std::size_t index = 0; index < static_count; ++index) {
         if (output.masm) {
             output.text << "axiom_static_" << index << " DQ 0\n";
@@ -769,9 +1030,12 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
     output.text << (output.masm ? ".code\n" : ".text\n");
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         if (reachable[index]) {
-            const auto analysis = analyze(program, program.functions[index], signatures, static_count);
-            emit_function(output, program, index, signatures, analysis);
+            const auto analysis = analyze(program, program.functions[index], signatures, static_count, objects, members);
+            emit_function(output, program, index, signatures, analysis, members);
         }
+    }
+    if (object_runtime) {
+        emit_object_helpers(output);
     }
     std::vector<std::string> native_exports;
     for (std::size_t number = 0; number < exports.size(); ++number) {

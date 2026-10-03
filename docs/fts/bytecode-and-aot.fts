@@ -118,15 +118,23 @@ cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS
 两者都使用 x86-64 指令。MSVC 默认选择 MASM，其他编译器默认选择 GAS；
 ARM64 尚未实现，生成器会明确拒绝该目标，不生成假的入口代码。
 
-当前原生后端支持 ` int `、` byte `、` bool `、` float `、` void ` 函数签名，
+当前原生后端支持 ` int `、` byte `、` bool `、` float `、` str `、已知类和 ` void ` 函数签名，
 标量常量、局部变量、标量全局常量、算术/比较/布尔运算、条件分支、循环、递归、
 多参数调用，以及使用这些操作的具体泛型实例。整数除法仍返回 ` float `，
 不是截断整数除法；整数范围仍为 -4294967296 到 4294967296。
 
-只降低程序入口和公开库函数能到达的函数。可达函数使用字符串、数组、List、对象、
-handle、container、异常或 VM 内置/外部库函数时，会在生成阶段报错，指出函数名、
+基础类方法、构造函数、` new_object `、` load_member ` 和 ` store_member ` 也直接
+生成原生指令。实例方法的隐式 ` self ` 是第一个指针参数，不包含在简记符号的显式
+参数列表中。例如 ` FileNotFoundError.init(message:str) ` 的机器函数实际接收
+` (self, message) `，而符号仍以 ` _Finitsv ` 结尾。继承字段沿用前端的成员布局。
+成员类型从可达写入推导；无法推导或跨类签名转换不匹配时，明确报错，不猜测布局。
+
+只降低程序入口和公开库函数能到达的函数。` str ` 目前支持常量、参数、返回值、
+复制和成员存取；字符串运算、数组、List、handle、container、异常或 VM 内置/外部库
+函数仍会在生成阶段报错，指出函数名、
 简记符号、指令序号和不支持的操作。不会回退到 VM，也不会产生伪装成原生程序的映像。
-因此当前 ` Error ` 等对象标准库不能直接生成原生库，仍需要后续对象后端实现。
+因此 ` Error ` 派生类的消息构造函数可以生成原生库，但 ` throw `/` try `/` catch `
+和实体 ` string ` 类型的完整操作还未实现。
 
 原生保护检查整数溢出/越界、除零、取模零和最多 32 层调用深度。触发保护会执行
 ` ud2 ` 终止进程，当前不提供 VM 的可捕获 SourceError 或调用链。
@@ -140,6 +148,40 @@ Windows 使用 x64 调用约定（包含 32 字节 shadow space），Linux/macOS
 System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用 XMM 寄存器，
 多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 ` int64_t `、
 ` uint8_t `、` bool ` 和 ` double `。导出函数内部的调用深度管理不占用用户参数。
+
+对象与 str 的宿主 ABI
+^^^^^^^^^^^^^^^
+
+
+公开布局见 ` include/axiom/native_abi.h `。` str ` 是指向长度头的指针：头部为
+` uint64_t size `，后面紧接 ` size ` 字节，最多 512 字节，不依赖 NUL 结束。
+对象是指向 ` uint64_t member_count ` 头的指针，后面紧接对应数量的成员槽；每槽
+包含 ` uint64_t value ` 和 ` uint64_t tag `。标签 0 表示未初始化，1/2/3 表示
+int/float/bool，5 表示 str 指针，6 表示对象指针。浮点槽保存 double 的原始位。
+
+宿主可以提供这样的构造函数参数存储（调用前必须正确设置长度并初始化槽）：
+
+:: codebox{
+struct Message {
+    axiom_native_str header;
+    unsigned char bytes[512];
+} message;
+struct ErrorInstance {
+    axiom_native_object header;
+    axiom_native_member members[1];
+} error;
+}
+
+` init ` 的宿主原型为 ` void (*)(axiom_native_object*, const axiom_native_str*) `。
+宿主指针必须指向足够的有效内存；生成代码检查空指针、str 长度、成员索引和初始化
+标签，但不能判断任意宿主地址是否真的可读写。普通 str 参数/返回值可引用调用者的
+存储；该存储须覆盖使用期间。写入 str 成员时会复制长度和全部字节，因此对象不会
+借用调用者即将失效或被修改的消息缓冲区，也会保留内嵌 NUL。
+
+原生对象与成员 str 副本分配在每个模块的 1 MiB arena 中，使用原子分配计数。
+模块拥有的指针直到 DLL 卸载或进程退出才失效，宿主不得自行 free。
+目前 arena 不单独回收；` free_local ` 只解除局部引用，重复构造/赋值仍会消耗 arena。
+空间耗尽、访问未初始化成员或标签不符时执行 ` ud2 `；这不是可捕获的 Axiom 异常。
 
 库模式使用 ` --library ` 或 ` -LIB `，要求输入旁有同名 ` .symbol `。
 公开函数以简记符号直接导出，例如 ` add(int,int):int ` 导出为 ` _Faddiii `，
@@ -182,6 +224,8 @@ macOS 默认使用系统 ` as -arch x86_64 ` 与 ` ld `，库模式使用 ` -dyl
 新增 ` aot_native_lowering ` 测试检查真实控制流、无 VM 映像和不支持功能的诊断。
 构建环境能找到原生工具时，` aot_native_execution ` 会汇编、链接并执行本机库，
 对比 VM 结果；Windows 存在 kernel32 导入库时还测试 EXE 和异常保护。
+` aot_object_lowering ` 和 ` aot_object_execution ` 回归测试覆盖 Error 派生类构造、
+对象成员、原生分配、str 复制与长度边界，并在子进程中验证保护指令。
 本次在 Windows x64 的真实 MASM/MSVC 工具链验证了 DLL、EXE；
 Linux/macOS 的平台链接行为尚未在对应系统验证。
 
