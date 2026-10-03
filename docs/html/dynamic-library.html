@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>21. AxiomCore 动态链接库 &#8212; Axiom  documentation</title>
+    <title>23. AxiomCore 动态链接库 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="prev" title="20. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
+    <link rel="prev" title="22. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -33,11 +33,11 @@
           <div class="body" role="main">
             
   <section id="axiomcore">
-<h1><span class="section-number">21. </span>AxiomCore 动态链接库<a class="headerlink" href="#axiomcore" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">23. </span>AxiomCore 动态链接库<a class="headerlink" href="#axiomcore" title="Link to this heading">¶</a></h1>
 <p>编译器、字节码读写器、虚拟机和 AOT 生成器集中在同一个动态链接库中。
 动态库与命令行工具复用同一套核心实现，而对外只暴露与编译器无关的 C ABI。</p>
 <section id="id1">
-<h2><span class="section-number">21.1. </span>构建产物<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">23.1. </span>构建产物<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>使用 CMake 构建 <code class="docutils literal notranslate"><span class="pre">src</span></code> 目录：</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S src -B src/build</span>
 <span class="go">cmake --build src/build --config Release</span>
@@ -48,12 +48,14 @@
 位于 <code class="docutils literal notranslate"><span class="pre">include/axiom/runtime.h</span></code>。</p>
 </section>
 <section id="c">
-<h2><span class="section-number">21.2. </span>C 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">23.2. </span>C 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
 <p>动态库提供不依赖 C++ 名字修饰的稳定 C 接口：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_compile</span></code>：把 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 源码编译为 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>；</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_run</span></code>：装载并运行 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>，可传入 <code class="docutils literal notranslate"><span class="pre">os::argv()</span></code> 参数；</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_generate_aot</span></code>：从字节码生成 C++20 源文件和头文件；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_aot_assembly_syntax</span></code>：取得构建时选择的 <code class="docutils literal notranslate"><span class="pre">masm</span></code> 或 <code class="docutils literal notranslate"><span class="pre">gas</span></code>；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_aot_assembly_extension</span></code>：取得对应的 <code class="docutils literal notranslate"><span class="pre">.asm</span></code> 或 <code class="docutils literal notranslate"><span class="pre">.s</span></code>；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_generate_aot</span></code>：生成汇编并调用指定的汇编器与链接器；</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_version</span></code>：取得动态库版本。</p></li>
 </ul>
 <p>下面的 C 程序演示完整调用过程：</p>
@@ -83,9 +85,16 @@
 调用者提供的缓冲区。缓冲区可以为 <code class="docutils literal notranslate"><span class="pre">NULL</span></code>；此时只返回状态码。路径、参数数组和
 错误缓冲区仍由调用者所有，库不会保存或释放它们。<code class="docutils literal notranslate"><span class="pre">axiom_core_run</span></code> 的参数数组
 只包含 Axiom 程序能通过 <code class="docutils literal notranslate"><span class="pre">os::argv()</span></code> 读取的参数，不应包含宿主程序名。</p>
+<p><code class="docutils literal notranslate"><span class="pre">axiom_core_generate_aot</span></code> 依次接收 AXBIN、汇编、目标文件、链接产物、汇编器和
+链接器路径。<code class="docutils literal notranslate"><span class="pre">use_system_tools</span></code> 非零时采用系统 <code class="docutils literal notranslate"><span class="pre">as</span></code>/<code class="docutils literal notranslate"><span class="pre">ld</span></code> 参数形式，否则采用
+仓库占位工具的参数形式；<code class="docutils literal notranslate"><span class="pre">library_mode</span></code> 非零时生成库入口。Windows 随发布目录提供
+的占位工具兼容 MASM/MSVC 参数但只验证流程，不生成可运行程序；替换成真实工具后可
+直接使用默认系统模式。Linux 和 macOS 可传入 <code class="docutils literal notranslate"><span class="pre">as</span></code> 与 <code class="docutils literal notranslate"><span class="pre">ld</span></code>，链接阶段生成原生
+可执行文件或共享库，不再生成保留 VM 入口的可重定位容器。当前原生后端的支持范围、
+调用约定和平台验证边界见 <a class="reference internal" href="bytecode-and-aot.html"><span class="doc">字节码、反汇编与 AOT</span></a>；不支持的操作在生成阶段明确报错。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">21.3. </span>链接与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">23.3. </span>链接与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>使用 CMake 的 C 或 C++ 项目可以包含 <code class="docutils literal notranslate"><span class="pre">axiom/runtime.h</span></code>，并链接 AxiomCore 的导入库。
 运行时应把动态库放在应用程序可搜索的位置；Windows 最简单的做法是把
 <code class="docutils literal notranslate"><span class="pre">AxiomCore.dll</span></code> 与可执行文件放在同一目录。C++ 工具链内部还可使用
@@ -139,12 +148,14 @@
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">19. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">20. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">21. AxiomCore 动态链接库</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">21.1. 构建产物</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#c">21.2. C 接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">21.3. 链接与部署</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">23. AxiomCore 动态链接库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">23.1. 构建产物</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c">23.2. C 接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">23.3. 链接与部署</a></li>
 </ul>
 </li>
 </ul>
@@ -153,7 +164,7 @@
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="bytecode-and-aot.html" title="previous chapter"><span class="section-number">20. </span>字节码、反汇编与 AOT</a></li>
+      <li>Previous: <a href="bytecode-and-aot.html" title="previous chapter"><span class="section-number">22. </span>字节码、反汇编与 AOT</a></li>
   </ul></li>
 </ul>
 </div>

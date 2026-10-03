@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>19. 实体标准库教程 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="20. os 操作系统库" href="os-library.html" />
+    <link rel="prev" title="18. 标准库与 C++ 包装" href="standard-library.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1><span class="section-number">19. </span>实体标准库教程<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">src/std</span></code> 提供用 Axiom 源码实现的实体标准库。安装工具链时，这些 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件会被
+复制到 <code class="docutils literal notranslate"><span class="pre">bin/std</span></code>，应用通过 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">std</span> <span class="pre">import</span> <span class="pre">...;</span></code> 导入。所有公开实体和函数都位于
+<code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间，不会把 <code class="docutils literal notranslate"><span class="pre">Int</span></code>、<code class="docutils literal notranslate"><span class="pre">File</span></code> 等名称放进应用的全局空间。</p>
+<section id="id2">
+<h2><span class="section-number">19.1. </span>一次导入全部实体<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">core</span></code> 是聚合入口：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import core;
+
+func main:int() {
+    value left:std::Int = std::Int(40);
+    value right:std::Int = std::Int(2);
+    return left + right;
+}
+</pre></div>
+</div>
+<p>也可以只导入所需文件，例如 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">std</span> <span class="pre">import</span> <span class="pre">file;</span></code> 或
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">std</span> <span class="pre">import</span> <span class="pre">list;</span></code>。实体名称使用大写开头，以便与原生 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">file</span></code> 等类型
+区分。实体内部保存原生值，<code class="docutils literal notranslate"><span class="pre">value()</span></code> 返回对应原生值；运算符的结果遵循原生类型规则。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">19.2. </span>内置值实体<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>同类实例之间可以读取对方的私有 <code class="docutils literal notranslate"><span class="pre">dat</span></code> 成员，因此运算符不需要公开实体的内部表示。
+例如 <code class="docutils literal notranslate"><span class="pre">std::Int</span> <span class="pre">+</span> <span class="pre">std::Int</span></code> 返回原生 <code class="docutils literal notranslate"><span class="pre">int</span></code>，而整数除法按语言规则返回 <code class="docutils literal notranslate"><span class="pre">float</span></code>。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">19.3. </span>泛型列表<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>导入 <code class="docutils literal notranslate"><span class="pre">list</span></code> 后，<code class="docutils literal notranslate"><span class="pre">std::List&lt;T&gt;</span></code> 是原生 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code> 的命名空间限定写法，仍保留元素
+静态类型、下标访问以及禁止嵌套列表的规则。它不是无类型容器：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import list;
+
+func main:int() {
+    value numbers:std::List&lt;int&gt; = std::List&lt;int&gt;();
+    std::append(numbers, 40);
+    std::append(numbers, 2);
+    std::set(numbers, 0, 42);
+    std::erase(numbers, 1);
+    return std::at(numbers, 0);
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">std::append</span></code>、<code class="docutils literal notranslate"><span class="pre">erase</span></code>、<code class="docutils literal notranslate"><span class="pre">length</span></code>、<code class="docutils literal notranslate"><span class="pre">at</span></code> 和 <code class="docutils literal notranslate"><span class="pre">set</span></code> 是编译期单态化的泛型函数。
+传入元素类型不匹配时会在编译期报错。<code class="docutils literal notranslate"><span class="pre">std::List&lt;std::List&lt;int&gt;&gt;</span></code> 与原写法一样被拒绝。</p>
+</section>
+<section id="id5">
+<h2><span class="section-number">19.4. </span>文件、输入输出和系统<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">std::File</span></code> 封装原生 <code class="docutils literal notranslate"><span class="pre">file</span></code>，提供 <code class="docutils literal notranslate"><span class="pre">read</span></code>、<code class="docutils literal notranslate"><span class="pre">write</span></code>、<code class="docutils literal notranslate"><span class="pre">overwrite</span></code>、<code class="docutils literal notranslate"><span class="pre">size</span></code>、
+<code class="docutils literal notranslate"><span class="pre">binary</span></code>、<code class="docutils literal notranslate"><span class="pre">bread</span></code>、<code class="docutils literal notranslate"><span class="pre">bwrite</span></code> 和 <code class="docutils literal notranslate"><span class="pre">boverwrite</span></code>。二进制接口使用
+<code class="docutils literal notranslate"><span class="pre">std::List&lt;byte&gt;``（它与</span> <span class="pre">``List&lt;byte&gt;</span></code> 是同一静态类型）。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import file;
+
+func main:int() {
+    value output:std::File = std::File("result.txt"s);
+    output.overwrite("Axiom"S);
+    return output.size();
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">io</span></code> 导出 <code class="docutils literal notranslate"><span class="pre">std::print</span></code>、<code class="docutils literal notranslate"><span class="pre">std::input</span></code> 和 <code class="docutils literal notranslate"><span class="pre">std::nextline</span></code>；<code class="docutils literal notranslate"><span class="pre">system</span></code> 导出
+<code class="docutils literal notranslate"><span class="pre">std::argv</span></code> 与 <code class="docutils literal notranslate"><span class="pre">std::platform</span></code>。<code class="docutils literal notranslate"><span class="pre">math</span></code> 在 <code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间中封装 <code class="docutils literal notranslate"><span class="pre">cpp</span></code> 的固定
+数学接口和 <code class="docutils literal notranslate"><span class="pre">std::PI</span></code> 常量。</p>
+</section>
+<section id="id6">
+<h2><span class="section-number">19.5. </span>发布规则<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>实体库包含泛型源码，因此发布时保留 <code class="docutils literal notranslate"><span class="pre">bin/std/*.ax</span></code>。编译器首先在自身旁边的
+<code class="docutils literal notranslate"><span class="pre">std</span></code> 目录查找这些文件。项目不需要把标准实体库复制进自己的源码目录。</p>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">19. 实体标准库教程</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">19.1. 一次导入全部实体</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">19.2. 内置值实体</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">19.3. 泛型列表</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">19.4. 文件、输入输出和系统</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">19.5. 发布规则</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="standard-library.html" title="previous chapter"><span class="section-number">18. </span>标准库与 C++ 包装</a></li>
+      <li>Next: <a href="os-library.html" title="next chapter"><span class="section-number">20. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/entity-standard-library.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

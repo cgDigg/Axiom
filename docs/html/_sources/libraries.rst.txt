@@ -28,11 +28,45 @@
        return add(20, 22);
    }
 
-编译器先搜索当前源文件目录，再依次搜索 ``-I`` 或 ``--library-path`` 指定的目录：
+``axiomc`` 会先搜索可执行文件旁边的 ``std`` 目录，然后搜索 ``-I`` 或
+``--library-path`` 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库
+会优先于项目中的同名库：
 
 .. code-block:: powershell
 
    axiomc.exe app.ax -I libs -I vendor -o app.axbin
+
+限定导入来源
+------------
+
+``from`` 可以限制库的查找来源：
+
+.. code-block:: text
+
+   from std import collections;
+   from local import project_math;
+   from file import helpers;
+
+``std`` 只查询编译器旁边的 ``std`` 目录；``local`` 只查询当前源文件目录，并要求目标
+库以 ``export`` 开头；``file`` 直接链接当前目录下的 ``helpers.ax``，不要求 ``export``，
+其效果相当于项目源文件的一部分。原有的 ``import name;`` 保持兼容，并按完整搜索顺序
+查询。
+
+多源文件编译
+------------
+
+``axiomc`` 可以一次接收多个 ``.ax`` 文件：
+
+.. code-block:: powershell
+
+   axiomc.exe main.ax helpers.ax -o application
+
+编译器先生成 ``application.ax``，内容由传入的源文件依次拼接而成，再编译为
+``application.axbin``。没有 ``-o`` 时生成 ``output.ax`` 和 ``output.axbin``。也可以将
+``-o`` 写成 ``application.ax`` 或 ``application.axbin``；编译器会自动推导另一个文件名。
+
+多文件工程可在入口中写 ``from file import helpers;``。当 ``helpers.ax`` 同时作为命令行
+输入参与拼接时，生成文件会把这条链接声明转换成注释，避免重复载入同一份声明。
 
 二进制库
 --------

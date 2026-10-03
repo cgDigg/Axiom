@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>20. 字节码、反汇编与 AOT &#8212; Axiom  documentation</title>
+    <title>22. 字节码、反汇编与 AOT &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="21. AxiomCore 动态链接库" href="dynamic-library.html" />
-    <link rel="prev" title="19. os 操作系统库" href="os-library.html" />
+    <link rel="next" title="23. AxiomCore 动态链接库" href="dynamic-library.html" />
+    <link rel="prev" title="21. 性能测试与分析" href="performance.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,13 +34,20 @@
           <div class="body" role="main">
             
   <section id="aot">
-<h1><span class="section-number">20. </span>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">22. </span>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
 <section id="axbin">
-<h2><span class="section-number">20.1. </span>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">22.1. </span>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 生成 AXBIN 1.2 字节码。可以使用反汇编器检查函数和指令：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axbin-dump</span><span class="p">.</span><span class="n">exe</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
 </pre></div>
 </div>
+<p>反汇编器会在引用型指令后附加解析结果。<code class="docutils literal notranslate"><span class="pre">constant</span></code> 显示常量池索引、类型和值，
+<code class="docutils literal notranslate"><span class="pre">call</span></code> 和 <code class="docutils literal notranslate"><span class="pre">LCALL</span></code> 显示函数表索引、函数名与完整简记符号。例如：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>2  constant          1 0 0  ; constant[1] = int(20)
+4  call              2 2 0  ; function[2] first _Ffirstifi
+</pre></div>
+</div>
+<p>字符串中的换行、制表符、反斜杠和双引号会转义显示，避免破坏每条指令一行的格式。</p>
 <p>常见指令包括：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">constant</span></code>：把常量池中的值压栈。</p></li>
@@ -53,7 +60,7 @@
 </ul>
 </section>
 <section id="id1">
-<h2><span class="section-number">20.2. </span>16 槽直达优化<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">22.2. </span>16 槽直达优化<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>每个函数的前 16 个局部变量槽可以由优化指令直接寻址，槽编号范围是 0 到 15。
 当表达式两侧和结果都位于这个窗口内时，编译器会把读取、运算和写回融合成一条
 指令。例如 <code class="docutils literal notranslate"><span class="pre">LADD</span> <span class="pre">0</span> <span class="pre">1</span> <span class="pre">2</span></code> 表示读取槽 0 和槽 1，执行加法并把结果写入槽 2。</p>
@@ -69,33 +76,140 @@
 <p>每条指令固定为 16 字节。文件包含 CRC32 校验；运行器在执行前验证版本、节边界、
 索引、函数范围和控制流目标。</p>
 </section>
-<section id="c-20">
-<h2><span class="section-number">20.3. </span>生成 C++20<a class="headerlink" href="#c-20" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code> 接受已经编译的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>，生成配套的 C++ 源文件与头文件：</p>
-<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axiom-aot</span><span class="p">.</span><span class="n">exe</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="nb">cpp </span><span class="p">-</span><span class="n">-header</span> <span class="n">program</span><span class="p">.</span><span class="n">hpp</span>
+<section id="id2">
+<h2><span class="section-number">22.3. </span>生成原生汇编并调用工具链<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code> 接受已经编译并验证的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>，将可达函数逐条降低为 x86-64
+机器指令。输出不再嵌入 AXBIN 数据，不调用 <code class="docutils literal notranslate"><span class="pre">axiom_aot_execute</span></code>，也没有解释器循环。</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">call</span></code> / <code class="docutils literal notranslate"><span class="pre">LCALL</span></code> 生成真实 <code class="docutils literal notranslate"><span class="pre">call</span> <span class="pre">axiom_fn_N</span></code>，返回使用 CPU 的 <code class="docutils literal notranslate"><span class="pre">ret</span></code>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">jump</span></code> 生成 <code class="docutils literal notranslate"><span class="pre">jmp</span> <span class="pre">axiom_pc_N</span></code>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BR</span></code> / <code class="docutils literal notranslate"><span class="pre">LIFJUMP</span></code> 生成 <code class="docutils literal notranslate"><span class="pre">test</span></code>、条件跳转和 <code class="docutils literal notranslate"><span class="pre">jmp</span></code>。</p></li>
+<li><p>局部变量与表达式临时值放进原生栈帧；临时槽位置在编译时确定，不是运行时 VM 栈。</p></li>
+<li><p>整数运算使用 <code class="docutils literal notranslate"><span class="pre">add/sub/imul/idiv</span></code> 等指令；浮点运算使用 SSE2。</p></li>
+</ul>
+<p>例如：</p>
+<div class="highlight-axiom notranslate"><div class="highlight"><pre><span></span>func add:int(a:int,b:int) {
+    return a+b;
+}
+func main:int() {
+    value answer:int = add(40,2);
+    if answer==42; {
+        return answer;
+    }
+    return 1;
+}
 </pre></div>
 </div>
-<p>可以通过 <code class="docutils literal notranslate"><span class="pre">-I</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--header-dir</span></code> 添加 AOT 所需的头文件搜索目录。AOT 输入必须是
-预编译 AXBIN；源码需要先交给 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 完成语法和类型检查。</p>
-<p>非标准依赖会生成双引号形式的本地头文件包含。Axiom <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 库通过其 AOT
-简记符号（例如 <code class="docutils literal notranslate"><span class="pre">_Faddiii</span></code>）完成直接调用，C 扩展则根据 AXBIN 签名直接调用头文件声明的 <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code>
-符号。跨 AOT 库边界当前支持基础标量、<code class="docutils literal notranslate"><span class="pre">str</span></code> 和 <code class="docutils literal notranslate"><span class="pre">string</span></code>。</p>
-<p>库模式还会把 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 中可由基础 C++ 类型表达的顶层公开函数生成为真实的
-<code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> 导出。例如 <code class="docutils literal notranslate"><span class="pre">ms|function|_Fmsi|int|</span></code> 会在 DLL/共享库中导出
-<code class="docutils literal notranslate"><span class="pre">_Fmsi</span></code>。检测到同名 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 却未指定 <code class="docutils literal notranslate"><span class="pre">--library</span></code> 或 <code class="docutils literal notranslate"><span class="pre">-LIB</span></code> 时，生成器
-会拒绝误生成可执行入口并给出库模式提示。</p>
-<p>库实现文件自动定义 <code class="docutils literal notranslate"><span class="pre">AXIOM_AOT_BUILD_LIBRARY</span></code> 以启用导出属性；普通调用方包含
-生成头文件时不会把外部简记符号误标记为 <code class="docutils literal notranslate"><span class="pre">dllexport</span></code>。</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span> <span class="n">program</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
+<span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">exe</span>
+</pre></div>
+</div>
+<p>生成结果包含汇编源文件、目标文件和 <code class="docutils literal notranslate"><span class="pre">-o</span></code> 指定的链接产物。可以使用
+<code class="docutils literal notranslate"><span class="pre">--assembly</span></code>、<code class="docutils literal notranslate"><span class="pre">--object</span></code>、<code class="docutils literal notranslate"><span class="pre">--assembler</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--linker</span></code> 覆盖路径；
+三种输出必须互不相同。语法、类型、访问控制、重载和泛型实例化仍由前端检查。</p>
+<section id="id3">
+<h3><span class="section-number">22.3.1. </span>构建目标与支持范围<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<p>汇编语法在构建 AOT 编译器时确定：</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S src -B src/build-masm -DAXIOM_AOT_ASSEMBLY_SYNTAX=MASM</span>
+<span class="go">cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">MASM</span></code> 输出 <code class="docutils literal notranslate"><span class="pre">.asm</span></code>；<code class="docutils literal notranslate"><span class="pre">GAS</span></code> 输出带 <code class="docutils literal notranslate"><span class="pre">.intel_syntax</span> <span class="pre">noprefix</span></code> 的 <code class="docutils literal notranslate"><span class="pre">.s</span></code>。
+两者都使用 x86-64 指令。MSVC 默认选择 MASM，其他编译器默认选择 GAS；
+ARM64 尚未实现，生成器会明确拒绝该目标，不生成假的入口代码。</p>
+<p>当前原生后端支持 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>、已知类和 <code class="docutils literal notranslate"><span class="pre">void</span></code> 函数签名，
+标量常量、局部变量、标量全局常量、算术/比较/布尔运算、条件分支、循环、递归、
+多参数调用，以及使用这些操作的具体泛型实例。整数除法仍返回 <code class="docutils literal notranslate"><span class="pre">float</span></code>，
+不是截断整数除法；整数范围仍为 -4294967296 到 4294967296。</p>
+<p>基础类方法、构造函数、<code class="docutils literal notranslate"><span class="pre">new_object</span></code>、<code class="docutils literal notranslate"><span class="pre">load_member</span></code> 和 <code class="docutils literal notranslate"><span class="pre">store_member</span></code> 也直接
+生成原生指令。实例方法的隐式 <code class="docutils literal notranslate"><span class="pre">self</span></code> 是第一个指针参数，不包含在简记符号的显式
+参数列表中。例如 <code class="docutils literal notranslate"><span class="pre">FileNotFoundError.init(message:str)</span></code> 的机器函数实际接收
+<code class="docutils literal notranslate"><span class="pre">(self,</span> <span class="pre">message)</span></code>，而符号仍以 <code class="docutils literal notranslate"><span class="pre">_Finitsv</span></code> 结尾。继承字段沿用前端的成员布局。
+成员类型从可达写入推导；无法推导或跨类签名转换不匹配时，明确报错，不猜测布局。</p>
+<p>只降低程序入口和公开库函数能到达的函数。<code class="docutils literal notranslate"><span class="pre">str</span></code> 目前支持常量、参数、返回值、
+复制和成员存取；字符串运算、数组、List、handle、container、异常或 VM 内置/外部库
+函数仍会在生成阶段报错，指出函数名、
+简记符号、指令序号和不支持的操作。不会回退到 VM，也不会产生伪装成原生程序的映像。
+因此 <code class="docutils literal notranslate"><span class="pre">Error</span></code> 派生类的消息构造函数可以生成原生库，但 <code class="docutils literal notranslate"><span class="pre">throw</span></code>/<code class="docutils literal notranslate"><span class="pre">try</span></code>/<code class="docutils literal notranslate"><span class="pre">catch</span></code>
+和实体 <code class="docutils literal notranslate"><span class="pre">string</span></code> 类型的完整操作还未实现。</p>
+<p>原生保护检查整数溢出/越界、除零、取模零和最多 32 层调用深度。触发保护会执行
+<code class="docutils literal notranslate"><span class="pre">ud2</span></code> 终止进程，当前不提供 VM 的可捕获 SourceError 或调用链。
+单函数栈帧不能超过 4096 字节；超过时生成器报错。</p>
 </section>
-<section id="id2">
-<h2><span class="section-number">20.4. </span>排查问题<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
-<p>遇到编译错误时先根据行列定位源码。遇到运行时错误时，可按以下顺序检查：</p>
-<ol class="arabic simple">
-<li><p>使用 <code class="docutils literal notranslate"><span class="pre">axbin-dump</span></code> 确认入口函数和调用目标。</p></li>
-<li><p>检查数组下标、未初始化值和 <code class="docutils literal notranslate"><span class="pre">Error.message</span></code>。</p></li>
-<li><p>检查应用旁边是否存在所需的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>、DLL 或共享库依赖。</p></li>
-<li><p>修改工具链源码后重新运行 <code class="docutils literal notranslate"><span class="pre">src\build.bat</span></code>，确保完整测试通过。</p></li>
-</ol>
+<section id="id4">
+<h3><span class="section-number">22.3.2. </span>调用约定与库模式<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
+<p>Windows 使用 x64 调用约定（包含 32 字节 shadow space），Linux/macOS 使用
+System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用 XMM 寄存器，
+多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 <code class="docutils literal notranslate"><span class="pre">int64_t</span></code>、
+<code class="docutils literal notranslate"><span class="pre">uint8_t</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code> 和 <code class="docutils literal notranslate"><span class="pre">double</span></code>。导出函数内部的调用深度管理不占用用户参数。</p>
+</section>
+<section id="str-abi">
+<h3><span class="section-number">22.3.3. </span>对象与 str 的宿主 ABI<a class="headerlink" href="#str-abi" title="Link to this heading">¶</a></h3>
+<p>公开布局见 <code class="docutils literal notranslate"><span class="pre">include/axiom/native_abi.h</span></code>。<code class="docutils literal notranslate"><span class="pre">str</span></code> 是指向长度头的指针：头部为
+<code class="docutils literal notranslate"><span class="pre">uint64_t</span> <span class="pre">size</span></code>，后面紧接 <code class="docutils literal notranslate"><span class="pre">size</span></code> 字节，最多 512 字节，不依赖 NUL 结束。
+对象是指向 <code class="docutils literal notranslate"><span class="pre">uint64_t</span> <span class="pre">member_count</span></code> 头的指针，后面紧接对应数量的成员槽；每槽
+包含 <code class="docutils literal notranslate"><span class="pre">uint64_t</span> <span class="pre">value</span></code> 和 <code class="docutils literal notranslate"><span class="pre">uint64_t</span> <span class="pre">tag</span></code>。标签 0 表示未初始化，1/2/3 表示
+int/float/bool，5 表示 str 指针，6 表示对象指针。浮点槽保存 double 的原始位。</p>
+<p>宿主可以提供这样的构造函数参数存储（调用前必须正确设置长度并初始化槽）：</p>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span class="k">struct</span><span class="w"> </span><span class="nc">Message</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">axiom_native_str</span><span class="w"> </span><span class="n">header</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">bytes</span><span class="p">[</span><span class="mi">512</span><span class="p">];</span>
+<span class="p">}</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">ErrorInstance</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">axiom_native_object</span><span class="w"> </span><span class="n">header</span><span class="p">;</span>
+<span class="w">    </span><span class="n">axiom_native_member</span><span class="w"> </span><span class="n">members</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="p">}</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">init</span></code> 的宿主原型为 <code class="docutils literal notranslate"><span class="pre">void</span> <span class="pre">(*)(axiom_native_object*,</span> <span class="pre">const</span> <span class="pre">axiom_native_str*)</span></code>。
+宿主指针必须指向足够的有效内存；生成代码检查空指针、str 长度、成员索引和初始化
+标签，但不能判断任意宿主地址是否真的可读写。普通 str 参数/返回值可引用调用者的
+存储；该存储须覆盖使用期间。写入 str 成员时会复制长度和全部字节，因此对象不会
+借用调用者即将失效或被修改的消息缓冲区，也会保留内嵌 NUL。</p>
+<p>原生对象与成员 str 副本分配在每个模块的 1 MiB arena 中，使用原子分配计数。
+模块拥有的指针直到 DLL 卸载或进程退出才失效，宿主不得自行 free。
+目前 arena 不单独回收；<code class="docutils literal notranslate"><span class="pre">free_local</span></code> 只解除局部引用，重复构造/赋值仍会消耗 arena。
+空间耗尽、访问未初始化成员或标签不符时执行 <code class="docutils literal notranslate"><span class="pre">ud2</span></code>；这不是可捕获的 Axiom 异常。</p>
+<p>库模式使用 <code class="docutils literal notranslate"><span class="pre">--library</span></code> 或 <code class="docutils literal notranslate"><span class="pre">-LIB</span></code>，要求输入旁有同名 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code>。
+公开函数以简记符号直接导出，例如 <code class="docutils literal notranslate"><span class="pre">add(int,int):int</span></code> 导出为 <code class="docutils literal notranslate"><span class="pre">_Faddiii</span></code>，
+宿主取得该地址后调用的就是本机函数，不是 AXBIN 加载描述符。
+类/枚举的元数据记录不会作为函数导出。
+<code class="docutils literal notranslate"><span class="pre">axiom_aot_library_entry()</span></code> 现在只返回原生 ABI 版本标记 <code class="docutils literal notranslate"><span class="pre">1</span></code>，不再返回旧描述符；
+旧的描述符调用方式不兼容。</p>
+<p>程序的 <code class="docutils literal notranslate"><span class="pre">main</span></code> 必须无参数并返回 <code class="docutils literal notranslate"><span class="pre">int</span></code> 或 <code class="docutils literal notranslate"><span class="pre">void</span></code>。入口真实调用 main，
+随后使用 Windows <code class="docutils literal notranslate"><span class="pre">ExitProcess</span></code> 或 Unix 系统调用退出；返回值作为进程退出状态，
+受平台退出状态宽度限制。</p>
+</section>
+<section id="id5">
+<h3><span class="section-number">22.3.4. </span>工具链选择<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
+<p>Windows 默认调用软件旁 <code class="docutils literal notranslate"><span class="pre">tools/axiom-as.exe</span></code> 与 <code class="docutils literal notranslate"><span class="pre">tools/axiom-ld.exe</span></code>。
+MASM 参数为 <code class="docutils literal notranslate"><span class="pre">/nologo</span> <span class="pre">/c</span> <span class="pre">/Fo...</span></code>；MSVC 参数使用 <code class="docutils literal notranslate"><span class="pre">/OUT:...</span></code>，
+程序添加 <code class="docutils literal notranslate"><span class="pre">/ENTRY:axiom_aot_entry</span></code>，DLL 添加 <code class="docutils literal notranslate"><span class="pre">/DLL</span> <span class="pre">/NOENTRY</span></code> 和公开函数导出。
+DLL 不需要 CRT；EXE 需要 x64 <a href="#id6"><span class="problematic" id="id7">``</span></a>kernel32.lib``（优先查找链接器旁的文件，否则由
+链接器的 LIB 搜索路径查找）。完整工具链由用户提供，无需安装整个 SDK。</p>
+<p>复制工具时选择 x64 主机目录中的 <code class="docutils literal notranslate"><span class="pre">ml64.exe</span></code> 与 <code class="docutils literal notranslate"><span class="pre">link.exe</span></code>，并把链接器需要的
+<code class="docutils literal notranslate"><span class="pre">mspdbcore.dll</span></code> 一起复制；否则可能遇到 <code class="docutils literal notranslate"><span class="pre">0xC000007B</span></code> 或 <code class="docutils literal notranslate"><span class="pre">LNK1171</span></code>。
+也可以用 <code class="docutils literal notranslate"><span class="pre">--assembler</span></code>、<code class="docutils literal notranslate"><span class="pre">--linker</span></code> 指向已安装的原始工具。</p>
+<p>Linux 默认使用 <code class="docutils literal notranslate"><span class="pre">as</span> <span class="pre">--64</span></code> 和 <code class="docutils literal notranslate"><span class="pre">ld</span> <span class="pre">-e</span> <span class="pre">axiom_aot_entry</span></code>，库模式使用 <code class="docutils literal notranslate"><span class="pre">ld</span> <span class="pre">-shared</span></code>；
+macOS 默认使用系统 <code class="docutils literal notranslate"><span class="pre">as</span> <span class="pre">-arch</span> <span class="pre">x86_64</span></code> 与 <code class="docutils literal notranslate"><span class="pre">ld</span></code>，库模式使用 <code class="docutils literal notranslate"><span class="pre">-dylib</span></code>。
+链接阶段不再使用 <code class="docutils literal notranslate"><span class="pre">ld</span> <span class="pre">-r</span></code>。Windows GAS 需要支持 x86-64 的 GNU 工具链，
+只有 i686 支持的汇编器不能处理该输出。</p>
+<p>仓库构建的同名工具仍是占位实现，仅验证参数与流程，其输出带
+<code class="docutils literal notranslate"><span class="pre">AXIOM_FAKE_OBJECT</span></code> / <code class="docutils literal notranslate"><span class="pre">AXIOM_FAKE_LINKED</span></code> 标记，不能执行。
+替换为真实工具后才能得到机器码。可以用 <code class="docutils literal notranslate"><span class="pre">--placeholder-tools</span></code> 显式选择占位协议。</p>
+</section>
+<section id="id8">
+<h3><span class="section-number">22.3.5. </span>验证与排查<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<p>新增 <code class="docutils literal notranslate"><span class="pre">aot_native_lowering</span></code> 测试检查真实控制流、无 VM 映像和不支持功能的诊断。
+构建环境能找到原生工具时，<code class="docutils literal notranslate"><span class="pre">aot_native_execution</span></code> 会汇编、链接并执行本机库，
+对比 VM 结果；Windows 存在 kernel32 导入库时还测试 EXE 和异常保护。
+<code class="docutils literal notranslate"><span class="pre">aot_object_lowering</span></code> 和 <code class="docutils literal notranslate"><span class="pre">aot_object_execution</span></code> 回归测试覆盖 Error 派生类构造、
+对象成员、原生分配、str 复制与长度边界，并在子进程中验证保护指令。
+本次在 Windows x64 的真实 MASM/MSVC 工具链验证了 DLL、EXE；
+Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
+<p>生成的汇编注释保留函数、指令、调用目标和常量说明，可与 <code class="docutils literal notranslate"><span class="pre">axbin-dump</span></code> 对照。
+动态库 C API <code class="docutils literal notranslate"><span class="pre">axiom_core_generate_aot</span></code> 复用同一原生生成器和工具调用流程。</p>
+</section>
 </section>
 </section>
 
@@ -144,23 +258,24 @@
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">19. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">20. 字节码、反汇编与 AOT</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#axbin">20.1. 查看 AXBIN</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id1">20.2. 16 槽直达优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#c-20">20.3. 生成 C++20</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">20.4. 排查问题</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">22. 字节码、反汇编与 AOT</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#axbin">22.1. 查看 AXBIN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id1">22.2. 16 槽直达优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">22.3. 生成原生汇编并调用工具链</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">21. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="os-library.html" title="previous chapter"><span class="section-number">19. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-      <li>Next: <a href="dynamic-library.html" title="next chapter"><span class="section-number">21. </span>AxiomCore 动态链接库</a></li>
+      <li>Previous: <a href="performance.html" title="previous chapter"><span class="section-number">21. </span>性能测试与分析</a></li>
+      <li>Next: <a href="dynamic-library.html" title="next chapter"><span class="section-number">23. </span>AxiomCore 动态链接库</a></li>
   </ul></li>
 </ul>
 </div>

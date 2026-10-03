@@ -12,7 +12,7 @@ namespace axiom {
 namespace {
 
 using bytecode::OpCode;
-enum class Kind { unset, integer, floating, boolean, empty, string, object = 32 };
+enum class Kind { unset, integer, floating, boolean, empty, string, string_list = 7, object = 32 };
 using ObjectKinds = std::map<std::string, Kind>;
 using MemberKinds = std::map<std::pair<Kind, std::uint32_t>, Kind>;
 
@@ -29,6 +29,20 @@ struct Signature {
     std::vector<bool> bytes;
     Kind result{Kind::empty};
 };
+
+// Match both the VM builtin identity and its complete signature. External DLL
+// functions with similar names must never be treated as builtins.
+bool supported_builtin(const bytecode::Function& function) {
+    if ((function.flags & 0xe0000000u) != 0x80000000u) {
+        return false;
+    }
+    const auto id = function.flags & 0x7fffffffu;
+    return (id == 0 && function.symbol == "_Cstring@_Finitsi") ||
+        (id == 1 && function.symbol == "_Cstring@_Fsizei") ||
+        (id == 4 && function.symbol == "_F==stringstringb") ||
+        (id == 5 && function.symbol == "_F!=stringstringb") ||
+        (id == 59 && function.symbol == "_CError@_Finitsv");
+}
 
 [[noreturn]] void fail(const bytecode::Function& function, std::uint32_t pc,
     const std::string& reason) {
@@ -55,7 +69,8 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
     }
     const auto codes = function.symbol.substr(marker + 2 + function.name.size());
     Signature result;
-    const bool receives_self = (function.flags & 1u) != 0;
+    const bool receives_self = (function.flags & 1u) != 0 ||
+        (supported_builtin(function) && function.symbol.starts_with("_C"));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
         const auto owner_end = function.symbol.find('@', owner_begin);
@@ -91,6 +106,11 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
         }
         for (const auto& [name, object] : objects) {
             if (codes.compare(position, name.size(), name) == 0) {
+                if (name == "string" && codes.compare(position + name.size(), 1, "l") == 0) {
+                    current.push_back({Kind::string_list, false});
+                    recurse(recurse, position + name.size() + 1);
+                    current.pop_back();
+                }
                 current.push_back({object, false});
                 recurse(recurse, position + name.size());
                 current.pop_back();
@@ -112,6 +132,7 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
         result_type == TypeKind::void_type ? Kind::empty :
         result_type == TypeKind::string ? Kind::string :
         result_type == TypeKind::custom && object_kind(result.result) ? result.result :
+        result_type == TypeKind::list && result.result == Kind::string_list ? result.result :
         (result_type == TypeKind::integer || result_type == TypeKind::byte) ? Kind::integer : Kind::unset;
     if (expected != result.result) {
         fail(function, function.code_offset, "signature and return type disagree");
@@ -251,6 +272,44 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         case OpCode::SLCL: state.locals[instruction.a] = pop(); break;
         case OpCode::free_local: state.locals[instruction.a] = Kind::unset; break;
         case OpCode::pop: (void)pop(); break;
+        case OpCode::make_array:
+            if (instruction.a != 0) {
+                fail(function, pc, "native AOT currently supports only empty List<string> construction");
+            }
+            state.stack.push_back(Kind::string_list);
+            break;
+        case OpCode::array_size:
+            if (const auto list = pop(); list != Kind::string_list && !(inferred && list == Kind::unset)) {
+                fail(function, pc, "native size requires List<string>");
+            }
+            state.stack.push_back(Kind::integer);
+            break;
+        case OpCode::load_index:
+            if (const auto index = pop(), list = pop();
+                (index != Kind::integer && !(inferred && index == Kind::unset)) ||
+                (list != Kind::string_list && !(inferred && list == Kind::unset))) {
+                fail(function, pc, "native indexing requires List<string> and int");
+            }
+            state.stack.push_back(objects.at("string"));
+            break;
+        case OpCode::list_new: {
+            const auto value = pop();
+            const auto list = pop();
+            if ((!objects.contains("string") || value != objects.at("string")) &&
+                !(inferred && value == Kind::unset)) {
+                fail(function, pc, "native append requires string elements");
+            }
+            if (list != Kind::string_list && !(inferred && list == Kind::unset)) {
+                fail(function, pc, "native append requires List<string> and string");
+            }
+            state.stack.push_back(Kind::integer);
+            break;
+        }
+        case OpCode::throw_value:
+            if (!object_kind(pop())) {
+                fail(function, pc, "native throw requires an Error object");
+            }
+            continue;
         case OpCode::new_object:
             if (instruction.b > 65535) {
                 fail(function, pc, "object member count exceeds native arena capacity");
@@ -628,6 +687,9 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
         } else if (object_kind(type.arguments[argument])) {
             output.line("cmp " + output.memory(argument) + ", 0");
             output.line("je axiom_native_trap");
+        } else if (type.arguments[argument] == Kind::string_list) {
+            output.line("mov rax, " + output.memory(argument));
+            output.line("call axiom_native_check_list");
         }
     }
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
@@ -684,10 +746,44 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 store(output.memory(instruction.a));
                 break;
             case OpCode::new_object:
-                output.line("mov rax, " + std::to_string(8ull + 16ull * instruction.b));
+                output.line("mov rax, " + std::to_string(8ull + 16ull *
+                    (program.strings[instruction.a] == "string" ? 1u : instruction.b)));
                 output.line("call axiom_native_allocate");
-                output.line("mov " + output.pointer("[rax]") + ", " + std::to_string(instruction.b));
+                output.line("mov " + output.pointer("[rax]") + ", " + std::to_string(
+                    program.strings[instruction.a] == "string" ? 1u : instruction.b));
                 store(temporary(size));
+                break;
+            case OpCode::make_array:
+                output.line("mov eax, 24");
+                output.line("call axiom_native_allocate");
+                store(temporary(size));
+                break;
+            case OpCode::array_size:
+                load("rax", temporary(size - 1));
+                output.line("call axiom_native_check_list");
+                load("rax", output.pointer("[rax]"));
+                store(temporary(size - 1));
+                break;
+            case OpCode::load_index:
+                load("rax", temporary(size - 2));
+                output.line("call axiom_native_check_list");
+                load("r10", temporary(size - 1));
+                output.line("cmp r10, " + output.pointer("[rax]"));
+                output.line("jae axiom_native_trap");
+                load("rax", output.pointer("[rax+16]"));
+                load("rax", output.pointer("[rax+r10*8]"));
+                store(temporary(size - 2));
+                break;
+            case OpCode::list_new:
+                load("rax", temporary(size - 2));
+                load("r10", temporary(size - 1));
+                output.line("call axiom_native_list_append");
+                store(temporary(size - 2));
+                break;
+            case OpCode::throw_value:
+                // There are no native catch handlers yet. An uncaught throw
+                // terminates just like the existing native runtime guards.
+                output.line("jmp axiom_native_trap");
                 break;
             case OpCode::store_member: {
                 const auto kind = state.stack.back();
@@ -859,6 +955,147 @@ void emit_object_helpers(Emitter& output) {
     output.end("axiom_native_copy_str");
 }
 
+void emit_list_helpers(Emitter& output) {
+    output.begin("axiom_native_check_list");
+    output.line("test rax, rax");
+    output.line("jz axiom_native_trap");
+    output.line("cmp " + output.pointer("[rax+8]") + ", 65536");
+    output.line("ja axiom_native_trap");
+    output.line("mov r11, " + output.pointer("[rax]"));
+    output.line("cmp r11, " + output.pointer("[rax+8]"));
+    output.line("ja axiom_native_trap");
+    output.line("cmp " + output.pointer("[rax+8]") + ", 0");
+    output.line("je axiom_list_checked");
+    output.line("cmp " + output.pointer("[rax+16]") + ", 0");
+    output.line("je axiom_native_trap");
+    output.label("axiom_list_checked");
+    output.line("ret");
+    output.end("axiom_native_check_list");
+
+    // rax = list, r10 = string object. Preserve nonvolatile registers on both ABIs.
+    output.begin("axiom_native_list_append");
+    output.line("call axiom_native_check_list");
+    output.line("test r10, r10");
+    output.line("jz axiom_native_trap");
+    output.line("push rbx");
+    output.line("push rsi");
+    output.line("push rdi");
+    output.line("sub rsp, 32");
+    output.line("mov rbx, rax");
+    output.line("mov rsi, r10");
+    output.line("mov rcx, " + output.pointer("[rbx]"));
+    output.line("cmp rcx, " + output.pointer("[rbx+8]"));
+    output.line("jb axiom_list_room");
+    output.line("mov rdi, " + output.pointer("[rbx+8]"));
+    output.line("test rdi, rdi");
+    output.line("jnz axiom_list_grow");
+    output.line("mov edi, 2");
+    output.label("axiom_list_grow");
+    output.line("add rdi, rdi");
+    output.line("cmp rdi, 65536");
+    output.line("ja axiom_native_trap");
+    output.line("lea rax, [rdi*8]");
+    output.line("call axiom_native_allocate");
+    output.line("mov " + output.pointer("[rbx+8]") + ", rdi");
+    output.line("mov rdx, " + output.pointer("[rbx+16]"));
+    output.line("mov " + output.pointer("[rbx+16]") + ", rax");
+    output.line("xor ecx, ecx");
+    output.label("axiom_list_copy");
+    output.line("cmp rcx, " + output.pointer("[rbx]"));
+    output.line("jae axiom_list_room");
+    output.line("mov r11, " + output.pointer("[rdx+rcx*8]"));
+    output.line("mov " + output.pointer("[rax+rcx*8]") + ", r11");
+    output.line("inc rcx");
+    output.line("jmp axiom_list_copy");
+    output.label("axiom_list_room");
+    output.line("mov rax, " + output.pointer("[rbx]"));
+    output.line("mov rdx, " + output.pointer("[rbx+16]"));
+    output.line("mov " + output.pointer("[rdx+rax*8]") + ", rsi");
+    output.line("inc rax");
+    output.line("mov " + output.pointer("[rbx]") + ", rax");
+    output.line("add rsp, 32");
+    output.line("pop rdi");
+    output.line("pop rsi");
+    output.line("pop rbx");
+    output.line("ret");
+    output.end("axiom_native_list_append");
+}
+
+void emit_builtin(Emitter& output, const bytecode::Function& function,
+    std::size_t index, const Signature& signature) {
+    const auto locations = argument_locations(signature);
+    output.comment("native builtin " + function.symbol);
+    output.begin(fn_label(index));
+    output.line("push rbp");
+    output.line("mov rbp, rsp");
+    output.line("sub rsp, 48");
+    output.line("cmp r10, 32");
+    output.line("jae axiom_native_trap");
+    output.line("mov rax, " + locations[0].reg);
+    if (locations.size() > 1) {
+        output.line("mov r10, " + locations[1].reg);
+    }
+    output.line("test rax, rax");
+    output.line("jz axiom_native_trap");
+    if (function.name == "init") {
+        output.line("cmp " + output.pointer("[rax]") + ", 1");
+        output.line("jb axiom_native_trap");
+        output.line("mov " + output.memory(0) + ", rax");
+        output.line("mov rax, r10");
+        output.line("call axiom_native_copy_str");
+        output.line("mov r10, " + output.memory(0));
+        output.line("mov " + output.pointer("[r10+8]") + ", rax");
+        output.line("mov " + output.pointer("[r10+16]") + ", 5");
+        output.line("xor eax, eax");
+    } else {
+        output.line("cmp " + output.pointer("[rax]") + ", 1");
+        output.line("jb axiom_native_trap");
+        output.line("cmp " + output.pointer("[rax+16]") + ", 5");
+        output.line("jne axiom_native_trap");
+        output.line("mov rax, " + output.pointer("[rax+8]"));
+        output.line("test rax, rax");
+        output.line("jz axiom_native_trap");
+        if (function.name == "size") {
+            output.line("mov rax, " + output.pointer("[rax]"));
+            output.line("test eax, eax");
+            check_integer(output);
+        } else {
+            output.line("test r10, r10");
+            output.line("jz axiom_native_trap");
+            output.line("cmp " + output.pointer("[r10]") + ", 1");
+            output.line("jb axiom_native_trap");
+            output.line("cmp " + output.pointer("[r10+16]") + ", 5");
+            output.line("jne axiom_native_trap");
+            output.line("mov r10, " + output.pointer("[r10+8]"));
+            output.line("test r10, r10");
+            output.line("jz axiom_native_trap");
+            output.line("mov rcx, " + output.pointer("[rax]"));
+            output.line("cmp rcx, " + output.pointer("[r10]"));
+            const auto prefix = "axiom_string_compare_" + std::to_string(index);
+            output.line("jne " + prefix + "_different");
+            output.line("xor edx, edx");
+            output.label(prefix + "_loop");
+            output.line("cmp rdx, rcx");
+            output.line("jae " + prefix + "_equal");
+            output.line("mov r11b, BYTE PTR [rax+rdx+8]");
+            output.line("cmp r11b, BYTE PTR [r10+rdx+8]");
+            output.line("jne " + prefix + "_different");
+            output.line("inc rdx");
+            output.line("jmp " + prefix + "_loop");
+            output.label(prefix + "_equal");
+            output.line(std::string("mov eax, ") + (function.name == "==" ? "1" : "0"));
+            output.line("jmp " + prefix + "_done");
+            output.label(prefix + "_different");
+            output.line(std::string("mov eax, ") + (function.name == "==" ? "0" : "1"));
+            output.label(prefix + "_done");
+        }
+    }
+    output.line("mov rsp, rbp");
+    output.line("pop rbp");
+    output.line("ret");
+    output.end(fn_label(index));
+}
+
 } // namespace
 
 AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mode,
@@ -903,6 +1140,9 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
         const auto index = pending.front();
         pending.pop_front();
         const auto& function = program.functions[index];
+        if (supported_builtin(function)) {
+            continue;
+        }
         if ((function.flags & 0xe0000000u) != 0 || function.code_count == 0) {
             fail(function, function.code_offset,
                 "native/external library function is not yet supported by native AOT");
@@ -945,6 +1185,7 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
             objects.emplace(name, static_cast<Kind>(static_cast<unsigned>(Kind::object) + objects.size()));
         }
     };
+    add_object("string");
     for (const auto& function : program.functions) {
         if (const auto begin = function.symbol.find("_C"); begin != std::string::npos) {
             if (const auto end = function.symbol.find('@', begin); end != std::string::npos) {
@@ -964,9 +1205,11 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
         if (reachable[index]) {
             signatures[index] = signature(program.functions[index], objects);
             const auto& function = program.functions[index];
+            object_runtime = object_runtime || supported_builtin(function);
             for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
                 const auto& instruction = program.code[pc];
-                if (instruction.opcode == OpCode::new_object || instruction.opcode == OpCode::store_member) {
+                if (instruction.opcode == OpCode::new_object || instruction.opcode == OpCode::store_member ||
+                    instruction.opcode == OpCode::make_array) {
                     object_runtime = true;
                 }
                 if (instruction.opcode == OpCode::load_static || instruction.opcode == OpCode::store_static) {
@@ -979,7 +1222,7 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
     for (std::size_t iteration = 0; iteration <= program.code.size(); ++iteration) {
         auto inferred = members;
         for (std::size_t index = 0; index < program.functions.size(); ++index) {
-            if (reachable[index]) {
+            if (reachable[index] && !supported_builtin(program.functions[index])) {
                 (void)analyze(program, program.functions[index], signatures, static_count,
                     objects, members, &inferred);
             }
@@ -1047,12 +1290,17 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
     output.text << (output.masm ? ".code\n" : ".text\n");
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         if (reachable[index]) {
+            if (supported_builtin(program.functions[index])) {
+                emit_builtin(output, program.functions[index], index, signatures[index]);
+                continue;
+            }
             const auto analysis = analyze(program, program.functions[index], signatures, static_count, objects, members);
             emit_function(output, program, index, signatures, analysis, members);
         }
     }
     if (object_runtime) {
         emit_object_helpers(output);
+        emit_list_helpers(output);
     }
     std::vector<std::string> native_exports;
     for (std::size_t number = 0; number < exports.size(); ++number) {

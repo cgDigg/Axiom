@@ -35,8 +35,8 @@
             
   <section id="id1">
 <h1><span class="section-number">11. </span>操作符重载<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
-<p>Axiom 允许类型用成员函数定义二元操作符。操作符本身就是函数名，返回类型前必须写
-<code class="docutils literal notranslate"><span class="pre">operator</span></code> 标记：</p>
+<p>Axiom 允许在类、文件顶层或命名空间中定义二元操作符。操作符本身就是函数名，返回
+类型前必须写 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 标记：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Number {
     value amount:private int;
 
@@ -70,14 +70,34 @@ func main:int() {
 <li><p><code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">+:operator</span> <span class="pre">int(self,</span> <span class="pre">int</span> <span class="pre">right)</span></code> 匹配 <code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">+</span> <span class="pre">1</span></code>；</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">*:operator</span> <span class="pre">int(int</span> <span class="pre">left,</span> <span class="pre">self)</span></code> 匹配 <code class="docutils literal notranslate"><span class="pre">7</span> <span class="pre">*</span> <span class="pre">number</span></code>。</p></li>
 </ul>
-<p>方法体中的 <code class="docutils literal notranslate"><span class="pre">self</span></code> 仍表示当前实例，也可以使用 <code class="docutils literal notranslate"><span class="pre">member$</span></code> 访问其成员。操作符只能是
-实例类成员，不能声明为自由函数或静态方法。</p>
+<p>方法体中的 <code class="docutils literal notranslate"><span class="pre">self</span></code> 仍表示当前实例，也可以使用 <code class="docutils literal notranslate"><span class="pre">member$</span></code> 访问其成员。静态方法没有
+实例，因此不能使用这种成员形式。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">11.2. </span>查找与匹配<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
-<p>编译器检查二元表达式时，先根据左、右操作数的类型寻找同名操作符方法，再使用内置
-操作规则。查找会遵循 <code class="docutils literal notranslate"><span class="pre">self</span></code> 的方向，参数类型必须匹配；精确类型优先于泛型匹配。
-如果多个候选同样合适，编译器会报告二义性，而不会任意选择一个。</p>
+<h2><span class="section-number">11.2. </span>自由函数和命名空间操作符<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>类外操作符写成普通的二参数函数，不使用 <code class="docutils literal notranslate"><span class="pre">self</span></code>。两个参数的声明顺序就是表达式的
+左、右操作数顺序：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>namespace arithmetic {
+    func +:operator int(Number left, int right) {
+        return left.get() + right;
+    }
+}
+
+func *:operator int(int left, Number right) {
+    return left * right.get();
+}
+</pre></div>
+</div>
+<p>顶层和命名空间声明都会参加操作符查找。自由操作符必须恰好有两个带类型的普通参数；
+裸 <code class="docutils literal notranslate"><span class="pre">self</span></code> 只对类实例操作符有意义。公开的自由操作符也会写入库的 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 文件，
+因此导入实体库后可以直接参与表达式匹配。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">11.3. </span>查找与匹配<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>编译器检查二元表达式时，会同时寻找匹配的成员操作符和自由操作符，再使用内置操作
+规则。成员查找遵循 <code class="docutils literal notranslate"><span class="pre">self</span></code> 的方向；自由函数按两个参数的位置匹配。精确类型优先于
+泛型匹配。如果成员和自由函数或多个自由函数同样合适，编译器会报告二义性，而不会
+任意选择一个。</p>
 <p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code>、<code class="docutils literal notranslate"><span class="pre">%</span></code>、<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code>、
@@ -124,7 +144,8 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">11. 操作符重载</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#self">11.1. <code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">11.2. 查找与匹配</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">11.2. 自由函数和命名空间操作符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">11.3. 查找与匹配</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
@@ -134,7 +155,11 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
 </ul>
 
 <div class="relations">

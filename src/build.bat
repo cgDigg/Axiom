@@ -21,6 +21,12 @@ ctest --test-dir "%BUILD_DIR%" -C Release --output-on-failure || goto :failed
 cmake --install "%BUILD_DIR%" --config Release --prefix "%DIST_DIR%" || goto :failed
 rmdir /s /q "%BUILD_DIR%"
 if exist "%BUILD_DIR%" goto :cleanup_failed
+xcopy std\* dist\bin\std\ /E /I /Y
+cd dist\bin
+axiomc std/io.ax --library
+axiomc std/string.ax --library
+axiomc std/system.ax --library
+axiomec std/math.ax --library
 echo [SUCCESS] Pure C++ release generated in "%DIST_DIR%".
 exit /b 0
 :cmake_missing
@@ -38,3 +44,5 @@ exit /b 1
 :cleanup_failed
 echo [ERROR] Build succeeded, but build artifacts could not be cleaned.
 exit /b 1
+
+

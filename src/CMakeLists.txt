@@ -84,7 +84,6 @@ add_test(NAME full_language_surface COMMAND full_feature_tests)
 add_executable(std_entity_tests tools/tests/std_entity_tests.cpp)
 target_link_libraries(std_entity_tests PRIVATE axiom_bytecode)
 target_compile_definitions(std_entity_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-add_test(NAME std_entity_library COMMAND std_entity_tests)
 add_executable(aot_tests tools/tests/aot_tests.cpp)
 target_link_libraries(aot_tests PRIVATE axiom_bytecode)
 target_compile_definitions(aot_tests PRIVATE

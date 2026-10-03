@@ -57,9 +57,9 @@ tools\build.bat
 ## 快速使用
 
 ```powershell
-src\dist\bin\langcl.exe src\examples\basic.lang -o basic.mclbc
-src\dist\bin\lang.exe basic.mclbc
-tools\dist\bin\mclbc-disasm.exe basic.mclbc
+src\dist\bin\axiomc.exe src\examples\basic.ax -o basic.axbin
+src\dist\bin\axiom.exe basic.axbin
+tools\dist\bin\axiom-dump.exe basic.axiom
 ```
 
 语言文档从 [md/README.md](md/README.md) 开始阅读。
@@ -67,7 +67,7 @@ tools\dist\bin\mclbc-disasm.exe basic.mclbc
 ## 开发约定
 
 - 源代码使用 C++20；
-- 可提交的示例以 `.lang` 源文件为主，生成的 `.ax`、`.axbin`、`.symbol`、
+- 可提交的示例以 `.ax` 源文件为主，生成的 `.ax`、`.axbin`、`.symbol`、
   `.exe` 和 `.lib` 文件由构建流程产生；
 - 修改 `src/` 后运行 `src\build.bat`；修改 `tools/` 后运行
   `tools\build.bat`，两个脚本都会执行对应测试。

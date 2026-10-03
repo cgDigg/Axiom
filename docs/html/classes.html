@@ -83,15 +83,47 @@ box = (42);
 </pre></div>
 </div>
 <p>其他类和全局函数仍不能访问 <code class="docutils literal notranslate"><span class="pre">Vault.secret</span></code>。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">15.3. </span>友元<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>类可以使用 <code class="docutils literal notranslate"><span class="pre">friend</span></code> 把私有访问权授予一个自由函数、一个类的全部方法，或某个类方法。
+友元目标必须使用以 <code class="docutils literal notranslate"><span class="pre">::</span></code> 开头、从根作用域计算的绝对地址：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Vault {
+    friend function ::audit;
+    friend class ::tools::Inspector;
+    friend method ::tools::Reader::read;
+
+    value secret:private int;
+
+    func init:private void(int value) {
+        self.secret = value;
+        return;
+    }
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">friend</span> <span class="pre">function</span></code> 同时接受短写 <code class="docutils literal notranslate"><span class="pre">friend</span> <span class="pre">func</span></code>。三种声明分别表示：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">friend</span> <span class="pre">function</span> <span class="pre">::audit;</span></code>：根作用域的 <code class="docutils literal notranslate"><span class="pre">audit</span></code> 自由函数及其所有重载；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">friend</span> <span class="pre">class</span> <span class="pre">::tools::Inspector;</span></code>：<code class="docutils literal notranslate"><span class="pre">tools::Inspector</span></code> 的全部实例方法和静态方法；</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">friend</span> <span class="pre">method</span> <span class="pre">::tools::Reader::read;</span></code>：只允许 <code class="docutils literal notranslate"><span class="pre">Reader.read</span></code> 的所有重载。</p></li>
+</ul>
+<p>被授权代码可以读取和写入私有字段，调用私有方法、私有操作符和私有 <code class="docutils literal notranslate"><span class="pre">init</span></code>。友元关系
+不会传递，也不会被派生类继承；把一个类设为友元不会自动授权该类的友元或基类。
+同一目标的重复友元声明会在编译期报错。</p>
+<p>绝对地址使声明不受当前命名空间影响。例如即使 <code class="docutils literal notranslate"><span class="pre">Vault</span></code> 位于另一个命名空间，
+<code class="docutils literal notranslate"><span class="pre">::tools::Reader::read</span></code> 仍始终从程序根查找。友元目标可以由之后导入或链接的模块提供，
+因此实体库可以把私有访问权授予调用方中约定的函数。预编译库会在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 中保留
+友元及必要的私有成员函数信息，但非友元代码仍会被访问检查拒绝。</p>
 <p><code class="docutils literal notranslate"><span class="pre">static</span></code> 成员属于类本身，使用 <code class="docutils literal notranslate"><span class="pre">::</span></code> 访问；实例成员使用 <code class="docutils literal notranslate"><span class="pre">.</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Counter::total = 1;
 Counter::reset();
 </pre></div>
 </div>
 </section>
-<section id="id4">
-<h2><span class="section-number">15.3. </span>继承<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
-<p>类体中的 <code class="docutils literal notranslate"><span class="pre">override</span> <span class="pre">Base;</span></code> 声明单继承。只有基类中标记为 <code class="docutils literal notranslate"><span class="pre">override</span></code> 的成员和
+<section id="id5">
+<h2><span class="section-number">15.4. </span>继承<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>类体中的 <code class="docutils literal notranslate"><span class="pre">extends</span> <span class="pre">Base;</span></code> 声明单继承。只有基类中标记为 <code class="docutils literal notranslate"><span class="pre">override</span></code> 的成员和
 方法进入派生类的名称查找：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Base {
     value number:override int = 1;
@@ -100,7 +132,7 @@ Counter::reset();
 }
 
 class Child {
-    override Base;
+    extends Base;
     func init:public void(int value) {
         self.number = value;
         return;
@@ -111,8 +143,8 @@ class Child {
 <p><code class="docutils literal notranslate"><span class="pre">init</span></code> 不能继承，也不能声明为 <code class="docutils literal notranslate"><span class="pre">override</span></code>。每个可构造的派生类都必须声明
 自己的公共 <code class="docutils literal notranslate"><span class="pre">init</span></code>。</p>
 </section>
-<section id="id5">
-<h2><span class="section-number">15.4. </span>命名空间<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2><span class="section-number">15.5. </span>命名空间<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">namespace</span></code> 可以包含函数和类。命名空间内的声明通过完整限定名访问：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>namespace math {
     func add:int(int left, int right) {
@@ -171,14 +203,19 @@ value answer:int = math::add(20, 22);
 <li class="toctree-l1 current"><a class="current reference internal" href="#">15. 类、成员与继承</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id2">15.1. 声明类</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">15.2. 访问控制</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">15.3. 继承</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">15.4. 命名空间</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">15.3. 友元</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">15.4. 继承</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">15.5. 命名空间</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
 </ul>
 
 <div class="relations">

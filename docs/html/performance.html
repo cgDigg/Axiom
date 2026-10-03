@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>21. 性能测试与分析 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="22. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
+    <link rel="prev" title="20. os 操作系统库" href="os-library.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="id1">
+<h1><span class="section-number">21. </span>性能测试与分析<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本页记录 2026-09-30 对 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code> 发布版的黑盒测试。结果不是语言规范，也不应
+视为其他计算机上的固定指标；它的用途是建立可重复的性能基线，帮助发现后续版本的
+退化。</p>
+<section id="id2">
+<h2><span class="section-number">21.1. </span>测试环境<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>Windows NT 10.0.26300.0，64 位进程；</p></li>
+<li><p>Intel64 Family 6 Model 183 Stepping 1，24 个逻辑处理器；</p></li>
+<li><p>PowerShell 7.6.5；</p></li>
+<li><p>发布工具生成时间为 2026-09-30 22:15 左右；</p></li>
+<li><p>所有测试均使用 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code>，没有使用开发构建目录中的程序。</p></li>
+</ul>
+</section>
+<section id="id3">
+<h2><span class="section-number">21.2. </span>运行测试<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>仓库提供可重复运行的脚本：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">pwsh</span> <span class="o">-File</span> <span class="n">src</span><span class="p">/</span><span class="n">examples</span><span class="p">/</span><span class="n">speed</span><span class="p">/</span><span class="n">run_benchmark</span><span class="p">.</span><span class="n">ps1</span>
+</pre></div>
+</div>
+<p>脚本先进行预热，然后记录多轮墙钟时间，报告中位数、P95、最小值、最大值和平均值。
+编译、运行、反汇编和 AOT 生成都作为独立进程启动，因此数据包含工具启动与文件 I/O，
+更接近命令行用户实际观察到的耗时。JSON 原始结果写入系统临时目录的
+<code class="docutils literal notranslate"><span class="pre">axiom-speed-benchmark/results.json</span></code>。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">21.3. </span>压力负载<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">vm_loop.ax</span></code> 执行 1000 万轮整数循环。反汇编显示循环体和条件路径每轮约执行 15 条
+字节码指令，因此一次运行约处理 1.5 亿条指令。程序会核对最终结果，并以退出码 0
+结束。</p>
+<p>编译压力由以下命令生成：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">pwsh</span> <span class="o">-File</span> <span class="n">src</span><span class="p">/</span><span class="n">examples</span><span class="p">/</span><span class="n">speed</span><span class="p">/</span><span class="n">generate_compile_stress</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-FunctionCount</span> <span class="n">5000</span>
+</pre></div>
+</div>
+<p>生成的源码包含 5001 个函数、5000 个调用点、10004 行和 430627 字节。生成文件名为
+<code class="docutils literal notranslate"><span class="pre">compile_stress.generated.ax</span></code>，不需要手工维护。</p>
+</section>
+<section id="id5">
+<h2><span class="section-number">21.4. </span>测试结果<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>以下单位均为毫秒；中位数更适合代表典型耗时，P95 用来观察较慢样本。</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>项目</p></th>
+<th class="head"><p>样本数</p></th>
+<th class="head"><p>中位数</p></th>
+<th class="head"><p>P95</p></th>
+<th class="head"><p>范围</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>编译空程序</p></td>
+<td><p>21</p></td>
+<td><p>7.528</p></td>
+<td><p>8.359</p></td>
+<td><p>7.199--9.028</p></td>
+</tr>
+<tr class="row-odd"><td><p>编译 1000 万循环程序</p></td>
+<td><p>21</p></td>
+<td><p>7.609</p></td>
+<td><p>8.381</p></td>
+<td><p>7.150--9.516</p></td>
+</tr>
+<tr class="row-even"><td><p>编译 5000 函数压力源码</p></td>
+<td><p>9</p></td>
+<td><p>942.325</p></td>
+<td><p>951.529</p></td>
+<td><p>927.850--951.529</p></td>
+</tr>
+<tr class="row-odd"><td><p>运行空程序</p></td>
+<td><p>31</p></td>
+<td><p>9.804</p></td>
+<td><p>10.922</p></td>
+<td><p>8.979--13.078</p></td>
+</tr>
+<tr class="row-even"><td><p>运行 1000 万循环</p></td>
+<td><p>9</p></td>
+<td><p>1319.431</p></td>
+<td><p>1465.154</p></td>
+<td><p>1313.220--1465.154</p></td>
+</tr>
+<tr class="row-odd"><td><p>运行 5000 次函数调用</p></td>
+<td><p>15</p></td>
+<td><p>29.629</p></td>
+<td><p>30.499</p></td>
+<td><p>28.889--30.499</p></td>
+</tr>
+<tr class="row-even"><td><p>为 5000 函数字节码生成 AOT C++</p></td>
+<td><p>9</p></td>
+<td><p>69.972</p></td>
+<td><p>74.938</p></td>
+<td><p>67.930--74.938</p></td>
+</tr>
+<tr class="row-odd"><td><p>反汇编 5000 函数字节码</p></td>
+<td><p>9</p></td>
+<td><p>71.228</p></td>
+<td><p>72.855</p></td>
+<td><p>70.774--72.855</p></td>
+</tr>
+</tbody>
+</table>
+<p>产物大小：空程序为 296 字节，循环程序为 823 字节，5000 函数压力字节码为 1423108
+字节，对应的 AOT C++ 为 1358037 字节。</p>
+</section>
+<section id="id6">
+<h2><span class="section-number">21.5. </span>结果分析<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>扣除空 VM 的 9.804 ms 启动基线后，1000 万循环的净执行时间约为 1309.627 ms。按
+反汇编估算的 150000013 条指令计算，吞吐量约为每秒 1.1454 亿条字节码指令。这个值
+代表整数运算、局部变量、条件分支和回跳混合负载，不等同于每种指令都能达到同样速度。</p>
+<p>5000 函数压力编译约为每秒处理 5306 个函数。空程序和小型循环程序的编译中位数几乎
+相同，说明此时约 7.5 ms 的进程启动与固定初始化成本占主导；不应据此断言循环语法
+“没有编译成本”。压力源码将固定成本摊薄后，更适合用于编译器版本间比较。</p>
+<p>5000 次调用负载扣除启动基线后约为 19.825 ms，即整个“函数调用、参数传递、返回和
+调用点算术”组合平均约 3.965 微秒。它不是纯 <code class="docutils literal notranslate"><span class="pre">CALL</span></code> 指令延迟，因为每个调用点还
+包含常量和算术指令。</p>
+<p>AOT 生成和反汇编都能在约 70 ms 内处理 1.36 MiB 的压力字节码。这里仅测试生成 C++
+文本的速度，没有把外部 C++ 编译器耗时或生成程序的原生执行速度混入结果。</p>
+<p>注意：以上 AOT 数据来自已经移除的 C++ 文本后端，仅作为历史基线，不能用于评价
+当前汇编生成器。当前后端还需重新分别测量汇编生成、系统汇编和链接三个阶段。</p>
+</section>
+<section id="id7">
+<h2><span class="section-number">21.6. </span>阅读数据时的限制<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p>墙钟时间会受到电源策略、后台任务、杀毒软件和文件系统缓存影响；</p></li>
+<li><p>P95 只有 9 个长测试样本，适合发现明显抖动，不适合严格统计推断；</p></li>
+<li><p>VM 指令吞吐量由反汇编静态计数估算，不包含退出分支之外的微观硬件计数；</p></li>
+<li><p>不同版本比较时必须保持源码、函数数量、工具路径和采样数量一致；</p></li>
+<li><p>应优先比较中位数，并将小于约 5% 的变化视为需要进一步复测的信号。</p></li>
+</ul>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">21. 性能测试与分析</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">21.1. 测试环境</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">21.2. 运行测试</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">21.3. 压力负载</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">21.4. 测试结果</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">21.5. 结果分析</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">21.6. 阅读数据时的限制</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="os-library.html" title="previous chapter"><span class="section-number">20. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+      <li>Next: <a href="bytecode-and-aot.html" title="next chapter"><span class="section-number">22. </span>字节码、反汇编与 AOT</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/performance.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
