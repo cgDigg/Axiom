@@ -64,8 +64,12 @@ int main(int argc, char** argv) {
                     throw std::runtime_error("--syntax requires masm or gas");
                 }
                 syntax = argv[index];
-            } else if (argument == "/nologo" || argument == "/c") {
+            } else if (argument == "/nologo" || argument == "/c" || argument == "--64") {
                 continue;
+            } else if (argument == "-arch") {
+                if (++index >= argc) {
+                    throw std::runtime_error("-arch requires a target architecture");
+                }
             } else if (argument.starts_with("/Fo")) {
                 output = argument.substr(3);
             } else if (input.empty()) {

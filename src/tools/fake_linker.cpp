@@ -53,11 +53,26 @@ int main(int argc, char** argv) {
                     throw std::runtime_error("--kind requires executable or library");
                 }
                 kind = argv[index];
-            } else if (argument == "/NOLOGO" || argument == "/SUBSYSTEM:CONSOLE" ||
-                       argument == "/ENTRY:axiom_aot_entry" || argument == "-r" ||
+            } else if (argument == "/NOLOGO" || argument == "/NOENTRY" ||
+                       argument == "/NODEFAULTLIB" || argument == "/SUBSYSTEM:CONSOLE" ||
+                       argument == "/ENTRY:axiom_aot_entry" ||
+                       argument == "--export-all-symbols" || argument == "-lkernel32" ||
+                       argument.starts_with("-L") || argument.ends_with(".lib") ||
+                       argument.ends_with(".Lib") ||
                        argument.starts_with("/EXPORT:")) {
                 continue;
-            } else if (argument == "/DLL") {
+            } else if (argument == "--entry" || argument == "--subsystem" || argument == "-e" ||
+                       argument == "-arch") {
+                if (++index >= argc) {
+                    throw std::runtime_error(argument + " requires a value");
+                }
+            } else if (argument == "-platform_version") {
+                index += 3;
+                if (index >= argc) {
+                    throw std::runtime_error("-platform_version requires platform, minimum and SDK versions");
+                }
+            } else if (argument == "/DLL" || argument == "--dll" || argument == "-shared" ||
+                       argument == "-dylib") {
                 kind = "library";
             } else if (argument.starts_with("/OUT:")) {
                 output = argument.substr(5);

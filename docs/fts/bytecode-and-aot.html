@@ -41,47 +41,87 @@
 指令，因此 16 槽窗口不会限制函数可拥有的局部变量总数。</p>
 <p>每条指令固定为 16 字节。文件包含 CRC32 校验；运行器在执行前验证版本、节边界、<br>
 索引、函数范围和控制流目标。</p>
-<h3>生成汇编并调用工具链</h3>
-<p><code>axiom-aot</code> 接受已经编译并验证的 <code>.axbin</code>，把字节码嵌入汇编数据段，生成入口<br>
-桩，然后依次调用汇编器和链接器：</p>
-<pre><code>src\dist\bin\axiom-aot.exe program.axbin -o program.exe</code></pre>
-<p>输出包含汇编源文件、目标文件和 <code>-o</code> 指定的链接产物。可用 <code>--assembly</code>、<br>
-<code>--object</code>、<code>--assembler</code> 和 <code>--linker</code> 分别覆盖路径。三种输出必须使用不同路径。<br>
-AOT 输入必须是预编译 AXBIN；源码仍要先交给 <code>axiomc</code> 完成语法和类型检查。</p>
-<p>汇编语法在构建 AOT 编译器时确定，不能在单次命令中混用：</p>
+<h3>生成原生汇编并调用工具链</h3>
+<p><code>axiom-aot</code> 接受已经编译并验证的 <code>.axbin</code>，将可达函数逐条降低为 x86-64<br>
+机器指令。输出不再嵌入 AXBIN 数据，不调用 <code>axiom_aot_execute</code>，也没有解释器循环。</p>
+<ul>
+<li><code>call</code> / <code>LCALL</code> 生成真实 <code>call axiom_fn_N</code>，返回使用 CPU 的 <code>ret</code>。</li>
+<li><code>jump</code> 生成 <code>jmp axiom_pc_N</code>。</li>
+<li><code>BR</code> / <code>LIFJUMP</code> 生成 <code>test</code>、条件跳转和 <code>jmp</code>。</li>
+<li>局部变量与表达式临时值放进原生栈帧；临时槽位置在编译时确定，不是运行时 VM 栈。</li>
+<li>整数运算使用 <code>add/sub/imul/idiv</code> 等指令；浮点运算使用 SSE2。</li>
+</ul>
+<p>例如：</p>
+<pre><code>func add:int(a:int,b:int) {
+    return a+b;
+}
+func main:int() {
+    value answer:int = add(40,2);
+    if answer==42; {
+        return answer;
+    }
+    return 1;
+}</code></pre>
+<pre><code>axiomc program.ax -o program.axbin
+axiom-aot program.axbin -o program.exe</code></pre>
+<p>生成结果包含汇编源文件、目标文件和 <code>-o</code> 指定的链接产物。可以使用<br>
+<code>--assembly</code>、<code>--object</code>、<code>--assembler</code> 和 <code>--linker</code> 覆盖路径；<br>
+三种输出必须互不相同。语法、类型、访问控制、重载和泛型实例化仍由前端检查。</p>
+<h4>构建目标与支持范围</h4>
+<p>汇编语法在构建 AOT 编译器时确定：</p>
 <pre><code>cmake -S src -B src/build-masm -DAXIOM_AOT_ASSEMBLY_SYNTAX=MASM
 cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS</code></pre>
-<p><code>MASM</code> 生成 Intel/MASM 格式的 <code>.asm</code> 和 Windows <code>.obj</code>；<code>GAS</code> 生成<br>
-<code>.s</code>，在非 Windows 平台生成 <code>.o</code>。Linux 使用 ELF/GNU as 指令，macOS 使用<br>
-Mach-O 系统汇编器指令；x86-64 与 ARM64 入口寄存器按构建目标选择。MSVC 构建默认<br>
-选择 MASM，其他编译器默认选择 GAS。生成文件同时以注释列出函数、AXBIN 指令、<br>
-<code>CALL</code> 目标和常量说明，便于定位编译结果。</p>
+<p><code>MASM</code> 输出 <code>.asm</code>；<code>GAS</code> 输出带 <code>.intel_syntax noprefix</code> 的 <code>.s</code>。<br>
+两者都使用 x86-64 指令。MSVC 默认选择 MASM，其他编译器默认选择 GAS；<br>
+ARM64 尚未实现，生成器会明确拒绝该目标，不生成假的入口代码。</p>
+<p>当前原生后端支持 <code>int</code>、<code>byte</code>、<code>bool</code>、<code>float</code>、<code>void</code> 函数签名，<br>
+标量常量、局部变量、标量全局常量、算术<em>比较</em>布尔运算、条件分支、循环、递归、<br>
+多参数调用，以及使用这些操作的具体泛型实例。整数除法仍返回 <code>float</code>，<br>
+不是截断整数除法；整数范围仍为 -4294967296 到 4294967296。</p>
+<p>只降低程序入口和公开库函数能到达的函数。可达函数使用字符串、数组、List、对象、<br>
+handle、container、异常或 VM 内置/外部库函数时，会在生成阶段报错，指出函数名、<br>
+简记符号、指令序号和不支持的操作。不会回退到 VM，也不会产生伪装成原生程序的映像。<br>
+因此当前 <code>Error</code> 等对象标准库不能直接生成原生库，仍需要后续对象后端实现。</p>
+<p>原生保护检查整数溢出/越界、除零、取模零和最多 32 层调用深度。触发保护会执行<br>
+<code>ud2</code> 终止进程，当前不提供 VM 的可捕获 SourceError 或调用链。<br>
+单函数栈帧不能超过 4096 字节；超过时生成器报错。</p>
+<h4>调用约定与库模式</h4>
+<p>Windows 使用 x64 调用约定（包含 32 字节 shadow space），Linux/macOS 使用<br>
+System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用 XMM 寄存器，<br>
+多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 <code>int64_t</code>、<br>
+<code>uint8_t</code>、<code>bool</code> 和 <code>double</code>。导出函数内部的调用深度管理不占用用户参数。</p>
+<p>库模式使用 <code>--library</code> 或 <code>-LIB</code>，要求输入旁有同名 <code>.symbol</code>。<br>
+公开函数以简记符号直接导出，例如 <code>add(int,int):int</code> 导出为 <code>_Faddiii</code>，<br>
+宿主取得该地址后调用的就是本机函数，不是 AXBIN 加载描述符。<br>
+类/枚举的元数据记录不会作为函数导出。<br>
+<code>axiom_aot_library_entry()</code> 现在只返回原生 ABI 版本标记 <code>1</code>，不再返回旧描述符；<br>
+旧的描述符调用方式不兼容。</p>
+<p>程序的 <code>main</code> 必须无参数并返回 <code>int</code> 或 <code>void</code>。入口真实调用 main，<br>
+随后使用 Windows <code>ExitProcess</code> 或 Unix 系统调用退出；返回值作为进程退出状态，<br>
+受平台退出状态宽度限制。</p>
 <h4>工具链选择</h4>
-<p>Windows 默认调用 <code>bin/tools/axiom-as.exe</code> 和 <code>bin/tools/axiom-ld.exe</code>，并按<br>
-MASM<em>MSVC 工具约定传递 `</em>c <em>Fo... <code>、</code></em>OUT:... <code>、</code> <em>DLL <code>或</code></em>ENTRY `。<br>
-因此可以用真实工具替换这两个文件而无需额外开关，也可以显式指定路径：</p>
-<pre><code>axiom-aot program.axbin -o program.exe --assembler tools\my-as.exe \
-  --linker tools\my-ld.exe</code></pre>
-<p>仓库构建出的同名工具是验证流程用的占位实现，并兼容上述默认参数；在被真实工具<br>
-替换前，其产物仍带 <code>AXIOM_FAKE_OBJECT</code> 与 <code>AXIOM_FAKE_LINKED</code> 标记，不是可执行<br>
-程序。<code>--placeholder-tools</code> 可显式使用带 <code>--syntax</code>/<code>--kind</code> 的占位协议。</p>
-<p>Linux 和 macOS 默认直接调用系统 <code>as</code> 与 <code>ld</code>。当前链接命令使用 <code>ld -r</code> 生成<br>
-可重定位产物，以保留尚待实体运行库提供的 <code>axiom_aot_execute</code> 或<br>
-<code>axiom_aot_load_library</code> 入口；因此它验证真实汇编、目标文件和链接流程，但尚不等同<br>
-于可直接启动的最终程序。<code>--placeholder-tools</code> 可切回占位工具参数约定。</p>
-<p>库模式使用 <code>--library</code> 或 <code>-LIB</code>，要求输入旁存在同名 <code>.symbol</code>。生成的汇编<br>
-包含公开简记符号表，并把入口改为 <code>axiom_aot_library_entry</code>。检测到 <code>.symbol</code><br>
-却未启用库模式时，生成器会拒绝继续，避免把库误作程序。</p>
-<p>动态库中的 <code>axiom_core_aot_assembly_syntax</code> 和<br>
-<code>axiom_core_aot_assembly_extension</code> 可查询当前构建选择；<br>
-<code>axiom_core_generate_aot</code> 使用同一生成器和工具链流程。</p>
-<h3>排查问题</h3>
-<p>遇到编译错误时先根据行列定位源码。遇到运行时错误时，可按以下顺序检查：</p>
-<ol>
-<li>使用 <code>axbin-dump</code> 确认入口函数和调用目标。</li>
-<li>检查数组下标、未初始化值和 <code>Error.message</code>。</li>
-<li>检查应用旁边是否存在所需的 <code>.axbin</code>、DLL 或共享库依赖。</li>
-<li>修改工具链源码后重新运行 <code>src\build.bat</code>，确保完整测试通过。</li>
-</ol>
+<p>Windows 默认调用软件旁 <code>tools/axiom-as.exe</code> 与 <code>tools/axiom-ld.exe</code>。<br>
+MASM 参数为 <code>/nologo /c /Fo...</code>；MSVC 参数使用 <code>/OUT:...</code>，<br>
+程序添加 <code>/ENTRY:axiom_aot_entry</code>，DLL 添加 <code>/DLL /NOENTRY</code> 和公开函数导出。<br>
+DLL 不需要 CRT；EXE 需要 x64 <code>kernel32.lib</code>（优先查找链接器旁的文件，否则由<br>
+链接器的 LIB 搜索路径查找）。完整工具链由用户提供，无需安装整个 SDK。</p>
+<p>复制工具时选择 x64 主机目录中的 <code>ml64.exe</code> 与 <code>link.exe</code>，并把链接器需要的<br>
+<code>mspdbcore.dll</code> 一起复制；否则可能遇到 <code>0xC000007B</code> 或 <code>LNK1171</code>。<br>
+也可以用 <code>--assembler</code>、<code>--linker</code> 指向已安装的原始工具。</p>
+<p>Linux 默认使用 <code>as --64</code> 和 <code>ld -e axiom_aot_entry</code>，库模式使用 <code>ld -shared</code>；<br>
+macOS 默认使用系统 <code>as -arch x86_64</code> 与 <code>ld</code>，库模式使用 <code>-dylib</code>。<br>
+链接阶段不再使用 <code>ld -r</code>。Windows GAS 需要支持 x86-64 的 GNU 工具链，<br>
+只有 i686 支持的汇编器不能处理该输出。</p>
+<p>仓库构建的同名工具仍是占位实现，仅验证参数与流程，其输出带<br>
+<code>AXIOM_FAKE_OBJECT</code> / <code>AXIOM_FAKE_LINKED</code> 标记，不能执行。<br>
+替换为真实工具后才能得到机器码。可以用 <code>--placeholder-tools</code> 显式选择占位协议。</p>
+<h4>验证与排查</h4>
+<p>新增 <code>aot_native_lowering</code> 测试检查真实控制流、无 VM 映像和不支持功能的诊断。<br>
+构建环境能找到原生工具时，<code>aot_native_execution</code> 会汇编、链接并执行本机库，<br>
+对比 VM 结果；Windows 存在 kernel32 导入库时还测试 EXE 和异常保护。<br>
+本次在 Windows x64 的真实 MASM/MSVC 工具链验证了 DLL、EXE；<br>
+Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
+<p>生成的汇编注释保留函数、指令、调用目标和常量说明，可与 <code>axbin-dump</code> 对照。<br>
+动态库 C API <code>axiom_core_generate_aot</code> 复用同一原生生成器和工具调用流程。</p>
 </body>
 </html>

@@ -56,8 +56,9 @@ int main(void) {
 链接器路径。<code>use_system_tools</code> 非零时采用系统 <code>as</code>/<code>ld</code> 参数形式，否则采用<br>
 仓库占位工具的参数形式；<code>library_mode</code> 非零时生成库入口。Windows 随发布目录提供<br>
 的占位工具兼容 MASM/MSVC 参数但只验证流程，不生成可运行程序；替换成真实工具后可<br>
-直接使用默认系统模式。Linux 和 macOS 可传入 <code>as</code> 与 <code>ld</code>，当前链接阶段生成<br>
-保留运行库入口的可重定位产物。</p>
+直接使用默认系统模式。Linux 和 macOS 可传入 <code>as</code> 与 <code>ld</code>，链接阶段生成原生<br>
+可执行文件或共享库，不再生成保留 VM 入口的可重定位容器。当前原生后端的支持范围、<br>
+调用约定和平台验证边界见 <a href="bytecode-and-aot.html">bytecode-and-aot</a>；不支持的操作在生成阶段明确报错。</p>
 <h3>链接与部署</h3>
 <p>使用 CMake 的 C 或 C++ 项目可以包含 <code>axiom/runtime.h</code>，并链接 AxiomCore 的导入库。<br>
 运行时应把动态库放在应用程序可搜索的位置；Windows 最简单的做法是把<br>

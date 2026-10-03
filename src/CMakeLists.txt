@@ -14,7 +14,7 @@ endif()
 string(TOUPPER "${AXIOM_AOT_ASSEMBLY_SYNTAX}" AXIOM_AOT_ASSEMBLY_SYNTAX)
 set_property(CACHE AXIOM_AOT_ASSEMBLY_SYNTAX PROPERTY STRINGS MASM GAS)
 
-add_library(axiom_bytecode STATIC src/bytecode.cpp src/language.cpp src/aot.cpp)
+add_library(axiom_bytecode STATIC src/bytecode.cpp src/language.cpp src/aot.cpp src/aot_native.cpp)
 set_target_properties(axiom_bytecode PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(axiom_bytecode PUBLIC include)
 if(AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM")
@@ -87,6 +87,34 @@ target_compile_definitions(aot_tests PRIVATE
     AXIOM_TEST_LINKER="$<TARGET_FILE:axiom-ld>")
 add_dependencies(aot_tests axiom-as axiom-ld)
 add_test(NAME aot_assembly_generation COMMAND aot_tests)
+add_executable(aot_native_tests tools/tests/aot_native_tests.cpp)
+target_link_libraries(aot_native_tests PRIVATE axiom_bytecode)
+add_test(NAME aot_native_lowering COMMAND aot_native_tests)
+if(WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM")
+    find_program(AXIOM_NATIVE_ASSEMBLER NAMES ml64.exe)
+    find_program(AXIOM_NATIVE_LINKER NAMES link.exe)
+    find_library(AXIOM_NATIVE_KERNEL32 NAMES kernel32 PATHS
+        ENV LIB
+        "C:/Program Files (x86)/Windows Kits/10/Lib/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/um/x64")
+    if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER)
+        if(AXIOM_NATIVE_KERNEL32)
+            get_filename_component(AXIOM_NATIVE_LIB_DIR "${AXIOM_NATIVE_KERNEL32}" DIRECTORY)
+            add_test(NAME aot_native_execution COMMAND aot_native_tests
+                "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}" --executables)
+            set_tests_properties(aot_native_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+        else()
+            add_test(NAME aot_native_execution COMMAND aot_native_tests
+                "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+        endif()
+    endif()
+elseif(UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")
+    find_program(AXIOM_NATIVE_ASSEMBLER NAMES as)
+    find_program(AXIOM_NATIVE_LINKER NAMES ld)
+    if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER)
+        add_test(NAME aot_native_execution COMMAND aot_native_tests
+            "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}" --executables)
+    endif()
+endif()
 add_executable(runtime_library_tests tools/tests/runtime_library_tests.cpp)
 target_link_libraries(runtime_library_tests PRIVATE axiom_core)
 target_compile_definitions(runtime_library_tests PRIVATE

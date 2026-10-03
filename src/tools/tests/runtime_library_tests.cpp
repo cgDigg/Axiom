@@ -59,6 +59,22 @@ int main() {
         require(axiom_core_generate_aot(binary.string().c_str(), assembly_output.string().c_str(),
                     object_output.string().c_str(), linked_output.string().c_str(),
                     AXIOM_TEST_ASSEMBLER, AXIOM_TEST_LINKER, 0, 0,
+                    error, sizeof(error)) != 0,
+            "VM-only os function must not silently fall back to VM in native AOT");
+        require(std::string(error).find("native AOT: function") != std::string::npos,
+            "unsupported native operation must report the function");
+        {
+            std::ofstream stream(source);
+            stream << "func main:int() {\n"
+                      "    return 42;\n"
+                      "}\n";
+        }
+        require(axiom_core_compile(source.string().c_str(), binary.string().c_str(),
+                    error, sizeof(error)) == 0,
+            std::string("scalar compile failed: ") + error);
+        require(axiom_core_generate_aot(binary.string().c_str(), assembly_output.string().c_str(),
+                    object_output.string().c_str(), linked_output.string().c_str(),
+                    AXIOM_TEST_ASSEMBLER, AXIOM_TEST_LINKER, 0, 0,
                     error, sizeof(error)) == 0,
             std::string("AOT generation failed: ") + error);
         require(fs::exists(assembly_output) && fs::exists(object_output) && fs::exists(linked_output),

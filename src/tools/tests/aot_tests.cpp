@@ -67,8 +67,11 @@ int main() {
                         ? "; axiom-aot-syntax: masm"
                         : "# axiom-aot-syntax: gas"),
             "assembly syntax marker is missing");
-        require(artifacts.assembly.find("axiom_program:") != std::string::npos,
-            "encoded AXBIN payload is missing");
+        require(artifacts.assembly.find("axiom_program:") == std::string::npos &&
+                artifacts.assembly.find("axiom_aot_execute") == std::string::npos,
+            "native AOT must not embed AXBIN or invoke an interpreter");
+        require(artifacts.assembly.find("call axiom_fn_0") != std::string::npos,
+            "native entry does not really call main");
         require(artifacts.assembly.find("function[0] main") != std::string::npos,
             "function annotation is missing");
         require(artifacts.assembly.find("constant[0] = int(42)") != std::string::npos,
@@ -143,6 +146,10 @@ int main() {
         const auto library_text = read_file(library_assembly);
         require(library_text.find("axiom_aot_library_entry") != std::string::npos,
             "library assembly entry is missing");
+        require(library_text.find("axiom-export: _Faddiii=axiom_export_0") != std::string::npos,
+            "native callable library export is missing");
+        require(library_text.find("axiom_aot_load_library") == std::string::npos,
+            "library assembly still depends on a missing runtime entry");
         require(library_text.find("export[0] _Faddiii") != std::string::npos,
             "library export metadata is missing");
         require(read_file(library_linked).find("kind=library") != std::string::npos,
@@ -159,11 +166,11 @@ int main() {
                 "MSVC linker did not receive library mode");
         } else {
             require(fs::is_regular_file(system_library_linked),
-                "system linker did not create the library-mode relocatable output");
+                "system linker did not create the native library output");
         }
 #else
         require(fs::is_regular_file(system_library_linked),
-            "system linker did not create the library-mode relocatable output");
+            "system linker did not create the native library output");
 #endif
 
         auto missing_symbol_binary = directory / "missing-symbol.axbin";
