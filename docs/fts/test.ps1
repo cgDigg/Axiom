@@ -35,7 +35,9 @@ try {
     if (-not $indexHtml.Contains('href="classes.html"')) {
         throw 'The generated index does not link to classes.html'
     }
-    if (-not $performanceHtml.Contains('编译 5000 函数压力源码')) {
+    if (-not $performanceHtml.Contains('functions_10000') -or
+        -not $performanceHtml.Contains('完整 AOT') -or
+        -not $performanceHtml.Contains('原生 AOT')) {
         throw 'The performance table content was not preserved'
     }
 

@@ -1,0 +1,17 @@
+func calculate:int(int limit) {
+    value index:int = 0;
+    value total:int = 0;
+    while index < limit; {
+        if index % 2 == 0; {
+            total = total + index % 7;
+        } else {
+            total = total - index % 5;
+        }
+        index = index + 1;
+    }
+    return total;
+}
+
+func main:int() {
+    return calculate(10000000) - 4999998;
+}

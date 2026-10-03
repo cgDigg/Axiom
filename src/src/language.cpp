@@ -1773,13 +1773,89 @@ std::vector<std::string> split_fields(const std::string&line,char delimiter){std
 std::string hex_text(std::string_view value){static constexpr char digits[]="0123456789abcdef";std::string result;result.reserve(value.size()*2);for(unsigned char byte:value){result.push_back(digits[byte>>4]);result.push_back(digits[byte&15]);}return result;}
 std::string unhex_text(std::string_view value){if(value.size()%2)throw SourceError("invalid hex text in symbol file");auto digit=[](char c)->unsigned{if(c>='0'&&c<='9')return static_cast<unsigned>(c-'0');if(c>='a'&&c<='f')return static_cast<unsigned>(c-'a'+10);if(c>='A'&&c<='F')return static_cast<unsigned>(c-'A'+10);throw SourceError("invalid hex text in symbol file");};std::string result;result.reserve(value.size()/2);for(std::size_t i=0;i<value.size();i+=2)result.push_back(static_cast<char>((digit(value[i])<<4)|digit(value[i+1])));return result;}
 std::string global_literal(const GlobalAst&global){auto*literal=dynamic_cast<LiteralExpr*>(global.initializer.get());if(!literal)throw SourceError("exported global const initializer must be a literal: "+global.name,global.line,global.column);if(auto*value=std::get_if<std::int64_t>(&literal->value))return "i:"+std::to_string(*value);if(auto*value=std::get_if<double>(&literal->value)){std::ostringstream text;text<<std::setprecision(17)<<*value;return "f:"+text.str();}if(auto*value=std::get_if<bool>(&literal->value))return std::string("b:")+(*value?'1':'0');return std::string(literal->object_string?"S:":"s:")+hex_text(std::get<std::string>(literal->value));}
+std::string_view canonical_symbol_kind(std::string_view kind) {
+    // Legacy symbol files remain readable, but newly emitted tags are ASCII.
+    if (kind == "空间") {
+        return "class";
+    }
+    if (kind == "枚举") {
+        return "enum";
+    }
+    if (kind == "成员") {
+        return "member";
+    }
+    if (kind == "方法") {
+        return "method";
+    }
+    if (kind == "静态方法") {
+        return "static_method";
+    }
+    if (kind == "函数") {
+        return "function";
+    }
+    return kind;
+}
 void import_symbols(const std::filesystem::path&path,const std::string&library,const std::string&origin,ModuleAst&module){
     std::ifstream input(path,std::ios::binary);if(!input)throw SourceError("cannot open symbol file: "+path.string());std::string line;
     while(std::getline(input,line)){
-        if(!line.empty()&&line.back()=='\r')line.pop_back();if(line.empty())continue;auto fields=split_fields(line,'|');if(fields.size()!=5)throw SourceError("invalid symbol line in "+path.string()+": "+line);
-        if(fields[1]=="global"){auto metadata=split_fields(fields[4],',');if(metadata.size()!=2||metadata[1].size()<2||metadata[1][1]!=':')throw SourceError("invalid global symbol: "+fields[0]);GlobalAst global;global.name=fields[0];global.namespace_name=metadata[0];global.origin=origin;global.type=symbol_type(fields[3]);global.constant=true;auto literal=std::make_unique<LiteralExpr>();auto payload=metadata[1].substr(2);switch(metadata[1][0]){case'i':literal->value=std::stoll(payload);break;case'f':literal->value=std::stod(payload);break;case'b':literal->value=payload=="1";break;case'S':literal->object_string=true;[[fallthrough]];case's':literal->value=unhex_text(payload);break;default:throw SourceError("invalid global literal tag: "+fields[0]);}global.initializer=std::move(literal);module.globals.push_back(std::move(global));continue;}
-        if(fields[1]=="空间"||fields[1]=="枚举"){SpaceAst space;space.name=fields[0];space.base_name=fields[4];space.visibility=Visibility::public_access;space.non_type=true;space.enumeration=fields[1]=="枚举";module.spaces.push_back(std::move(space));continue;}
-        if (fields[1] == "friend_function" || fields[1] == "friend_class" || fields[1] == "friend_method") {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line.empty()) {
+            continue;
+        }
+        auto fields = split_fields(line, '|');
+        if (fields.size() != 5) {
+            throw SourceError("invalid symbol line in " + path.string() + ": " + line);
+        }
+        const auto kind = canonical_symbol_kind(fields[1]);
+        if (kind == "global") {
+            auto metadata = split_fields(fields[4], ',');
+            if (metadata.size() != 2 || metadata[1].size() < 2 || metadata[1][1] != ':') {
+                throw SourceError("invalid global symbol: " + fields[0]);
+            }
+            GlobalAst global;
+            global.name = fields[0];
+            global.namespace_name = metadata[0];
+            global.origin = origin;
+            global.type = symbol_type(fields[3]);
+            global.constant = true;
+            auto literal = std::make_unique<LiteralExpr>();
+            auto payload = metadata[1].substr(2);
+            switch (metadata[1][0]) {
+            case 'i':
+                literal->value = std::stoll(payload);
+                break;
+            case 'f':
+                literal->value = std::stod(payload);
+                break;
+            case 'b':
+                literal->value = payload == "1";
+                break;
+            case 'S':
+                literal->object_string = true;
+                [[fallthrough]];
+            case 's':
+                literal->value = unhex_text(payload);
+                break;
+            default:
+                throw SourceError("invalid global literal tag: " + fields[0]);
+            }
+            global.initializer = std::move(literal);
+            module.globals.push_back(std::move(global));
+            continue;
+        }
+        if (kind == "class" || kind == "enum") {
+            SpaceAst space;
+            space.name = fields[0];
+            space.base_name = fields[4];
+            space.visibility = Visibility::public_access;
+            space.non_type = true;
+            space.enumeration = kind == "enum";
+            module.spaces.push_back(std::move(space));
+            continue;
+        }
+        if (kind == "friend_function" || kind == "friend_class" || kind == "friend_method") {
             auto space = std::find_if(module.spaces.begin(), module.spaces.end(), [&](const SpaceAst&candidate) {
                 return candidate.name == fields[0];
             });
@@ -1787,8 +1863,8 @@ void import_symbols(const std::filesystem::path&path,const std::string&library,c
                 throw SourceError("friend appears before its space symbol: " + fields[0]);
             }
             FriendAst item;
-            item.kind = fields[1] == "friend_function" ? FriendKind::function
-                : fields[1] == "friend_class" ? FriendKind::class_type
+            item.kind = kind == "friend_function" ? FriendKind::function
+                : kind == "friend_class" ? FriendKind::class_type
                 : FriendKind::method;
             item.target = fields[4];
             if (item.kind == FriendKind::method) {
@@ -1802,7 +1878,38 @@ void import_symbols(const std::filesystem::path&path,const std::string&library,c
             space->friends.push_back(std::move(item));
             continue;
         }
-        if(fields[1]=="成员"||fields[1]=="override_member"){auto separator=fields[0].find('.');if(separator==std::string::npos)throw SourceError("invalid member symbol name: "+fields[0]);auto owner=fields[0].substr(0,separator);auto space=std::find_if(module.spaces.begin(),module.spaces.end(),[&](const SpaceAst&candidate){return candidate.name==owner;});if(space==module.spaces.end())throw SourceError("member appears before its space symbol: "+fields[0]);auto metadata=split_fields(fields[4],',');if(metadata.size()<2||metadata.size()>3)throw SourceError("invalid member metadata: "+fields[0]);SpaceMember member;member.name=fields[0].substr(separator+1);member.type=symbol_type(fields[3]);member.visibility=fields[1]=="override_member"?Visibility::override_access:metadata[0]=="private"?Visibility::private_access:metadata[0]=="static"?Visibility::static_access:Visibility::public_access;member.constant=metadata[1]=="1";if(metadata.size()==3){auto initializer=std::make_unique<LiteralExpr>();initializer->value=std::stoll(metadata[2]);member.initializer=std::move(initializer);}space->members.push_back(std::move(member));continue;}
+        if (kind == "member" || kind == "override_member") {
+            auto separator = fields[0].find('.');
+            if (separator == std::string::npos) {
+                throw SourceError("invalid member symbol name: " + fields[0]);
+            }
+            auto owner = fields[0].substr(0, separator);
+            auto space = std::find_if(module.spaces.begin(), module.spaces.end(), [&](const SpaceAst& candidate) {
+                return candidate.name == owner;
+            });
+            if (space == module.spaces.end()) {
+                throw SourceError("member appears before its space symbol: " + fields[0]);
+            }
+            auto metadata = split_fields(fields[4], ',');
+            if (metadata.size() < 2 || metadata.size() > 3) {
+                throw SourceError("invalid member metadata: " + fields[0]);
+            }
+            SpaceMember member;
+            member.name = fields[0].substr(separator + 1);
+            member.type = symbol_type(fields[3]);
+            member.visibility = kind == "override_member" ? Visibility::override_access
+                : metadata[0] == "private" ? Visibility::private_access
+                : metadata[0] == "static" ? Visibility::static_access
+                : Visibility::public_access;
+            member.constant = metadata[1] == "1";
+            if (metadata.size() == 3) {
+                auto initializer = std::make_unique<LiteralExpr>();
+                initializer->value = std::stoll(metadata[2]);
+                member.initializer = std::move(initializer);
+            }
+            space->members.push_back(std::move(member));
+            continue;
+        }
         FunctionAst function;
         function.result = symbol_type(fields[3]);
         function.external_library = library;
@@ -1818,15 +1925,15 @@ void import_symbols(const std::filesystem::path&path,const std::string&library,c
                 function.parameters.push_back({"arg" + std::to_string(index), symbol_type(parameters[index])});
             }
         }
-        if (fields[1] == "function" || fields[1] == "函数" || fields[1] == "free_operator") {
+        if (kind == "function" || kind == "free_operator") {
             function.name = fields[0];
-            function.operator_result = fields[1] == "free_operator";
+            function.operator_result = kind == "free_operator";
             module.functions.push_back(std::move(function));
             continue;
         }
-        const auto private_tag = fields[1] == "private_method" || fields[1] == "private_static_method" ||
-            fields[1] == "private_operator_left" || fields[1] == "private_operator_right";
-        const auto scoped_tag = fields[1] == "静态方法" || fields[1] == "private_static_method";
+        const auto private_tag = kind == "private_method" || kind == "private_static_method" ||
+            kind == "private_operator_left" || kind == "private_operator_right";
+        const auto scoped_tag = kind == "static_method" || kind == "private_static_method";
         const auto scoped_name = fields[0].find("::") != std::string::npos;
         auto separator = fields[0].find(scoped_name ? "::" : ".");
         if (separator == std::string::npos) {
@@ -1836,13 +1943,13 @@ void import_symbols(const std::filesystem::path&path,const std::string&library,c
         function.owner = owner;
         function.name = fields[0].substr(separator + (scoped_name ? 2 : 1));
         function.visibility = private_tag ? Visibility::private_access
-            : fields[1] == "override_method" ? Visibility::override_access
+            : kind == "override_method" ? Visibility::override_access
             : scoped_tag ? Visibility::static_access
             : Visibility::public_access;
-        if (fields[1] == "operator_left" || fields[1] == "operator_right" ||
-            fields[1] == "private_operator_left" || fields[1] == "private_operator_right") {
+        if (kind == "operator_left" || kind == "operator_right" ||
+            kind == "private_operator_left" || kind == "private_operator_right") {
             function.operator_result = true;
-            function.self_parameter_index = fields[1].ends_with("left") ? 0u : 1u;
+            function.self_parameter_index = kind.ends_with("left") ? 0u : 1u;
         }
         auto space = std::find_if(module.spaces.begin(), module.spaces.end(), [&](const SpaceAst&candidate) {
             return candidate.name == owner;
@@ -1892,7 +1999,7 @@ std::string symbol_text(const ModuleAst&module){
         if (space.visibility != Visibility::public_access) {
             continue;
         }
-        output << space.name << '|' << (space.enumeration ? "枚举" : "空间") << '|'
+        output << space.name << '|' << (space.enumeration ? "enum" : "class") << '|'
                << space_symbol(space.name) << '|' << space.name << '|' << space.base_name << '\n';
         for (const auto&item : space.friends) {
             const auto tag = item.kind == FriendKind::function ? "friend_function"
@@ -1910,7 +2017,7 @@ std::string symbol_text(const ModuleAst&module){
                 : member.visibility == Visibility::override_access ? "override"
                 : "public";
             output << space.name << '.' << member.name << '|'
-                   << (member.visibility == Visibility::override_access ? "override_member" : "成员") << '|'
+                   << (member.visibility == Visibility::override_access ? "override_member" : "member") << '|'
                    << space_symbol(space.name) << "@_V" << member.name << '|'
                    << member.type.display() << '|' << access << ',' << (member.constant ? 1 : 0);
             if (space.enumeration && member.initializer) {
@@ -1940,7 +2047,7 @@ std::string symbol_text(const ModuleAst&module){
             } else if (method.visibility == Visibility::override_access) {
                 tag = "override_method";
             } else {
-                tag = scoped_method ? "静态方法" : "方法";
+                tag = scoped_method ? "static_method" : "method";
             }
             output << space.name << (scoped_method ? "::" : ".") << method.name << '|'
                    << tag << '|' << ast_function_symbol(method) << '|'

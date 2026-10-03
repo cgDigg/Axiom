@@ -54,6 +54,30 @@ from file import helpers;</code></pre>
 <h3>公开接口</h3>
 <p>顶层 <code>public</code> 函数和 <code>public class</code> 会写入符号表；顶层 <code>static</code> 声明只在库内<br>
 可见。类成员仍遵守各自的 <code>public</code>、<code>private</code>、<code>static</code> 和 <code>override</code> 规则。</p>
+<h3>符号表格式</h3>
+<p><code>.symbol</code> 每行包含五个以 <code>|</code> 分隔的字段。符号种类统一使用英文 ASCII 标签，<br>
+不会输出中文标签；名称与简记符号的编码规则不变：</p>
+<pre><code>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
+add|function|_Faddiii|int|int,int
+nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
+nsp_std_Group.key|member|_Cnsp_std_Group@_Vkey|List&lt;string&gt;|private,0
+nsp_std_Group.getkey|method|_Cnsp_std_Group@_Fgetkeystringl|List&lt;string&gt;|
+Tools::answer|static_method|_NI_CTools@_Fansweri|int|</code></pre>
+<p>符号种类与补充信息：</p>
+<ul>
+<li><code>kind</code> | <code>type</code> 与 <code>metadata</code></li>
+<li><code>function</code>、<code>free_operator</code> | 返回类型与逗号分隔的形参类型。</li>
+<li><code>global</code> | 常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码。</li>
+<li><code>class</code>、<code>enum</code> | 类或枚举自身的类型名与基类名（没有基类时为空）。</li>
+<li><code>member</code>、<code>override_member</code> | 成员类型与访问级别、const 标志；枚举成员另带整数值。</li>
+<li><code>method</code>、<code>static_method</code>、<code>private_method</code>、<code>private_static_method</code>、<code>override_method</code> | 返回类型与逗号分隔的形参类型。</li>
+<li><code>operator_left</code>、<code>operator_right</code>、<code>private_operator_left</code>、<code>private_operator_right</code> | 操作符返回类型与形参类型；left/right 表示隐式 self 的位置。</li>
+<li><code>friend_function</code>、<code>friend_class</code>、<code>friend_method</code> | 类型字段为 <code>void</code>，简记符号字段为空，补充信息为友元绝对目标的规范化名称。</li>
+</ul>
+<p><code>class</code> 同时记录类型空间与非类型空间；是否有可访问的 <code>init</code> 决定其能否实例化。<br>
+实例方法名称使用 <code>.</code>，静态方法使用 <code>::</code>。成员布局仍可包含私有字段，但导出记录<br>
+不授予私有访问权。编译器仍可读取旧版本使用中文种类标签的符号表；重新编译库后，<br>
+新生成的符号表全部采用上述英文标签。</p>
 <h3>C 扩展</h3>
 <p><code>import sample;</code> 也可以导入配套头文件和 DLL/共享库组成的 C 扩展。头文件中的函数<br>
 使用 <code>AXIOM_C_EXPORT</code> 或 <code>extern "C"</code> 声明，语言侧通过 <code>sample::function(...)</code><br>

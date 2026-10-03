@@ -96,6 +96,40 @@ axiomc.exe math.ax --library
 顶层 ` public ` 函数和 ` public class ` 会写入符号表；顶层 ` static ` 声明只在库内
 可见。类成员仍遵守各自的 ` public `、` private `、` static ` 和 ` override ` 规则。
 
+符号表格式
++++++
+
+
+` .symbol ` 每行包含五个以 ` | ` 分隔的字段。符号种类统一使用英文 ASCII 标签，
+不会输出中文标签；名称与简记符号的编码规则不变：
+
+:: codebox{
+<name>|<kind>|<symbol>|<type>|<metadata>
+add|function|_Faddiii|int|int,int
+nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
+nsp_std_Group.key|member|_Cnsp_std_Group@_Vkey|List<string>|private,0
+nsp_std_Group.getkey|method|_Cnsp_std_Group@_Fgetkeystringl|List<string>|
+Tools::answer|static_method|_NI_CTools@_Fansweri|int|
+}
+
+符号种类与补充信息：
+
+:: list{
+` kind ` | ` type ` 与 ` metadata `
+` function `、` free_operator ` | 返回类型与逗号分隔的形参类型。
+` global ` | 常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码。
+` class `、` enum ` | 类或枚举自身的类型名与基类名（没有基类时为空）。
+` member `、` override_member ` | 成员类型与访问级别、const 标志；枚举成员另带整数值。
+` method `、` static_method `、` private_method `、` private_static_method `、` override_method ` | 返回类型与逗号分隔的形参类型。
+` operator_left `、` operator_right `、` private_operator_left `、` private_operator_right ` | 操作符返回类型与形参类型；left/right 表示隐式 self 的位置。
+` friend_function `、` friend_class `、` friend_method ` | 类型字段为 ` void `，简记符号字段为空，补充信息为友元绝对目标的规范化名称。
+}
+
+` class ` 同时记录类型空间与非类型空间；是否有可访问的 ` init ` 决定其能否实例化。
+实例方法名称使用 ` . `，静态方法使用 ` :: `。成员布局仍可包含私有字段，但导出记录
+不授予私有访问权。编译器仍可读取旧版本使用中文种类标签的符号表；重新编译库后，
+新生成的符号表全部采用上述英文标签。
+
 C 扩展
 ++++
 

@@ -103,8 +103,26 @@ from file import helpers;
 <p>顶层 <code class="docutils literal notranslate"><span class="pre">public</span></code> 函数和 <code class="docutils literal notranslate"><span class="pre">public</span> <span class="pre">class</span></code> 会写入符号表；顶层 <code class="docutils literal notranslate"><span class="pre">static</span></code> 声明只在库内
 可见。类成员仍遵守各自的 <code class="docutils literal notranslate"><span class="pre">public</span></code>、<code class="docutils literal notranslate"><span class="pre">private</span></code>、<code class="docutils literal notranslate"><span class="pre">static</span></code> 和 <code class="docutils literal notranslate"><span class="pre">override</span></code> 规则。</p>
 </section>
+<section id="symbol-format">
+<h2><span class="section-number">17.6. </span>符号表格式<a class="headerlink" href="#symbol-format" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate">.symbol</code> 每行包含五个以 <code class="docutils literal notranslate">|</code> 分隔的字段。符号种类统一使用英文 ASCII 标签，不会输出中文标签；名称与简记符号的编码规则不变：</p>
+<pre>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
+add|function|_Faddiii|int|int,int
+nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
+nsp_std_Group.key|member|_Cnsp_std_Group@_Vkey|List&lt;string&gt;|private,0
+nsp_std_Group.getkey|method|_Cnsp_std_Group@_Fgetkeystringl|List&lt;string&gt;|
+Tools::answer|static_method|_NI_CTools@_Fansweri|int|</pre>
+<table class="docutils align-default"><thead><tr><th><code class="docutils literal notranslate">kind</code></th><th><code class="docutils literal notranslate">type</code> 与 <code class="docutils literal notranslate">metadata</code></th></tr></thead><tbody><tr><td><code class="docutils literal notranslate">function</code>、<code class="docutils literal notranslate">free_operator</code></td><td>返回类型与逗号分隔的形参类型</td></tr>
+<tr><td><code class="docutils literal notranslate">global</code></td><td>常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码</td></tr>
+<tr><td><code class="docutils literal notranslate">class</code>、<code class="docutils literal notranslate">enum</code></td><td>类或枚举自身的类型名与基类名，没有基类时为空</td></tr>
+<tr><td><code class="docutils literal notranslate">member</code>、<code class="docutils literal notranslate">override_member</code></td><td>成员类型与访问级别、const 标志；枚举成员另带整数值</td></tr>
+<tr><td><code class="docutils literal notranslate">method</code>、<code class="docutils literal notranslate">static_method</code>、<code class="docutils literal notranslate">private_method</code>、<code class="docutils literal notranslate">private_static_method</code>、<code class="docutils literal notranslate">override_method</code></td><td>返回类型与逗号分隔的形参类型</td></tr>
+<tr><td><code class="docutils literal notranslate">operator_left</code>、<code class="docutils literal notranslate">operator_right</code>、<code class="docutils literal notranslate">private_operator_left</code>、<code class="docutils literal notranslate">private_operator_right</code></td><td>操作符返回类型与形参类型；left/right 表示隐式 self 的位置</td></tr>
+<tr><td><code class="docutils literal notranslate">friend_function</code>、<code class="docutils literal notranslate">friend_class</code>、<code class="docutils literal notranslate">friend_method</code></td><td>类型为 <code class="docutils literal notranslate">void</code>，简记符号为空，补充信息为友元绝对目标的规范化名称</td></tr></tbody></table>
+<p><code class="docutils literal notranslate">class</code> 同时记录类型空间与非类型空间；是否有可访问的 <code class="docutils literal notranslate">init</code> 决定其能否实例化。实例方法名称使用 <code class="docutils literal notranslate">.</code>，静态方法使用 <code class="docutils literal notranslate">::</code>。成员布局仍可包含私有字段，但导出记录不授予私有访问权。编译器仍可读取旧版本使用中文种类标签的符号表；重新编译库后，新生成的符号表全部采用上述英文标签。</p>
+</section>
 <section id="c">
-<h2><span class="section-number">17.6. </span>C 扩展<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.7. </span>C 扩展<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">sample;</span></code> 也可以导入配套头文件和 DLL/共享库组成的 C 扩展。头文件中的函数
 使用 <code class="docutils literal notranslate"><span class="pre">AXIOM_C_EXPORT</span></code> 或 <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> 声明，语言侧通过 <code class="docutils literal notranslate"><span class="pre">sample::function(...)</span></code>
 调用。当前 C ABI 支持基础类型，单个函数最多四个参数；数组和类对象不能跨 C ABI 传递。</p>
@@ -164,7 +182,8 @@ from file import helpers;
 <li class="toctree-l2"><a class="reference internal" href="#id4">17.3. 多源文件编译</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">17.4. 二进制库</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id6">17.5. 公开接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#c">17.6. C 扩展</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#symbol-format">17.6. 符号表格式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c">17.7. C 扩展</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>

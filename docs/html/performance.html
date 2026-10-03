@@ -33,138 +33,129 @@
 
           <div class="body" role="main">
             
-  <section id="id1">
-<h1><span class="section-number">21. </span>性能测试与分析<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
-<p>本页记录 2026-09-30 对 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code> 发布版的黑盒测试。结果不是语言规范，也不应
-视为其他计算机上的固定指标；它的用途是建立可重复的性能基线，帮助发现后续版本的
-退化。</p>
-<section id="id2">
-<h2><span class="section-number">21.1. </span>测试环境<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
-<ul class="simple">
-<li><p>Windows NT 10.0.26300.0，64 位进程；</p></li>
-<li><p>Intel64 Family 6 Model 183 Stepping 1，24 个逻辑处理器；</p></li>
-<li><p>PowerShell 7.6.5；</p></li>
-<li><p>发布工具生成时间为 2026-09-30 22:15 左右；</p></li>
-<li><p>所有测试均使用 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code>，没有使用开发构建目录中的程序。</p></li>
+  <section id="id1"><h1><span class="section-number">21. </span>Axiom 汇编 AOT 性能测试与分析</h1>
+<p>本报告以 2026-10-03 的 <code class="docutils literal notranslate">src/dist/bin</code> 二进制快照重新测试，覆盖旧版性能报告。测量对象是真实 x86-64 汇编 AOT：原生函数使用 CPU 的 call/ret，控制流使用 jmp/jnz，不是嵌入 AXBIN 后再调用 VM。全部负载的 VM 和原生程序均通过退出码 0 的结果校验。</p>
+<p>核心结果：1000 万轮整数循环 VM 为 1397.431 ms，原生 AOT 为 34.136 ms，端到端运行加速比 40.94 倍；200 万轮函数调用为 27.64 倍，1000 万轮交替分支为 40.89 倍。10000 函数压力源码编译为 2675.015 ms，完整 AOT 为 1409.597 ms。这些是本机中位数，不是跨平台保证。</p>
+<h2 id="id2">测试环境与版本锁定</h2>
+<ul>
+<li>Windows NT 10.0.26300.0，x64；Intel64 Family 6 Model 183 Stepping 1，24 个逻辑处理器；PowerShell 7.6.5。</li>
+<li>工具来自 <code class="docutils literal notranslate">src/dist/bin</code>，先复制到本轮输出目录的 <code class="docutils literal notranslate">tools/</code>，整个测量过程使用该固定副本；不使用开发构建中的工具。</li>
+<li>真实工具链：MSVC <code class="docutils literal notranslate">14.51.36231/bin/Hostx64/x64/ml64.exe</code> 和同目录 <code class="docutils literal notranslate">link.exe</code>，工具版本横幅 14.51.36260.0；Windows SDK 10.0.26100.0 的 um/x64 库。</li>
+<li>显式指定真实汇编器与链接器，未使用发布目录 <code class="docutils literal notranslate">tools/</code> 下的占位工具。原生链接命令使用 <code class="docutils literal notranslate">/NODEFAULTLIB</code>，链接 <code class="docutils literal notranslate">kernel32.lib</code>。</li>
+<li>最终测量记录时间为 2026-10-03 17:02:36 +08:00；完整原始数据包含工具链绝对路径、工具 SHA-256、产物大小及每次计时。</li>
+</ul>
+<div style="overflow-x:auto"><table class="docutils align-default">
+<thead><tr><th>文件</th><th>字节</th><th>SHA-256</th></tr></thead>
+<tbody><tr><td>axiomc.exe</td><td>668160</td><td>3C30BAA97B6DE17B065F57119B805406D93C54E9D02B8D08E083F72C01EB9DD5</td></tr>
+<tr><td>axiom.exe</td><td>1826816</td><td>F857E1FE4005BBE2A9D66E8FF9C1F9F8CBCC7BD38D0F162099154C889F55466E</td></tr>
+<tr><td>axiom-aot.exe</td><td>261120</td><td>B4971C3CA3949771553B2C0877DCEAABDB40819143393DA215C62882565DADFC</td></tr>
+<tr><td>axbin-dump.exe</td><td>76288</td><td>B1F8AAFB3A4F1C0254468E95AE04A09D936238A2A3ADDA1F284C57188EB09C7A</td></tr>
+<tr><td>AxiomCore.dll</td><td>2468864</td><td>08B31B2EA99C24C9970AC7B18CD3902F6F89C2358C102F3454204049C45D7774</td></tr></tbody>
+</table></div>
+<p>原始结果：<code class="docutils literal notranslate">md/performance-aot-results.json</code> 为最终轮；<code class="docutils literal notranslate">md/performance-aot-repeat-results.json</code> 为首轮复测参考。二者的发布程序、汇编器、链接器及各负载源码哈希一致。最终轮之前还执行了一次小规模端到端冒烟测试。</p>
+<h2 id="id3">复现命令与计时口径</h2>
+<pre># 在仓库根目录使用 PowerShell 7 执行
+pwsh -File src/examples/speed/test_benchmark.ps1
+pwsh -File src/examples/speed/test_report.ps1
+pwsh -File src/examples/speed/run_benchmark.ps1 -OutputDirectory src/build/performance-local</pre>
+<p>默认测量 1000、5000、10000 个短函数及三种热循环。需要自选工具链时，传入 <code class="docutils literal notranslate">-Assembler</code>、<code class="docutils literal notranslate">-Linker</code> 和 <code class="docutils literal notranslate">-LibraryDirectory</code> 的真实路径；脚本自动查找本机 MSVC/SDK，也会检查文件存在。默认输出目录是 <code class="docutils literal notranslate">%TEMP%/axiom-assembly-aot-&lt;随机标识&gt;</code>，可用 <code class="docutils literal notranslate">-OutputDirectory</code> 固定。输出含源码、AXBIN、ASM、OBJ、EXE、字节码反汇编及 <code class="docutils literal notranslate">results.json</code>。</p>
+<pre># 在已打开的 PowerShell 中调整规模与采样数
+&amp; ./src/examples/speed/run_benchmark.ps1 -FunctionCounts @(1000, 5000, 10000) -LongSamples 7 -Warmups 2</pre>
+<ul>
+<li>每个负载的每个阶段先预热 2 次。空程序每阶段取 21 次样本，其他负载每阶段取 7 次；两轮完整测量采用相同配置。</li>
+<li>中位数由排序后中间值计算，偶数个样本取中间两项的均值；P95 使用 nearest-rank，即排序后第 ceil(0.95 × N) 项。7 次采样的 P95 正好是最大样本，不代表高精度尾延迟估计。</li>
+<li>全部计时是独立进程墙钟时间，包含启动、输入文件读取、产物写入及重定向输出捕获。dump 不包含终端绘制耗时。失败退出或超时立即终止测量，不计作有效样本。</li>
+<li><code class="docutils literal notranslate">compile</code>：源码 → AXBIN；<code class="docutils literal notranslate">aot_pipeline</code>：AXBIN → ASM → OBJ → EXE 的完整 AOT，包含子工具进程；<code class="docutils literal notranslate">assemble</code> 和 <code class="docutils literal notranslate">link</code>：对生成产物再次独立执行真实汇编器和链接器。</li>
+<li><code class="docutils literal notranslate">vm_run</code>：VM 加载并运行 AXBIN；<code class="docutils literal notranslate">native_run</code>：执行原生 EXE；<code class="docutils literal notranslate">dump</code>：读取 AXBIN 并输出带函数/常量注释的反汇编。</li>
+<li>完整 AOT 产物先执行校验，再进行独立汇编、链接；各轮 VM/原生运行都会校验退出码。当前 CLI 没有单独测量汇编发射的入口，不能把各阶段中位数相减当成纯生成时间。</li>
+</ul>
+<h2 id="id4">高开销负载与正确性校验</h2>
+<div style="overflow-x:auto"><table class="docutils align-default">
+<thead><tr><th>负载标识</th><th>工作量</th><th>校验目标</th></tr></thead>
+<tbody><tr><td>empty</td><td>1 个 main，返回 0</td><td>启动基线</td></tr>
+<tr><td>integer_loop</td><td>10000000 轮，累加 index % 7</td><td>29999994</td></tr>
+<tr><td>call_loop</td><td>2000000 轮，每轮调用 step(index, total)</td><td>5999995</td></tr>
+<tr><td>branch_loop</td><td>10000000 轮，偶数轮加 index % 7，奇数轮减 index % 5</td><td>4999998</td></tr>
+<tr><td>functions_1000</td><td>1000 个 work 函数和 1000 个调用点，另有 main</td><td>与生成器计算的精确总和相减</td></tr>
+<tr><td>functions_5000</td><td>5000 个 work 函数和 5000 个调用点，另有 main</td><td>与生成器计算的精确总和相减</td></tr>
+<tr><td>functions_10000</td><td>10000 个 work 函数和 10000 个调用点，另有 main</td><td>与生成器计算的精确总和相减</td></tr></tbody>
+</table></div>
+<p>固定源码位于 <code class="docutils literal notranslate">src/examples/speed/integer_loop.ax</code>、<code class="docutils literal notranslate">call_loop.ax</code>、<code class="docutils literal notranslate">branch_loop.ax</code>。压力生成器在 <code class="docutils literal notranslate">benchmark_helpers.ps1</code> 的 <code class="docutils literal notranslate">New-CompileStressSource</code> 中：每个函数返回 input + (序号 % 17)，main 以序号 % 7 为参数逐个调用并校验总和。没有输出或 I/O 混入热循环；源码保留显式变量读写和真实调用，结果不能省略。分支负载是可预测的奇偶交替，不是随机分支失预测测试。</p>
+<p>整数循环的字节码 PC 4–18 在每次成功迭代执行 15 条指令；加上初始化、最后一次条件判断、返回和 main，整个程序路径为 150000017 条字节码指令。该计数来自本轮 dump，不能与硬件指令数直接等同。</p>
+<h2 id="id5">构建耗时</h2>
+<p>以下单位均为 ms，每格为“中位数 / P95”。完整 AOT 已包含汇编与链接，不能再将独立汇编、独立链接耗时累计到完整 AOT。</p>
+<div style="overflow-x:auto"><table class="docutils align-default">
+<thead><tr><th>负载</th><th>源码编译</th><th>完整 AOT</th><th>独立汇编</th><th>独立链接</th></tr></thead>
+<tbody><tr><td>empty</td><td>17.629 / 18.774</td><td>97.017 / 104.579</td><td>21.392 / 22.770</td><td>45.220 / 47.833</td></tr>
+<tr><td>integer_loop</td><td>18.005 / 18.392</td><td>97.838 / 102.028</td><td>17.660 / 20.257</td><td>40.151 / 50.372</td></tr>
+<tr><td>call_loop</td><td>18.526 / 19.590</td><td>97.312 / 110.832</td><td>18.374 / 19.818</td><td>40.616 / 41.164</td></tr>
+<tr><td>branch_loop</td><td>18.057 / 18.792</td><td>97.391 / 101.524</td><td>18.113 / 19.277</td><td>39.836 / 40.847</td></tr>
+<tr><td>functions_1000</td><td>56.134 / 57.322</td><td>155.544 / 158.985</td><td>46.335 / 47.074</td><td>39.366 / 40.633</td></tr>
+<tr><td>functions_5000</td><td>715.732 / 722.105</td><td>522.376 / 542.175</td><td>186.792 / 189.139</td><td>43.345 / 44.606</td></tr>
+<tr><td>functions_10000</td><td>2675.015 / 2700.196</td><td>1409.597 / 1411.186</td><td>569.536 / 575.046</td><td>47.541 / 48.197</td></tr></tbody>
+</table></div>
+<h2 id="id6">运行与反汇编耗时</h2>
+<p>以下单位均为 ms，每个计时格为“中位数 / P95”。加速比 = VM 中位数 / 原生中位数，仅比较构建完成后的进程运行；不是逐样本配对比，也不含一次性 AOT 构建成本。</p>
+<div style="overflow-x:auto"><table class="docutils align-default">
+<thead><tr><th>负载</th><th>VM</th><th>原生 AOT</th><th>运行加速比</th><th>dump</th></tr></thead>
+<tbody><tr><td>empty</td><td>21.961 / 23.333</td><td>12.980 / 15.320</td><td>1.69×</td><td>14.617 / 15.822</td></tr>
+<tr><td>integer_loop</td><td>1397.431 / 1400.909</td><td>34.136 / 35.095</td><td>40.94×</td><td>15.601 / 17.343</td></tr>
+<tr><td>call_loop</td><td>546.159 / 559.244</td><td>19.759 / 20.470</td><td>27.64×</td><td>14.674 / 15.072</td></tr>
+<tr><td>branch_loop</td><td>2122.494 / 2131.121</td><td>51.908 / 57.462</td><td>40.89×</td><td>14.634 / 15.313</td></tr>
+<tr><td>functions_1000</td><td>22.070 / 22.473</td><td>15.811 / 18.355</td><td>1.40×</td><td>24.467 / 25.419</td></tr>
+<tr><td>functions_5000</td><td>35.342 / 36.312</td><td>16.727 / 17.266</td><td>2.11×</td><td>66.714 / 68.551</td></tr>
+<tr><td>functions_10000</td><td>52.264 / 56.062</td><td>19.651 / 20.449</td><td>2.66×</td><td>119.594 / 121.299</td></tr></tbody>
+</table></div>
+<h2 id="id7">产物规模与真实原生验证</h2>
+<p>下表大小均为字节，源码采用 UTF-8 无 BOM。ASM 包含可读标签和字节码注释，文本大小不等于机器码大小。</p>
+<p>原始 JSON 的 native_function_calls 和 native_jumps 是静态调用点/跳转指令数量，不是运行次数；例如 call_loop 中的 step 实际执行 200 万次。</p>
+<div style="overflow-x:auto"><table class="docutils align-default">
+<thead><tr><th>负载</th><th>源码</th><th>AXBIN</th><th>ASM</th><th>OBJ</th><th>EXE</th></tr></thead>
+<tbody><tr><td>empty</td><td>34</td><td>296</td><td>740</td><td>689</td><td>2048</td></tr>
+<tr><td>integer_loop</td><td>261</td><td>823</td><td>4433</td><td>1212</td><td>2560</td></tr>
+<tr><td>call_loop</td><td>331</td><td>928</td><td>5454</td><td>1391</td><td>2560</td></tr>
+<tr><td>branch_loop</td><td>359</td><td>1090</td><td>6349</td><td>1472</td><td>2560</td></tr>
+<tr><td>functions_1000</td><td>96485</td><td>230385</td><td>1761537</td><td>279696</td><td>249856</td></tr>
+<tr><td>functions_5000</td><td>482133</td><td>1150385</td><td>8906849</td><td>1399696</td><td>1242112</td></tr>
+<tr><td>functions_10000</td><td>964192</td><td>2300385</td><td>17850971</td><td>2799701</td><td>2482176</td></tr></tbody>
+</table></div>
+<ul>
+<li>读取最终轮 ASM，可见 <code class="docutils literal notranslate">call axiom_fn_*</code>、<code class="docutils literal notranslate">ret</code> 以及循环的 <code class="docutils literal notranslate">jnz/jmp axiom_pc_*</code>，没有 VM 执行入口或嵌入的 AXBIN 程序体。调用负载的 step 是真实 call，未被内联。</li>
+<li>用 MSVC <code class="docutils literal notranslate">dumpbin /disasm</code> 检查整数负载 EXE，确认存在对应的原生调用、跳转、整数加法及 idiv；用 <code class="docutils literal notranslate">dumpbin /imports</code> 检查同一 EXE，仅导入 KERNEL32.dll 的 ExitProcess，没有 AxiomCore/VM 依赖。</li>
+<li>整数循环 calculate 使用 96 字节固定栈帧；局部变量和中间值仍频繁从 rbp 相对地址读写。PC 4 到 PC 19 之前的汇编文本含 59 条 CPU 指令（包括不执行的退出分支），不是硬件性能计数器统计。</li>
+<li>原生运算仍保留整数范围/溢出、除零、调用深度等检查。去掉 VM 分派不意味着取消语言安全检查。</li>
+</ul>
+<h2 id="id8">复测与性能分析</h2>
+<p>两轮均使用相同工具和源码。以下为首轮 → 最终轮中位数，单位 ms；首轮保存用于解释测量抖动，不与旧版不同源码的报告作版本加速比较。</p>
+<div style="overflow-x:auto"><table class="docutils align-default">
+<thead><tr><th>项目</th><th>首轮</th><th>最终轮</th><th>变化</th></tr></thead>
+<tbody><tr><td>integer_loop / vm_run</td><td>1403.341</td><td>1397.431</td><td>-0.42%</td></tr>
+<tr><td>integer_loop / native_run</td><td>33.849</td><td>34.136</td><td>0.85%</td></tr>
+<tr><td>call_loop / native_run</td><td>21.126</td><td>19.759</td><td>-6.47%</td></tr>
+<tr><td>branch_loop / vm_run</td><td>2109.008</td><td>2122.494</td><td>0.64%</td></tr>
+<tr><td>branch_loop / native_run</td><td>52.963</td><td>51.908</td><td>-1.99%</td></tr>
+<tr><td>functions_10000 / compile</td><td>2664.828</td><td>2675.015</td><td>0.38%</td></tr>
+<tr><td>functions_10000 / aot_pipeline</td><td>1391.234</td><td>1409.597</td><td>1.32%</td></tr>
+<tr><td>functions_10000 / native_run</td><td>23.006</td><td>19.651</td><td>-14.59%</td></tr></tbody>
+</table></div>
+<ul>
+<li>运行优势：三种热循环直接执行机器码，省去 VM 指令分派和动态值处理。在本机长循环中优势明显；不能据此推断 string、List、文件操作、泛型或异常具有相同比率，这些不在本轮性能负载中。</li>
+<li>短进程噪声：空原生进程中位数已达 12.980 ms，而 10000 函数原生运行只有 19.651 ms；后者两轮变化约 -14.59%。因此不应把几十毫秒结果解释成单条 call 的固有延迟，也不应宣称所有指标都稳定在 5% 内。</li>
+<li>编译扩展性：函数数由 5000 增至 10000 时，源码编译耗时约 3.74 倍，完整 AOT 约 2.70 倍，独立汇编约 3.05 倍；链接只由 43.345 增至 47.541 ms。该负载表现超线性，值得剖析；仅这三个规模不能证明整体编译器的渐近复杂度。</li>
+<li>源码线索：<code class="docutils literal notranslate">src/src/bytecode.cpp</code> 的 encode 用 std::find 线性查找函数名/符号的字符串索引；<code class="docutils literal notranslate">src/src/aot_native.cpp</code> 在生成前也调用 encode 校验。大量唯一函数名可能产生二次增长的工作量。这是待 profiler 验证的候选瓶颈，不是已测出的耗时占比。</li>
+<li>体积增长：10000 函数产生 17.02 MiB ASM 文本、2.37 MiB EXE，保留真实调用，没有观察到跨函数内联；本负载的函数全部被调用，不能单独评价死代码消除能力。</li>
+<li>构建成本：将独立阶段中位数相加仅作预算估计，整数循环首次源码→构建→运行约 149.980 ms，对应 VM 编译→运行约 1415.436 ms；10000 函数则约 4104.263 ms 对 2727.279 ms，首次原生路径更慢。复用已生成 EXE 时，后者按 AOT额外成本 / 每次运行节省时间粗估，需要约 44 次运行才能抵消构建开销；这不是实测的连续运行盈亏点。</li>
+<li>后续优化方向：先对大模块字符串索引、类型/符号查找及 AOT 校验进行采样剖析；再考虑保持格式不变的哈希索引、减少重复验证与汇编文本生成开销。原生热路径可评估跨指令寄存器分配、常量取模优化和安全的小函数内联，必须保留现有范围检查与语义。此任务只建立基线，没有实施这些优化。</li>
+</ul>
+<h2 id="id9">局限与验证</h2>
+<ul>
+<li>只有本机 Windows x64/MASM 数据，没有 Linux/macOS、GAS/NASM、其他 CPU 或 C++/Rust 对照；也没有内存峰值、线程并发、磁盘冷缓存或硬件计数器测量。</li>
+<li>每阶段先预热，文件可能命中系统缓存；按固定顺序完成 VM 样本后再测原生，没有随机交替或固定 CPU 频率/亲和性。后台负载和调度可能影响结果；小进程采样阶段曾有短暂测试运行，不能视为隔离实验。</li>
+<li>纯汇编发射时间未单独测量，汇编/链接的独立重复阶段与完整管线不具有可直接相减的统计关系。</li>
+<li>回归门槛应在相同机器、相同工具链、相同源码和采样配置上另行建立，不能直接把本报告数字当作通用测试断言。</li>
+<li>基准辅助测试覆盖统计计算、压力生成、参数转义、输出捕获、非零退出和超时；<code class="docutils literal notranslate">test_report.ps1</code> 重新计算 JSON 统计值，并检查两种文档中的全部计时、哈希一致性和循环加速比。</li>
 </ul>
 </section>
-<section id="id3">
-<h2><span class="section-number">21.2. </span>运行测试<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
-<p>仓库提供可重复运行的脚本：</p>
-<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">pwsh</span> <span class="o">-File</span> <span class="n">src</span><span class="p">/</span><span class="n">examples</span><span class="p">/</span><span class="n">speed</span><span class="p">/</span><span class="n">run_benchmark</span><span class="p">.</span><span class="n">ps1</span>
-</pre></div>
-</div>
-<p>脚本先进行预热，然后记录多轮墙钟时间，报告中位数、P95、最小值、最大值和平均值。
-编译、运行、反汇编和 AOT 生成都作为独立进程启动，因此数据包含工具启动与文件 I/O，
-更接近命令行用户实际观察到的耗时。JSON 原始结果写入系统临时目录的
-<code class="docutils literal notranslate"><span class="pre">axiom-speed-benchmark/results.json</span></code>。</p>
-</section>
-<section id="id4">
-<h2><span class="section-number">21.3. </span>压力负载<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">vm_loop.ax</span></code> 执行 1000 万轮整数循环。反汇编显示循环体和条件路径每轮约执行 15 条
-字节码指令，因此一次运行约处理 1.5 亿条指令。程序会核对最终结果，并以退出码 0
-结束。</p>
-<p>编译压力由以下命令生成：</p>
-<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">pwsh</span> <span class="o">-File</span> <span class="n">src</span><span class="p">/</span><span class="n">examples</span><span class="p">/</span><span class="n">speed</span><span class="p">/</span><span class="n">generate_compile_stress</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-FunctionCount</span> <span class="n">5000</span>
-</pre></div>
-</div>
-<p>生成的源码包含 5001 个函数、5000 个调用点、10004 行和 430627 字节。生成文件名为
-<code class="docutils literal notranslate"><span class="pre">compile_stress.generated.ax</span></code>，不需要手工维护。</p>
-</section>
-<section id="id5">
-<h2><span class="section-number">21.4. </span>测试结果<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
-<p>以下单位均为毫秒；中位数更适合代表典型耗时，P95 用来观察较慢样本。</p>
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>项目</p></th>
-<th class="head"><p>样本数</p></th>
-<th class="head"><p>中位数</p></th>
-<th class="head"><p>P95</p></th>
-<th class="head"><p>范围</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>编译空程序</p></td>
-<td><p>21</p></td>
-<td><p>7.528</p></td>
-<td><p>8.359</p></td>
-<td><p>7.199--9.028</p></td>
-</tr>
-<tr class="row-odd"><td><p>编译 1000 万循环程序</p></td>
-<td><p>21</p></td>
-<td><p>7.609</p></td>
-<td><p>8.381</p></td>
-<td><p>7.150--9.516</p></td>
-</tr>
-<tr class="row-even"><td><p>编译 5000 函数压力源码</p></td>
-<td><p>9</p></td>
-<td><p>942.325</p></td>
-<td><p>951.529</p></td>
-<td><p>927.850--951.529</p></td>
-</tr>
-<tr class="row-odd"><td><p>运行空程序</p></td>
-<td><p>31</p></td>
-<td><p>9.804</p></td>
-<td><p>10.922</p></td>
-<td><p>8.979--13.078</p></td>
-</tr>
-<tr class="row-even"><td><p>运行 1000 万循环</p></td>
-<td><p>9</p></td>
-<td><p>1319.431</p></td>
-<td><p>1465.154</p></td>
-<td><p>1313.220--1465.154</p></td>
-</tr>
-<tr class="row-odd"><td><p>运行 5000 次函数调用</p></td>
-<td><p>15</p></td>
-<td><p>29.629</p></td>
-<td><p>30.499</p></td>
-<td><p>28.889--30.499</p></td>
-</tr>
-<tr class="row-even"><td><p>为 5000 函数字节码生成 AOT C++</p></td>
-<td><p>9</p></td>
-<td><p>69.972</p></td>
-<td><p>74.938</p></td>
-<td><p>67.930--74.938</p></td>
-</tr>
-<tr class="row-odd"><td><p>反汇编 5000 函数字节码</p></td>
-<td><p>9</p></td>
-<td><p>71.228</p></td>
-<td><p>72.855</p></td>
-<td><p>70.774--72.855</p></td>
-</tr>
-</tbody>
-</table>
-<p>产物大小：空程序为 296 字节，循环程序为 823 字节，5000 函数压力字节码为 1423108
-字节，对应的 AOT C++ 为 1358037 字节。</p>
-</section>
-<section id="id6">
-<h2><span class="section-number">21.5. </span>结果分析<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
-<p>扣除空 VM 的 9.804 ms 启动基线后，1000 万循环的净执行时间约为 1309.627 ms。按
-反汇编估算的 150000013 条指令计算，吞吐量约为每秒 1.1454 亿条字节码指令。这个值
-代表整数运算、局部变量、条件分支和回跳混合负载，不等同于每种指令都能达到同样速度。</p>
-<p>5000 函数压力编译约为每秒处理 5306 个函数。空程序和小型循环程序的编译中位数几乎
-相同，说明此时约 7.5 ms 的进程启动与固定初始化成本占主导；不应据此断言循环语法
-“没有编译成本”。压力源码将固定成本摊薄后，更适合用于编译器版本间比较。</p>
-<p>5000 次调用负载扣除启动基线后约为 19.825 ms，即整个“函数调用、参数传递、返回和
-调用点算术”组合平均约 3.965 微秒。它不是纯 <code class="docutils literal notranslate"><span class="pre">CALL</span></code> 指令延迟，因为每个调用点还
-包含常量和算术指令。</p>
-<p>AOT 生成和反汇编都能在约 70 ms 内处理 1.36 MiB 的压力字节码。这里仅测试生成 C++
-文本的速度，没有把外部 C++ 编译器耗时或生成程序的原生执行速度混入结果。</p>
-<p>注意：以上 AOT 数据来自已经移除的 C++ 文本后端，仅作为历史基线，不能用于评价
-当前汇编生成器。当前后端还需重新分别测量汇编生成、系统汇编和链接三个阶段。</p>
-</section>
-<section id="id7">
-<h2><span class="section-number">21.6. </span>阅读数据时的限制<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
-<ul class="simple">
-<li><p>墙钟时间会受到电源策略、后台任务、杀毒软件和文件系统缓存影响；</p></li>
-<li><p>P95 只有 9 个长测试样本，适合发现明显抖动，不适合严格统计推断；</p></li>
-<li><p>VM 指令吞吐量由反汇编静态计数估算，不包含退出分支之外的微观硬件计数；</p></li>
-<li><p>不同版本比较时必须保持源码、函数数量、工具路径和采样数量一致；</p></li>
-<li><p>应优先比较中位数，并将小于约 5% 的变化视为需要进一步复测的信号。</p></li>
-</ul>
-</section>
-</section>
-
 
           </div>
           
@@ -213,12 +204,14 @@
 <li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">21. 性能测试与分析</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">21.1. 测试环境</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">21.2. 运行测试</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">21.3. 压力负载</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">21.4. 测试结果</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">21.5. 结果分析</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">21.6. 阅读数据时的限制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">21.1. 测试环境与版本锁定</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">21.2. 复现命令与计时口径</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">21.3. 高开销负载与正确性校验</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">21.4. 构建耗时</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">21.5. 运行与反汇编耗时</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">21.6. 产物规模与真实原生验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">21.7. 复测与性能分析</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id9">21.8. 局限与验证</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
