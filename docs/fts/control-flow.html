@@ -40,5 +40,31 @@ while index &lt; 10; {
     case default { return 0; }
 }</code></pre>
 <p>每个 <code>case</code> 的类型必须与 <code>switch</code> 值一致。</p>
+<h3>自增、自减与复合赋值</h3>
+<p><code>++</code>、<code>--</code> 支持可写的 <code>int</code> 和 <code>float</code> 目标。前置形式返回更新后的值，<br>
+后置形式返回更新前的值；二者都可以作为表达式使用。</p>
+<pre><code>value count:int = 1;
+value old:int = count++;
+value current:int = ++count;
+count--;
+--count;</code></pre>
+<p><code>+=</code>、<code>-=</code>、<code>*=</code>、<code>/=</code>、<code>//=</code> 是复合赋值语句，要求结果类型与目标类型<br>
+一致。前四种使用对应二元运算的类型规则和已有重载（例如 <code>str += str</code> 使用拼接，<br>
+类的 <code>+=</code> 使用其 <code>+</code> 重载）。<code>/</code> 总是产生 <code>float</code>，所以 <code>int /= int</code><br>
+会报类型错误；需要整除时使用 <code>//=</code>。</p>
+<pre><code>count += 2;
+count -= 1;
+count *= 3;
+count //= 2;
+value fraction:float = 7.;
+fraction /= 2;</code></pre>
+<p><code>//=</code> 两侧必须为 <code>int</code>，结果向下取整，例如 <code>7 //= 2</code> 得到 <code>3</code>，<br>
+<code>-7 //= 2</code> 得到 <code>-4</code>。除零和整数越界会产生运行错误，失败时不写入目标。<br>
+<code>//=</code> 优先识别为运算符，其余 <code>//</code> 仍表示单行注释；独立的 <code>//</code> 并未成为<br>
+二元运算符。</p>
+<p>目标可以是局部变量、形参、可写成员、静态成员、数组或 <code>List</code> 元素以及允许写入<br>
+的 handle 解引用。接收者、下标只求值一次，然后读取旧值、计算右侧并写回。<br>
+const、全局 const、私有访问、handle 写权限、未初始化值的限制全部保留。<br>
+VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍受现有原生后端限制。</p>
 </body>
 </html>

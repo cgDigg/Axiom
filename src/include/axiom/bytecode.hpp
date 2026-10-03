@@ -22,7 +22,8 @@ enum class OpCode : std::uint16_t {
     try_begin=OPTRY_BEGIN, try_end=OPTRY_END, throw_value=OPTHROW_VALUE, free_local=OPFREE_LOCAL, list_new=OPLIST_NEW, list_delete=OPLIST_DELETE,
     LADD=OPLADD, LSUB=OPLSUB, LMUL=OPLMUL, LDIV=OPLDIV, LMOD=OPLMOD, LNEG=OPLNEG,
     LEQ=OPLEQ, LNE=OPLNE, LLT=OPLLT, LLE=OPLLE, LGT=OPLGT, LGE=OPLGE, LAND=OPLAND, LOR=OPLOR,
-    LCALL=OPLCALL, LIFJUMP=OPLIFJUMP, make_container=OPMAKE_CONTAINER, container_type=OPCONTAINER_TYPE
+    LCALL=OPLCALL, LIFJUMP=OPLIFJUMP, make_container=OPMAKE_CONTAINER, container_type=OPCONTAINER_TYPE,
+    floor_divide=OPFLOOR_DIVIDE
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
@@ -34,6 +35,12 @@ struct Instruction {
     std::uint32_t a{}, b{}, c{};
     auto operator==(const Instruction&) const -> bool = default;
 };
+
+// Existing zero-flag instructions remain compatible. Typed handlers form one
+// ordered group; b is a filter string (UINT32_MAX means catch-all), c a message slot.
+inline constexpr std::uint8_t typed_catch_flag = 1;
+inline constexpr std::uint8_t catch_group_first_flag = 2;
+inline constexpr std::uint8_t object_ancestry_flag = 1;
 
 struct Function {
     std::string name;

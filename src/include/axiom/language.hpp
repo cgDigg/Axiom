@@ -7,6 +7,7 @@
 #include <unordered_map>
 
 namespace axiom {
+struct ObjectValue;
 struct SourceError final : std::runtime_error {
     explicit SourceError(std::string message):runtime_error(message),message_(std::move(message)){}
     SourceError(std::string message,std::uint32_t line,std::uint32_t column):runtime_error(std::to_string(line)+":"+std::to_string(column)+": "+message),message_(std::move(message)),line_(line),column_(column){}
@@ -14,7 +15,13 @@ struct SourceError final : std::runtime_error {
     [[nodiscard]] const std::string& message()const noexcept{return message_;}
     [[nodiscard]] std::uint32_t line()const noexcept{return line_;}
     [[nodiscard]] std::uint32_t column()const noexcept{return column_;}
-private: std::string message_; std::uint32_t line_{},column_{};
+    SourceError(std::string message,std::uint32_t line,std::uint32_t column,std::shared_ptr<ObjectValue> object,
+                std::optional<std::string> original_message=std::nullopt)
+        :runtime_error(line ? std::to_string(line)+":"+std::to_string(column)+": "+message : message),
+         message_(std::move(message)),line_(line),column_(column),object_(std::move(object)),original_message_(std::move(original_message)){}
+    [[nodiscard]] const std::shared_ptr<ObjectValue>& object()const noexcept{return object_;}
+    [[nodiscard]] const std::string& original_message()const noexcept{return original_message_?*original_message_:message_;}
+private: std::string message_; std::uint32_t line_{},column_{}; std::shared_ptr<ObjectValue> object_; std::optional<std::string> original_message_;
 };
 enum class TokenKind { identifier, integer, floating, string, string_object, symbol, end };
 struct Token { TokenKind kind{}; std::string text; std::uint32_t line{}, column{}; };
@@ -62,6 +69,11 @@ struct LiteralExpr:Expr { bytecode::Constant value; bool object_string{}; };
 struct NullExpr:Expr { std::optional<Type> explicit_type; std::string resolved_symbol,resolved_origin; bool builtin_default{}; };
 struct NameExpr:Expr { std::string name,qualifier,resolved_origin; bool global{}; std::uint32_t global_index{}; };
 struct BinaryExpr:Expr { std::string op,resolved_symbol; ExprPtr left,right; bool overloaded{},receiver_right{}; };
+struct UpdateExpr:Expr {
+    ExprPtr target;
+    std::unique_ptr<BinaryExpr> calculation;
+    bool postfix{},step{};
+};
 struct CallExpr:Expr { std::string name,qualifier; std::vector<ExprPtr> arguments; bool constructs_space{}; std::uint32_t member_count{}; std::string resolved_symbol,resolved_origin; };
 struct MethodCallExpr:Expr { ExprPtr receiver; std::string name; std::vector<ExprPtr> arguments; std::string resolved_symbol; bool static_call{},scope_access{}; };
 struct InitListExpr:Expr { std::vector<ExprPtr> arguments; std::string space_name,resolved_symbol; std::uint32_t member_count{}; };
@@ -71,7 +83,7 @@ struct HandleExpr:Expr { Type element; ExprPtr value; };
 struct DerefExpr:Expr { ExprPtr value; };
 struct IndexExpr:Expr { ExprPtr value,index; std::string resolved_symbol; bool overloaded{}; };
 struct SizeExpr:Expr { ExprPtr value; };
-struct MemberExpr:Expr { ExprPtr value; std::string name,qualifier; std::uint32_t member_index{}; bool static_member{},scope_access{},container_type{}; };
+struct MemberExpr:Expr { ExprPtr value; std::string name,qualifier; std::uint32_t member_index{}; bool static_member{},scope_access{},container_type{},caught_message{}; };
 struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
 using StmtPtr=std::unique_ptr<Statement>;
 struct VariableStmt:Statement { std::string name; Type type; bool constant{}; ExprPtr initializer; };
@@ -87,7 +99,12 @@ struct BreakStmt:Statement {};
 struct ContinueStmt:Statement {};
 struct SwitchCase { ExprPtr value; std::vector<StmtPtr> body; };
 struct SwitchStmt:Statement { ExprPtr value; std::vector<SwitchCase> cases; std::vector<StmtPtr> default_body; };
-struct TryStmt:Statement { std::vector<StmtPtr> body,catch_body; };
+struct CatchClause {
+    std::optional<Type> error_type;
+    std::vector<StmtPtr> body;
+    std::uint32_t line{},column{};
+};
+struct TryStmt:Statement { std::vector<StmtPtr> body; std::vector<CatchClause> catches; };
 struct ThrowStmt:Statement { ExprPtr value; };
 struct Parameter { std::string name; Type type; std::uint32_t line{},column{}; };
 enum class Visibility : std::uint8_t { public_access, private_access, static_access, override_access };
@@ -138,7 +155,7 @@ struct ObjectValue;
 using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string,
     std::shared_ptr<ArrayValue>, std::shared_ptr<ObjectValue>>;
 struct ArrayValue { std::vector<Value> elements; };
-struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; };
+struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; std::vector<std::string> base_types; };
 class VirtualMachine {
 public: explicit VirtualMachine(bytecode::Program program,std::vector<std::string> process_arguments={}); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory,std::vector<std::string> process_arguments={}); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
 private: bytecode::Program program_; std::vector<Value> statics_; std::vector<void*> c_libraries_; std::vector<std::string> process_arguments_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);

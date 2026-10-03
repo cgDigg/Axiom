@@ -61,6 +61,17 @@ const char* source = R"(
         value result:int = a%b;
         return result;
     }
+    func floor:int(a:int,b:int) {
+        a //= b;
+        return a;
+    }
+    func update:int(a:int) {
+        value old:int = a++;
+        ++a;
+        a *= 3;
+        a -= 1;
+        return a + old;
+    }
     func quotient:float(a:int,b:int) {
         value result:float = a/b;
         return result;
@@ -324,6 +335,11 @@ int main(int argc, char** argv) {
                 require(library.call<I>("_Fsubtractiii", I{50}, I{8}) == 42, "native subtraction failed");
                 require(library.call<I>("_Fproductiii", I{6}, I{7}) == 42, "native multiplication failed");
                 require(library.call<I>("_Fremainderiii", I{-44}, I{43}) == -1, "signed modulo failed");
+                require(library.call<I>("_Fflooriii", I{-7}, I{2}) == -4, "native negative floor division failed");
+                require(library.call<I>("_Fflooriii", I{7}, I{-2}) == -4, "native negative divisor failed");
+                require(library.call<I>("_Fflooriii", I{-7}, I{-2}) == 3, "native positive floor division failed");
+                require(library.call<I>("_Fflooriii", I{-8}, I{2}) == -4, "native exact division failed");
+                require(library.call<I>("_Fupdateii", I{5}) == 25, "native prefix/postfix/compound updates failed");
                 require(library.call<double>("_Fquotientiif", I{5}, I{2}) == 2.5, "integer division must yield float");
                 require(library.call<double>("_Ffloatdifffff", 4.5, 2.0) == 2.5, "native float subtraction failed");
                 require(library.call<double>("_Fnegateff", 2.5) == -2.5, "native float negation failed");

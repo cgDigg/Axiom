@@ -25,7 +25,16 @@
 <li><code>new_object</code>、<code>load_member</code>、<code>store_member</code>：对象操作。</li>
 <li><code>make_array</code>、<code>load_index</code>、<code>store_index</code>：数组操作。</li>
 <li><code>try_begin</code>、<code>try_end</code>、<code>throw_value</code>：异常处理。</li>
+<li><code>floor_divide</code>：整数向下整除，供 <code>//=</code> 使用，原生后端生成真实 <code>idiv</code>。</li>
 </ul>
+<h3>异常类型元数据</h3>
+<p>AXBIN 1.2 的 <code>try_begin</code> 使用 <code>flags</code> 位 0 表示类型捕获、位 1 表示同一<br>
+<code>try</code> 的首分支。<code>a</code> 是捕获入口，<code>b</code> 是错误类型字符串索引（<code>UINT32_MAX</code><br>
+表示捕获全部），<code>c</code> 是保存 <code>Error.message</code> 的局部槽。连续的捕获入口组成<br>
+有序处理器组，<code>try_end</code> 退出整组。反汇编会显示捕获类型和消息槽。</p>
+<p><code>new_object</code> 的 <code>flags</code> 位 0 表示带继承信息，<code>c</code> 指向用换行分隔的基类名<br>
+字符串。链接时重定位两种指令中的类型字符串索引；读取器检查捕获入口、消息槽<br>
+以及继承字符串索引。新运行时仍支持这些指令的旧零标记形式。</p>
 <h3>16 槽直达优化</h3>
 <p>每个函数的前 16 个局部变量槽可以由优化指令直接寻址，槽编号范围是 0 到 15。<br>
 当表达式两侧和结果都位于这个窗口内时，编译器会把读取、运算和写回融合成一条<br>

@@ -345,7 +345,7 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
                 state.locals[instruction.c] = operation_kind(op,
                     state.locals[instruction.a], state.locals[instruction.b]);
             } else if (op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide ||
-                op == OpCode::modulo || op == OpCode::equal || op == OpCode::not_equal ||
+                op == OpCode::modulo || op == OpCode::floor_divide || op == OpCode::equal || op == OpCode::not_equal ||
                 op == OpCode::less || op == OpCode::less_equal || op == OpCode::greater ||
                 op == OpCode::greater_equal) {
                 const auto right = pop();
@@ -526,6 +526,23 @@ void binary(Emitter& output, OpCode original, Kind left, Kind right) {
             output.line("cqo");
             output.line("idiv r10");
             output.line("mov rax, rdx");
+            return;
+        case OpCode::floor_divide:
+            output.line("test r10, r10");
+            output.line("jz axiom_native_trap");
+            output.line("cqo");
+            output.line("idiv r10");
+            // Floor = truncating quotient - 1 when a nonzero remainder and
+            // divisor have opposite signs. Avoid labels inside this shared emitter.
+            output.line("mov r11, rdx");
+            output.line("xor r11, r10");
+            output.line("shr r11, 63");
+            output.line("test rdx, rdx");
+            output.line("setne dl");
+            output.line("movzx edx, dl");
+            output.line("and r11, rdx");
+            output.line("sub rax, r11");
+            check_integer(output);
             return;
         default: throw SourceError("native AOT: unsupported integer operation");
         }

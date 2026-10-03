@@ -39,13 +39,32 @@ candidates:
 <pre><code>func main:int() {
     try {
         throw Error("expected");
-    } catch {
+    } catch(Error) {
+        value message:str = Error.message;
         return 42;
     }
     return 0;
 }</code></pre>
-<p><code>catch</code> 当前不绑定错误变量。语言抛出的错误、VM 运行错误和受保护 FFI 调用故障<br>
-都会进入最近的 <code>catch</code>；没有处理器时继续向调用者传播。</p>
+<p><code>catch(错误类型)</code> 捕获该类型及其派生类型；括号内的类型必须是 <code>Error</code> 或其<br>
+派生类，可以使用命名空间限定名，例如 <code>catch(std::FileNotFoundError)</code>。<br>
+同一个 <code>try</code> 可以紧接多个 <code>catch</code>，按源码顺序选择第一个匹配分支。<br>
+不匹配时查找下一个分支，全部不匹配则继续向外层 <code>try</code> 或调用者传播。<br>
+分支自身再次抛出的错误不会交给同一 <code>try</code> 的其他 <code>catch</code>。</p>
+<p><code>catch { ... }</code> 和 <code>catch() { ... }</code> 均表示捕获全部错误，保留原有写法。<br>
+VM 运行错误和受保护 FFI 调用故障按 <code>Error</code> 匹配，不会误匹配某个自定义派生类。</p>
+<p>所有捕获分支均使用只读的 <code>Error.message</code> 获取消息，类型是 <code>str</code>。<br>
+即使捕获的是 <code>ParseError</code>，也不能改写成 <code>ParseError.message</code>。<br>
+该表达式只在捕获分支内有效；嵌套捕获时读取当前分支的消息，离开内层分支后<br>
+恢复外层消息。消息不包含传播时追加的诊断调用链。</p>
+<pre><code>try {
+    parse();
+} catch(ParseError) {
+    value text:str = Error.message;
+} catch(Error) {
+    value text:str = Error.message;
+}</code></pre>
+<p>这些异常语法由字节码编译器和 VM 支持；原生 AOT 尚不支持异常执行，遇到异常<br>
+指令仍明确报错，不会退回 VM 模拟。</p>
 <h3>自定义错误</h3>
 <p>错误子类必须声明自己的 <code>init</code>，因为初始化方法不能继承：</p>
 <pre><code>class ParseError {
@@ -60,6 +79,7 @@ candidates:
 func parse:void() {
     throw ParseError("invalid token");
 }</code></pre>
-<p><code>Error.message</code> 是可继承成员，因此派生错误可以在自己的初始化方法中设置它。</p>
+<p>错误对象的 <code>message</code> 是可继承成员，派生错误在初始化方法中使用<br>
+<code>self.message</code> 设置消息；捕获时则统一使用 <code>Error.message</code> 读取。</p>
 </body>
 </html>

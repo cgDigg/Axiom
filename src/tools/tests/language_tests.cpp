@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iostream>
 int main(){
+    try {
     auto valid_names=axiom::Lexer("func _Main2:int(){value Alpha_9:int=0;return Alpha_9;}").scan();assert(!valid_names.empty());
     auto abbreviated_floats=axiom::Lexer(".125 2. item.value").scan();
     assert(abbreviated_floats[0].kind==axiom::TokenKind::floating&&abbreviated_floats[0].text=="0.125");
@@ -735,4 +736,8 @@ int main(){
     {std::ofstream cycle(library_directory/"cycle.ax");cycle<<"import first;func main:int(){return one();}";}
     try{(void)axiom::compile_file(library_directory/"cycle.ax");assert(false);}catch(const axiom::SourceError&){}
     std::cout<<"native lexer/parser/checker/compiler/vm: OK\n";
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
+    }
 }
