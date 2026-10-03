@@ -62,12 +62,6 @@ public:
         auto pointer = GetProcAddress(handle, name.c_str());
 #else
         auto pointer = dlsym(handle, name.c_str());
-#if defined(__linux__)
-        if (pointer == nullptr && name.find('@') != std::string::npos) {
-            const auto separator = name.find('@');
-            pointer = dlvsym(handle, name.substr(0, separator).c_str(), name.substr(separator + 1).c_str());
-        }
-#endif
 #endif
         require(pointer != nullptr, "missing export " + name);
         return reinterpret_cast<Result (*)(Args...)>(pointer)(args...);
@@ -243,8 +237,8 @@ int main(int argc, char** argv) {
         // Canonical builtin identity must not be spoofed by another owner/signature.
         auto spoofed = compiled.program;
         for (auto& function : spoofed.functions) {
-            if (function.symbol == "_Cfile@_Finitsi") {
-                function.symbol = "_Cstring@_Finitsi";
+            if (function.symbol == "_Cfile_____Finitsi") {
+                function.symbol = "_Cstring_____Finitsi";
             }
         }
         bool rejected{};

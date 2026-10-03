@@ -200,11 +200,10 @@ System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用
 多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 ``int64_t``、
 ``uint8_t``、``bool`` 和 ``double``。导出函数内部的调用深度管理不占用用户参数。
 
-Linux 的 GNU ld 把类方法简记符号中的 ``@`` 解释为 ELF 符号版本。
-链接器自动生成 ``.o.versions`` 版本脚本；宿主查找方法时使用
-``dlvsym(handle, "_Cnsp_std_Group", "_Ffindstringstring")``，而不是把完整带
-``@`` 名称传给 ``dlsym``。不含 ``@`` 的自由函数仍用 ``dlsym``；Windows
-仍用 ``GetProcAddress`` 查找完整简记符号。
+Linux 的 GNU ld 会把类方法简记符号中的 ``@`` 解释为 ELF 符号版本；简记符号改用
+四个下划线 ``____`` 作为分隔符后不再存在该问题。链接器直接以 ``-shared`` 导出完整
+符号名，宿主用 ``dlsym(handle, "_Cnsp_std_Group_____Ffindstringstring")`` 查找类方法，
+不需要 ``dlvsym`` 与版本脚本；Windows 仍用 ``GetProcAddress`` 查找完整简记符号。
 
 对象与 str 的宿主 ABI
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

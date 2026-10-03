@@ -200,20 +200,20 @@ void test_exported_tags(const std::string& symbols) {
     }
 
     expect_record(symbols, "nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|");
-    expect_record(symbols, "nsp_std_Group.key|member|_Cnsp_std_Group@_Vkey|List<string>|private,0");
-    expect_record(symbols, "nsp_std_Group.value|member|_Cnsp_std_Group@_Vvalue|List<string>|private,0");
-    expect_record(symbols, "nsp_std_Group.init|method|_Cnsp_std_Group@_Finitstringlstringlv|void|List<string>,List<string>");
-    expect_record(symbols, "nsp_std_Group.getkey|method|_Cnsp_std_Group@_Fgetkeystringl|List<string>|");
-    expect_record(symbols, "nsp_std_Group.getvalue|method|_Cnsp_std_Group@_Fgetvaluestringl|List<string>|");
-    expect_record(symbols, "nsp_std_Group.find|method|_Cnsp_std_Group@_Ffindstringstring|string|string");
-    expect_record(symbols, "Box::offset|static_method|_CBox@_Foffseti|int|");
-    expect_record(symbols, "Tools::answer|static_method|_NI_CTools@_Fansweri|int|");
+    expect_record(symbols, "nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<string>|private,0");
+    expect_record(symbols, "nsp_std_Group.value|member|_Cnsp_std_Group_____Vvalue|List<string>|private,0");
+    expect_record(symbols, "nsp_std_Group.init|method|_Cnsp_std_Group_____Finitstringlstringlv|void|List<string>,List<string>");
+    expect_record(symbols, "nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List<string>|");
+    expect_record(symbols, "nsp_std_Group.getvalue|method|_Cnsp_std_Group_____Fgetvaluestringl|List<string>|");
+    expect_record(symbols, "nsp_std_Group.find|method|_Cnsp_std_Group_____Ffindstringstring|string|string");
+    expect_record(symbols, "Box::offset|static_method|_CBox_____Foffseti|int|");
+    expect_record(symbols, "Tools::answer|static_method|_NI_CTools_____Fansweri|int|");
     expect_record(symbols, "Mark|enum|_CMark|Mark|");
-    expect_record(symbols, "Mark.Right|member|_CMark@_VRight|Mark|static,1,42");
-    expect_record(symbols, "Base.inherited|override_member|_CBase@_Vinherited|int|override,0");
-    expect_record(symbols, "Base.read|override_method|_CBase@_Freadi|int|");
+    expect_record(symbols, "Mark.Right|member|_CMark_____VRight|Mark|static,1,42");
+    expect_record(symbols, "Base.inherited|override_member|_CBase_____Vinherited|int|override,0");
+    expect_record(symbols, "Base.read|override_method|_CBase_____Freadi|int|");
     expect_record(symbols, "Child|class|_CChild|Child|Base");
-    expect_record(symbols, "Box.hidden|private_method|_CBox@_Fhiddeni|int|");
+    expect_record(symbols, "Box.hidden|private_method|_CBox_____Fhiddeni|int|");
     expect_record(symbols, "Box|friend_function||void|inspect");
     expect_record(symbols, "Box|friend_class||void|Reader");
     expect_record(symbols, "Box|friend_method||void|Reader::only");

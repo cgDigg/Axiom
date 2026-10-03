@@ -129,8 +129,11 @@ if(MSVC)
     target_compile_options(aot_stdlib_tests PRIVATE /utf-8)
 endif()
 if(WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM")
-    find_program(AXIOM_NATIVE_ASSEMBLER NAMES ml64.exe)
-    find_program(AXIOM_NATIVE_LINKER NAMES link.exe)
+    # Prefer the tools shipped with cl.exe. Git for Windows also installs a
+    # 'link.exe' (GNU coreutils), which the Microsoft linker flags would break.
+    get_filename_component(AXIOM_MSVC_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    find_program(AXIOM_NATIVE_ASSEMBLER NAMES ml64.exe HINTS "${AXIOM_MSVC_BIN_DIR}")
+    find_program(AXIOM_NATIVE_LINKER NAMES link.exe HINTS "${AXIOM_MSVC_BIN_DIR}")
     find_library(AXIOM_NATIVE_KERNEL32 NAMES kernel32 PATHS
         ENV LIB
         "C:/Program Files (x86)/Windows Kits/10/Lib/${CMAKE_VS_WINDOWS_TARGET_PLATFORM_VERSION}/um/x64")

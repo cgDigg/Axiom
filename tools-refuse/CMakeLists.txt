@@ -58,7 +58,7 @@ add_test(NAME disasm_full_output
     COMMAND axbin-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.axbin")
 set_tests_properties(disasm_full_output PROPERTIES
     FIXTURES_REQUIRED info_file
-    PASS_REGULAR_EXPRESSION "symbol=_CBox@_Fgeti")
+    PASS_REGULAR_EXPRESSION "symbol=_CBox_____Fgeti")
 add_test(NAME disasm_file_output
     COMMAND axbin-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.axbin"
             -o "${CMAKE_CURRENT_BINARY_DIR}/info-test.disasm")

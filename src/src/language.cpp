@@ -49,7 +49,7 @@ std::string type_code(const Type&type){
 }
 std::string space_symbol(std::string_view name){if(name.empty())throw SourceError("space symbol requires a name");return "_C"+std::string(name);}
 std::string function_symbol(std::string_view name,const std::vector<Type>&parameters,const Type&result,std::string_view owner,bool non_type_owner){
-    if(name.empty())throw SourceError("function symbol requires a name");std::string symbol="_F"+std::string(name);for(const auto&type:parameters)symbol+=type_code(type);symbol+=type_code(result);if(owner.empty())return symbol;return std::string(non_type_owner?"_NI":"")+space_symbol(owner)+"@"+symbol;
+    if(name.empty())throw SourceError("function symbol requires a name");std::string symbol="_F"+std::string(name);for(const auto&type:parameters)symbol+=type_code(type);symbol+=type_code(result);if(owner.empty())return symbol;return std::string(non_type_owner?"_NI":"")+space_symbol(owner)+std::string(symbol_separator)+symbol;
 }
 std::string ast_function_symbol(const FunctionAst&function){if(!function.external_symbol.empty())return function.external_symbol;std::vector<Type>parameters;for(const auto&parameter:function.parameters)parameters.push_back(parameter.type);auto name=function.name;if(function.self_parameter_index)name+=*function.self_parameter_index==0?"$self_left":"$self_right";try{return function_symbol(name,parameters,function.result,function.owner,function.non_type_owner);}catch(const SourceError&error){throw SourceError("cannot generate symbol for "+function.name+": "+error.message(),function.line,function.column);}}
 namespace {
@@ -2159,7 +2159,7 @@ std::string symbol_text(const ModuleAst&module){
                 : "public";
             output << space.name << '.' << member.name << '|'
                    << (member.visibility == Visibility::override_access ? "override_member" : "member") << '|'
-                   << space_symbol(space.name) << "@_V" << member.name << '|'
+                   << space_symbol(space.name) << symbol_separator << "_V" << member.name << '|'
                    << member.type.display() << '|' << access << ',' << (member.constant ? 1 : 0);
             if (space.enumeration && member.initializer) {
                 output << ',' << std::get<std::int64_t>(

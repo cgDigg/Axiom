@@ -63,6 +63,10 @@ struct Type {
 struct FunctionAst;
 [[nodiscard]] std::string ast_function_symbol(const FunctionAst& function);
 [[nodiscard]] std::string space_symbol(std::string_view name);
+// Separates the space part from the function part of a mangled symbol. It must
+// stay a valid identifier fragment on every target: '@' is rejected by ELF
+// linkers (read as a symbol version) and by the MSVC linker.
+inline constexpr std::string_view symbol_separator{"____"};
 struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint32_t line{},column{}; };
 using ExprPtr=std::unique_ptr<Expr>;
 struct LiteralExpr:Expr { bytecode::Constant value; bool object_string{}; };

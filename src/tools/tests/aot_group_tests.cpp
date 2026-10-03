@@ -51,12 +51,6 @@ public:
         auto pointer = GetProcAddress(handle, name.c_str());
 #else
         auto pointer = dlsym(handle, name.c_str());
-#if defined(__linux__)
-        if (pointer == nullptr && name.find('@') != std::string::npos) {
-            const auto separator = name.find('@');
-            pointer = dlvsym(handle, name.substr(0, separator).c_str(), name.substr(separator + 1).c_str());
-        }
-#endif
 #endif
         require(pointer != nullptr, "missing native object export " + name);
         return reinterpret_cast<Result (*)(Arguments...)>(pointer)(arguments...);
@@ -190,8 +184,8 @@ struct GroupObject {
     axiom_native_object header{2};
     axiom_native_member members[2]{};
 };
-const char* init_symbol = "_Cnsp_std_Group@_Finitstringlstringlv";
-const char* find_symbol = "_Cnsp_std_Group@_Ffindstringstring";
+const char* init_symbol = "_Cnsp_std_Group_____Finitstringlstringlv";
+const char* find_symbol = "_Cnsp_std_Group_____Ffindstringstring";
 
 void verify_host_abi(Library& library, const std::string& fault = {}) {
     StringBuffer key_text;
@@ -213,7 +207,7 @@ void verify_host_abi(Library& library, const std::string& fault = {}) {
     }
     GroupObject group;
     library.call<void>(init_symbol, &group.header, &keys, &values);
-    auto* copied = library.call<axiom_native_string_list*>("_Cnsp_std_Group@_Fgetkeystringl", &group.header);
+    auto* copied = library.call<axiom_native_string_list*>("_Cnsp_std_Group_____Fgetkeystringl", &group.header);
     require(copied != &keys && copied->size == 1 && copied->data[0] == &key,
         "Group must copy the list while sharing string elements");
     keys.size = 0;
@@ -278,7 +272,7 @@ int main(int argc, char** argv) {
         // A DLL function with a builtin-looking signature must still be rejected.
         auto external = compiled.program;
         for (auto& function : external.functions) {
-            if (function.symbol == "_Cstring@_Fsizei") {
+            if (function.symbol == "_Cstring_____Fsizei") {
                 function.flags = 0x20000000u;
             }
         }

@@ -51,12 +51,6 @@ public:
         auto pointer = GetProcAddress(handle, name.c_str());
 #else
         auto pointer = dlsym(handle, name.c_str());
-#if defined(__linux__)
-        if (pointer == nullptr && name.find('@') != std::string::npos) {
-            const auto separator = name.find('@');
-            pointer = dlvsym(handle, name.substr(0, separator).c_str(), name.substr(separator + 1).c_str());
-        }
-#endif
 #endif
         require(pointer != nullptr, "missing native object export " + name);
         return reinterpret_cast<Result (*)(Arguments...)>(pointer)(arguments...);
@@ -120,11 +114,11 @@ int invoke_fault(const std::filesystem::path& path, const std::string& fault) {
     }
     if (fault == "uninitialized" || fault == "wrong-tag") {
         error.members[0].tag = fault == "wrong-tag" ? AXIOM_NATIVE_INT : AXIOM_NATIVE_UNINITIALIZED;
-        (void)library.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError@_Fgets", &error.header);
+        (void)library.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError_____Fgets", &error.header);
     } else {
         const auto count = fault == "arena" ? 3000 : 1;
         for (int index = 0; index < count; ++index) {
-            library.call<void>("_Cnsp_std_FileNotFoundError@_Finitsv",
+            library.call<void>("_Cnsp_std_FileNotFoundError_____Finitsv",
                 fault == "null-self" ? static_cast<axiom_native_object*>(nullptr) : &error.header,
                 fault == "null-str" ? static_cast<axiom_native_str*>(nullptr) : &message.header);
         }
@@ -206,7 +200,7 @@ int main(int argc, char** argv) {
             const std::string code{std::istreambuf_iterator<char>(input), {}};
             require(code.find("axiom_aot_execute") == std::string::npos &&
                     code.find("call axiom_native_copy_str") != std::string::npos &&
-                    code.find("_Cnsp_std_FileNotFoundError@_Finitsv") != std::string::npos,
+                    code.find("_Cnsp_std_FileNotFoundError_____Finitsv") != std::string::npos,
                 "Error constructor must lower to native storage and string copy");
         }
         const auto box_program = axiom::compile_source(R"(
@@ -235,38 +229,38 @@ int main(int argc, char** argv) {
             ErrorObject error;
             message.header.size = 7;
             std::memcpy(message.bytes, "missing", 7);
-            native.call<void>("_Cnsp_std_FileNotFoundError@_Finitsv", &error.header, &message.header);
+            native.call<void>("_Cnsp_std_FileNotFoundError_____Finitsv", &error.header, &message.header);
             require(error.members[0].tag == AXIOM_NATIVE_STR, "constructor wrote incorrect member tag");
             const auto* copied = reinterpret_cast<const axiom_native_str*>(
                 static_cast<std::uintptr_t>(error.members[0].value));
             require(copied != &message.header && text(copied) == "missing", "str member must be copied");
             message.bytes[0] = 'X';
-            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError@_Fgets",
+            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError_____Fgets",
                         &error.header)) == "missing",
                 "member getter borrowed the caller's mutable string storage");
             // Real native allocation + constructor CALL + object return + member getter.
             auto* created = native.call<axiom_native_object*>("_Fcreatesnsp_std_FileNotFoundError", &message.header);
             require(created != nullptr && created->member_count == 1, "native new_object failed");
-            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError@_Fgets", created)) == "Xissing",
+            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError_____Fgets", created)) == "Xissing",
                 "native object construction failed");
             // Preserve embedded NUL bytes; str is length-delimited, not a C string.
             message.header.size = 3;
             message.bytes[0] = 'a';
             message.bytes[1] = 0;
             message.bytes[2] = 'b';
-            native.call<void>("_Cnsp_std_FileNotFoundError@_Finitsv", &error.header, &message.header);
-            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError@_Fgets",
+            native.call<void>("_Cnsp_std_FileNotFoundError_____Finitsv", &error.header, &message.header);
+            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError_____Fgets",
                         &error.header)) == std::string("a\0b", 3),
                 "native str lost embedded NUL bytes");
             message.header.size = 512;
             std::memset(message.bytes, 'z', 512);
-            native.call<void>("_Cnsp_std_FileNotFoundError@_Finitsv", &error.header, &message.header);
-            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError@_Fgets",
+            native.call<void>("_Cnsp_std_FileNotFoundError_____Finitsv", &error.header, &message.header);
+            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError_____Fgets",
                         &error.header)) == std::string(512, 'z'),
                 "native str failed at maximum length");
             message.header.size = 0;
-            native.call<void>("_Cnsp_std_FileNotFoundError@_Finitsv", &error.header, &message.header);
-            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError@_Fgets",
+            native.call<void>("_Cnsp_std_FileNotFoundError_____Finitsv", &error.header, &message.header);
+            require(text(native.call<const axiom_native_str*>("_Cnsp_std_FileNotFoundError_____Fgets",
                         &error.header)).empty(), "native empty str failed");
             require(text(native.call<const axiom_native_str*>("_Fliterals")) == "literal",
                 "native str constant construction failed");

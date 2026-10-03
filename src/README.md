@@ -65,7 +65,7 @@ src\dist\bin\axiomc.exe math.ax --library
 
 类型层使用原生 `Type`值对象，能够表示 `int/float/bool/str/byte`、自定义空间名和 `T[N]`定长数组，并提供规范化名称、元素类型和长度。源码中的数组长度必须显式给出；缺失长度、长度为零或超出 `uint32`范围都会在解析时被拒绝。导入符号内部仍可保留未知长度，用于表示文件读取等运行时数组结果。
 
-简记符号由纯 C++统一生成：函数使用 `_F<名称><参数类型代码...><返回类型代码>`，空间使用 `_C<名称>`，成员方法增加 `_C空间@`前缀，非类型空间方法增加 `_NI`前缀。数组类型在元素类型代码后追加 `a`。正式符号会写入 AXBIN函数表并由反汇编器显示。
+简记符号由纯 C++统一生成：函数使用 `_F<名称><参数类型代码...><返回类型代码>`，空间使用 `_C<名称>`，成员方法增加 `_C空间____`前缀（分隔符为四个下划线，见 `symbol_separator`），非类型空间方法增加 `_NI`前缀。数组类型在元素类型代码后追加 `a`。正式符号会写入 AXBIN函数表并由反汇编器显示。
 
 VM的递归 `Value`可保存基础值、`shared_ptr<ArrayValue>`和 `shared_ptr<ObjectValue>`；数组元素与对象成员可以继续保存数组或对象。AXBIN提供 `make_array/load_index/store_index/array_size`、`new_object/load_member/store_member` 和 `load_static/store_static` 指令，所有索引均在 VM中执行边界检查。
 

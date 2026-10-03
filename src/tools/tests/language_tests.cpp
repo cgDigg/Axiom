@@ -35,8 +35,14 @@ int main(){
     assert(axiom::function_symbol("add",{axiom::Type::integer,axiom::Type::integer},axiom::Type::integer)=="_Faddiii");
     assert(axiom::function_symbol("convert",{axiom::Type::integer,axiom::Type::string},axiom::Type::integer)=="_Fconvertisi");
     assert(axiom::space_symbol("Box")=="_CBox");
-    assert(axiom::function_symbol("get",{},axiom::Type::integer,"Box")=="_CBox@_Fgeti");
-    assert(axiom::function_symbol("answer",{},axiom::Type::integer,"Tools",true)=="_NI_CTools@_Fansweri");
+    assert(axiom::function_symbol("get",{},axiom::Type::integer,"Box")=="_CBox_____Fgeti");
+    assert(axiom::function_symbol("answer",{},axiom::Type::integer,"Tools",true)=="_NI_CTools_____Fansweri");
+    assert(axiom::symbol_separator=="____");
+    for(const auto&symbol:{axiom::function_symbol("get",{},axiom::Type::integer,"Box"),
+        axiom::function_symbol("answer",{},axiom::Type::integer,"Tools",true),
+        axiom::space_symbol("Box")}){
+        assert(symbol.find('@')==std::string::npos);
+    }
     auto float_shorthand=axiom::compile_source("func main:int(){value leading:float=.5;value trailing:float=1.;if leading+trailing==1.5;{return 42;}return 0;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(float_shorthand)).call("main"))==42);
     auto continued_statement=axiom::compile_source("func main:int(){return 40 + /  \r\n2;}");
@@ -119,7 +125,7 @@ int main(){
     )");
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectii";}));
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fselectff";}));
-    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_CEcho@_Fsameii";}));
+    assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_CEcho_____Fsameii";}));
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Ffirstifi";}));
     assert(std::any_of(generics.functions.begin(),generics.functions.end(),[](const auto&function){return function.symbol=="_Fconstrainedibi";}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(generics)).call("main"))==42);
@@ -197,7 +203,7 @@ int main(){
     const auto c_extension_directory=std::filesystem::current_path();
 #endif
     c_shorthand.constants={std::int64_t{40},std::int64_t{2}};
-    c_shorthand.functions={{"main","_Fmaini",static_cast<std::uint32_t>(axiom::TypeKind::integer),0,0,4,0,4,0},{"add","_NI_Csample@_Faddiii",static_cast<std::uint32_t>(axiom::TypeKind::integer),2,2,0,0,0,0x20000000u}};
+    c_shorthand.functions={{"main","_Fmaini",static_cast<std::uint32_t>(axiom::TypeKind::integer),0,0,4,0,4,0},{"add","_NI_Csample_____Faddiii",static_cast<std::uint32_t>(axiom::TypeKind::integer),2,2,0,0,0,0x20000000u}};
     c_shorthand.code={{axiom::bytecode::OpCode::constant,0,0,0},{axiom::bytecode::OpCode::constant,0,0,1},{axiom::bytecode::OpCode::call,0,0,1,2},{axiom::bytecode::OpCode::RET,0,0,1}};
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(c_shorthand),c_extension_directory).call("main"))==42);
     auto qualified_callers=axiom::compile_source(R"(

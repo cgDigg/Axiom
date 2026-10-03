@@ -70,11 +70,11 @@ bool inline_builtin(const bytecode::Function& function) {
         return false;
     }
     const auto id = function.flags & 0x7fffffffu;
-    return (id == 0 && function.symbol == "_Cstring@_Finitsi") ||
-        (id == 1 && function.symbol == "_Cstring@_Fsizei") ||
+    return (id == 0 && function.symbol == "_Cstring_____Finitsi") ||
+        (id == 1 && function.symbol == "_Cstring_____Fsizei") ||
         (id == 4 && function.symbol == "_F==stringstringb") ||
         (id == 5 && function.symbol == "_F!=stringstringb") ||
-        (id == 58 && function.symbol == "_CError@_Finitsv");
+        (id == 58 && function.symbol == "_CError_____Finitsv");
 }
 
 bool supported_builtin(const bytecode::Function& function) {
@@ -91,18 +91,18 @@ bool supported_builtin(const bytecode::Function& function) {
     };
     if (id < identities.size()) {
         static const std::vector<std::vector<std::string>> symbols{
-            {"_Cstring@_Finitsi"}, {"_Cstring@_Fsizei"}, {"_Cstring@_Findexis"},
-            {"_Cstring@_Fpastestringstringstring", "_F+stringstringstring"},
-            {"_F==stringstringb"}, {"_F!=stringstringb"}, {"_Cstring@_Fint_stristring"},
-            {"_Cfile@_Finitsi"}, {"_Cfile@_Freadstring"}, {"_Cfile@_Fwritestringi"},
-            {"_Cfile@_Foverwritestringi"}, {"_Cfile@_Fsizei"}, {"_Cfile@_Fbinaryb"},
-            {"_Cfile@_Fbreadyl"}, {"_Cfile@_Fbwriteyli"}, {"_Cfile@_Fboverwriteyli"},
-            {"_NI_Coiput@_Fprintfstringi", "_NI_Cioput@_Fprintfstringi"},
-            {"_NI_Coiput@_Finputstringstring", "_NI_Cioput@_Finputstringstring"},
-            {"_NI_Ccpp@_Fabsii"}, {"_NI_Ccpp@_Fsqrtif", "_NI_Ccpp@_Fsqrtff"},
-            {"_NI_Ccpp@_Fpowiif", "_NI_Ccpp@_Fpowiff", "_NI_Ccpp@_Fpowfif", "_NI_Ccpp@_Fpowfff"},
-            {"_NI_Ccpp@_Fminiii"}, {"_NI_Ccpp@_Fmaxiii"}, {"_NI_Ccpp@_Fto_stringis"},
-            {"_NI_Ccpp@_Fstoisi"}, {"_NI_Ccpp@_Fstodsf"}
+            {"_Cstring_____Finitsi"}, {"_Cstring_____Fsizei"}, {"_Cstring_____Findexis"},
+            {"_Cstring_____Fpastestringstringstring", "_F+stringstringstring"},
+            {"_F==stringstringb"}, {"_F!=stringstringb"}, {"_Cstring_____Fint_stristring"},
+            {"_Cfile_____Finitsi"}, {"_Cfile_____Freadstring"}, {"_Cfile_____Fwritestringi"},
+            {"_Cfile_____Foverwritestringi"}, {"_Cfile_____Fsizei"}, {"_Cfile_____Fbinaryb"},
+            {"_Cfile_____Fbreadyl"}, {"_Cfile_____Fbwriteyli"}, {"_Cfile_____Fboverwriteyli"},
+            {"_NI_Coiput_____Fprintfstringi", "_NI_Cioput_____Fprintfstringi"},
+            {"_NI_Coiput_____Finputstringstring", "_NI_Cioput_____Finputstringstring"},
+            {"_NI_Ccpp_____Fabsii"}, {"_NI_Ccpp_____Fsqrtif", "_NI_Ccpp_____Fsqrtff"},
+            {"_NI_Ccpp_____Fpowiif", "_NI_Ccpp_____Fpowiff", "_NI_Ccpp_____Fpowfif", "_NI_Ccpp_____Fpowfff"},
+            {"_NI_Ccpp_____Fminiii"}, {"_NI_Ccpp_____Fmaxiii"}, {"_NI_Ccpp_____Fto_stringis"},
+            {"_NI_Ccpp_____Fstoisi"}, {"_NI_Ccpp_____Fstodsf"}
         };
         return std::find(symbols[id].begin(), symbols[id].end(), function.symbol) != symbols[id].end();
     }
@@ -115,16 +115,16 @@ bool supported_builtin(const bytecode::Function& function) {
                 const auto source = types[source_index];
                 const auto target = types[target_index];
                 if (source != target && code++ == id) {
-                    return function.symbol == "_NI_Cobject@_F" + std::string(source) + "_" +
+                    return function.symbol == "_NI_Cobject_____F" + std::string(source) + "_" +
                         std::string(target) + std::string(codes[source_index]) + std::string(codes[target_index]);
                 }
             }
         }
     }
     static const std::vector<std::vector<std::string>> last{
-        {"_NI_Ccpp@_Fsinif", "_NI_Ccpp@_Fsinff"}, {"_NI_Ccpp@_Fcosif", "_NI_Ccpp@_Fcosff"},
-        {"_CError@_Finitsv"}, {"_Cstring@_Fupperstring"}, {"_Cstring@_Flowerstring"},
-        {"_Cstring@_Fcutstringstringl"}, {"_NI_Cos@_Fargvsl"}, {"_NI_Cos@_Fplatforms"}
+        {"_NI_Ccpp_____Fsinif", "_NI_Ccpp_____Fsinff"}, {"_NI_Ccpp_____Fcosif", "_NI_Ccpp_____Fcosff"},
+        {"_CError_____Finitsv"}, {"_Cstring_____Fupperstring"}, {"_Cstring_____Flowerstring"},
+        {"_Cstring_____Fcutstringstringl"}, {"_NI_Cos_____Fargvsl"}, {"_NI_Cos_____Fplatforms"}
     };
     return id >= 56 && id < 64 &&
         std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) != last[id - 56].end();
@@ -161,7 +161,7 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
             ((function.flags & 0x7fffffffu) >= 58 && (function.flags & 0x7fffffffu) <= 61)));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
-        const auto owner_end = function.symbol.find('@', owner_begin);
+        const auto owner_end = function.symbol.find(symbol_separator, owner_begin);
         if (owner_begin == std::string::npos || owner_end == std::string::npos || function.parameter_count == 0) {
             fail(function, function.code_offset, "invalid class method owner/self parameter");
         }
@@ -1499,7 +1499,7 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
     add_object("string");
     for (const auto& function : program.functions) {
         if (const auto begin = function.symbol.find("_C"); begin != std::string::npos) {
-            if (const auto end = function.symbol.find('@', begin); end != std::string::npos) {
+            if (const auto end = function.symbol.find(symbol_separator, begin); end != std::string::npos) {
                 add_object(function.symbol.substr(begin + 2, end - begin - 2));
             }
         }

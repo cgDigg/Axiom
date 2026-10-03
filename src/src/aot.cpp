@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <fstream>
-#include <set>
 #include <unordered_set>
 #ifdef _WIN32
 #define NOMINMAX
@@ -382,41 +381,6 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
 #else
         if (library_mode) {
             arguments.emplace_back("-shared");
-            // GNU ld interprets Axiom's '@' method separator as an ELF version.
-            // Supply nodes explicitly; the full canonical name remains available
-            // to hosts through dlvsym(base, version).
-            std::ifstream assembly(assembly_input);
-            std::set<std::string> versions;
-            constexpr std::string_view prefix = "# axiom-export: ";
-            for (std::string line; std::getline(assembly, line);) {
-                if (!line.starts_with(prefix)) {
-                    continue;
-                }
-                const auto separator = line.find('@', prefix.size());
-                if (separator != std::string::npos) {
-                    auto version = line.substr(separator + 1);
-                    if (const auto alias = version.find('='); alias != std::string::npos) {
-                        version.resize(alias);
-                    }
-                    if (!version.empty() && version.back() == '\r') {
-                        version.pop_back();
-                    }
-                    versions.insert(std::move(version));
-                }
-            }
-            if (!versions.empty()) {
-                auto version_script = object_output;
-                version_script += ".versions";
-                std::ofstream script(version_script);
-                for (const auto& version : versions) {
-                    script << '"' << version << "\" {};\n";
-                }
-                script.close();
-                if (!script) {
-                    throw SourceError("cannot write AOT ELF version script: " + version_script.string());
-                }
-                arguments.push_back("--version-script=" + version_script.string());
-            }
         } else {
             arguments.insert(arguments.end(), {"-e", "axiom_aot_entry"});
         }
