@@ -59,10 +59,15 @@ int main() {
         require(axiom_core_generate_aot(binary.string().c_str(), assembly_output.string().c_str(),
                     object_output.string().c_str(), linked_output.string().c_str(),
                     AXIOM_TEST_ASSEMBLER, AXIOM_TEST_LINKER, 0, 0,
-                    error, sizeof(error)) != 0,
-            "VM-only os function must not silently fall back to VM in native AOT");
-        require(std::string(error).find("native AOT: function") != std::string::npos,
-            "unsupported native operation must report the function");
+                    error, sizeof(error)) == 0,
+            std::string("native os generation failed: ") + error);
+        {
+            std::ifstream assembly(assembly_output);
+            const std::string code{std::istreambuf_iterator<char>(assembly), {}};
+            require(code.find("axiom_native_builtin_62") != std::string::npos &&
+                code.find("axiom_aot_execute") == std::string::npos,
+                "os.argv must call the entity native library without a VM fallback");
+        }
         {
             std::ofstream stream(source);
             stream << "func main:int() {\n"

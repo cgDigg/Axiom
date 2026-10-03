@@ -26,6 +26,12 @@ try {
     $classesHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.html'))
     $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
+    $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
+    if (-not $aotHtml.Contains('AxiomNative.dll') -or
+        -not $aotHtml.Contains('dlvsym') -or
+        -not $aotHtml.Contains('List&lt;byte&gt;')) {
+        throw 'Native standard-library deployment or ABI documentation is missing'
+    }
     if (-not $classesFts.Contains('friend function ::audit;')) {
         throw 'Friend declarations are missing from classes.fts'
     }

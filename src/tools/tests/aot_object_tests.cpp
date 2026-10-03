@@ -48,9 +48,15 @@ public:
     template<class Result, class... Arguments>
     Result call(const std::string& name, Arguments... arguments) {
 #ifdef _WIN32
-        const auto pointer = GetProcAddress(handle, name.c_str());
+        auto pointer = GetProcAddress(handle, name.c_str());
 #else
-        const auto pointer = dlsym(handle, name.c_str());
+        auto pointer = dlsym(handle, name.c_str());
+#if defined(__linux__)
+        if (pointer == nullptr && name.find('@') != std::string::npos) {
+            const auto separator = name.find('@');
+            pointer = dlvsym(handle, name.substr(0, separator).c_str(), name.substr(separator + 1).c_str());
+        }
+#endif
 #endif
         require(pointer != nullptr, "missing native object export " + name);
         return reinterpret_cast<Result (*)(Arguments...)>(pointer)(arguments...);
@@ -145,7 +151,8 @@ bool trapped(const std::filesystem::path& self, const std::filesystem::path& lib
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     require(wait == WAIT_OBJECT_0 && query != FALSE, "native fault test timed out");
-    return result == 0xc000001du;
+    // Windows may fail fast while dispatching UD2 through generated frames.
+    return result == 0xc000001du || result == 0xc0000409u;
 #else
     const auto child = fork();
     require(child >= 0, "fork failed");

@@ -41,6 +41,8 @@ struct Instruction {
 inline constexpr std::uint8_t typed_catch_flag = 1;
 inline constexpr std::uint8_t catch_group_first_flag = 2;
 inline constexpr std::uint8_t object_ancestry_flag = 1;
+// make_array: b names the element type code in the strings table.
+inline constexpr std::uint8_t array_element_type_flag = 1;
 
 struct Function {
     std::string name;

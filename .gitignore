@@ -6,6 +6,8 @@ tool/
 test/
 # CMake and compiler output
 **/build/
+src/build-native-stdlib/
+src/build-gas-stdlib/
 **/dist/
 CMakeFiles/
 CMakeCache.txt

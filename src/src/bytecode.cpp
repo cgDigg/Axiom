@@ -67,6 +67,10 @@ void validate_program(const Program& p) {
         if(ins.opcode==OpCode::LCALL && (ins.a>=p.functions.size()||ins.c>=16)) throw FormatError("LCALL operand is invalid");
         if(ins.opcode==OpCode::RET && ins.a>1) throw FormatError("RET value flag is invalid");
         if(ins.opcode==OpCode::new_object && ins.a>=p.strings.size()) throw FormatError("object type string index is invalid");
+        if (ins.opcode == OpCode::make_array && (ins.flags & array_element_type_flag) != 0 &&
+            ins.b >= p.strings.size()) {
+            throw FormatError("array element type string index is invalid");
+        }
         if (ins.opcode == OpCode::new_object && (ins.flags & object_ancestry_flag) != 0 && ins.c >= p.strings.size()) {
             throw FormatError("object ancestry string index is invalid");
         }

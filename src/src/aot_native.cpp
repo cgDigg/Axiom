@@ -6,22 +6,55 @@
 #include <deque>
 #include <map>
 #include <optional>
+#include <set>
 #include <sstream>
 
 namespace axiom {
 namespace {
 
 using bytecode::OpCode;
-enum class Kind { unset, integer, floating, boolean, empty, string, string_list = 7, object = 32 };
+enum class Kind {
+    unset, integer, floating, boolean, empty, string, string_list = 7,
+    integer_list, float_list, bool_list, str_list, byte_list, object = 32
+};
 using ObjectKinds = std::map<std::string, Kind>;
 using MemberKinds = std::map<std::pair<Kind, std::uint32_t>, Kind>;
 
 bool object_kind(Kind kind) {
-    return static_cast<unsigned>(kind) >= static_cast<unsigned>(Kind::object);
+    return static_cast<unsigned>(kind) >= static_cast<unsigned>(Kind::object) &&
+        static_cast<unsigned>(kind) < 65536;
+}
+
+bool list_kind(Kind kind) {
+    return (kind >= Kind::string_list && kind <= Kind::byte_list) ||
+        static_cast<unsigned>(kind) >= 65536;
+}
+
+Kind element_kind(Kind kind, const ObjectKinds& objects) {
+    switch (kind) {
+    case Kind::string_list: return objects.at("string");
+    case Kind::integer_list:
+    case Kind::byte_list: return Kind::integer;
+    case Kind::float_list: return Kind::floating;
+    case Kind::bool_list: return Kind::boolean;
+    case Kind::str_list: return Kind::string;
+    default: return static_cast<Kind>(static_cast<unsigned>(kind) - 65536);
+    }
+}
+
+Kind typed_list(Kind element, bool byte = false) {
+    switch (element) {
+    case Kind::integer: return byte ? Kind::byte_list : Kind::integer_list;
+    case Kind::floating: return Kind::float_list;
+    case Kind::boolean: return Kind::bool_list;
+    case Kind::string: return Kind::str_list;
+    case Kind::object: return Kind::string_list; // string is the first object kind.
+    default: return static_cast<Kind>(65536 + static_cast<unsigned>(element));
+    }
 }
 
 unsigned member_tag(Kind kind) {
-    return object_kind(kind) ? 6u : static_cast<unsigned>(kind);
+    return object_kind(kind) ? 6u : list_kind(kind) ? 7u : static_cast<unsigned>(kind);
 }
 
 struct Signature {
@@ -32,7 +65,7 @@ struct Signature {
 
 // Match both the VM builtin identity and its complete signature. External DLL
 // functions with similar names must never be treated as builtins.
-bool supported_builtin(const bytecode::Function& function) {
+bool inline_builtin(const bytecode::Function& function) {
     if ((function.flags & 0xe0000000u) != 0x80000000u) {
         return false;
     }
@@ -42,6 +75,59 @@ bool supported_builtin(const bytecode::Function& function) {
         (id == 4 && function.symbol == "_F==stringstringb") ||
         (id == 5 && function.symbol == "_F!=stringstringb") ||
         (id == 58 && function.symbol == "_CError@_Finitsv");
+}
+
+bool supported_builtin(const bytecode::Function& function) {
+    if ((function.flags & 0xe0000000u) != 0x80000000u) {
+        return false;
+    }
+    const auto id = function.flags & 0x7fffffffu;
+    // Match full canonical symbols, not merely builtin-looking names.
+    static const std::vector<std::vector<std::string>> identities{
+        {"init"}, {"size"}, {"index"}, {"paste", "+"}, {"=="}, {"!="}, {"int_str"},
+        {"init"}, {"read"}, {"write"}, {"overwrite"}, {"size"}, {"binary"},
+        {"bread"}, {"bwrite"}, {"boverwrite"}, {"printf"}, {"input"},
+        {"abs"}, {"sqrt"}, {"pow"}, {"min"}, {"max"}, {"to_string"}, {"stoi"}, {"stod"}
+    };
+    if (id < identities.size()) {
+        static const std::vector<std::vector<std::string>> symbols{
+            {"_Cstring@_Finitsi"}, {"_Cstring@_Fsizei"}, {"_Cstring@_Findexis"},
+            {"_Cstring@_Fpastestringstringstring", "_F+stringstringstring"},
+            {"_F==stringstringb"}, {"_F!=stringstringb"}, {"_Cstring@_Fint_stristring"},
+            {"_Cfile@_Finitsi"}, {"_Cfile@_Freadstring"}, {"_Cfile@_Fwritestringi"},
+            {"_Cfile@_Foverwritestringi"}, {"_Cfile@_Fsizei"}, {"_Cfile@_Fbinaryb"},
+            {"_Cfile@_Fbreadyl"}, {"_Cfile@_Fbwriteyli"}, {"_Cfile@_Fboverwriteyli"},
+            {"_NI_Coiput@_Fprintfstringi", "_NI_Cioput@_Fprintfstringi"},
+            {"_NI_Coiput@_Finputstringstring", "_NI_Cioput@_Finputstringstring"},
+            {"_NI_Ccpp@_Fabsii"}, {"_NI_Ccpp@_Fsqrtif", "_NI_Ccpp@_Fsqrtff"},
+            {"_NI_Ccpp@_Fpowiif", "_NI_Ccpp@_Fpowiff", "_NI_Ccpp@_Fpowfif", "_NI_Ccpp@_Fpowfff"},
+            {"_NI_Ccpp@_Fminiii"}, {"_NI_Ccpp@_Fmaxiii"}, {"_NI_Ccpp@_Fto_stringis"},
+            {"_NI_Ccpp@_Fstoisi"}, {"_NI_Ccpp@_Fstodsf"}
+        };
+        return std::find(symbols[id].begin(), symbols[id].end(), function.symbol) != symbols[id].end();
+    }
+    if (id < 56) {
+        static constexpr std::string_view types[]{"int", "float", "str", "bool", "byte", "string"};
+        static constexpr std::string_view codes[]{"i", "f", "s", "b", "y", "string"};
+        unsigned code = 26;
+        for (unsigned source_index = 0; source_index < 6; ++source_index) {
+            for (unsigned target_index = 0; target_index < 6; ++target_index) {
+                const auto source = types[source_index];
+                const auto target = types[target_index];
+                if (source != target && code++ == id) {
+                    return function.symbol == "_NI_Cobject@_F" + std::string(source) + "_" +
+                        std::string(target) + std::string(codes[source_index]) + std::string(codes[target_index]);
+                }
+            }
+        }
+    }
+    static const std::vector<std::vector<std::string>> last{
+        {"_NI_Ccpp@_Fsinif", "_NI_Ccpp@_Fsinff"}, {"_NI_Ccpp@_Fcosif", "_NI_Ccpp@_Fcosff"},
+        {"_CError@_Finitsv"}, {"_Cstring@_Fupperstring"}, {"_Cstring@_Flowerstring"},
+        {"_Cstring@_Fcutstringstringl"}, {"_NI_Cos@_Fargvsl"}, {"_NI_Cos@_Fplatforms"}
+    };
+    return id >= 56 && id < 64 &&
+        std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) != last[id - 56].end();
 }
 
 [[noreturn]] void fail(const bytecode::Function& function, std::uint32_t pc,
@@ -70,7 +156,9 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
     const auto codes = function.symbol.substr(marker + 2 + function.name.size());
     Signature result;
     const bool receives_self = ((function.flags & 0xe0000000u) == 0 && (function.flags & 1u) != 0) ||
-        (supported_builtin(function) && function.symbol.starts_with("_C"));
+        (supported_builtin(function) && ((function.flags & 0x7fffffffu) <= 2 ||
+            ((function.flags & 0x7fffffffu) >= 7 && (function.flags & 0x7fffffffu) <= 15) ||
+            ((function.flags & 0x7fffffffu) >= 58 && (function.flags & 0x7fffffffu) <= 61)));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
         const auto owner_end = function.symbol.find('@', owner_begin);
@@ -100,14 +188,21 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
         }
         const auto kind = code_kind(codes[position]);
         if (kind != Kind::unset && (kind != Kind::empty || current.size() + 1 == count)) {
+            if (kind != Kind::empty && position + 1 < codes.size() &&
+                (codes[position + 1] == 'l' || codes[position + 1] == 'a')) {
+                current.push_back({typed_list(kind, codes[position] == 'y'), false});
+                recurse(recurse, position + 2);
+                current.pop_back();
+            }
             current.push_back({kind, codes[position] == 'y'});
             recurse(recurse, position + 1);
             current.pop_back();
         }
         for (const auto& [name, object] : objects) {
             if (codes.compare(position, name.size(), name) == 0) {
-                if (name == "string" && codes.compare(position + name.size(), 1, "l") == 0) {
-                    current.push_back({Kind::string_list, false});
+                if (codes.compare(position + name.size(), 1, "l") == 0 ||
+                    codes.compare(position + name.size(), 1, "a") == 0) {
+                    current.push_back({typed_list(object), false});
                     recurse(recurse, position + name.size() + 1);
                     current.pop_back();
                 }
@@ -132,7 +227,7 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
         result_type == TypeKind::void_type ? Kind::empty :
         result_type == TypeKind::string ? Kind::string :
         result_type == TypeKind::custom && object_kind(result.result) ? result.result :
-        result_type == TypeKind::list && result.result == Kind::string_list ? result.result :
+        (result_type == TypeKind::list || result_type == TypeKind::array) && list_kind(result.result) ? result.result :
         (result_type == TypeKind::integer || result_type == TypeKind::byte) ? Kind::integer : Kind::unset;
     if (expected != result.result) {
         fail(function, function.code_offset, "signature and return type disagree");
@@ -180,6 +275,9 @@ Kind operation_kind(OpCode op, Kind left, Kind right) {
     }
     if (op == OpCode::divide || left == Kind::floating || right == Kind::floating) {
         return Kind::floating;
+    }
+    if (op == OpCode::ADD && left == Kind::string && right == Kind::string) {
+        return Kind::string;
     }
     return left == Kind::unset || right == Kind::unset ? Kind::unset : Kind::integer;
 }
@@ -272,35 +370,85 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         case OpCode::SLCL: state.locals[instruction.a] = pop(); break;
         case OpCode::free_local: state.locals[instruction.a] = Kind::unset; break;
         case OpCode::pop: (void)pop(); break;
-        case OpCode::make_array:
-            if (instruction.a != 0) {
-                fail(function, pc, "unsupported opcode make_array: only empty List<string> construction is supported");
+        case OpCode::make_array: {
+            if (instruction.a > 65536) {
+                fail(function, pc, "native array capacity exceeded");
             }
-            state.stack.push_back(Kind::string_list);
+            Kind element = objects.at("string");
+            bool byte = false;
+            if ((instruction.flags & bytecode::array_element_type_flag) != 0) {
+                const auto& code = program.strings.at(instruction.b);
+                element = code.size() == 1 ? code_kind(code[0]) : Kind::unset;
+                byte = code == "y";
+                if (element == Kind::unset && objects.contains(code)) {
+                    element = objects.at(code);
+                }
+                if (element == Kind::unset || element == Kind::empty) {
+                    fail(function, pc, "unsupported native array element type: " + code);
+                }
+            } else if (instruction.a != 0 && !state.stack.empty()) {
+                element = state.stack.back();
+            }
+            for (std::uint32_t index = 0; index < instruction.a; ++index) {
+                const auto value = pop();
+                if (value != element && !(inferred && value == Kind::unset)) {
+                    fail(function, pc, "native array element type mismatch");
+                }
+            }
+            state.stack.push_back(typed_list(element, byte));
             break;
+        }
         case OpCode::array_size:
-            if (const auto list = pop(); list != Kind::string_list && !(inferred && list == Kind::unset)) {
-                fail(function, pc, "native size requires List<string>");
+            if (const auto list = pop(); !list_kind(list) && !(inferred && list == Kind::unset)) {
+                fail(function, pc, "native size requires List/array");
             }
             state.stack.push_back(Kind::integer);
             break;
-        case OpCode::load_index:
-            if (const auto index = pop(), list = pop();
-                (index != Kind::integer && !(inferred && index == Kind::unset)) ||
-                (list != Kind::string_list && !(inferred && list == Kind::unset))) {
-                fail(function, pc, "native indexing requires List<string> and int");
+        case OpCode::load_index: {
+            const auto index = pop();
+            const auto list = pop();
+            if (index != Kind::integer && !(inferred && index == Kind::unset)) {
+                fail(function, pc, "native indexing requires int");
             }
-            state.stack.push_back(objects.at("string"));
+            if (list == objects.at("string")) {
+                state.stack.push_back(list);
+            } else if (list_kind(list)) {
+                state.stack.push_back(element_kind(list, objects));
+            } else if (inferred && list == Kind::unset) {
+                state.stack.push_back(Kind::unset);
+            } else {
+                fail(function, pc, "native indexing requires List/array or string");
+            }
             break;
+        }
+        case OpCode::store_index: {
+            const auto value = pop();
+            const auto index = pop();
+            const auto list = pop();
+            if (!list_kind(list) || index != Kind::integer || value != element_kind(list, objects)) {
+                if (!inferred || (value != Kind::unset && list != Kind::unset && index != Kind::unset)) {
+                    fail(function, pc, "native indexed assignment type mismatch");
+                }
+            }
+            state.stack.push_back(value);
+            break;
+        }
+        case OpCode::list_delete: {
+            const auto index = pop();
+            const auto list = pop();
+            if ((!list_kind(list) || index != Kind::integer) &&
+                !(inferred && (list == Kind::unset || index == Kind::unset))) {
+                fail(function, pc, "native delete requires List and int");
+            }
+            state.stack.push_back(Kind::integer);
+            break;
+        }
         case OpCode::list_new: {
             const auto value = pop();
             const auto list = pop();
-            if ((!objects.contains("string") || value != objects.at("string")) &&
-                !(inferred && value == Kind::unset)) {
-                fail(function, pc, "native append requires string elements");
-            }
-            if (list != Kind::string_list && !(inferred && list == Kind::unset)) {
-                fail(function, pc, "native append requires List<string> and string");
+            if ((!list_kind(list) || value != element_kind(list, objects)) &&
+                !(inferred && (list == Kind::unset || value == Kind::unset))) {
+                fail(function, pc, "native append element type mismatch");
             }
             state.stack.push_back(Kind::integer);
             break;
@@ -448,6 +596,11 @@ public:
         text << '\n';
     }
     void begin(const std::string& name, bool visible = false) {
+#if defined(__APPLE__)
+        if (visible && !masm) {
+            text << ".globl _" << name << "\n_" << name << ":\n";
+        }
+#endif
         if (visible) {
             text << (masm ? "PUBLIC " : ".globl ") << name << '\n';
         }
@@ -507,6 +660,31 @@ constexpr std::size_t shadow_space() {
 
 std::string fn_label(std::size_t index) { return "axiom_fn_" + std::to_string(index); }
 std::string pc_label(std::uint32_t pc) { return "axiom_pc_" + std::to_string(pc); }
+
+std::string runtime_symbol(const std::string& name) {
+#if defined(__APPLE__)
+    return "_" + name;
+#else
+    return name;
+#endif
+}
+
+void native_call(Emitter& output, const std::string& name,
+    const std::vector<std::pair<std::string, Kind>>& arguments) {
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        const auto offset = shadow_space() + index * 16;
+        output.line("mov rax, " + arguments[index].first);
+        output.line("mov " + output.pointer("[rsp+" + std::to_string(offset) + "]") + ", rax");
+        output.line("mov " + output.pointer("[rsp+" + std::to_string(offset + 8) + "]") +
+            ", " + std::to_string(member_tag(arguments[index].second)));
+    }
+#if defined(_WIN32)
+    output.line("lea rcx, [rsp+" + std::to_string(shadow_space()) + "]");
+#else
+    output.line("lea rdi, [rsp]");
+#endif
+    output.line("call " + runtime_symbol(name));
+}
 
 void check_integer(Emitter& output) {
     output.line("jo axiom_native_trap");
@@ -628,7 +806,7 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
     const auto& function = program.functions[index];
     const auto& type = signatures[index];
     const auto depth_slot = static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
-    std::size_t outgoing = shadow_space();
+    std::size_t outgoing = shadow_space() + 32; // Two native entity argument records.
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
         const auto& instruction = program.code[pc];
         if (instruction.opcode == OpCode::call || instruction.opcode == OpCode::LCALL) {
@@ -687,7 +865,7 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
         } else if (object_kind(type.arguments[argument])) {
             output.line("cmp " + output.memory(argument) + ", 0");
             output.line("je axiom_native_trap");
-        } else if (type.arguments[argument] == Kind::string_list) {
+        } else if (list_kind(type.arguments[argument])) {
             output.line("mov rax, " + output.memory(argument));
             output.line("call axiom_native_check_list");
         }
@@ -745,12 +923,14 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 load("rax", temporary(size - 1));
                 store(output.memory(instruction.a));
                 break;
-            case OpCode::new_object:
+            case OpCode::new_object: {
+                const auto name = program.strings[instruction.a];
+                const auto count = name == "string" || name == "file" ? 1u : instruction.b;
                 output.line("mov rax, " + std::to_string(8ull + 16ull *
-                    (program.strings[instruction.a] == "string" ? 1u : instruction.b)));
+                    count));
                 output.line("call axiom_native_allocate");
                 output.line("mov " + output.pointer("[rax]") + ", " + std::to_string(
-                    program.strings[instruction.a] == "string" ? 1u : instruction.b));
+                    count));
                 if (program.strings[instruction.a] == "string") {
                     output.line("lea r11, [" + std::string(output.masm ? "" : "rip+") + "axiom_empty_str]");
                     output.line("mov " + output.pointer("[rax+8]") + ", r11");
@@ -758,10 +938,30 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 }
                 store(temporary(size));
                 break;
+            }
             case OpCode::make_array:
+                if (instruction.a != 0) {
+                    load("r11", temporary(size - instruction.a));
+                    output.line("mov " + output.pointer("[rsp+" + std::to_string(shadow_space()) + "]") + ", r11");
+                }
                 output.line("mov eax, 24");
                 output.line("call axiom_native_allocate");
-                store(temporary(size));
+                store(temporary(size - instruction.a));
+                if (instruction.a != 0) {
+                    output.line("mov rax, " + std::to_string(instruction.a * 8ull));
+                    output.line("call axiom_native_allocate");
+                    // Stack values are copied backwards: destination replaces the first element slot.
+                    for (std::uint32_t slot = instruction.a; slot-- > 1;) {
+                        load("r11", temporary(size - instruction.a + slot));
+                        output.line("mov " + output.pointer("[rax+" + std::to_string(slot * 8ull) + "]") + ", r11");
+                    }
+                    load("r11", output.pointer("[rsp+" + std::to_string(shadow_space()) + "]"));
+                    output.line("mov " + output.pointer("[rax]") + ", r11");
+                    load("r10", temporary(size - instruction.a));
+                    output.line("mov " + output.pointer("[r10]") + ", " + std::to_string(instruction.a));
+                    output.line("mov " + output.pointer("[r10+8]") + ", " + std::to_string(instruction.a));
+                    output.line("mov " + output.pointer("[r10+16]") + ", rax");
+                }
                 break;
             case OpCode::array_size:
                 load("rax", temporary(size - 1));
@@ -770,6 +970,12 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 store(temporary(size - 1));
                 break;
             case OpCode::load_index:
+                if (object_kind(state.stack[size - 2])) {
+                    native_call(output, "axiom_native_string_at",
+                        {{temporary(size - 2), state.stack[size - 2]}, {temporary(size - 1), Kind::integer}});
+                    store(temporary(size - 2));
+                    break;
+                }
                 load("rax", temporary(size - 2));
                 output.line("call axiom_native_check_list");
                 load("r10", temporary(size - 1));
@@ -779,9 +985,55 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 load("rax", output.pointer("[rax+r10*8]"));
                 store(temporary(size - 2));
                 break;
+            case OpCode::store_index:
+                load("rax", temporary(size - 3));
+                output.line("call axiom_native_check_list");
+                load("r10", temporary(size - 2));
+                output.line("cmp r10, " + output.pointer("[rax]"));
+                output.line("jae axiom_native_trap");
+                load("r11", output.pointer("[rax+16]"));
+                load("rax", temporary(size - 1));
+                if (state.stack[size - 3] == Kind::byte_list) {
+                    output.line("cmp rax, 255");
+                    output.line("ja axiom_native_trap");
+                }
+                output.line("mov " + output.pointer("[r11+r10*8]") + ", rax");
+                store(temporary(size - 3));
+                break;
+            case OpCode::list_delete: {
+                load("rax", temporary(size - 2));
+                output.line("call axiom_native_check_list");
+                load("r10", temporary(size - 1));
+                load("rcx", output.pointer("[rax]"));
+                output.line("cmp r10, rcx");
+                output.line("jae axiom_native_trap");
+                output.line("dec rcx");
+                output.line("mov " + output.pointer("[rax]") + ", rcx");
+                load("rdx", output.pointer("[rax+16]"));
+                const auto loop = "axiom_delete_" + std::to_string(pc);
+                output.label(loop);
+                output.line("cmp r10, rcx");
+                output.line("jae " + loop + "_done");
+                output.line("mov r11, " + output.pointer("[rdx+r10*8+8]"));
+                output.line("mov " + output.pointer("[rdx+r10*8]") + ", r11");
+                output.line("inc r10");
+                output.line("jmp " + loop);
+                output.label(loop + "_done");
+                output.line("mov rax, rcx");
+                store(temporary(size - 2));
+                break;
+            }
             case OpCode::list_new:
                 load("rax", temporary(size - 2));
                 load("r10", temporary(size - 1));
+                if (object_kind(state.stack[size - 1]) || state.stack[size - 1] == Kind::string) {
+                    output.line("test r10, r10");
+                    output.line("jz axiom_native_trap");
+                }
+                if (state.stack[size - 2] == Kind::byte_list) {
+                    output.line("cmp r10, 255");
+                    output.line("ja axiom_native_trap");
+                }
                 output.line("call axiom_native_list_append");
                 store(temporary(size - 2));
                 break;
@@ -900,6 +1152,30 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 break;
             }
             default:
+                if ((local_binary(op) && state.locals[instruction.a] == Kind::string &&
+                        state.locals[instruction.b] == Kind::string) ||
+                    (!local_binary(op) && size >= 2 && state.stack[size - 2] == Kind::string &&
+                        state.stack[size - 1] == Kind::string)) {
+                    const auto operation = base_operation(op);
+                    if (operation != OpCode::ADD && operation != OpCode::equal && operation != OpCode::not_equal &&
+                        operation != OpCode::less && operation != OpCode::less_equal &&
+                        operation != OpCode::greater && operation != OpCode::greater_equal) {
+                        throw SourceError("unsupported native str operation");
+                    }
+                    native_call(output, operation == OpCode::ADD ? "axiom_native_str_concat" : "axiom_native_str_compare",
+                        {{local_binary(op) ? output.memory(instruction.a) : temporary(size - 2), Kind::string},
+                         {local_binary(op) ? output.memory(instruction.b) : temporary(size - 1), Kind::string}});
+                    if (operation != OpCode::ADD) {
+                        output.line("test rax, rax");
+                        const std::string condition = operation == OpCode::equal ? "e" : operation == OpCode::not_equal ? "ne" :
+                            operation == OpCode::less ? "l" : operation == OpCode::less_equal ? "le" :
+                            operation == OpCode::greater ? "g" : "ge";
+                        output.line("set" + condition + " al");
+                        output.line("movzx eax, al");
+                    }
+                    store(local_binary(op) ? output.memory(instruction.c) : temporary(size - 2));
+                    break;
+                }
                 if (local_binary(op)) {
                     load("rax", output.memory(instruction.a));
                     load("r10", output.memory(instruction.b));
@@ -977,11 +1253,9 @@ void emit_list_helpers(Emitter& output) {
     output.line("ret");
     output.end("axiom_native_check_list");
 
-    // rax = list, r10 = string object. Preserve nonvolatile registers on both ABIs.
+    // rax = typed list, r10 = element bits. Preserve nonvolatile registers on both ABIs.
     output.begin("axiom_native_list_append");
     output.line("call axiom_native_check_list");
-    output.line("test r10, r10");
-    output.line("jz axiom_native_trap");
     output.line("push rbx");
     output.line("push rsi");
     output.line("push rdi");
@@ -1029,6 +1303,38 @@ void emit_list_helpers(Emitter& output) {
 void emit_builtin(Emitter& output, const bytecode::Function& function,
     std::size_t index, const Signature& signature) {
     const auto locations = argument_locations(signature);
+    if (!inline_builtin(function)) {
+        output.comment("entity standard library " + function.symbol);
+        output.begin(fn_label(index));
+        output.line("push rbp");
+        output.line("mov rbp, rsp");
+        const auto frame = (shadow_space() + locations.size() * 24 + 15) & ~std::size_t{15};
+        output.line("sub rsp, " + std::to_string(std::max<std::size_t>(frame, 16)));
+        output.line("cmp r10, 32");
+        output.line("jae axiom_native_trap");
+        std::vector<std::pair<std::string, Kind>> arguments;
+        for (std::size_t argument = 0; argument < locations.size(); ++argument) {
+            const auto& location = locations[argument];
+            if (location.reg.empty()) {
+                output.line("mov rax, " + output.pointer("[rbp+" +
+                    std::to_string(16 + shadow_space() + location.stack_index * 8) + "]"));
+                output.line("mov " + output.memory(argument) + ", rax");
+            } else {
+                output.line(std::string(signature.arguments[argument] == Kind::floating ? "movq " : "mov ") +
+                    output.memory(argument) + ", " + location.reg);
+            }
+            arguments.push_back({output.memory(argument), signature.arguments[argument]});
+        }
+        native_call(output, "axiom_native_builtin_" + std::to_string(function.flags & 0x7fffffffu), arguments);
+        if (signature.result == Kind::floating) {
+            output.line("movq xmm0, rax");
+        }
+        output.line("mov rsp, rbp");
+        output.line("pop rbp");
+        output.line("ret");
+        output.end(fn_label(index));
+        return;
+    }
     output.comment("native builtin " + function.symbol);
     output.begin(fn_label(index));
     output.line("push rbp");
@@ -1210,11 +1516,15 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
         if (reachable[index]) {
             signatures[index] = signature(program.functions[index], objects);
             const auto& function = program.functions[index];
-            object_runtime = object_runtime || supported_builtin(function);
+            object_runtime = object_runtime || supported_builtin(function) ||
+                list_kind(signatures[index].result) ||
+                std::any_of(signatures[index].arguments.begin(), signatures[index].arguments.end(), list_kind);
             for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
                 const auto& instruction = program.code[pc];
                 if (instruction.opcode == OpCode::new_object || instruction.opcode == OpCode::store_member ||
-                    instruction.opcode == OpCode::make_array) {
+                    instruction.opcode == OpCode::make_array || instruction.opcode == OpCode::array_size ||
+                    instruction.opcode == OpCode::load_index || instruction.opcode == OpCode::store_index ||
+                    instruction.opcode == OpCode::list_new || instruction.opcode == OpCode::list_delete) {
                     object_runtime = true;
                 }
                 if (instruction.opcode == OpCode::load_static || instruction.opcode == OpCode::store_static) {
@@ -1237,9 +1547,55 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
         }
         members = std::move(inferred);
     }
+    std::set<std::string> runtime_imports;
+    for (std::size_t index = 0; index < program.functions.size(); ++index) {
+        if (!reachable[index]) {
+            continue;
+        }
+        const auto& function = program.functions[index];
+        if (supported_builtin(function)) {
+            if (!inline_builtin(function)) {
+                runtime_imports.insert("axiom_native_builtin_" + std::to_string(function.flags & 0x7fffffffu));
+            }
+            continue;
+        }
+        const auto analysis = analyze(program, function, signatures, static_count, objects, members);
+        for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
+            if (!analysis.states[pc - function.code_offset]) {
+                continue;
+            }
+            const auto& state = *analysis.states[pc - function.code_offset];
+            const auto op = program.code[pc].opcode;
+            if (op == OpCode::load_index && state.stack.size() >= 2 &&
+                state.stack[state.stack.size() - 2] == objects.at("string")) {
+                runtime_imports.insert("axiom_native_string_at");
+            }
+            const auto& instruction = program.code[pc];
+            const auto operation = base_operation(op);
+            if (((local_binary(op) && state.locals[instruction.a] == Kind::string &&
+                    state.locals[instruction.b] == Kind::string) ||
+                 (!local_binary(op) && state.stack.size() >= 2 &&
+                    state.stack[state.stack.size() - 2] == Kind::string && state.stack.back() == Kind::string)) &&
+                (operation == OpCode::ADD || operation == OpCode::equal || operation == OpCode::not_equal ||
+                 operation == OpCode::less || operation == OpCode::less_equal ||
+                 operation == OpCode::greater || operation == OpCode::greater_equal)) {
+                runtime_imports.insert(operation == OpCode::ADD ? "axiom_native_str_concat" : "axiom_native_str_compare");
+            }
+        }
+    }
     Emitter output;
     output.comment(std::string("axiom-aot-syntax: ") + (output.masm ? "masm" : "gas"));
     output.comment("native x86-64 lowering; no AXBIN payload or VM interpreter");
+    if (!runtime_imports.empty()) {
+        output.comment("axiom-native-runtime: required");
+        for (const auto& symbol : runtime_imports) {
+            if (output.masm) {
+                output.text << "EXTERN " << symbol << ":PROC\n";
+            } else {
+                output.text << ".extern " << runtime_symbol(symbol) << '\n';
+            }
+        }
+    }
     if (output.masm) {
         output.text << "OPTION CASEMAP:NONE\n";
         if (!library_mode) {

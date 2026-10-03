@@ -2,11 +2,19 @@
 
 #include "axiom/language.hpp"
 #include "aot_native.hpp"
+#include "aot_link.hpp"
 
 #include <algorithm>
 #include <cstdlib>
 #include <fstream>
+#include <set>
 #include <unordered_set>
+#ifdef _WIN32
+#define NOMINMAX
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 namespace axiom {
 namespace {
@@ -124,6 +132,56 @@ void validate_output_paths(const std::filesystem::path& assembly_input,
     }
 }
 
+struct NativeRuntime {
+    std::filesystem::path library;
+    std::filesystem::path link;
+};
+
+NativeRuntime find_native_runtime(const std::filesystem::path& assembly) {
+    std::vector<std::filesystem::path> directories{std::filesystem::absolute(assembly).parent_path()};
+#ifdef _WIN32
+    std::vector<wchar_t> buffer(32768);
+    const auto size = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+    if (size != 0 && size < buffer.size()) {
+        directories.push_back(std::filesystem::path(std::wstring(buffer.data(), size)).parent_path());
+    }
+#elif defined(__APPLE__)
+    std::vector<char> buffer(4096);
+    auto size = static_cast<std::uint32_t>(buffer.size());
+    if (_NSGetExecutablePath(buffer.data(), &size) == 0) {
+        directories.push_back(std::filesystem::absolute(buffer.data()).parent_path());
+    }
+#else
+    std::error_code error;
+    const auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        directories.push_back(executable.parent_path());
+    }
+#endif
+    const std::filesystem::path built_library{AXIOM_NATIVE_STDLIB_PATH};
+    const std::filesystem::path built_link{AXIOM_NATIVE_STDLIB_LINK};
+    directories.push_back(built_library.parent_path());
+    for (const auto& directory : directories) {
+        auto library = directory / built_library.filename();
+        auto link = directory / built_link.filename();
+        if (std::filesystem::is_regular_file(library) && std::filesystem::is_regular_file(link)) {
+            return {std::move(library), std::move(link)};
+        }
+    }
+    throw SourceError("native standard library is missing: deploy " + built_library.filename().string() +
+        " and " + built_link.filename().string() + " beside axiom-aot");
+}
+
+bool needs_native_runtime(const std::filesystem::path& assembly) {
+    std::ifstream input(assembly);
+    for (std::string line; std::getline(input, line);) {
+        if (line.find("axiom-native-runtime: required") != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
 } // namespace
 
 AssemblySyntax configured_assembly_syntax() noexcept {
@@ -176,7 +234,8 @@ void generate_aot_file(const std::filesystem::path& input,
             symbol_path.string());
     }
     auto exported_symbols = library_mode ? read_exported_symbols(symbol_path) : std::vector<std::string>{};
-    auto artifacts = generate_aot(bytecode::read_file(input), library_mode, exported_symbols);
+    auto program = link_aot_dependencies(bytecode::read_file(input), std::filesystem::absolute(input).parent_path());
+    auto artifacts = generate_aot(program, library_mode, exported_symbols);
 
     if (!assembly_output.parent_path().empty()) {
         std::filesystem::create_directories(assembly_output.parent_path());
@@ -212,6 +271,8 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
         std::filesystem::create_directories(linked_output.parent_path());
     }
 
+    const auto native = toolchain.flavor == AotToolchainFlavor::system &&
+        needs_native_runtime(assembly_input) ? find_native_runtime(assembly_input) : NativeRuntime{};
     if (toolchain.flavor == AotToolchainFlavor::system) {
 #if defined(_WIN32)
         if (configured_assembly_syntax() == AssemblySyntax::masm) {
@@ -268,6 +329,9 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
             }
             arguments.push_back("/OUT:" + linked_output.string());
             arguments.push_back(object_output.string());
+            if (!native.link.empty()) {
+                arguments.push_back(native.link.string());
+            }
             if (!library_mode) {
                 const auto import_library = toolchain.linker.parent_path() / "kernel32.lib";
                 arguments.push_back(std::filesystem::is_regular_file(import_library) ?
@@ -276,6 +340,9 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
             run_tool(toolchain.linker, arguments, "MSVC linker");
         } else {
             std::vector<std::string> arguments{object_output.string(), "-o", linked_output.string()};
+            if (!native.link.empty()) {
+                arguments.push_back(native.link.string());
+            }
             if (library_mode) {
                 arguments.insert(arguments.end(), {"--dll", "--export-all-symbols"});
             } else {
@@ -286,6 +353,25 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
         }
 #else
         std::vector<std::string> arguments{object_output.string(), "-o", linked_output.string()};
+        if (!native.link.empty()) {
+            arguments.push_back(native.link.string());
+#if defined(__APPLE__)
+            arguments.insert(arguments.end(), {"-rpath", "@loader_path"});
+#else
+            arguments.insert(arguments.end(), {"-rpath", "$ORIGIN"});
+            if (!library_mode) {
+                const std::filesystem::path loaders[]{
+                    "/lib64/ld-linux-x86-64.so.2", "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                    "/lib/ld-musl-x86_64.so.1"};
+                const auto loader = std::find_if(std::begin(loaders), std::end(loaders),
+                    [](const auto& path) { return std::filesystem::is_regular_file(path); });
+                if (loader == std::end(loaders)) {
+                    throw SourceError("cannot find the x86-64 system ELF interpreter for native libraries");
+                }
+                arguments.insert(arguments.end(), {"-dynamic-linker", loader->string()});
+            }
+#endif
+        }
 #if defined(__APPLE__)
         arguments.insert(arguments.end(), {"-arch", "x86_64", "-platform_version", "macos", "10.13", "10.13"});
         if (library_mode) {
@@ -296,12 +382,53 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
 #else
         if (library_mode) {
             arguments.emplace_back("-shared");
+            // GNU ld interprets Axiom's '@' method separator as an ELF version.
+            // Supply nodes explicitly; the full canonical name remains available
+            // to hosts through dlvsym(base, version).
+            std::ifstream assembly(assembly_input);
+            std::set<std::string> versions;
+            constexpr std::string_view prefix = "# axiom-export: ";
+            for (std::string line; std::getline(assembly, line);) {
+                if (!line.starts_with(prefix)) {
+                    continue;
+                }
+                const auto separator = line.find('@', prefix.size());
+                if (separator != std::string::npos) {
+                    auto version = line.substr(separator + 1);
+                    if (const auto alias = version.find('='); alias != std::string::npos) {
+                        version.resize(alias);
+                    }
+                    if (!version.empty() && version.back() == '\r') {
+                        version.pop_back();
+                    }
+                    versions.insert(std::move(version));
+                }
+            }
+            if (!versions.empty()) {
+                auto version_script = object_output;
+                version_script += ".versions";
+                std::ofstream script(version_script);
+                for (const auto& version : versions) {
+                    script << '"' << version << "\" {};\n";
+                }
+                script.close();
+                if (!script) {
+                    throw SourceError("cannot write AOT ELF version script: " + version_script.string());
+                }
+                arguments.push_back("--version-script=" + version_script.string());
+            }
         } else {
             arguments.insert(arguments.end(), {"-e", "axiom_aot_entry"});
         }
 #endif
         run_tool(toolchain.linker, arguments, "system linker");
 #endif
+        if (!native.library.empty()) {
+            const auto target = std::filesystem::absolute(linked_output).parent_path() / native.library.filename();
+            if (std::filesystem::weakly_canonical(target) != std::filesystem::weakly_canonical(native.library)) {
+                std::filesystem::copy_file(native.library, target, std::filesystem::copy_options::overwrite_existing);
+            }
+        }
     } else {
         run_tool(toolchain.linker,
             {object_output.string(), "-o", linked_output.string(), "--kind",

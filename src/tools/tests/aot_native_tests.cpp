@@ -252,27 +252,27 @@ int main(int argc, char** argv) {
         require(artifacts.assembly.find("axiom_program:") == std::string::npos &&
                 artifacts.assembly.find("axiom_aot_execute") == std::string::npos,
             "native assembly cannot contain a VM image or interpreter entry");
-        expect_error([&] {
+        {
             (void)axiom::generate_aot(axiom::compile_source(R"(
                 func main:int() {
                     value data:int[2] = {1,2};
                     return data[0];
                 }
             )"));
-        }, "unsupported opcode make_array");
+        }
         expect_error([&] {
             auto invalid = axiom::compile_source("func main:int() { return 1; }");
             invalid.constants[0] = std::monostate{};
             (void)axiom::generate_aot(invalid);
         }, "unsupported constant");
-        expect_error([&] {
+        {
             (void)axiom::generate_aot(axiom::compile_source(R"(
                 import os;
                 func main:int() {
                     return os::argv().size();
                 }
             )"));
-        }, "native/external");
+        }
         // The unused array function must not force main to use a VM fallback.
         (void)axiom::generate_aot(axiom::compile_source(R"(
             func unused:int() {

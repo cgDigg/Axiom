@@ -11,7 +11,8 @@ enum axiom_native_member_tag {
     AXIOM_NATIVE_BOOL = 3,
     AXIOM_NATIVE_STR = 5,
     AXIOM_NATIVE_OBJECT = 6,
-    AXIOM_NATIVE_STRING_LIST = 7
+    AXIOM_NATIVE_STRING_LIST = 7,
+    AXIOM_NATIVE_LIST = 7
 };
 
 /* Exactly size bytes follow the header, without a required NUL terminator.
@@ -46,6 +47,21 @@ typedef struct axiom_native_string_list {
     uint64_t capacity;
     axiom_native_string** data;
 } axiom_native_string_list;
+
+/* All typed native Lists use the same three-word layout. Element slots contain
+   integer/boolean values, IEEE double bits, or pointers according to the static
+   element type. List<string> keeps its existing pointer-slot ABI. */
+typedef struct axiom_native_list {
+    uint64_t size;
+    uint64_t capacity;
+    uint64_t* data;
+} axiom_native_list;
+
+/* Arguments to the entity standard library, not bytecode/VM values. */
+typedef struct axiom_native_argument {
+    uint64_t value;
+    uint64_t tag;
+} axiom_native_argument;
 
 /* Host-owned argument storage must outlive its use. A str stored in an object
    member is copied to the native module arena. Module-owned objects/strings
