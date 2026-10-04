@@ -27,6 +27,11 @@ try {
     $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
+    if (-not $aotHtml.Contains('AXBIN 1.3') -or
+        -not $aotHtml.Contains('keep, checked') -or
+        -not $aotHtml.Contains('bytecode_post_generation_optimizer')) {
+        throw 'Post-generation optimization or bytecode version documentation is missing'
+    }
     if (-not $aotHtml.Contains('AxiomNative.dll') -or
         -not $aotHtml.Contains('dlvsym') -or
         -not $aotHtml.Contains('List&lt;byte&gt;')) {

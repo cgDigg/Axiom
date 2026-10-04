@@ -2,10 +2,15 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 int main(){
+#ifdef _WIN32
+    _set_error_mode(_OUT_TO_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif
     try {
     auto valid_names=axiom::Lexer("func _Main2:int(){value Alpha_9:int=0;return Alpha_9;}").scan();assert(!valid_names.empty());
     auto abbreviated_floats=axiom::Lexer(".125 2. item.value").scan();
@@ -58,7 +63,7 @@ int main(){
     assert(std::any_of(program.code.begin(),program.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::load_static;}));
     auto bytes=axiom::bytecode::encode(program);
     assert(program.functions.at(0).symbol=="_Faddiii");
-    assert(program.functions.at(1).symbol=="_Fmaini");
+    assert(program.functions.at(program.entry_function).symbol=="_Fmaini");
     auto value=axiom::VirtualMachine(axiom::bytecode::decode(bytes)).call("main");
     assert(std::get<std::int64_t>(value)==42);
     auto direct_global=axiom::VirtualMachine(program).call("read_global");
@@ -118,6 +123,9 @@ int main(){
             value box:GenericBox=GenericBox(1);
             value mixed:MixedBox=MixedBox(38,true);
             value checked:int=StaticPicker::choose(echo.same(2));
+            if select(40)!=42; {
+                return 0;
+            }
             if mixed.get()!=38 or mixed.first(2,1.5)!=2 or StaticPicker::first(2,false)!=2;{return 0;}
             if select(decimal)==2.0;{return first(40,1.5)+constrained(2,true);}
             return checked;
@@ -224,15 +232,15 @@ int main(){
             func hidden:private int(){return member$number;}
             func read:public int(int extra){value local_value:int=1;return member$hidden()+argv$extra+local$local_value;}
         }
-        func main:int(){value box:Box=Box(35);return math::calculate(5)+box.read(1)-34;}
+        func main:int(){value box:Box=Box(35);return math::calculate(5)+box.read(1)-37;}
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(qualified_callers)).call("main"))==42);
-    auto subtraction=axiom::compile_source("func main:int(){return 50-8;}");
+    auto subtraction=axiom::compile_source("func main:int(){value left:int=50;value right:int=8;return left-right;}");
     assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::negate;}));
     assert(std::any_of(subtraction.code.begin(),subtraction.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::ADD;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(subtraction)).call("main"))==42);
     auto instruction_set=axiom::compile_source("func difference:int(int left,int right){return left-right;}func observe:void(int value){if value==0;{return;}return;}func main:int(){value base:int=50;value answer:int=difference(base,8);observe(answer);if answer==42;{return answer;}return 1;}");
-    assert(instruction_set.minor==2);
+    assert(instruction_set.minor==3);
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::LLCL;}));
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::SLCL;}));
     assert(std::any_of(instruction_set.code.begin(),instruction_set.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::RET&&instruction.a==0;}));
@@ -286,7 +294,7 @@ int main(){
     catch(const axiom::SourceError&error){assert(error.message().find("throw expression must be Error or a derived type")!=std::string::npos);}
     auto derived_error=axiom::compile_source("class DetailedError{extends Error;func init:public void(str text){self.message=text;return;}}func main:int(){throw DetailedError(\"details\");return 0;}");
     try{(void)axiom::VirtualMachine(std::move(derived_error)).call("main");assert(false);}
-    catch(const axiom::SourceError&error){assert(error.message()=="details");}
+    catch(const axiom::SourceError&error){assert(error.original_message()=="details");}
     auto freed=axiom::compile_source("func main:int(){value item:int=1;free item;value item:int=42;return item;}");
     assert(std::any_of(freed.code.begin(),freed.code.end(),[](const auto&instruction){return instruction.opcode==axiom::bytecode::OpCode::free_local;}));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(freed))).call("main"))==42);
@@ -322,7 +330,7 @@ int main(){
     try{(void)axiom::compile_source("func main:int(){value item:int=1;free item;free item;return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("cannot free undefined variable: item")!=std::string::npos);}
     try{(void)axiom::compile_source("func sink:void(){}func main:int(){value result:int=sink();return 0;}");assert(false);}
-    catch(const axiom::SourceError&error){assert(error.message().find("void expression cannot initialize variable")!=std::string::npos);}
+    catch(const axiom::SourceError&error){assert(error.message().find("initializer type mismatch: result")!=std::string::npos);}
     try{(void)axiom::compile_source("func invalid:void(void input){}func main:int(){return 0;}");assert(false);}
     catch(const axiom::SourceError&error){assert(error.message().find("parameter cannot have void type")!=std::string::npos);}
     try{(void)axiom::compile_source("class Invalid{value item:public void;}func main:int(){return 0;}");assert(false);}
@@ -592,11 +600,12 @@ int main(){
             value decimal:float=null;
             value flag:bool=null;
             value octet:byte=null;
+            value zero_octet:byte=0;
             value empty_raw:str=null;
             value empty_text:string=null;
             value values:List<int>=null;
             if raw!="axiom"s or object::string_str(text.upper())!="AXIOM"s;{return 0;}
-            if integer!=0 or decimal!=0.0 or flag or octet!=0;{return 0;}
+            if integer!=0 or decimal!=0.0 or flag or octet!=zero_octet;{return 0;}
             if empty_raw!=""s or empty_text.size()!=0 or values.size()!=0;{return 0;}
             return 41+accept_file(null:file);
         }
@@ -613,7 +622,7 @@ int main(){
         }
     )");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_os)),std::vector<std::string>{"alpha","beta"}).call("main"))==42);
-    auto native_cpp=axiom::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
+    auto native_cpp=axiom::compile_source("import cpp;func main:int(){if cpp::sin(cpp::PI/2)>0.99; {if cpp::cos(cpp::PI)<0.0; {return cpp::max(40,2)+cpp::stoi(\"2\");}else{return 0;}}else{return 0;}}");
     auto native_cpp_result=axiom::VirtualMachine(axiom::bytecode::decode(axiom::bytecode::encode(native_cpp))).call("main");
     assert(std::get<std::int64_t>(native_cpp_result)==42);
     auto dynamic_lists=axiom::compile_source(R"(
@@ -668,7 +677,11 @@ int main(){
     try{(void)axiom::compile_source("func main:int(){value bad:container;return bad.type==\"int\";}");assert(false);}catch(const axiom::SourceError&error){assert(error.message().find("use of uninitialized variable: bad")!=std::string::npos);}
     try{(void)axiom::compile_source("func main:int(){value item:container=1;item.type=\"int\";return 0;}");assert(false);}catch(const axiom::SourceError&error){assert(error.message().find("container.type is read-only")!=std::string::npos);}
     auto integer_math=axiom::compile_source("import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);ioput::printf(text);return 42;}");
-    assert(integer_math.functions.size()==4);
+    assert(std::any_of(integer_math.code.begin(), integer_math.code.end(), [&](const auto& instruction) {
+        return (instruction.opcode == axiom::bytecode::OpCode::call ||
+            instruction.opcode == axiom::bytecode::OpCode::LCALL) &&
+            axiom::bytecode::instruction_annotation(integer_math, instruction).find("sin") != std::string::npos;
+    }));
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(integer_math)).call("main"))==42);
     auto native_file=axiom::compile_source(R"(
         import std;

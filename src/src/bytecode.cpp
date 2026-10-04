@@ -56,11 +56,16 @@ struct Section { SectionType type; std::uint32_t flags{}; std::vector<std::uint8
 std::uint32_t checked_u32(std::size_t value,const char* what){ if(value>std::numeric_limits<std::uint32_t>::max()) throw FormatError(std::string(what)+" is too large"); return static_cast<std::uint32_t>(value); }
 
 void validate_program(const Program& p) {
-    if(p.major!=1||p.minor!=2) throw FormatError("unsupported AXBIN instruction-set version");
+    if (p.major != 1 || (p.minor != 2 && p.minor != 3)) {
+        throw FormatError("unsupported AXBIN instruction-set version");
+    }
     if(p.functions.empty()) throw FormatError("program has no functions");
     if(p.entry_function>=p.functions.size()) throw FormatError("entry function index is invalid");
     for(const auto& fn:p.functions) if(fn.code_offset>p.code.size() || fn.code_count>p.code.size()-fn.code_offset) throw FormatError("function code range is invalid");
     for(const auto& ins:p.code){
+        if (ins.opcode == OpCode::SLCL && (ins.flags & local_store_keep_flag) != 0 && p.minor < 3) {
+            throw FormatError("SLCL keep requires AXBIN 1.3");
+        }
         if(static_cast<std::uint16_t>(ins.opcode)>static_cast<std::uint16_t>(OpCode::floor_divide)) throw FormatError("unknown opcode");
         if(ins.opcode==OpCode::constant && ins.a>=p.constants.size()) throw FormatError("constant index is invalid");
         if(ins.opcode==OpCode::call && ins.a>=p.functions.size()) throw FormatError("function index is invalid");
@@ -99,6 +104,10 @@ void validate_program(const Program& p) {
 }
 }
 
+void validate(const Program& program) {
+    validate_program(program);
+}
+
 std::vector<std::uint8_t> encode(const Program& p) {
     validate_program(p);
     std::vector<std::string> strings=p.strings;
@@ -129,7 +138,12 @@ Program decode(const std::vector<std::uint8_t>& bytes) {
     if(!std::equal(magic.begin(),magic.end(),bytes.begin())) throw FormatError("invalid AXBIN magic");
     Reader head(bytes,8,header_size-8); Program p; p.major=head.get<std::uint16_t>();p.minor=head.get<std::uint16_t>();p.flags=head.get<std::uint32_t>();
     const auto file_size=head.get<std::uint64_t>(),table_offset=head.get<std::uint64_t>(); const auto section_count=head.get<std::uint32_t>();p.entry_function=head.get<std::uint32_t>();
-    if(p.major!=1||p.minor!=2) throw FormatError("unsupported AXBIN instruction-set version"); if(file_size!=bytes.size()) throw FormatError("declared file size does not match");
+    if (p.major != 1 || (p.minor != 2 && p.minor != 3)) {
+        throw FormatError("unsupported AXBIN instruction-set version");
+    }
+    if (file_size != bytes.size()) {
+        throw FormatError("declared file size does not match");
+    }
     if(table_offset>bytes.size() || static_cast<std::uint64_t>(section_count)*section_entry_size>bytes.size()-table_offset) throw FormatError("invalid section table");
     struct View{SectionType type;std::uint32_t flags;std::uint64_t offset,size;std::uint32_t count,crc;}; std::vector<View> views; Reader table(bytes,static_cast<std::size_t>(table_offset),section_count*section_entry_size);
     for(std::uint32_t i=0;i<section_count;++i){View v{static_cast<SectionType>(table.get<std::uint32_t>()),table.get<std::uint32_t>(),table.get<std::uint64_t>(),table.get<std::uint64_t>(),table.get<std::uint32_t>(),table.get<std::uint32_t>()};if(v.offset>bytes.size()||v.size>bytes.size()-v.offset)throw FormatError("section outside file");if(crc32(bytes,static_cast<std::size_t>(v.offset),static_cast<std::size_t>(v.size))!=v.crc)throw FormatError("section CRC32 mismatch");views.push_back(v);}
@@ -158,6 +172,9 @@ std::string describe_constant(const Constant& constant){
 }
 
 std::string instruction_annotation(const Program& program,const Instruction& instruction){
+    if (instruction.opcode == OpCode::SLCL && (instruction.flags & local_store_keep_flag) != 0) {
+        return "local[" + std::to_string(instruction.a) + "] = stack.top (keep, checked)";
+    }
     if (instruction.opcode == OpCode::try_begin && (instruction.flags & typed_catch_flag) != 0) {
         const auto type = instruction.b == UINT32_MAX ? std::string("*") :
             (instruction.b < program.strings.size() ? program.strings[instruction.b] : "<invalid>");

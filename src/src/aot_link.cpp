@@ -71,6 +71,7 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
     }
     for (const auto& library : libraries) {
         const auto& program = library.program;
+        root.minor = std::max(root.minor, program.minor);
         const auto strings = static_cast<std::uint32_t>(root.strings.size());
         const auto constants = static_cast<std::uint32_t>(root.constants.size());
         const auto functions = static_cast<std::uint32_t>(root.functions.size());

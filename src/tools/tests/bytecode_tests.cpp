@@ -16,7 +16,7 @@ int main() {
     constexpr std::array<std::uint8_t,8> axiom_magic{'A','X','I','O','M',0,1,0};
     assert(bytes.size()>=axiom_magic.size()&&std::equal(axiom_magic.begin(),axiom_magic.end(),bytes.begin()));
     const auto output=decode(bytes);
-    assert(output.major==1 && output.minor==2 && output.entry_function==0);
+    assert(output.major==1 && output.minor==3 && output.entry_function==0);
     assert(opcode_name(OpCode::LLCL)=="LLCL");
     assert(opcode_name(OpCode::SLCL)=="SLCL");
     assert(opcode_name(OpCode::ADD)=="ADD");

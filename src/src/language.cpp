@@ -1576,7 +1576,9 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
             else if(dynamic_cast<ContinueStmt*>(s.get())){auto it=std::find_if(controls.rbegin(),controls.rend(),[](const Control&c){return c.continue_target.has_value();});out.code.push_back({bytecode::OpCode::jump,0,0,it->continue_target.value()});}
             else if(auto*cast_127=dynamic_cast<SwitchStmt*>(s.get())){auto slot=static_cast<std::uint32_t>(locals.size());locals["$switch"+std::to_string(slot)]=slot;expr(*cast_127->value);out.code.push_back({bytecode::OpCode::SLCL,0,0,slot});controls.push_back({{},std::nullopt});std::vector<std::size_t>end_jumps;for(auto&item:cast_127->cases){out.code.push_back({bytecode::OpCode::LLCL,0,0,slot});expr(*item.value);out.code.push_back({bytecode::OpCode::equal});auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});stmts(item.body);if(out.code.empty()||!terminates(out.code.back().opcode)){end_jumps.push_back(out.code.size());out.code.push_back({bytecode::OpCode::jump});}out.code[branch].b=static_cast<std::uint32_t>(out.code.size());}stmts(cast_127->default_body);out.code.push_back({bytecode::OpCode::nop});auto target=static_cast<std::uint32_t>(out.code.size()-1);for(auto position:end_jumps)out.code[position].a=target;patch_breaks(controls.back(),target);controls.pop_back();}
         }};for(auto&global:module.globals){expr_for_target(*global.initializer,global.type);out.code.push_back({bytecode::OpCode::store_static,0,0,global.slot});out.code.push_back({bytecode::OpCode::pop});}if(f.name=="main"&&f.owner.empty())for(auto&space:module.spaces)for(auto&member:space.members)if(member.visibility==Visibility::static_access&&member.initializer){expr_for_target(*member.initializer,member.type);out.code.push_back({bytecode::OpCode::store_static,0,0,static_slots.at(space.name+"."+member.name)});out.code.push_back({bytecode::OpCode::pop});}stmts(f.body);if(f.result==Type::void_type&&(out.code.size()==start||out.code.back().opcode!=bytecode::OpCode::RET))out.code.push_back({bytecode::OpCode::RET});auto symbol=ast_function_symbol(f);out.strings.push_back(f.name);out.strings.push_back(symbol);auto has_self=receives_self;out.functions.push_back({f.name,std::move(symbol),static_cast<std::uint32_t>(f.result),static_cast<std::uint32_t>(f.parameters.size()+(has_self?1:0)),static_cast<std::uint32_t>(locals.size()),64,start,static_cast<std::uint32_t>(out.code.size()-start),has_self?1u:0u});}
-    return out;}
+    (void)bytecode::optimize(out);
+    return out;
+}
 
 static double number(const Value&v){if(auto*i=std::get_if<std::int64_t>(&v))return static_cast<double>(*i);if(auto*f=std::get_if<double>(&v))return *f;throw SourceError("numeric value required");}
 namespace {
@@ -1619,6 +1621,7 @@ VirtualMachine::VirtualMachine(bytecode::Program p,const std::filesystem::path&l
     std::vector<std::string>definition_origins(program_.functions.size()),external_dependencies(program_.functions.size());for(std::size_t index=0;index<program_.functions.size();++index)if((program_.functions[index].flags&external_flag)!=0){auto dependency=program_.functions[index].flags&0x1fffffffu;if(dependency<program_.dependencies.size())external_dependencies[index]=std::filesystem::path(program_.dependencies[dependency]).filename().string();}
     for (auto& item : libraries) {
         auto& library = item.program;
+        program_.minor = std::max(program_.minor, library.minor);
         const auto string_offset = static_cast<std::uint32_t>(program_.strings.size());
         const auto constant_offset = static_cast<std::uint32_t>(program_.constants.size());
         const auto function_offset = static_cast<std::uint32_t>(program_.functions.size());
@@ -1803,7 +1806,19 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
         case bytecode::OpCode::nop:break;
         case bytecode::OpCode::constant:stack.push_back(constant(i.a));break;
         case bytecode::OpCode::LLCL:if(std::holds_alternative<std::monostate>(locals.at(i.a)))throw SourceError("use of uninitialized local variable");stack.push_back(locals.at(i.a));break;
-        case bytecode::OpCode::SLCL:locals.at(i.a)=pop();break;
+        case bytecode::OpCode::SLCL:
+            if ((i.flags & bytecode::local_store_keep_flag) != 0) {
+                if (stack.empty()) {
+                    throw SourceError("stack underflow");
+                }
+                locals.at(i.a) = stack.back();
+                if (std::holds_alternative<std::monostate>(locals.at(i.a))) {
+                    throw SourceError("use of uninitialized local variable");
+                }
+            } else {
+                locals.at(i.a) = pop();
+            }
+            break;
         case bytecode::OpCode::free_local:locals.at(i.a)=std::monostate{};break;
         case bytecode::OpCode::pop:(void)pop();break;
         case bytecode::OpCode::make_array:{auto result=std::make_shared<ArrayValue>();result->elements.resize(i.a);for(std::size_t n=i.a;n-->0;)result->elements[n]=pop();stack.push_back(result);break;}

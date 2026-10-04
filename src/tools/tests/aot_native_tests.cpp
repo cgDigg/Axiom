@@ -45,6 +45,10 @@ void expect_error(Operation operation, const std::string& expected) {
 
 const char* source = R"(
     value base:const int = 2;
+    func keep:int(a:int) {
+        value saved:int = a;
+        return saved;
+    }
     func add:int(a:int,b:int) {
         value result:int = a+b;
         return result;
@@ -241,6 +245,15 @@ int main(int argc, char** argv) {
     fs::create_directories(directory);
     try {
         const auto program = axiom::compile_source(source);
+        const auto kept = std::find_if(program.functions.begin(), program.functions.end(), [](const auto& function) {
+            return function.name == "keep";
+        });
+        require(kept != program.functions.end(), "keep fixture is missing");
+        require(std::any_of(program.code.begin() + kept->code_offset,
+            program.code.begin() + kept->code_offset + kept->code_count, [](const auto& instruction) {
+                return instruction.opcode == axiom::bytecode::OpCode::SLCL &&
+                    instruction.flags == axiom::bytecode::local_store_keep_flag;
+            }), "compiler must fuse the native store/load fixture");
         axiom::VirtualMachine vm(program);
         const auto expected = std::get<std::int64_t>(vm.call("main"));
         require(expected == 44, "fixture calculation is incorrect");
@@ -331,6 +344,8 @@ int main(int argc, char** argv) {
                 Library library(linked);
                 require(library.call<std::int64_t>("_Fmaini") == expected, "native main disagrees with VM");
                 using I = std::int64_t;
+                require(library.call<I>("_Fkeepii", I{42}) == 42, "native checked SLCL lost its stack value");
+                require(library.call<I>("_Fkeepii", I{-7}) == -7, "native checked SLCL changed its input");
                 require(library.call<I>("_Faddiii", I{40}, I{2}) == 42, "native addition failed");
                 require(library.call<I>("_Fsubtractiii", I{50}, I{8}) == 42, "native subtraction failed");
                 require(library.call<I>("_Fproductiii", I{6}, I{7}) == 42, "native multiplication failed");

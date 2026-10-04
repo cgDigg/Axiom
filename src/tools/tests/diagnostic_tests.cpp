@@ -1,21 +1,31 @@
 #include "axiom/language.hpp"
 
 #include <cassert>
+#include <iostream>
 #include <string>
 
 namespace {
+
+int failures{};
+
+void check(bool condition, const std::string& message) {
+    if (!condition) {
+        std::cerr << message << '\n';
+        ++failures;
+    }
+}
 
 template<class Action>
 void expect_error(Action action, std::uint32_t line, std::uint32_t column,
                   const std::string& reason) {
     try {
         action();
-        assert(false && "expected SourceError");
+        check(false, "expected SourceError: " + reason);
     } catch (const axiom::SourceError& error) {
-        assert(error.has_location());
-        assert(error.line() == line);
-        assert(error.column() == column);
-        assert(std::string(error.what()).find(reason) != std::string::npos);
+        check(error.has_location() && error.line() == line && error.column() == column,
+            "unexpected diagnostic location: " + error.message());
+        check(error.message().find(reason) != std::string::npos,
+            "expected: " + reason + "\nactual: " + error.message());
     }
 }
 
@@ -23,9 +33,10 @@ template<class Action>
 void expect_error(Action action, const std::string& reason) {
     try {
         action();
-        assert(false && "expected SourceError");
+        check(false, "expected SourceError: " + reason);
     } catch (const axiom::SourceError& error) {
-        assert(std::string(error.what()).find(reason) != std::string::npos);
+        check(error.message().find(reason) != std::string::npos,
+            "expected: " + reason + "\nactual: " + error.message());
     }
 }
 
@@ -36,11 +47,11 @@ int main() {
     expect_error([] { (void)axiom::compile_source("value count:const int;func main:int(){return 0;}"); }, "global const requires initializer");
     expect_error([] { (void)axiom::compile_source("value count:const int=true;func main:int(){return 0;}"); }, "global initializer type mismatch");
     expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){count=2;return count;}"); }, "cannot assign global const");
-    expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){free count;return 0;}"); }, "cannot free global const");
+    expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){free count;return 0;}"); }, "cannot free undefined variable: count");
     expect_error([] { (void)axiom::compile_source("value count:const int=1;func main:int(){value count:int=2;return count;}"); }, "ambiguous variable reference: count");
     expect_error([] { (void)axiom::compile_source("func main:int(){return member$value;}"); }, "member$ requires an instance space method");
     expect_error([] { (void)axiom::compile_source("class Tools{func read:static int(){return member$value;}}func main:int(){return 0;}"); }, "member$ requires an instance space method");
-    expect_error([] { (void)axiom::compile_source("func main:int(int value){return local$value;}"); }, "local$ does not name a local variable");
+    expect_error([] { (void)axiom::compile_source("func helper:int(int value){return local$value;}func main:int(){return 0;}"); }, "local$ does not name a local variable");
     expect_error([] { (void)axiom::compile_source("func main:int(){value value:int=1;return argv$value;}"); }, "argv$ does not name a parameter");
     expect_error([] { (void)axiom::compile_source("func main:int(){return mystery$value;}"); }, "unknown caller qualifier: mystery");
     expect_error([] { (void)axiom::compile_source("func helper:int(){return 1;}namespace n{func helper:int(){return 2;}func check:int(){return helper();}}func main:int(){return 0;}"); }, "ambiguous function reference: helper");
@@ -63,15 +74,15 @@ int main() {
         (void)axiom::compile_source("func helper:int(Missing value){return 0;}\nfunc main:int(){return 0;}");
     }, 1, 17, "unknown parameter type: Missing");
 
-    expect_error([] { (void)axiom::compile_source("func main:int(){value item:const int;return 0;}"); }, "const variable requires initializer");
-    expect_error([] { (void)axiom::compile_source("func main:int(){value item:const int=1;item=2;return 0;}"); }, "cannot assign const variable");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:const int;return item;}"); }, "use of uninitialized variable: item");
+    expect_error([] { (void)axiom::compile_source("func main:int(){value item:const int=1;item=2;return 0;}"); }, "cannot assign const: item");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:void;return 0;}"); }, "variable cannot have void type");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:int[0];return 0;}"); }, "invalid array length");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:int[2]={1,2,3};return 0;}"); }, "initializer type mismatch");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:int[2]={1,true};return 0;}"); }, "array elements must have one type");
     expect_error([] { (void)axiom::compile_source("func main:int(){break;return 0;}"); }, "break outside loop or switch");
     expect_error([] { (void)axiom::compile_source("func main:int(){continue;return 0;}"); }, "continue outside loop");
-    expect_error([] { (void)axiom::compile_source("func main:int(){}"); }, "return type mismatch");
+    expect_error([] { (void)axiom::compile_source("func main:int(){}"); }, "function requires return: main");
     expect_error([] { (void)axiom::compile_source("func sink:void(){}func main:int(){return sink();}"); }, "return type mismatch");
     expect_error([] { (void)axiom::compile_source("class Hidden{value secret:private int;func init:public void(){return;}}func main:int(){value item:Hidden=Hidden();return item.secret;}"); }, "private member access");
     expect_error([] { (void)axiom::compile_source("class Hidden{func init:public void(){return;}func secret:private int(){return 1;}}func main:int(){value item:Hidden=Hidden();return item.secret();}"); }, "private method access");
@@ -79,7 +90,7 @@ int main() {
     expect_error([] { (void)axiom::compile_source("class Hidden{friend function ::helper;friend function ::helper;func init:public void(){return;}}func main:int(){return 0;}"); }, "duplicate friend declaration");
     expect_error([] { (void)axiom::compile_source("class Hidden{func init:private void(){return;}}func main:int(){value item:Hidden=Hidden();return 0;}"); }, "no matching accessible init");
     expect_error([] { (void)axiom::compile_source("class Vault{friend method ::Reader::allowed;value secret:private int;func init:public void(){self.secret=1;return;}}class Reader{func init:public void(){return;}func allowed:public int(Vault value){return value.secret;}func denied:public int(Vault value){return value.secret;}}func main:int(){return 0;}"); }, "private member access");
-    expect_error([] { (void)axiom::compile_source("class Utility{func answer:static int(){return 42;}}func main:int(){value item:Utility;return 0;}"); }, "variable uses non-type space");
+    expect_error([] { (void)axiom::compile_source("class Utility{func answer:static int(){return 42;}}func main:int(){value item:Utility;return 0;}"); }, "non-type space cannot be used as a value type: Utility");
     expect_error([] { (void)axiom::compile_source("class A{extends B;}class B{extends A;}func main:int(){return 0;}"); }, "circular space inheritance");
     expect_error([] { (void)axiom::compile_source("class Base{}class Child{override Base;}func main:int(){return 0;}"); }, "class inheritance uses extends, not override");
     expect_error([] { (void)axiom::compile_source("func main:int(){free absent;return 0;}"); }, "cannot free undefined variable");
@@ -90,7 +101,7 @@ int main() {
     expect_error([] { (void)axiom::compile_source("func main:int(){value items:int[2];items[0]=42;value index:int=0;return items[index];}"); }, "array may contain uninitialized elements: items");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:int;if true;{item=42;}return item;}"); }, "use of uninitialized variable: item");
     expect_error([] { (void)axiom::compile_source("func main:int(){if 1;{return 1;}return 0;}"); }, "if condition must be bool");
-    expect_error([] { (void)axiom::compile_source("func main:int(){return \"text\"+1;}"); }, "invalid operands");
+    expect_error([] { (void)axiom::compile_source("func main:int(){return \"text\"+1;}"); }, "invalid operand types");
     expect_error([] { (void)axiom::compile_source("func main:int(){throw \"text\";}"); }, "throw expression must be Error or a derived type");
     expect_error([] { (void)axiom::compile_source("class Base{func init:override void(){return;}}func main:int(){return 0;}"); }, "init method cannot be inherited");
     expect_error([] { (void)axiom::compile_source("enum Color{Red}func main:int(){value color:Color=1;return 0;}"); }, "initializer type mismatch");
@@ -113,8 +124,12 @@ int main() {
     expect_error([] { (void)axiom::compile_source("class Box{func init:public void(){return;}}func main:int(){return enum$Box::missing;}"); }, "enum$ requires an enum: Box");
     expect_error([] { (void)axiom::compile_source("func keep:auto<int,float>(auto<int,float> value){return value;}func main:int(){return keep(true);}"); }, "no matching function overload: keep");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:auto;return 0;}"); }, "auto variable requires an initializer: item");
-    expect_error([] { (void)axiom::compile_source("func main:int(int input){compif input==1;{return 1;}else{return 0;}}"); }, "compif condition is not compile-time computable");
-    expect_error([] { (void)axiom::compile_source("func pair:auto(auto left,auto right){return left;}func main:int(){return pair(1,2.0);}"); }, "no matching function overload: pair");
+    expect_error([] { (void)axiom::compile_source("func helper:int(int input){compif input==1;{return 1;}else{return 0;}}func main:int(){return 0;}"); }, "compif condition is not compile-time computable");
+    {
+        const auto independent = axiom::compile_source("func pair:auto(auto left,auto right){return left;}func main:int(){return pair(1,2.0);}");
+        check(std::get<std::int64_t>(axiom::VirtualMachine(independent).call("main")) == 1,
+            "independently bound generic parameters changed");
+    }
     expect_error([] { (void)axiom::compile_source("func write:void(handle<int> target){*target=2;}func main:int(){value target:handle<int>=handle<int>(1);write(target);return 0;}"); }, "function is not allowed to write through handle: write");
     expect_error([] { (void)axiom::compile_source("func release:void(handle<int> target){target.free();}func main:int(){value target:handle<int>=handle<int>(1);target.agree(release);release(target);return 0;}"); }, "free is restricted to the handle operator");
     expect_error([] { (void)axiom::compile_source("func expose:handle<int>(handle<int> target){return target;}func main:int(){return 0;}"); }, "handle cannot be a function return type: expose");
@@ -130,7 +145,7 @@ int main() {
         catch(const axiom::SourceError&error){assert(error.message().find("in function combine<bool,bool>")!=std::string::npos);assert(error.message().find("binary instruction '+'")!=std::string::npos);assert(error.message().find("bool and bool")!=std::string::npos);assert(error.line()==1&&error.column()>1);}
     }
     expect_error([] { (void)axiom::compile_source("func null:int(){return 0;}func main:int(){value item:int=null;return item;}"); }, "null return type must include the operator marker");
-    expect_error([] { (void)axiom::compile_source("class Box{}func main:int(){value item:Box=null;return 0;}"); }, "no null operator for type: Box");
+    expect_error([] { (void)axiom::compile_source("class Box{func init:public void(){return;}}func main:int(){value item:Box=null;return 0;}"); }, "no null operator for type: Box");
     expect_error([] { (void)axiom::compile_source("func null:operator int(){return 0;}func main:int(){value item:auto=null;return item;}"); }, "null requires a contextual type or null:<type>");
     expect_error([] { (void)axiom::compile_source("func main:int(){value item:null;return 0;}"); }, "unknown variable type: null");
     {
@@ -138,4 +153,5 @@ int main() {
         try{(void)axiom::compile_source(source);assert(false&&"mismatched overload accepted");}
         catch(const axiom::SourceError&error){const auto diagnostic=axiom::format_source_diagnostic(source,error,"sample.ax");assert(diagnostic.find("selected: choose(bool)")!=std::string::npos);assert(diagnostic.find("choose(int) -> int")!=std::string::npos);assert(diagnostic.find("choose(str) -> str")!=std::string::npos);assert(diagnostic.find("return choose(true)")!=std::string::npos);assert(diagnostic.find('~')!=std::string::npos);}
     }
+    return failures == 0 ? 0 : 1;
 }

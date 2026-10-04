@@ -367,7 +367,14 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
             break;
         }
         case OpCode::LLCL: state.stack.push_back(state.locals[instruction.a]); break;
-        case OpCode::SLCL: state.locals[instruction.a] = pop(); break;
+        case OpCode::SLCL: {
+            const auto value = pop();
+            state.locals[instruction.a] = value;
+            if ((instruction.flags & bytecode::local_store_keep_flag) != 0) {
+                state.stack.push_back(value);
+            }
+            break;
+        }
         case OpCode::free_local: state.locals[instruction.a] = Kind::unset; break;
         case OpCode::pop: (void)pop(); break;
         case OpCode::make_array: {
@@ -920,6 +927,10 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 store(temporary(size));
                 break;
             case OpCode::SLCL:
+                if ((instruction.flags & bytecode::local_store_keep_flag) != 0 &&
+                    (state.stack.back() == Kind::unset || state.stack.back() == Kind::empty)) {
+                    throw SourceError("use of uninitialized local variable");
+                }
                 load("rax", temporary(size - 1));
                 store(output.memory(instruction.a));
                 break;

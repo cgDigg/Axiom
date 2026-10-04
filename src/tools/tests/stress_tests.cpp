@@ -35,7 +35,7 @@ int main() {
         (void)axiom::VirtualMachine(std::move(program)).call("main");
     }, "array index must be a non-negative int");
     runtime_error([] {
-        auto program=axiom::compile_source("import std;func main:str(){value text:string=\"A\"S;return text[1];}");
+        auto program=axiom::compile_source("import std;func main:string(){value text:string=\"A\"S;return text[1];}");
         (void)axiom::VirtualMachine(std::move(program)).call("main");
     }, "string index out of bounds");
 

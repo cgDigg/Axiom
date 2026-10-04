@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <stdexcept>
@@ -43,6 +44,8 @@ inline constexpr std::uint8_t catch_group_first_flag = 2;
 inline constexpr std::uint8_t object_ancestry_flag = 1;
 // make_array: b names the element type code in the strings table.
 inline constexpr std::uint8_t array_element_type_flag = 1;
+// AXBIN 1.3 SLCL: write the top value without consuming it, and check initialization.
+inline constexpr std::uint8_t local_store_keep_flag = 1;
 
 struct Function {
     std::string name;
@@ -58,7 +61,7 @@ struct Function {
 };
 
 struct Program {
-    std::uint16_t major{1}, minor{2};
+    std::uint16_t major{1}, minor{3};
     std::uint32_t flags{};
     std::uint32_t entry_function{};
     std::vector<std::string> strings;
@@ -72,6 +75,12 @@ struct Program {
 [[nodiscard]] Program decode(const std::vector<std::uint8_t>& bytes);
 void write_file(const Program& program, const std::filesystem::path& path);
 [[nodiscard]] Program read_file(const std::filesystem::path& path);
+void validate(const Program& program);
+void verify(const Program& program);
+struct OptimizationStats {
+    std::size_t instructions_before{}, instructions_after{}, rewrites{}, passes{};
+};
+[[nodiscard]] OptimizationStats optimize(Program& program);
 [[nodiscard]] std::string opcode_name(OpCode opcode);
 [[nodiscard]] std::string describe_constant(const Constant& constant);
 [[nodiscard]] std::string instruction_annotation(const Program& program, const Instruction& instruction);
