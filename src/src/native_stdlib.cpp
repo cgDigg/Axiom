@@ -28,6 +28,8 @@
 #define AXIOM_NATIVE_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
 
+#include "axiom/os_command.hpp"
+
 // This entity library contains ordinary native operations, never AXBIN/VM code.
 namespace {
 using Argument = axiom_native_argument;
@@ -691,6 +693,12 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_63(const Argument* args) 
 #else
         return pointer(make_str("unknown"));
 #endif
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_64(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return integer_result(axiom::detail::os_command(str(args[0])));
     });
 }
 

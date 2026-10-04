@@ -70,6 +70,42 @@ func main:int() {
 <p>返回值是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不需要导入 <code class="docutils literal notranslate"><span class="pre">std</span></code>。单独导入 <code class="docutils literal notranslate"><span class="pre">os</span></code> 时，编译器也会提供
 <code class="docutils literal notranslate"><span class="pre">List</span></code> 类型，以便声明 <code class="docutils literal notranslate"><span class="pre">argv()</span></code> 的返回值。</p>
 </section>
+<section id="os-command-command-str-int">
+<h2><span class="section-number">20.3. </span><code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code><a class="headerlink" href="#os-command-command-str-int" title="Link to this heading">¶</a></h2>
+<p>执行系统 shell 命令，等待命令结束并返回退出码。只需 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os;</span></code>，
+不需要导入 <code class="docutils literal notranslate"><span class="pre">std</span></code>、<code class="docutils literal notranslate"><span class="pre">process</span></code> 或部署 axiom_process 扩展。VM 和原生汇编 AOT
+均支持此接口；AOT 仍需按普通内置库规则部署 AxiomNative.dll 或对应的 .so/.dylib。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    value status:int = os::command("echo Axiom"s);
+    return status;
+}
+</pre></div>
+</div>
+<p>参数是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不是动态 <code class="docutils literal notranslate"><span class="pre">string</span></code>，长度上限仍为 512 字节。
+默认字符串字面量或 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code> 可以直接传入。</p>
+<ul class="simple">
+<li><p>正常结束时返回 shell 的退出码，0 通常表示成功；命令不存在时返回 shell 的非零退出码，不保证是 -1。</p></li>
+<li><p>Unix 返回已解码的退出码，而非原始 wait 状态；如果 shell 被信号终止，返回 128 加信号号。</p></li>
+<li><p>空命令、包含 NUL 的命令、无法创建或等待 shell 时返回 -1；含 NUL 的命令不会被截断执行。</p></li>
+<li><p>Windows 将 UTF-8 转为 UTF-16，调用 _wsystem；非法 UTF-8 返回 -1。Unix 调用 system，命令按原始字节传递。</p></li>
+<li><p>Windows 命令按 cmd 的语法解释；Unix 按 /bin/sh 的语法解释。退出码及命令内容可能因平台而异。</p></li>
+</ul>
+<p>此调用会解析 shell 的重定向、管道和其他元字符，不是沙箱；不要直接拼接不可信输入。
+命令继承当前进程的环境、工作目录及标准输入输出；不捕获输出、不设置超时，也不会
+自动异步执行。运行长时间命令会阻塞调用者。启动不经过 shell 的软件可使用
+<code class="docutils literal notranslate"><span class="pre">std::Process::start</span></code>，其部署和支持范围见 <a class="reference internal" href="practical-standard-library.html"><span class="doc">实用标准库与进程扩展</span></a>。</p>
+<p>新增内置调用 ID 为 64，已有 ID 保持不变；简记符号为
+<code class="docutils literal notranslate"><span class="pre">_NI_Cos_____Fcommandsi</span></code>。执行包含此调用的字节码或 AOT 产物需要更新运行器或
+实体标准库，旧版 AxiomNative 不提供 <code class="docutils literal notranslate"><span class="pre">axiom_native_builtin_64</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os_command_builtin</span></code> 与 <code class="docutils literal notranslate"><span class="pre">os_command_aot_execution</span></code> 回归测试覆盖退出码、
+空命令、嵌入 NUL、空格/UTF-8 路径以及实际 VM、原生 EXE 和动态库执行。
+测试仅执行 shell 内置 exit 和专用探针，不启动用户的软件。</p>
+<p>底层系统接口说明：
+<a class="reference external" href="https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem">https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem</a>
+与 <a class="reference external" href="https://man7.org/linux/man-pages/man3/system.3.html">https://man7.org/linux/man-pages/man3/system.3.html</a> 。</p>
+</section>
 </section>
 
 
@@ -121,11 +157,13 @@ func main:int() {
 <li class="toctree-l1 current"><a class="current reference internal" href="#">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#os-argv-list-str">20.1. <code class="docutils literal notranslate"><span class="pre">os::argv():</span> <span class="pre">List&lt;str&gt;</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#os-platform-str">20.2. <code class="docutils literal notranslate"><span class="pre">os::platform():</span> <span class="pre">str</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-command-command-str-int">20.3. <code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">

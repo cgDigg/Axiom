@@ -28,6 +28,12 @@ try {
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
+    $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
+    if (-not $osHtml.Contains('os::command(command:str): int') -or
+        -not $osHtml.Contains('axiom_native_builtin_64') -or
+        -not $osHtml.Contains('os_command_aot_execution')) {
+        throw 'os.command signature, deployment or tests are missing from the tutorial'
+    }
     if (-not $practicalHtml.Contains('std::Process::run') -or
         -not $practicalHtml.Contains('std::Text') -or
         -not $practicalHtml.Contains('std::Numbers') -or

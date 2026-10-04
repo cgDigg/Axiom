@@ -26,6 +26,8 @@
 #include <csetjmp>
 #endif
 
+#include "axiom/os_command.hpp"
+
 namespace axiom {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
 const Type Type::floating{TypeKind::floating,"float",std::nullopt};
@@ -93,7 +95,36 @@ std::string lower_namespace_name(std::string name){if(name.find("::")==std::stri
 constexpr std::uint32_t native_flag=0x80000000u;
 constexpr std::uint32_t external_flag=0x40000000u;
 constexpr std::uint32_t c_external_flag=0x20000000u;
-const std::vector<std::string>&native_names(){static const std::vector<std::string>names=[](){std::vector<std::string>result{"string.init","string.size","string.index","string.paste","string.equal","string.not_equal","string.int_str","file.init","file.read","file.write","file.overwrite","file.size","file.binary","file.bread","file.bwrite","file.boverwrite","oiput.printf","oiput.input","cpp.abs","cpp.sqrt","cpp.pow","cpp.min","cpp.max","cpp.to_string","cpp.stoi","cpp.stod"};const std::array types{"int","float","str","bool","byte","string"};for(auto source:types)for(auto target:types)if(source!=target)result.push_back(std::string("object.convert.")+source+"."+target);result.push_back("cpp.sin");result.push_back("cpp.cos");result.push_back("Error.init");result.push_back("string.upper");result.push_back("string.lower");result.push_back("string.cut");result.push_back("os.argv");result.push_back("os.platform");return result;}();return names;}
+const std::vector<std::string>& native_names() {
+    static const std::vector<std::string> names = []() {
+        std::vector<std::string> result{
+            "string.init", "string.size", "string.index", "string.paste", "string.equal",
+            "string.not_equal", "string.int_str", "file.init", "file.read", "file.write",
+            "file.overwrite", "file.size", "file.binary", "file.bread", "file.bwrite",
+            "file.boverwrite", "oiput.printf", "oiput.input", "cpp.abs", "cpp.sqrt",
+            "cpp.pow", "cpp.min", "cpp.max", "cpp.to_string", "cpp.stoi", "cpp.stod"};
+        const std::array types{"int", "float", "str", "bool", "byte", "string"};
+        for (auto source : types) {
+            for (auto target : types) {
+                if (source != target) {
+                    result.push_back(std::string("object.convert.") + source + "." + target);
+                }
+            }
+        }
+        result.push_back("cpp.sin");
+        result.push_back("cpp.cos");
+        result.push_back("Error.init");
+        result.push_back("string.upper");
+        result.push_back("string.lower");
+        result.push_back("string.cut");
+        result.push_back("os.argv");
+        result.push_back("os.platform");
+        // Append only: existing AXBIN native IDs must remain unchanged.
+        result.push_back("os.command");
+        return result;
+    }();
+    return names;
+}
 std::uint32_t native_id(const std::string&name){auto found=std::find(native_names().begin(),native_names().end(),name);if(found==native_names().end())throw SourceError("unknown native function: "+name);return static_cast<std::uint32_t>(std::distance(native_names().begin(),found));}
 Type named_type(std::string_view name){if(name=="int")return Type::integer;if(name=="float")return Type::floating;if(name=="str")return Type::string;if(name=="bool")return Type::boolean;if(name=="byte")return Type::byte;if(name=="string")return Type::custom("string");throw SourceError("unknown native type");}
 void install_std(ModuleAst&module){if(std::any_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="string";}))return;auto method=[](std::string owner,std::string name,Type result,std::vector<Type>types,std::string native,Visibility visibility){FunctionAst function;function.owner=std::move(owner);function.name=std::move(name);function.result=std::move(result);function.native_name=std::move(native);function.visibility=visibility;for(std::size_t index=0;index<types.size();++index)function.parameters.push_back({"arg"+std::to_string(index),std::move(types[index])});return function;};
@@ -116,7 +147,15 @@ void install_cpp(ModuleAst&module){
 void install_os(ModuleAst&module){
     if(std::any_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="os";}))return;
     auto method=[](std::string name,Type result,std::string native){FunctionAst function;function.owner="os";function.name=std::move(name);function.result=std::move(result);function.native_name=std::move(native);function.visibility=Visibility::static_access;function.non_type_owner=true;return function;};
-    SpaceAst os;os.name="os";os.non_type=true;os.methods.push_back(method("argv",Type::list(Type::string),"os.argv"));os.methods.push_back(method("platform",Type::string,"os.platform"));module.spaces.push_back(std::move(os));
+    SpaceAst os;
+    os.name = "os";
+    os.non_type = true;
+    os.methods.push_back(method("argv", Type::list(Type::string), "os.argv"));
+    os.methods.push_back(method("platform", Type::string, "os.platform"));
+    auto command = method("command", Type::integer, "os.command");
+    command.parameters.push_back({"command", Type::string});
+    os.methods.push_back(std::move(command));
+    module.spaces.push_back(std::move(os));
     if(std::none_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="List";})){SpaceAst list;list.name="List";list.non_type=true;list.list_template=true;module.spaces.push_back(std::move(list));}
 }
 
@@ -160,7 +199,51 @@ std::vector<Token> Lexer::scan(){
             if(!f){try{if(std::stoull(s)>static_cast<unsigned long long>(axiom_int_max))throw SourceError("int literal out of range: "+s,line,column);}catch(const std::out_of_range&){throw SourceError("int literal out of range: "+s,line,column);}}
             add(f?TokenKind::floating:TokenKind::integer,std::move(s),line,column);continue;
         }
-        if(c=='"'||c=='\''){char quote=advance();std::string s;while(position_<source_.size()&&source_[position_]!=quote){char v=advance();if(v=='\\'&&position_<source_.size()){char e=advance();s+=e=='n'?'\n':e=='t'?'\t':e;}else s+=v;}if(position_>=source_.size())throw SourceError("unterminated string",line,column);advance();if(s.size()>axiom_str_max)throw SourceError("string literal exceeds 512 characters",line,column);auto kind=TokenKind::string;if(position_<source_.size()&&(source_[position_]=='s'||source_[position_]=='S')&&(position_+1==source_.size()||!identifier_part(source_[position_+1]))){if(source_[position_]=='S')kind=TokenKind::string_object;advance();}add(kind,std::move(s),line,column);continue;}
+        if (c == '"' || c == '\'') {
+            const char quote = advance();
+            std::string value;
+            while (position_ < source_.size() && source_[position_] != quote) {
+                const char character = advance();
+                if (character == '\\' && position_ < source_.size()) {
+                    switch (const char escaped = advance()) {
+                    case 'n':
+                        value += '\n';
+                        break;
+                    case 't':
+                        value += '\t';
+                        break;
+                    case 'r':
+                        value += '\r';
+                        break;
+                    case '0':
+                        value += '\0';
+                        break;
+                    default:
+                        value += escaped;
+                        break;
+                    }
+                } else {
+                    value += character;
+                }
+            }
+            if (position_ >= source_.size()) {
+                throw SourceError("unterminated string", line, column);
+            }
+            advance();
+            if (value.size() > axiom_str_max) {
+                throw SourceError("string literal exceeds 512 characters", line, column);
+            }
+            auto kind = TokenKind::string;
+            if (position_ < source_.size() && (source_[position_] == 's' || source_[position_] == 'S') &&
+                    (position_ + 1 == source_.size() || !identifier_part(source_[position_ + 1]))) {
+                if (source_[position_] == 'S') {
+                    kind = TokenKind::string_object;
+                }
+                advance();
+            }
+            add(kind, std::move(value), line, column);
+            continue;
+        }
         if(static_cast<unsigned char>(c)>=0x80)throw SourceError("identifier names must use ASCII letters, digits, or '_'",line,column);
         std::string s(1,advance());if(position_<source_.size()){std::string two=s+source_[position_];if(two=="=="||two=="!="||two=="<="||two==">="||two=="=<"||two=="=>"||two=="::"||two=="++"||two=="--"||two=="+="||two=="-="||two=="*="||two=="/="){s+=advance();}}add(TokenKind::symbol,std::move(s),line,column);
     }out.push_back({TokenKind::end,"",line_,column_});return out;
@@ -1827,6 +1910,9 @@ Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&a
         return result;
     }
     if(name=="os.argv"){auto result=std::make_shared<ArrayValue>();for(const auto&argument:process_arguments_)result->elements.emplace_back(argument);return result;}
+    if (name == "os.command") {
+        return detail::os_command(std::get<std::string>(args.at(0)));
+    }
     if(name=="os.platform"){
 #if defined(_WIN32)
         return std::string("windows");

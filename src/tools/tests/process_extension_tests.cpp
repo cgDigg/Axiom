@@ -62,6 +62,7 @@ int main() {
             rejected = error.original_message().find("embedded NUL") != std::string::npos;
         }
         require(rejected, "NUL command was truncated instead of rejected");
+        (void)vm.call("validate", {std::string("echo 0")});
         const auto artifacts = axiom::compile_library_file(directory / "process.ax", {directory});
         axiom::bytecode::write_file(artifacts.program, directory / "process.axbin");
         std::ofstream(directory / "process.symbol") << artifacts.symbols;

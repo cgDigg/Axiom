@@ -45,6 +45,11 @@ value length:int = numbers.size();</code></pre>
 pair[0] = 40;
 pair[1] = 2;</code></pre>
 <p>使用变量下标读取时，编译器要求数组的所有元素都已初始化。</p>
+<h3>字符串转义</h3>
+<p>字符串转义 <code>\n</code>、<code>\t</code>、<code>\r</code>、<code>\0</code> 分别生成换行、制表符、回车和<br>
+NUL 字节，适用于普通 str 字面量与 <code>"..."s</code>、<code>"..."S</code>。例如<br>
+<code>"A\0B"</code> 的长度为 3，不会把 NUL 当成字符串结束位置；向系统 C 字符串接口<br>
+传递时必须进行相应检查，<code>os::command</code> 会拒绝含 NUL 的命令并返回 -1。</p>
 <h3>运算</h3>
 <p>数值支持 <code>+</code>、<code>-</code>、<code>*</code>、<code>/</code> 和 <code>%</code>。<code>int</code> 与 <code>float</code> 可以混合<br>
 参与数值运算，除法结果总是 <code>float</code>。两个 <code>str</code> 可以使用 <code>+</code> 拼接，<br>

@@ -10,6 +10,9 @@ func main:int() {
     if std::Text::trim(" \n"S).size() != 0; {
         return 2;
     }
+    if std::Text::trim("car"S) != "car"S or std::Text::trim("\rcar\r"S) != "car"S; {
+        return 15;
+    }
     if not std::Text::starts_with("abc"S, ""S) or
         not std::Text::ends_with("abc"S, "bc"S) or
         std::Text::starts_with("abc"S, "abcd"S); {
