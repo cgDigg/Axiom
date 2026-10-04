@@ -29,6 +29,15 @@ try {
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
+    $functionsFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.fts'))
+    $functionsHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.html'))
+    if (-not $functionsFts.Contains('func twice:inline int(number:int)') -or
+        -not $functionsHtml.Contains('func sum:const int(count:int)') -or
+        -not $functionsHtml.Contains('func add:public const int(number:int)') -or
+        -not $functionsHtml.Contains('compile_time_aot_execution') -or
+        -not $functionsHtml.Contains('100000')) {
+        throw 'Inline expansion, readonly const methods or compile-time limits are missing'
+    }
     if (-not $osHtml.Contains('os::command(command:str): int') -or
         -not $osHtml.Contains('axiom_native_builtin_64') -or
         -not $osHtml.Contains('os_command_aot_execution')) {

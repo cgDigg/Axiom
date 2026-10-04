@@ -119,7 +119,20 @@ struct FriendAst {
     std::string member;
     std::uint32_t line{},column{};
 };
-struct FunctionAst { std::string name; Type result; std::vector<Parameter> parameters; std::vector<StmtPtr> body; std::string owner; std::string native_name,external_library,external_symbol,namespace_name,origin; std::optional<Type> generic_binding; std::optional<std::uint32_t> self_parameter_index; bool non_type_owner{},c_external{},generic_template{},operator_result{}; Visibility visibility{Visibility::public_access}; std::uint32_t line{},column{}; };
+struct FunctionAst {
+    std::string name;
+    Type result;
+    std::vector<Parameter> parameters;
+    std::vector<StmtPtr> body;
+    std::string owner;
+    std::string native_name,external_library,external_symbol,namespace_name,origin;
+    std::optional<Type> generic_binding;
+    std::optional<std::uint32_t> self_parameter_index;
+    bool non_type_owner{},c_external{},generic_template{},operator_result{};
+    bool inline_function{},const_function{};
+    Visibility visibility{Visibility::public_access};
+    std::uint32_t line{},column{};
+};
 struct SpaceMember { std::string name; Type type; Visibility visibility{Visibility::private_access}; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{}; };
 struct SpaceAst {
     std::string name;

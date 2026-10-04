@@ -69,6 +69,9 @@ add_library(sample SHARED Clib/sample.cpp)
 add_subdirectory(std/native)
 target_include_directories(sample PRIVATE Clib/include)
 enable_testing()
+add_executable(compile_time_tests tools/tests/compile_time_tests.cpp)
+target_link_libraries(compile_time_tests PRIVATE axiom_bytecode)
+add_test(NAME inline_and_const_functions COMMAND compile_time_tests)
 add_executable(bytecode_tests tools/tests/bytecode_tests.cpp)
 target_link_libraries(bytecode_tests PRIVATE axiom_bytecode)
 add_test(NAME bytecode_round_trip COMMAND bytecode_tests)
@@ -188,6 +191,12 @@ if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
     add_test(NAME aot_object_execution COMMAND aot_object_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    add_test(NAME compile_time_aot_execution COMMAND compile_time_tests
+        "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    set_tests_properties(compile_time_aot_execution PROPERTIES TIMEOUT 60)
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        set_tests_properties(compile_time_aot_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     add_test(NAME aot_group_execution COMMAND aot_group_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
     add_test(NAME aot_stdlib_execution COMMAND aot_stdlib_tests

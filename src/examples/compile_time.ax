@@ -1,0 +1,30 @@
+func twice:inline int(number:int) {
+    return number + number;
+}
+
+func sum:const int(count:int) {
+    value result:int = 0;
+    while count > 0; {
+        result += count;
+        count--;
+    }
+    return result;
+}
+
+class Box {
+    value base:private int = 0;
+
+    func init:public void(number:int) {
+        member$base = number;
+    }
+
+    func add:public const int(number:int) {
+        return member$base + number;
+    }
+}
+
+func main:int() {
+    value box:Box = Box(sum(4));
+    value result:int = box.add(11);
+    return twice(result);
+}

@@ -35,5 +35,101 @@ func twice:float(value:float) {
     return value * 2;
 }</code></pre>
 <p>数组和自定义类也可以作为参数类型。数组参数仍需写明长度，例如 <code>int[4]</code>。</p>
+<h3>inline 自由函数</h3>
+<p><code>inline</code> 写在冒号之后、返回类型之前；可见性修饰符在它之前。<br>
+它只用于自由函数，不能用于类方法。编译器将函数体展开到调用处，<br>
+该调用不生成 <code>CALL</code> 或 <code>LCALL</code>，VM 和汇编 AOT 使用相同的展开结果。<br>
+实参可以是运行时的值，按从左到右的顺序各求值一次；参数和局部变量拥有<br>
+独立的槽，提前 <code>return</code> 只结束这次展开，不结束调用者。</p>
+<pre><code>func twice:inline int(number:int) {
+    return number + number;
+}
+
+func calculate:int(number:int) {
+    return twice(number);
+}</code></pre>
+<p>允许重载、<code>auto</code> 泛型、控制流、<code>void</code> 和自由操作符。<br>
+展开链中的直接或间接循环会报错；最大展开深度为 32，<br>
+每个被编译函数最多展开 4096 次。<code>inline</code> 不意味着必须产生常量，<br>
+也不会自动把普通函数变成 <code>const</code>。<br>
+展开不改变后端原有的支持范围：例如 <code>try</code> / <code>catch</code> 可以在 VM<br>
+中内联，但汇编 AOT 目前仍会明确拒绝异常处理指令。</p>
+<h3>const 编译期函数</h3>
+<p><code>const</code> 自由函数和类方法必须在编译期求值，不能退回运行时执行。<br>
+参数、局部变量、全局常量，以及读取的实例成员必须在调用处可确定。<br>
+调用结果替换为常量，<code>const</code> 函数体不写入运行时字节码。<br>
+可以组合 <code>inline const</code>；此时优先执行 <code>const</code> 的编译期求值规则。</p>
+<pre><code>func sum:const int(count:int) {
+    value total:int = 0;
+    while count &gt; 0; {
+        total += count;
+        count--;
+    }
+    return total;
+}
+
+value answer:const int = sum(8);
+
+func main:int() {
+    compif sum(2) == 3; {
+        return answer + 6;
+    } else {
+        return 0;
+    }
+}</code></pre>
+<p>支持局部计算、赋值、自增减、分支、循环、<code>switch</code>、递归、重载和<br>
+具体化后的 <code>auto</code>。计算结果可物化为 <code>int</code>、<code>byte</code>、<code>float</code>、<br>
+<code>bool</code>、<code>str</code>、数组或 <code>List</code>；目前不支持返回自定义对象常量，<br>
+也不在编译期运行原生 <code>string</code> 的构造或成员函数。<br>
+全局常量初始化可以调用可确定的 <code>const</code> 自由函数；原始调用仍会经过<br>
+普通的重载和类型检查，不会因为提前求值而绕过语言规则。</p>
+<p><code>const</code> 的函数体只能调用有源码定义的其他 <code>const</code> 函数，<br>
+包括相应的操作符重载。禁止文件、IO、OS、C/C++ 扩展或其他外部资源；<br>
+普通函数也不能调用，哪怕它看起来没有副作用。<br>
+禁止修改实例成员、静态成员、全局变量、数组元素或其他引用指向的值；<br>
+可以改变自己的局部标量和按值传入的标量参数。<br>
+不能读取可变静态成员，不能使用 <code>handle</code>、<code>free</code>、<code>throw</code> 或 <code>try</code>。<br>
+未调用的非泛型 <code>const</code> 函数也会接受这些只读和调用限制检查；<br>
+泛型函数在实例化后检查。<br>
+<code>main</code> 和 <code>init</code> 不能声明为 <code>const</code>。</p>
+<h3>只读实例方法</h3>
+<p><code>const</code> 方法可以读取私有或公开实例成员，仍遵守普通访问权限，<br>
+但不能修改它们，也不能调用非 <code>const</code> 方法。</p>
+<pre><code>class Box {
+    value base:private int = 0;
+
+    func init:public void(number:int) {
+        member$base = number;
+    }
+
+    func add:public const int(number:int) {
+        return member$base + number;
+    }
+}
+
+func main:int() {
+    value box:Box = Box(40);
+    return box.add(2);
+}</code></pre>
+<p>这里的实例状态可以通过确定的构造实参、成员初值，以及构造方法内<br>
+对 <code>self</code> 的初始化计算出来；编译期分析不会执行外部代码。<br>
+如果构造需要外部资源、实例来自运行时输入，或实例后来被修改或传给<br>
+可能修改它的普通函数，就不能把它当作编译期已知实例。<br>
+运行时分支和循环会保守地清除局部已知值，无法证明时明确报错。<br>
+类型空间的 <code>static const</code> 方法、非类型空间的 <code>const</code> 方法也受相同规则约束。</p>
+<p>每次编译期求值最多 100000 步，函数递归深度最多 32；超限、除零、越界、<br>
+整数溢出或未知实参会在编译阶段报告调用位置、处理中的函数和求值调用链，<br>
+泛型链包含 <code>auto</code> 的具体类型。<br>
+在普通或 <code>inline</code> 函数体内调用 <code>const</code> 时，也必须能在该处确定实参；<br>
+不能依赖日后内联调用者传入的值来满足这个要求。</p>
+<h3>库和测试</h3>
+<p>含 <code>inline</code> 或 <code>const</code> 声明的库，其 <code>.symbol</code> 带有<br>
+<code>__compile_time__|source_required||void|</code> 记录。<br>
+导入时使用同目录的 <code>.ax</code>，保留修饰符、泛型和函数体；只分发<br>
+<code>.symbol</code> / <code>.axbin</code> 而不带源码会报错。<br>
+普通库的二进制导入方式不变。</p>
+<p><code>inline_and_const_functions</code> 验证语义、错误位置、只读规则、库导入和<br>
+字节码展开；<code>compile_time_aot_execution</code> 用真实汇编器和链接器<br>
+执行相同案例，验证 AOT 与 VM 一致。</p>
 </body>
 </html>
