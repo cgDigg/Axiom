@@ -1,0 +1,29 @@
+export
+import std;
+import axiom_process;
+
+namespace std {
+    public class Process {
+        func validate:static void(text:str) {
+            value converted:string = string(text);
+            value index:int = 0;
+            while index < converted.size(); {
+                if converted[index] == "\0"S; {
+                    throw Error("Process: embedded NUL is not allowed");
+                }
+                index++;
+            }
+            return;
+        }
+
+        func run:static int(command:str) {
+            std::Process::validate(command);
+            return axiom_process::run(command);
+        }
+
+        func start:static bool(executable:str) {
+            std::Process::validate(executable);
+            return axiom_process::start(executable);
+        }
+    }
+}

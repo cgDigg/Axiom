@@ -19,6 +19,7 @@ null.fts
 operator-overloading.fts
 os-library.fts
 performance.fts
+practical-standard-library.fts
 README.fts
 standard-library.fts
 type-qualifiers.fts

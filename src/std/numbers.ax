@@ -1,0 +1,89 @@
+export
+import std;
+
+namespace std {
+    public class Numbers {
+        func clamp:static int(number:int, lower:int, upper:int) {
+            if lower > upper; {
+                throw Error("Numbers.clamp: lower exceeds upper");
+            }
+            if number < lower; {
+                return lower;
+            }
+            if number > upper; {
+                return upper;
+            }
+            return number;
+        }
+
+        func gcd:static int(left:int, right:int) {
+            value a:int = left;
+            value b:int = right;
+            if a < 0; {
+                a = -a;
+            }
+            if b < 0; {
+                b = -b;
+            }
+            while b != 0; {
+                value remainder:int = a % b;
+                a = b;
+                b = remainder;
+            }
+            return a;
+        }
+
+        func sum:static int(items:List<int>) {
+            value total:int = 0;
+            value index:int = 0;
+            while index < items.size(); {
+                total += items[index];
+                index++;
+            }
+            return total;
+        }
+
+        func minimum:static int(items:List<int>) {
+            if items.size() == 0; {
+                throw Error("Numbers.minimum: empty list");
+            }
+            value result:int = items[0];
+            value index:int = 1;
+            while index < items.size(); {
+                if items[index] < result; {
+                    result = items[index];
+                }
+                index++;
+            }
+            return result;
+        }
+
+        func maximum:static int(items:List<int>) {
+            if items.size() == 0; {
+                throw Error("Numbers.maximum: empty list");
+            }
+            value result:int = items[0];
+            value index:int = 1;
+            while index < items.size(); {
+                if items[index] > result; {
+                    result = items[index];
+                }
+                index++;
+            }
+            return result;
+        }
+
+        func mean:static float(items:List<int>) {
+            if items.size() == 0; {
+                throw Error("Numbers.mean: empty list");
+            }
+            value total:float = 0.;
+            value index:int = 0;
+            while index < items.size(); {
+                total += items[index];
+                index++;
+            }
+            return total / items.size();
+        }
+    }
+}

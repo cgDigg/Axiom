@@ -32,6 +32,7 @@ src\dist\bin\axbin-dump.exe program.axbin
 
 - [库与标准库](库.md)：`import/export`、`.symbol`、原生库和 C 扩展。
 - [实体标准库](实体标准库.md)：`std::Int`、`std::File`、`std::List<T>` 及系统包装。
+- [实用标准库](实用标准库.md)：文本、数值、栈与队列、独立 C++ 进程扩展及构建脚本。
 - [简记符号](jjfh.md)：函数、空间和非类型空间的正式符号。
 - [AXBIN 字节码](字节码.md)：1.2 文件结构、指令结构与分支约定。
 - [构建要求](构建要求.md)：C++20、CMake、测试和发布目录。

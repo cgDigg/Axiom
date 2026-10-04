@@ -35,6 +35,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 [ 性能测试与分析 & performance.html ]
 [ 字节码、反汇编与 AOT & bytecode-and-aot.html ]
 [ AxiomCore 动态链接库 & dynamic-library.html ]
+[ 实用标准库与进程扩展 & practical-standard-library.html ]
 }
 
 快速索引

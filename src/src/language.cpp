@@ -1608,16 +1608,103 @@ template<class R,class...Args>Value select_c_arguments(void*pointer,const std::v
 VirtualMachine::VirtualMachine(bytecode::Program p,std::vector<std::string> process_arguments):program_(std::move(p)),process_arguments_(std::move(process_arguments)){}
 VirtualMachine::VirtualMachine(bytecode::Program p,const std::filesystem::path&library_directory,std::vector<std::string> process_arguments):program_(std::move(p)),process_arguments_(std::move(process_arguments)){
     auto static_count=[](const bytecode::Program&program){std::uint32_t count{};for(const auto&instruction:program.code)if(instruction.opcode==bytecode::OpCode::load_static||instruction.opcode==bytecode::OpCode::store_static)count=std::max(count,instruction.a+1);return count;};
-    struct BinaryLibrary{std::string file;bytecode::Program program;};
-    std::unordered_map<std::string,int>states;std::vector<BinaryLibrary>libraries;
-    std::function<void(const std::filesystem::path&)>load=[&](const std::filesystem::path&path){auto absolute=std::filesystem::weakly_canonical(path);auto key=absolute.generic_string();if(auto found=states.find(key);found!=states.end()){if(found->second==1)throw SourceError("circular binary dependency: "+key);return;}states[key]=1;if(!std::filesystem::is_regular_file(absolute))throw SourceError("missing library dependency: "+absolute.string());auto library=bytecode::read_file(absolute);for(const auto&dependency:library.dependencies)load(absolute.parent_path()/dependency);libraries.push_back({absolute.filename().string(),std::move(library)});states[key]=2;};
-    c_libraries_.resize(program_.dependencies.size());for(std::size_t index=0;index<program_.dependencies.size();++index){const auto&dependency=program_.dependencies[index];auto path=library_directory/dependency;auto extension=path.extension().string();std::transform(extension.begin(),extension.end(),extension.begin(),[](unsigned char value){return static_cast<char>(std::tolower(value));});if(extension==".dll"||extension==".so"){
+    struct BinaryLibrary {
+        std::string file;
+        bytecode::Program program;
+        std::vector<std::uint32_t> native_dependencies;
+    };
+    struct NativeLibraries {
+        std::vector<void*> handles;
+        ~NativeLibraries() {
+            for (auto handle : handles) {
 #ifdef _WIN32
-        auto handle=LoadLibraryW(std::filesystem::absolute(path).c_str());if(!handle)throw SourceError("cannot load C extension DLL: "+path.string());c_libraries_[index]=handle;
+                FreeLibrary(static_cast<HMODULE>(handle));
 #else
-        auto handle=dlopen(std::filesystem::absolute(path).c_str(),RTLD_NOW|RTLD_LOCAL);if(!handle)throw SourceError(std::string("cannot load C extension shared object: ")+(dlerror()?dlerror():path.c_str()));c_libraries_[index]=handle;
+                dlclose(handle);
 #endif
-    }else load(path);}
+            }
+        }
+    } native_libraries;
+    std::unordered_map<std::string, std::uint32_t> native_paths;
+    auto load_native = [&](const std::filesystem::path& path) {
+        const auto absolute = std::filesystem::weakly_canonical(path);
+        const auto key = absolute.generic_string();
+        if (const auto found = native_paths.find(key); found != native_paths.end()) {
+            return found->second;
+        }
+#ifdef _WIN32
+        auto handle = LoadLibraryW(absolute.c_str());
+        if (!handle) {
+            throw SourceError("cannot load C extension DLL: " + absolute.string());
+        }
+#else
+        auto handle = dlopen(absolute.c_str(), RTLD_NOW | RTLD_LOCAL);
+        if (!handle) {
+            const auto* error = dlerror();
+            throw SourceError("cannot load C extension shared object: " +
+                (error ? std::string(error) : absolute.string()));
+        }
+#endif
+        const auto index = static_cast<std::uint32_t>(native_libraries.handles.size());
+        native_libraries.handles.push_back(handle);
+        native_paths.emplace(key, index);
+        return index;
+    };
+    auto is_native = [](const std::filesystem::path& path) {
+        auto extension = path.extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+            [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
+        return extension == ".dll" || extension == ".so";
+    };
+    std::unordered_map<std::string,int>states;std::vector<BinaryLibrary>libraries;
+    std::function<void(const std::filesystem::path&)> load = [&](const std::filesystem::path& path) {
+        const auto absolute = std::filesystem::weakly_canonical(path);
+        const auto key = absolute.generic_string();
+        if (const auto found = states.find(key); found != states.end()) {
+            if (found->second == 1) {
+                throw SourceError("circular binary dependency: " + key);
+            }
+            return;
+        }
+        states[key] = 1;
+        if (!std::filesystem::is_regular_file(absolute)) {
+            throw SourceError("missing library dependency: " + absolute.string());
+        }
+        auto library = bytecode::read_file(absolute);
+        std::vector<std::uint32_t> native_dependencies(library.dependencies.size(), UINT32_MAX);
+        for (std::size_t index = 0; index < library.dependencies.size(); ++index) {
+            const auto dependency = absolute.parent_path() / library.dependencies[index];
+            if (is_native(dependency)) {
+                native_dependencies[index] = load_native(dependency);
+            } else {
+                load(dependency);
+            }
+        }
+        libraries.push_back({absolute.filename().string(), std::move(library), std::move(native_dependencies)});
+        states[key] = 2;
+    };
+    std::vector<std::uint32_t> native_dependencies(program_.dependencies.size(), UINT32_MAX);
+    for (std::size_t index = 0; index < program_.dependencies.size(); ++index) {
+        const auto path = library_directory / program_.dependencies[index];
+        if (is_native(path)) {
+            native_dependencies[index] = load_native(path);
+        } else {
+            load(path);
+        }
+    }
+    auto relocate_native = [](bytecode::Function& function, const std::vector<std::uint32_t>& dependencies) {
+        if ((function.flags & c_external_flag) == 0) {
+            return;
+        }
+        const auto dependency = function.flags & 0x1fffffffu;
+        if (dependency >= dependencies.size() || dependencies[dependency] == UINT32_MAX) {
+            throw SourceError("invalid C extension dependency: " + function.symbol);
+        }
+        function.flags = c_external_flag | dependencies[dependency];
+    };
+    for (auto& function : program_.functions) {
+        relocate_native(function, native_dependencies);
+    }
     std::vector<std::string>definition_origins(program_.functions.size()),external_dependencies(program_.functions.size());for(std::size_t index=0;index<program_.functions.size();++index)if((program_.functions[index].flags&external_flag)!=0){auto dependency=program_.functions[index].flags&0x1fffffffu;if(dependency<program_.dependencies.size())external_dependencies[index]=std::filesystem::path(program_.dependencies[dependency]).filename().string();}
     for (auto& item : libraries) {
         auto& library = item.program;
@@ -1630,6 +1717,7 @@ VirtualMachine::VirtualMachine(bytecode::Program p,const std::filesystem::path&l
         program_.strings.insert(program_.strings.end(), library.strings.begin(), library.strings.end());
         program_.constants.insert(program_.constants.end(), library.constants.begin(), library.constants.end());
         for (auto function : library.functions) {
+            relocate_native(function, item.native_dependencies);
             if (function.code_count) {
                 function.code_offset += code_offset;
             }
@@ -1694,6 +1782,8 @@ VirtualMachine::VirtualMachine(bytecode::Program p,const std::filesystem::path&l
         }
     }
     std::unordered_map<std::string,std::vector<std::uint32_t>>definitions;for(std::uint32_t index=0;index<program_.functions.size();++index)if((program_.functions[index].flags&external_flag)==0)definitions[program_.functions[index].symbol].push_back(index);for(auto&instruction:program_.code)if(instruction.opcode==bytecode::OpCode::call||instruction.opcode==bytecode::OpCode::LCALL){auto&target=program_.functions.at(instruction.a);if((target.flags&external_flag)==0)continue;auto found=definitions.find(target.symbol);if(found==definitions.end())throw SourceError("unresolved external symbol: "+target.symbol);auto candidates=found->second;const auto&requested=external_dependencies.at(instruction.a);if(!requested.empty())std::erase_if(candidates,[&](std::uint32_t candidate){return definition_origins.at(candidate)!=requested;});if(candidates.size()!=1)throw SourceError("ambiguous external symbol: "+target.symbol);instruction.a=candidates.front();}
+    c_libraries_ = std::move(native_libraries.handles);
+    native_libraries.handles.clear();
 }
 VirtualMachine::~VirtualMachine(){for(auto handle:c_libraries_)if(handle){
 #ifdef _WIN32

@@ -66,6 +66,7 @@ add_executable(axiom-ld tools/fake_linker.cpp)
 set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
+add_subdirectory(std/native)
 target_include_directories(sample PRIVATE Clib/include)
 enable_testing()
 add_executable(bytecode_tests tools/tests/bytecode_tests.cpp)
@@ -128,6 +129,19 @@ add_executable(aot_stdlib_tests tools/tests/aot_stdlib_tests.cpp)
 target_link_libraries(aot_stdlib_tests PRIVATE axiom_bytecode)
 target_compile_definitions(aot_stdlib_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 add_test(NAME aot_stdlib_lowering COMMAND aot_stdlib_tests)
+add_executable(practical_stdlib_tests tools/tests/practical_stdlib_tests.cpp)
+target_link_libraries(practical_stdlib_tests PRIVATE axiom_bytecode)
+target_compile_definitions(practical_stdlib_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+add_test(NAME practical_standard_library COMMAND practical_stdlib_tests)
+add_executable(process_probe tools/tests/process_probe.cpp)
+add_executable(process_extension_tests tools/tests/process_extension_tests.cpp)
+target_link_libraries(process_extension_tests PRIVATE axiom_bytecode axiom_process)
+target_compile_definitions(process_extension_tests PRIVATE
+    AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    AXIOM_PROCESS_TEST_LIBRARY="$<TARGET_FILE:axiom_process>"
+    AXIOM_PROCESS_TEST_PROBE="$<TARGET_FILE:process_probe>")
+add_dependencies(process_extension_tests process_probe)
+add_test(NAME process_cpp_extension COMMAND process_extension_tests)
 if(MSVC)
     target_compile_options(aot_stdlib_tests PRIVATE /utf-8)
 endif()
@@ -168,8 +182,34 @@ if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
     add_test(NAME aot_stdlib_execution COMMAND aot_stdlib_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    if(NOT WIN32 OR AXIOM_NATIVE_LIB_DIR)
+        add_test(NAME practical_stdlib_aot_execution COMMAND practical_stdlib_tests
+            "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+        if(WIN32)
+            set_tests_properties(practical_stdlib_aot_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+        endif()
+    endif()
     if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
         set_tests_properties(aot_stdlib_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
+endif()
+if(WIN32)
+    find_program(AXIOM_POWERSHELL NAMES pwsh powershell)
+    if(AXIOM_POWERSHELL)
+        set(AXIOM_STD_BUILD_AOT_ARGS)
+        if(AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM" AND AXIOM_NATIVE_ASSEMBLER AND
+                AXIOM_NATIVE_LINKER AND AXIOM_NATIVE_LIB_DIR)
+            list(APPEND AXIOM_STD_BUILD_AOT_ARGS -AotCompiler "$<TARGET_FILE:axiom-aot>"
+                -Assembler "${AXIOM_NATIVE_ASSEMBLER}" -Linker "${AXIOM_NATIVE_LINKER}")
+        endif()
+        add_test(NAME standard_library_build_script COMMAND "${AXIOM_POWERSHELL}"
+            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/std_build_test.ps1"
+            -Compiler "$<TARGET_FILE:axiomc>" -Vm "$<TARGET_FILE:axiom>"
+            -NativeLibrary "$<TARGET_FILE:axiom_process>" -FailingCompiler "$<TARGET_FILE:process_probe>"
+            -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}" ${AXIOM_STD_BUILD_AOT_ARGS})
+        if(AXIOM_STD_BUILD_AOT_ARGS)
+            set_tests_properties(standard_library_build_script PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+        endif()
     endif()
 endif()
 add_executable(runtime_library_tests tools/tests/runtime_library_tests.cpp)

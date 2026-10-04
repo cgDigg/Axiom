@@ -27,6 +27,16 @@ try {
     $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
+    $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
+    if (-not $practicalHtml.Contains('std::Process::run') -or
+        -not $practicalHtml.Contains('std::Text') -or
+        -not $practicalHtml.Contains('std::Numbers') -or
+        -not $practicalHtml.Contains('std::IntStack') -or
+        -not $practicalHtml.Contains('std::StringQueue') -or
+        -not $practicalHtml.Contains('build.ps1 -Native') -or
+        -not $indexHtml.Contains('href="practical-standard-library.html"')) {
+        throw 'Practical library APIs or build instructions are missing'
+    }
     if (-not $aotHtml.Contains('AXBIN 1.3') -or
         -not $aotHtml.Contains('keep, checked') -or
         -not $aotHtml.Contains('bytecode_post_generation_optimizer')) {
