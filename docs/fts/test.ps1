@@ -29,6 +29,12 @@ try {
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
+    if (-not $osHtml.Contains('os::radom(bound:int): int') -or
+        -not $osHtml.Contains('SplitMix64') -or
+        -not $osHtml.Contains('axiom_native_builtin_65') -or
+        -not $osHtml.Contains('os_radom_aot_execution')) {
+        throw 'os.radom signature, generation method, deployment or tests are missing'
+    }
     $functionsFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.fts'))
     $functionsHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.html'))
     if (-not $functionsFts.Contains('func twice:inline int(number:int)') -or

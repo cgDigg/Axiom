@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="21. 性能测试与分析" href="performance.html" />
+    <link rel="next" title="21. Axiom 汇编 AOT 性能测试与分析" href="performance.html" />
     <link rel="prev" title="19. 实体标准库教程" href="entity-standard-library.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -106,6 +106,57 @@ func main:int() {
 <a class="reference external" href="https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem">https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem</a>
 与 <a class="reference external" href="https://man7.org/linux/man-pages/man3/system.3.html">https://man7.org/linux/man-pages/man3/system.3.html</a> 。</p>
 </section>
+<section id="os-radom-bound-int-int">
+<h2><span class="section-number">20.4. </span><code class="docutils literal notranslate"><span class="pre">os::radom(bound:int):</span> <span class="pre">int</span></code><a class="headerlink" href="#os-radom-bound-int-int" title="Link to this heading">¶</a></h2>
+<p>返回 <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">result</span> <span class="pre">&lt;</span> <span class="pre">bound</span></code> 的伪随机整数。名称保留为 <code class="docutils literal notranslate"><span class="pre">radom</span></code>，
+不是 <code class="docutils literal notranslate"><span class="pre">random</span></code>；需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os;</span></code>，VM 和汇编 AOT 均支持。
+参数必须在 <code class="docutils literal notranslate"><span class="pre">1..4294967295</span></code>，上界不包含在结果中；<code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">==</span> <span class="pre">1</span></code> 总是返回 0。
+返回值是 Axiom 的 <code class="docutils literal notranslate"><span class="pre">int</span></code>，可以表示大于有符号 32 位最大值的结果。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    value number:int = os::radom(100);
+    if number &gt;= 0 and number &lt; 100; {
+        return 0;
+    }
+    return 1;
+}
+</pre></div>
+</div>
+<section id="id1">
+<h3><span class="section-number">20.4.1. </span>生成方式<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<p>使用时间戳初始化 64 位状态，之后用 SplitMix64 产生完整的无符号 64 位值。
+在 x86/x64 上通过 <code class="docutils literal notranslate"><span class="pre">__rdtsc()</span></code> 读取 <code class="docutils literal notranslate"><span class="pre">EDX:EAX</span></code>；x64 使用编译器内建函数，
+不依赖 MSVC 不支持的 x64 <code class="docutils literal notranslate"><span class="pre">__asm</span></code>。其他架构使用 <code class="docutils literal notranslate"><span class="pre">steady_clock</span></code> 的计数播种。
+时间戳只用于首次播种，不会每次直接执行 <code class="docutils literal notranslate"><span class="pre">RDTSC</span> <span class="pre">%</span> <span class="pre">bound</span></code>。</p>
+<p>范围转换采用拒绝采样：先丢弃不能组成完整分组的最小一段 64 位值，
+再取余数，避免直接取模的范围偏差。状态通过原子操作更新，支持并发调用；
+VM 与实体 AOT 运行库共享实现，但不保证两个执行环境产生相同的序列。
+状态由执行环境和运行库维护，不与单个字节码文件绑定；
+当前不提供用户设置种子的接口。
+SplitMix64 的参考实现： <a class="reference external" href="https://prng.di.unimi.it/splitmix64.c">https://prng.di.unimi.it/splitmix64.c</a> 。</p>
+<p>这是非密码学安全的伪随机接口：时间戳不是安全熵源，状态和输出可能被预测。
+不要用于密码、密钥、验证码、安全令牌或其他安全决策。
+重复值是正常的，不保证连续两次返回不同结果，也不提供原始时间戳或除法商。
+函数不读取输入、不显示提示、不输出文本、不调用 shell。</p>
+</section>
+<section id="id2">
+<h3><span class="section-number">20.4.2. </span>错误与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code> 或 <code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">&gt;</span> <span class="pre">4294967295</span></code> 会在消耗生成器状态前报运行时错误。
+VM 抛出带范围说明的 <code class="docutils literal notranslate"><span class="pre">SourceError</span></code>；实体 AOT 按已有运行时保护机制
+打印错误并以退出码 1 结束，不会出现除零或整数截断。
+错误的参数类型、参数数量或缺少 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os</span></code> 在编译阶段报错。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os::radom</span></code> 是运行时资源接口，不能在 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中使用。
+新增内置调用 ID 为 65，已有 ID 62/63/64 等保持不变，简记符号为
+<code class="docutils literal notranslate"><span class="pre">_NI_Cos_____Fradomii</span></code>。AOT 调用实体运行库的 <code class="docutils literal notranslate"><span class="pre">axiom_native_builtin_65</span></code>，
+不使用 VM 模拟；运行包含此调用的产物需要新版运行器和
+<code class="docutils literal notranslate"><span class="pre">AxiomNative.dll</span></code> / <code class="docutils literal notranslate"><span class="pre">.so</span></code> / <code class="docutils literal notranslate"><span class="pre">.dylib</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os_radom_builtin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os_radom_aot_execution</span></code> 测试覆盖 SplitMix64 固定向量、
+拒绝采样、64 位高位、32 位上界、并发状态、类型错误、无效范围、
+字节码往返、旧调用 ID，以及真实 VM、原生 EXE 和动态库执行。
+测试不依赖样本的随机分布或连续值不重复，因此不会因正常随机结果而偶发失败。</p>
+</section>
+</section>
 </section>
 
 
@@ -158,9 +209,10 @@ func main:int() {
 <li class="toctree-l2"><a class="reference internal" href="#os-argv-list-str">20.1. <code class="docutils literal notranslate"><span class="pre">os::argv():</span> <span class="pre">List&lt;str&gt;</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#os-platform-str">20.2. <code class="docutils literal notranslate"><span class="pre">os::platform():</span> <span class="pre">str</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#os-command-command-str-int">20.3. <code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-radom-bound-int-int">20.4. <code class="docutils literal notranslate"><span class="pre">os::radom(bound:int):</span> <span class="pre">int</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
@@ -171,7 +223,7 @@ func main:int() {
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="entity-standard-library.html" title="previous chapter"><span class="section-number">19. </span>实体标准库教程</a></li>
-      <li>Next: <a href="performance.html" title="next chapter"><span class="section-number">21. </span>性能测试与分析</a></li>
+      <li>Next: <a href="performance.html" title="next chapter"><span class="section-number">21. </span>Axiom 汇编 AOT 性能测试与分析</a></li>
   </ul></li>
 </ul>
 </div>

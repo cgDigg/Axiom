@@ -27,6 +27,7 @@
 #endif
 
 #include "axiom/os_command.hpp"
+#include "axiom/os_radom.hpp"
 
 namespace axiom {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
@@ -121,6 +122,7 @@ const std::vector<std::string>& native_names() {
         result.push_back("os.platform");
         // Append only: existing AXBIN native IDs must remain unchanged.
         result.push_back("os.command");
+        result.push_back("os.radom");
         return result;
     }();
     return names;
@@ -155,6 +157,9 @@ void install_os(ModuleAst&module){
     auto command = method("command", Type::integer, "os.command");
     command.parameters.push_back({"command", Type::string});
     os.methods.push_back(std::move(command));
+    auto radom = method("radom", Type::integer, "os.radom");
+    radom.parameters.push_back({"bound", Type::integer});
+    os.methods.push_back(std::move(radom));
     module.spaces.push_back(std::move(os));
     if(std::none_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="List";})){SpaceAst list;list.name="List";list.non_type=true;list.list_template=true;module.spaces.push_back(std::move(list));}
 }
@@ -2088,6 +2093,13 @@ Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&a
     if(name=="os.argv"){auto result=std::make_shared<ArrayValue>();for(const auto&argument:process_arguments_)result->elements.emplace_back(argument);return result;}
     if (name == "os.command") {
         return detail::os_command(std::get<std::string>(args.at(0)));
+    }
+    if (name == "os.radom") {
+        try {
+            return detail::os_radom(std::get<std::int64_t>(args.at(0)));
+        } catch (const std::invalid_argument& error) {
+            throw SourceError(error.what());
+        }
     }
     if(name=="os.platform"){
 #if defined(_WIN32)

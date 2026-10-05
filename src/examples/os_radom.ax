@@ -1,0 +1,9 @@
+import os;
+
+func main:int() {
+    value number:int = os::radom(100);
+    if number >= 0 and number < 100; {
+        return 0;
+    }
+    return 1;
+}

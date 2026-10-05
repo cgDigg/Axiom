@@ -99,3 +99,65 @@ Windows 命令按 cmd 的语法解释；Unix 按 /bin/sh 的语法解释。退�
 底层系统接口说明：
 https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem
 与 https://man7.org/linux/man-pages/man3/system.3.html 。
+
+` os::radom(bound:int): int `
++++++++++++++++++++++++++++++
+
+
+返回 ` 0 <= result < bound ` 的伪随机整数。名称保留为 ` radom `，
+不是 ` random `；需要 ` import os; `，VM 和汇编 AOT 均支持。
+参数必须在 ` 1..4294967295 `，上界不包含在结果中；` bound == 1 ` 总是返回 0。
+返回值是 Axiom 的 ` int `，可以表示大于有符号 32 位最大值的结果。
+
+:: codebox{
+import os;
+
+func main:int() {
+    value number:int = os::radom(100);
+    if number >= 0 and number < 100; {
+        return 0;
+    }
+    return 1;
+}
+}
+
+生成方式
+^^^^
+
+
+使用时间戳初始化 64 位状态，之后用 SplitMix64 产生完整的无符号 64 位值。
+在 x86/x64 上通过 ` __rdtsc() ` 读取 ` EDX:EAX `；x64 使用编译器内建函数，
+不依赖 MSVC 不支持的 x64 ` __asm `。其他架构使用 ` steady_clock ` 的计数播种。
+时间戳只用于首次播种，不会每次直接执行 ` RDTSC % bound `。
+
+范围转换采用拒绝采样：先丢弃不能组成完整分组的最小一段 64 位值，
+再取余数，避免直接取模的范围偏差。状态通过原子操作更新，支持并发调用；
+VM 与实体 AOT 运行库共享实现，但不保证两个执行环境产生相同的序列。
+状态由执行环境和运行库维护，不与单个字节码文件绑定；
+当前不提供用户设置种子的接口。
+SplitMix64 的参考实现： https://prng.di.unimi.it/splitmix64.c 。
+
+这是非密码学安全的伪随机接口：时间戳不是安全熵源，状态和输出可能被预测。
+不要用于密码、密钥、验证码、安全令牌或其他安全决策。
+重复值是正常的，不保证连续两次返回不同结果，也不提供原始时间戳或除法商。
+函数不读取输入、不显示提示、不输出文本、不调用 shell。
+
+错误与部署
+^^^^^
+
+
+` bound <= 0 ` 或 ` bound > 4294967295 ` 会在消耗生成器状态前报运行时错误。
+VM 抛出带范围说明的 ` SourceError `；实体 AOT 按已有运行时保护机制
+打印错误并以退出码 1 结束，不会出现除零或整数截断。
+错误的参数类型、参数数量或缺少 ` import os ` 在编译阶段报错。
+
+` os::radom ` 是运行时资源接口，不能在 ` const ` 函数中使用。
+新增内置调用 ID 为 65，已有 ID 62/63/64 等保持不变，简记符号为
+` _NI_Cos_____Fradomii `。AOT 调用实体运行库的 ` axiom_native_builtin_65 `，
+不使用 VM 模拟；运行包含此调用的产物需要新版运行器和
+` AxiomNative.dll ` / ` .so ` / ` .dylib `。
+
+` os_radom_builtin ` 和 ` os_radom_aot_execution ` 测试覆盖 SplitMix64 固定向量、
+拒绝采样、64 位高位、32 位上界、并发状态、类型错误、无效范围、
+字节码往返、旧调用 ID，以及真实 VM、原生 EXE 和动态库执行。
+测试不依赖样本的随机分布或连续值不重复，因此不会因正常随机结果而偶发失败。
