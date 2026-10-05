@@ -81,6 +81,38 @@ while index &lt; 10; {
 </div>
 <p>每个 <code class="docutils literal notranslate"><span class="pre">case</span></code> 的类型必须与 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 值一致。</p>
 </section>
+<section id="id6">
+<h2><span class="section-number">9.5. </span>自增、自减与复合赋值<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">++</span></code>、<code class="docutils literal notranslate"><span class="pre">--</span></code> 支持可写的 <code class="docutils literal notranslate"><span class="pre">int</span></code> 和 <code class="docutils literal notranslate"><span class="pre">float</span></code> 目标。前置形式返回更新后的值，
+后置形式返回更新前的值；二者都可以作为表达式使用。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value count:int = 1;
+value old:int = count++;
+value current:int = ++count;
+count--;
+--count;
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">+=</span></code>、<code class="docutils literal notranslate"><span class="pre">-=</span></code>、<code class="docutils literal notranslate"><span class="pre">*=</span></code>、<code class="docutils literal notranslate"><span class="pre">/=</span></code>、<code class="docutils literal notranslate"><span class="pre">//=</span></code> 是复合赋值语句，要求结果类型与目标类型
+一致。前四种使用对应二元运算的类型规则和已有重载（例如 <code class="docutils literal notranslate"><span class="pre">str</span> <span class="pre">+=</span> <span class="pre">str</span></code> 使用拼接，
+类的 <code class="docutils literal notranslate"><span class="pre">+=</span></code> 使用其 <code class="docutils literal notranslate"><span class="pre">+</span></code> 重载）。<code class="docutils literal notranslate"><span class="pre">/</span></code> 总是产生 <code class="docutils literal notranslate"><span class="pre">float</span></code>，所以 <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">/=</span> <span class="pre">int</span></code>
+会报类型错误；需要整除时使用 <code class="docutils literal notranslate"><span class="pre">//=</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>count += 2;
+count -= 1;
+count *= 3;
+count //= 2;
+value fraction:float = 7.;
+fraction /= 2;
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">//=</span></code> 两侧必须为 <code class="docutils literal notranslate"><span class="pre">int</span></code>，结果向下取整，例如 <code class="docutils literal notranslate"><span class="pre">7</span> <span class="pre">//=</span> <span class="pre">2</span></code> 得到 <code class="docutils literal notranslate"><span class="pre">3</span></code>，
+<code class="docutils literal notranslate"><span class="pre">-7</span> <span class="pre">//=</span> <span class="pre">2</span></code> 得到 <code class="docutils literal notranslate"><span class="pre">-4</span></code>。除零和整数越界会产生运行错误，失败时不写入目标。
+<code class="docutils literal notranslate"><span class="pre">//=</span></code> 优先识别为运算符，其余 <code class="docutils literal notranslate"><span class="pre">//</span></code> 仍表示单行注释；独立的 <code class="docutils literal notranslate"><span class="pre">//</span></code> 并未成为
+二元运算符。</p>
+<p>目标可以是局部变量、形参、可写成员、静态成员、数组或 <code class="docutils literal notranslate"><span class="pre">List</span></code> 元素以及允许写入
+的 handle 解引用。接收者、下标只求值一次，然后读取旧值、计算右侧并写回。
+const、全局 const、私有访问、handle 写权限、未初始化值的限制全部保留。
+VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍受现有原生后端限制。</p>
+</section>
 </section>
 
 
@@ -123,6 +155,7 @@ while index &lt; 10; {
 <li class="toctree-l2"><a class="reference internal" href="#id3">9.2. 条件分支</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">9.3. 循环</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">9.4. 选择语句</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">9.5. 自增、自减与复合赋值</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
@@ -134,7 +167,12 @@ while index &lt; 10; {
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">

@@ -125,7 +125,7 @@ bool supported_builtin(const bytecode::Function& function) {
         {"_NI_Ccpp_____Fsinif", "_NI_Ccpp_____Fsinff"}, {"_NI_Ccpp_____Fcosif", "_NI_Ccpp_____Fcosff"},
         {"_CError_____Finitsv"}, {"_Cstring_____Fupperstring"}, {"_Cstring_____Flowerstring"},
         {"_Cstring_____Fcutstringstringl"}, {"_NI_Cos_____Fargvsl"}, {"_NI_Cos_____Fplatforms"},
-        {"_NI_Cos_____Fcommandsi"}, {"_NI_Cos_____Fradomii"}
+        {"_NI_Cos_____Fcommandsi"}, {"_NI_Cos_____Fradomii"}, {"_NI_Cos_____Fsleepiv"}
     };
     return id >= 56 && id - 56 < last.size() &&
         std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) != last[id - 56].end();

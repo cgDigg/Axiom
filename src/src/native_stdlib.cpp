@@ -30,6 +30,7 @@
 
 #include "axiom/os_command.hpp"
 #include "axiom/os_radom.hpp"
+#include "axiom/os_sleep.hpp"
 
 // This entity library contains ordinary native operations, never AXBIN/VM code.
 namespace {
@@ -706,6 +707,13 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_64(const Argument* args) 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_65(const Argument* args) noexcept {
     return guarded([&]() -> std::uint64_t {
         return integer_result(axiom::detail::os_radom(integer(args[0])));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_66(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        axiom::detail::os_sleep(integer(args[0]));
+        return 0;
     });
 }
 

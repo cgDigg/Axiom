@@ -157,6 +157,37 @@ VM 抛出带范围说明的 <code class="docutils literal notranslate"><span cla
 测试不依赖样本的随机分布或连续值不重复，因此不会因正常随机结果而偶发失败。</p>
 </section>
 </section>
+<section id="os-sleep-a-int-void">
+<h2><span class="section-number">20.5. </span><code class="docutils literal notranslate"><span class="pre">os::sleep(a:int):</span> <span class="pre">void</span></code><a class="headerlink" href="#os-sleep-a-int-void" title="Link to this heading">¶</a></h2>
+<p>使当前线程休眠 <code class="docutils literal notranslate"><span class="pre">a</span></code> 毫秒。需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os;</span></code>，VM 和汇编 AOT 均支持。
+没有返回值，应作为独立语句调用，不能用于赋值或算术表达式。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    os::sleep(1000);
+    return 0;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">==</span> <span class="pre">0</span></code> 立即返回；负数会报运行时错误。
+允许范围为 Axiom <code class="docutils literal notranslate"><span class="pre">int</span></code> 的非负范围 <code class="docutils literal notranslate"><span class="pre">0..4294967296</span></code>；
+64 位毫秒时长不会被截断成 32 位，原生扩展或宿主传入的越界值也会拒绝。
+很大的有效值可能使程序休眠数天，调用前应自行限制等待时长。</p>
+<p>实现使用 <code class="docutils literal notranslate"><span class="pre">std::this_thread::sleep_for</span></code>，等待期间不忙循环，不主动消耗 CPU。
+它只阻塞调用线程，其他线程仍可运行；并非异步定时器。
+系统计时粒度和调度可能使实际休眠比请求时间更长，因此不能作为精确定时保证。
+该函数不打印文本，不提供取消或提前唤醒接口，也不会执行 shell 命令。
+它是运行时资源调用，不能在 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中使用。</p>
+<p>VM 对非法时长抛出 <code class="docutils literal notranslate"><span class="pre">SourceError</span></code>；实体 AOT 沿用运行时保护机制，
+打印错误并以退出码 1 结束。类型错误、参数数量错误或缺少导入会在编译阶段报错。
+新增内置 ID 为 66，原有 62/63/64/65 等 ID 不变；简记符号为
+<code class="docutils literal notranslate"><span class="pre">_NI_Cos_____Fsleepiv</span></code>，实体入口为 <code class="docutils literal notranslate"><span class="pre">axiom_native_builtin_66</span></code>。
+AOT 使用真实调用而非 VM 模拟，部署时需要新版
+<code class="docutils literal notranslate"><span class="pre">AxiomNative.dll</span></code> / <code class="docutils literal notranslate"><span class="pre">.so</span></code> / <code class="docutils literal notranslate"><span class="pre">.dylib</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os_sleep_builtin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os_sleep_aot_execution</span></code> 覆盖毫秒计时、<code class="docutils literal notranslate"><span class="pre">void</span></code> 返回值、
+零等待、负数和越界保护、64 位时长转换、类型检查、字节码往返、
+旧内置 ID，以及真实 VM、原生 EXE 和动态库执行。</p>
+</section>
 </section>
 
 
@@ -210,6 +241,7 @@ VM 抛出带范围说明的 <code class="docutils literal notranslate"><span cla
 <li class="toctree-l2"><a class="reference internal" href="#os-platform-str">20.2. <code class="docutils literal notranslate"><span class="pre">os::platform():</span> <span class="pre">str</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#os-command-command-str-int">20.3. <code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#os-radom-bound-int-int">20.4. <code class="docutils literal notranslate"><span class="pre">os::radom(bound:int):</span> <span class="pre">int</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-sleep-a-int-void">20.5. <code class="docutils literal notranslate"><span class="pre">os::sleep(a:int):</span> <span class="pre">void</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>

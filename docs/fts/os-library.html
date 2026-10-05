@@ -108,5 +108,32 @@ VM 抛出带范围说明的 <code>SourceError</code>；实体 AOT 按已有运�
 拒绝采样、64 位高位、32 位上界、并发状态、类型错误、无效范围、<br>
 字节码往返、旧调用 ID，以及真实 VM、原生 EXE 和动态库执行。<br>
 测试不依赖样本的随机分布或连续值不重复，因此不会因正常随机结果而偶发失败。</p>
+<h3><code>os::sleep(a:int): void</code></h3>
+<p>使当前线程休眠 <code>a</code> 毫秒。需要 <code>import os;</code>，VM 和汇编 AOT 均支持。<br>
+没有返回值，应作为独立语句调用，不能用于赋值或算术表达式。</p>
+<pre><code>import os;
+
+func main:int() {
+    os::sleep(1000);
+    return 0;
+}</code></pre>
+<p><code>a == 0</code> 立即返回；负数会报运行时错误。<br>
+允许范围为 Axiom <code>int</code> 的非负范围 <code>0..4294967296</code>；<br>
+64 位毫秒时长不会被截断成 32 位，原生扩展或宿主传入的越界值也会拒绝。<br>
+很大的有效值可能使程序休眠数天，调用前应自行限制等待时长。</p>
+<p>实现使用 <code>std::this_thread::sleep_for</code>，等待期间不忙循环，不主动消耗 CPU。<br>
+它只阻塞调用线程，其他线程仍可运行；并非异步定时器。<br>
+系统计时粒度和调度可能使实际休眠比请求时间更长，因此不能作为精确定时保证。<br>
+该函数不打印文本，不提供取消或提前唤醒接口，也不会执行 shell 命令。<br>
+它是运行时资源调用，不能在 <code>const</code> 函数中使用。</p>
+<p>VM 对非法时长抛出 <code>SourceError</code>；实体 AOT 沿用运行时保护机制，<br>
+打印错误并以退出码 1 结束。类型错误、参数数量错误或缺少导入会在编译阶段报错。<br>
+新增内置 ID 为 66，原有 62<em>63</em>64/65 等 ID 不变；简记符号为<br>
+<code>_NI_Cos_____Fsleepiv</code>，实体入口为 <code>axiom_native_builtin_66</code>。<br>
+AOT 使用真实调用而非 VM 模拟，部署时需要新版<br>
+<code>AxiomNative.dll</code> <em><code>.so</code></em> <code>.dylib</code>。</p>
+<p><code>os_sleep_builtin</code> 和 <code>os_sleep_aot_execution</code> 覆盖毫秒计时、<code>void</code> 返回值、<br>
+零等待、负数和越界保护、64 位时长转换、类型检查、字节码往返、<br>
+旧内置 ID，以及真实 VM、原生 EXE 和动态库执行。</p>
 </body>
 </html>

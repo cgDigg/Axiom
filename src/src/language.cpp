@@ -28,6 +28,7 @@
 
 #include "axiom/os_command.hpp"
 #include "axiom/os_radom.hpp"
+#include "axiom/os_sleep.hpp"
 
 namespace axiom {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
@@ -123,6 +124,7 @@ const std::vector<std::string>& native_names() {
         // Append only: existing AXBIN native IDs must remain unchanged.
         result.push_back("os.command");
         result.push_back("os.radom");
+        result.push_back("os.sleep");
         return result;
     }();
     return names;
@@ -160,6 +162,9 @@ void install_os(ModuleAst&module){
     auto radom = method("radom", Type::integer, "os.radom");
     radom.parameters.push_back({"bound", Type::integer});
     os.methods.push_back(std::move(radom));
+    auto sleep = method("sleep", Type::void_type, "os.sleep");
+    sleep.parameters.push_back({"a", Type::integer});
+    os.methods.push_back(std::move(sleep));
     module.spaces.push_back(std::move(os));
     if(std::none_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="List";})){SpaceAst list;list.name="List";list.non_type=true;list.list_template=true;module.spaces.push_back(std::move(list));}
 }
@@ -2097,6 +2102,14 @@ Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&a
     if (name == "os.radom") {
         try {
             return detail::os_radom(std::get<std::int64_t>(args.at(0)));
+        } catch (const std::invalid_argument& error) {
+            throw SourceError(error.what());
+        }
+    }
+    if (name == "os.sleep") {
+        try {
+            detail::os_sleep(std::get<std::int64_t>(args.at(0)));
+            return std::monostate{};
         } catch (const std::invalid_argument& error) {
             throw SourceError(error.what());
         }

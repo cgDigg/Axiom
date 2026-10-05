@@ -114,3 +114,24 @@ func main:int() {
 它是运行时资源接口，不能在 `const` 函数中使用。新增内置 ID 为 65，旧 ID 62/63/64 等不变；简记符号 `_NI_Cos_____Fradomii`，AOT 实体入口 `axiom_native_builtin_65`。不使用 VM 模拟，部署需要新版运行器和 `AxiomNative.dll` / `.so` / `.dylib`。
 
 `os_radom_builtin` 和 `os_radom_aot_execution` 覆盖固定向量、拒绝采样、64 位高位、32 位上界、并发状态、类型错误、非法范围、字节码往返、旧 ID、真实 VM、原生 EXE 和动态库执行。测试不依赖随机分布或连续值不重复，避免正常随机结果造成偶发失败。
+
+## `os::sleep(a:int): void`
+
+使当前线程休眠 `a` 毫秒，只需 `import os;`，VM 和汇编 AOT 均支持。没有返回值，只能作为独立语句使用，不能用于赋值或运算。
+
+```text
+import os;
+
+func main:int() {
+    os::sleep(1000);
+    return 0;
+}
+```
+
+`a == 0` 立即返回，负数报运行时错误。合法范围为 Axiom `int` 的非负部分 `0..4294967296`，64 位毫秒时长不会截断到 32 位，宿主或原生扩展传入的越界值也会拒绝。大值可能使程序等待数天，调用前应自行限制时长。
+
+使用 `std::this_thread::sleep_for` 等待，不忙循环；只阻塞当前线程，其他线程仍可执行，并非异步定时器。系统计时粒度和调度可能使实际等待更长，不保证精确定时。不打印文本、不执行 shell，也不提供取消或提前唤醒接口。不能在 `const` 函数中调用。
+
+VM 对非法时长抛出 `SourceError`，实体 AOT 按已有保护机制打印错误并以退出码 1 结束。参数类型、数量或缺少导入在编译阶段报错。新内置 ID 为 66，旧 ID 62/63/64/65 等不变；简记符号 `_NI_Cos_____Fsleepiv`，实体入口 `axiom_native_builtin_66`。AOT 不使用 VM 模拟，部署需要新版 `AxiomNative.dll` / `.so` / `.dylib`。
+
+`os_sleep_builtin` 和 `os_sleep_aot_execution` 覆盖毫秒计时、`void`、零等待、负数与越界保护、64 位转换、类型检查、字节码往返、旧 ID，以及 VM、原生 EXE 和动态库执行。

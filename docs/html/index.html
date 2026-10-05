@@ -49,7 +49,8 @@
 <li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id2">2.1. 变量声明</a></li>
 <li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id3">2.2. 常量与释放</a></li>
 <li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id4">2.3. 定长数组</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id5">2.4. 运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id5">2.4. 字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id6">2.5. 运算</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a><ul>
@@ -101,12 +102,17 @@
 <li class="toctree-l2"><a class="reference internal" href="control-flow.html#id3">9.2. 条件分支</a></li>
 <li class="toctree-l2"><a class="reference internal" href="control-flow.html#id4">9.3. 循环</a></li>
 <li class="toctree-l2"><a class="reference internal" href="control-flow.html#id5">9.4. 选择语句</a></li>
+<li class="toctree-l2"><a class="reference internal" href="control-flow.html#id6">9.5. 自增、自减与复合赋值</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="functions.html#id2">10.1. 声明与调用</a></li>
 <li class="toctree-l2"><a class="reference internal" href="functions.html#id3">10.2. 无返回值函数</a></li>
 <li class="toctree-l2"><a class="reference internal" href="functions.html#id4">10.3. 重载</a></li>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#inline">10.4. inline 自由函数</a></li>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#const">10.5. const 编译期函数</a></li>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#id5">10.6. 只读实例方法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="functions.html#id6">10.7. 库和测试</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a><ul>
@@ -157,7 +163,8 @@
 <li class="toctree-l2"><a class="reference internal" href="libraries.html#id4">17.3. 多源文件编译</a></li>
 <li class="toctree-l2"><a class="reference internal" href="libraries.html#id5">17.4. 二进制库</a></li>
 <li class="toctree-l2"><a class="reference internal" href="libraries.html#id6">17.5. 公开接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="libraries.html#c">17.6. C 扩展</a></li>
+<li class="toctree-l2"><a class="reference internal" href="libraries.html#id7">17.6. 符号表格式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="libraries.html#c">17.7. C 扩展</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a><ul>
@@ -182,21 +189,27 @@
 <li class="toctree-l2"><a class="reference internal" href="os-library.html#os-argv-list-str">20.1. <code class="docutils literal notranslate"><span class="pre">os::argv():</span> <span class="pre">List&lt;str&gt;</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="os-library.html#os-platform-str">20.2. <code class="docutils literal notranslate"><span class="pre">os::platform():</span> <span class="pre">str</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="os-library.html#os-command-command-str-int">20.3. <code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="os-library.html#os-radom-bound-int-int">20.4. <code class="docutils literal notranslate"><span class="pre">os::radom(bound:int):</span> <span class="pre">int</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="os-library.html#os-sleep-a-int-void">20.5. <code class="docutils literal notranslate"><span class="pre">os::sleep(a:int):</span> <span class="pre">void</span></code></a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="performance.html#id2">21.1. 测试环境</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html#id3">21.2. 运行测试</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html#id4">21.3. 压力负载</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html#id5">21.4. 测试结果</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html#id6">21.5. 结果分析</a></li>
-<li class="toctree-l2"><a class="reference internal" href="performance.html#id7">21.6. 阅读数据时的限制</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id1">21.1. 测试环境与版本锁定</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id2">21.2. 复现命令与计时口径</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id3">21.3. 高开销负载与正确性校验</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id4">21.4. 构建耗时</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id5">21.5. 运行与反汇编耗时</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id6">21.6. 产物规模与真实原生验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id7">21.7. 复测与性能分析</a></li>
+<li class="toctree-l2"><a class="reference internal" href="performance.html#id8">21.8. 局限与验证</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#axbin">22.1. 查看 AXBIN</a></li>
-<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id1">22.2. 16 槽直达优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id2">22.3. 生成原生汇编并调用工具链</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id1">22.2. 生成后的优化与校验</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id2">22.3. 异常类型元数据</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id3">22.4. 16 槽直达优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="bytecode-and-aot.html#id4">22.5. 生成原生汇编并调用工具链</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a><ul>
@@ -278,7 +291,7 @@
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>

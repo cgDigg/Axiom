@@ -29,6 +29,12 @@ try {
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
+    if (-not $osHtml.Contains('os::sleep(a:int): void') -or
+        -not $osHtml.Contains('os::sleep(1000)') -or
+        -not $osHtml.Contains('axiom_native_builtin_66') -or
+        -not $osHtml.Contains('os_sleep_aot_execution')) {
+        throw 'os.sleep signature, example, deployment or tests are missing'
+    }
     if (-not $osHtml.Contains('os::radom(bound:int): int') -or
         -not $osHtml.Contains('SplitMix64') -or
         -not $osHtml.Contains('axiom_native_builtin_65') -or

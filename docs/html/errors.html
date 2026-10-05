@@ -77,15 +77,36 @@ candidates:
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
     try {
         throw Error("expected");
-    } catch {
+    } catch(Error) {
+        value message:str = Error.message;
         return 42;
     }
     return 0;
 }
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">catch</span></code> 当前不绑定错误变量。语言抛出的错误、VM 运行错误和受保护 FFI 调用故障
-都会进入最近的 <code class="docutils literal notranslate"><span class="pre">catch</span></code>；没有处理器时继续向调用者传播。</p>
+<p><code class="docutils literal notranslate"><span class="pre">catch(错误类型)</span></code> 捕获该类型及其派生类型；括号内的类型必须是 <code class="docutils literal notranslate"><span class="pre">Error</span></code> 或其
+派生类，可以使用命名空间限定名，例如 <code class="docutils literal notranslate"><span class="pre">catch(std::FileNotFoundError)</span></code>。
+同一个 <code class="docutils literal notranslate"><span class="pre">try</span></code> 可以紧接多个 <code class="docutils literal notranslate"><span class="pre">catch</span></code>，按源码顺序选择第一个匹配分支。
+不匹配时查找下一个分支，全部不匹配则继续向外层 <code class="docutils literal notranslate"><span class="pre">try</span></code> 或调用者传播。
+分支自身再次抛出的错误不会交给同一 <code class="docutils literal notranslate"><span class="pre">try</span></code> 的其他 <code class="docutils literal notranslate"><span class="pre">catch</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">catch</span> <span class="pre">{</span> <span class="pre">...</span> <span class="pre">}</span></code> 和 <code class="docutils literal notranslate"><span class="pre">catch()</span> <span class="pre">{</span> <span class="pre">...</span> <span class="pre">}</span></code> 均表示捕获全部错误，保留原有写法。
+VM 运行错误和受保护 FFI 调用故障按 <code class="docutils literal notranslate"><span class="pre">Error</span></code> 匹配，不会误匹配某个自定义派生类。</p>
+<p>所有捕获分支均使用只读的 <code class="docutils literal notranslate"><span class="pre">Error.message</span></code> 获取消息，类型是 <code class="docutils literal notranslate"><span class="pre">str</span></code>。
+即使捕获的是 <code class="docutils literal notranslate"><span class="pre">ParseError</span></code>，也不能改写成 <code class="docutils literal notranslate"><span class="pre">ParseError.message</span></code>。
+该表达式只在捕获分支内有效；嵌套捕获时读取当前分支的消息，离开内层分支后
+恢复外层消息。消息不包含传播时追加的诊断调用链。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>try {
+    parse();
+} catch(ParseError) {
+    value text:str = Error.message;
+} catch(Error) {
+    value text:str = Error.message;
+}
+</pre></div>
+</div>
+<p>这些异常语法由字节码编译器和 VM 支持；原生 AOT 尚不支持异常执行，遇到异常
+指令仍明确报错，不会退回 VM 模拟。</p>
 </section>
 <section id="id4">
 <h2><span class="section-number">16.4. </span>自定义错误<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
@@ -104,7 +125,8 @@ func parse:void() {
 }
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">Error.message</span></code> 是可继承成员，因此派生错误可以在自己的初始化方法中设置它。</p>
+<p>错误对象的 <code class="docutils literal notranslate"><span class="pre">message</span></code> 是可继承成员，派生错误在初始化方法中使用
+<code class="docutils literal notranslate"><span class="pre">self.message</span></code> 设置消息；捕获时则统一使用 <code class="docutils literal notranslate"><span class="pre">Error.message</span></code> 读取。</p>
 </section>
 </section>
 
@@ -161,9 +183,10 @@ func parse:void() {
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
