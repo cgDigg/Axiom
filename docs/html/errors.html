@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>16. 错误与异常 &#8212; Axiom  documentation</title>
+    <title>17. 错误与异常 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="17. 创建和使用库" href="libraries.html" />
-    <link rel="prev" title="15. 类、成员与继承" href="classes.html" />
+    <link rel="next" title="18. 创建和使用库" href="libraries.html" />
+    <link rel="prev" title="16. 类、成员与继承" href="classes.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">16. </span>错误与异常<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">17. </span>错误与异常<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
-<h2><span class="section-number">16.1. </span>源码诊断<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.1. </span>源码诊断<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 会输出文件、行列、出错源码和范围标记。<code class="docutils literal notranslate"><span class="pre">-</span></code> 表示定位点之前的正常源码，
 <code class="docutils literal notranslate"><span class="pre">^</span></code> 用于警告范围，<code class="docutils literal notranslate"><span class="pre">~</span></code> 用于错误范围：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>example.ax:4:12: error: no matching function overload: choose
@@ -63,7 +63,7 @@ candidates:
 发生错误的字节码 <code class="docutils literal notranslate"><span class="pre">pc</span></code>，从实际出错函数一直列到入口函数。</p>
 </section>
 <section id="error">
-<h2><span class="section-number">16.2. </span>抛出 Error<a class="headerlink" href="#error" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.2. </span>抛出 Error<a class="headerlink" href="#error" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">throw</span></code> 只接受内置 <code class="docutils literal notranslate"><span class="pre">Error</span></code> 类或其派生类的对象。不能直接抛出 <code class="docutils literal notranslate"><span class="pre">str</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func fail:void() {
     throw Error("operation failed");
@@ -73,7 +73,7 @@ candidates:
 <p><code class="docutils literal notranslate"><span class="pre">Error(str</span> <span class="pre">message)</span></code> 创建错误对象，其 <code class="docutils literal notranslate"><span class="pre">message</span></code> 成员保存错误消息。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">16.3. </span>捕获异常<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.3. </span>捕获异常<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
     try {
         throw Error("expected");
@@ -109,7 +109,7 @@ VM 运行错误和受保护 FFI 调用故障按 <code class="docutils literal no
 指令仍明确报错，不会退回 VM 模拟。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">16.4. </span>自定义错误<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.4. </span>自定义错误<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>错误子类必须声明自己的 <code class="docutils literal notranslate"><span class="pre">init</span></code>，因为初始化方法不能继承：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class ParseError {
     extends Error;
@@ -167,34 +167,35 @@ func parse:void() {
 <li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">16. 错误与异常</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">16.1. 源码诊断</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#error">16.2. 抛出 Error</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">16.3. 捕获异常</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">16.4. 自定义错误</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">11. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">12. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">14. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">15. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">16. 类、成员与继承</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">17. 错误与异常</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">17.1. 源码诊断</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#error">17.2. 抛出 Error</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">17.3. 捕获异常</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">17.4. 自定义错误</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">18. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">19. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">20. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">21. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">22. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">23. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">24. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">25. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="classes.html" title="previous chapter"><span class="section-number">15. </span>类、成员与继承</a></li>
-      <li>Next: <a href="libraries.html" title="next chapter"><span class="section-number">17. </span>创建和使用库</a></li>
+      <li>Previous: <a href="classes.html" title="previous chapter"><span class="section-number">16. </span>类、成员与继承</a></li>
+      <li>Next: <a href="libraries.html" title="next chapter"><span class="section-number">18. </span>创建和使用库</a></li>
   </ul></li>
 </ul>
 </div>

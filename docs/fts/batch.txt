@@ -13,6 +13,7 @@ getting-started.fts
 global-constants.fts
 handles.fts
 index.fts
+inline-and-const.fts
 libraries.fts
 lists.fts
 null.fts

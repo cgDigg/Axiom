@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="11. 操作符重载" href="operator-overloading.html" />
+    <link rel="next" title="11. inline 与 const 函数教程" href="inline-and-const.html" />
     <link rel="prev" title="9. 条件与控制流" href="control-flow.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -35,6 +35,8 @@
             
   <section id="id1">
 <h1><span class="section-number">10. </span>函数<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">inline</span></code> 展开与 <code class="docutils literal notranslate"><span class="pre">const</span></code> 编译期求值的完整示例、只读实例规则和常见报错，
+参见 <a class="reference internal" href="inline-and-const.html"><span class="doc">inline 与 const 函数教程</span></a>。</p>
 <section id="id2">
 <h2><span class="section-number">10.1. </span>声明与调用<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func add:int(left:int, right:int) {
@@ -106,8 +108,8 @@ func calculate:int(number:int) {
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func sum:const int(count:int) {
     value total:int = 0;
     while count &gt; 0; {
-        total += count;
-        count--;
+        total = total + count;
+        count = count - 1;
     }
     return total;
 }
@@ -232,20 +234,21 @@ func main:int() {
 <li class="toctree-l2"><a class="reference internal" href="#id6">10.7. 库和测试</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">11. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">12. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">14. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">15. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">16. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">17. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">18. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">19. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">20. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">21. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">22. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">23. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">24. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">25. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
@@ -253,7 +256,7 @@ func main:int() {
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="control-flow.html" title="previous chapter"><span class="section-number">9. </span>条件与控制流</a></li>
-      <li>Next: <a href="operator-overloading.html" title="next chapter"><span class="section-number">11. </span>操作符重载</a></li>
+      <li>Next: <a href="inline-and-const.html" title="next chapter"><span class="section-number">11. </span>inline 与 const 函数教程</a></li>
   </ul></li>
 </ul>
 </div>

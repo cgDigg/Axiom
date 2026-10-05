@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>11. inline 与 const 函数教程 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="12. 操作符重载" href="operator-overloading.html" />
+    <link rel="prev" title="10. 函数" href="functions.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="inline-const">
+<h1><span class="section-number">11. </span>inline 与 const 函数教程<a class="headerlink" href="#inline-const" title="Link to this heading">¶</a></h1>
+<p><code class="docutils literal notranslate"><span class="pre">inline</span></code> 和 <code class="docutils literal notranslate"><span class="pre">const</span></code> 都由编译器处理，但含义不同：
+<code class="docutils literal notranslate"><span class="pre">inline</span></code> 展开函数体，实参可以在运行时变化；
+<code class="docutils literal notranslate"><span class="pre">const</span></code> 必须在编译期算出调用结果，不能退回运行时。
+本章所有完整程序示例的 <code class="docutils literal notranslate"><span class="pre">main</span></code> 都返回 42。</p>
+<section id="id1">
+<h2><span class="section-number">11.1. </span>声明位置<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>修饰符写在冒号之后、返回类型之前；若有可见性修饰符，先写可见性。
+例如 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">add:public</span> <span class="pre">inline</span> <span class="pre">int(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">sum:const</span> <span class="pre">int(...)</span></code>、
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">get:public</span> <span class="pre">const</span> <span class="pre">int(...)</span></code>。可以组合 <code class="docutils literal notranslate"><span class="pre">inline</span> <span class="pre">const</span></code>，但不能重复同一修饰符。
+<code class="docutils literal notranslate"><span class="pre">function</span></code> 关键字和 <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">number</span></code> 形式的参数同样可用。</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">inline</span></code>：只支持自由函数，包括命名空间中的自由函数和自由操作符，不支持类方法。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">const</span></code>：支持自由函数、类方法、静态方法和非类型空间方法；不能修饰 <code class="docutils literal notranslate"><span class="pre">main</span></code> 或 <code class="docutils literal notranslate"><span class="pre">init</span></code>。</p></li>
+<li><p>变量声明中的 <code class="docutils literal notranslate"><span class="pre">const</span></code> 只表示变量只读，不保证其初值可以编译期计算；函数声明中的 <code class="docutils literal notranslate"><span class="pre">const</span></code> 则要求每次调用都能编译期求值。</p></li>
+</ul>
+</section>
+<section id="inline">
+<h2><span class="section-number">11.2. </span>inline：展开而不是预先算出结果<a class="headerlink" href="#inline" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func twice:inline int(number:int) {
+    return number + number;
+}
+
+func calculate:int(number:int) {
+    return twice(number);
+}
+
+func main:int() {
+    return calculate(21);
+}
+</pre></div>
+</div>
+<p>编译 <code class="docutils literal notranslate"><span class="pre">calculate</span></code> 时，<code class="docutils literal notranslate"><span class="pre">number</span></code> 可以是运行时参数。
+编译器把 <code class="docutils literal notranslate"><span class="pre">twice</span></code> 的函数体放入调用处，而不是要求提前知道 <code class="docutils literal notranslate"><span class="pre">number</span></code> 的值。
+该调用不再生成对 <code class="docutils literal notranslate"><span class="pre">twice</span></code> 的 <code class="docutils literal notranslate"><span class="pre">CALL</span></code> 或 <code class="docutils literal notranslate"><span class="pre">LCALL</span></code>，VM 和汇编 AOT 共用展开结果。</p>
+<p>实参从左到右各求值一次；例如 <code class="docutils literal notranslate"><span class="pre">twice(number++)</span></code> 不会把自增执行两遍。
+参数和局部变量拥有独立变量槽，不会覆盖调用者的同名变量。
+展开中的 <code class="docutils literal notranslate"><span class="pre">return</span></code> 只结束本次展开，不会直接退出调用者。
+<code class="docutils literal notranslate"><span class="pre">inline</span></code> 函数体仍可调用普通函数或外部资源，这些调用不会自动成为 <code class="docutils literal notranslate"><span class="pre">const</span></code>。</p>
+<p>支持重载、<code class="docutils literal notranslate"><span class="pre">auto</span></code>、控制流、自由操作符及 <code class="docutils literal notranslate"><span class="pre">void</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func observe:inline void(number:int) {
+    if number &gt; 0; {
+        return;
+    }
+}
+
+func main:int() {
+    observe(1);
+    return 42;
+}
+</pre></div>
+</div>
+<p>内联可能增加代码体积，不保证一定更快。函数表里仍可能保留函数本身，
+函数体中的其他调用也仍可能出现 <code class="docutils literal notranslate"><span class="pre">CALL</span></code>；检查反汇编时应关注具体调用处。
+<code class="docutils literal notranslate"><span class="pre">try</span></code> / <code class="docutils literal notranslate"><span class="pre">catch</span></code> 可以在 VM 中内联，但目前原生 AOT 仍会拒绝异常处理指令。</p>
+</section>
+<section id="const">
+<h2><span class="section-number">11.3. </span>const：调用必须在编译期完成<a class="headerlink" href="#const" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func sum:const int(count:int) {
+    value total:int = 0;
+    while count &gt; 0; {
+        total = total + count;
+        count = count - 1;
+    }
+    return total;
+}
+
+value answer:const int = sum(8);
+
+func main:int() {
+    compif sum(2) == 3; {
+        return answer + 6;
+    } else {
+        return 0;
+    }
+}
+</pre></div>
+</div>
+<p>编译器计算 <code class="docutils literal notranslate"><span class="pre">sum(8)</span></code> 为 36，并选择 <code class="docutils literal notranslate"><span class="pre">compif</span></code> 的真分支。
+调用结果替换为常量，<code class="docutils literal notranslate"><span class="pre">const</span></code> 函数体不写入运行时字节码。
+全局常量的原始调用仍经过重载和类型检查，不能靠提前求值绕过规则。</p>
+<p>支持局部标量赋值、自增减、分支、循环、<code class="docutils literal notranslate"><span class="pre">switch</span></code>、递归和重载。
+可以改变自己的局部标量及按值传入的标量参数。
+结果可物化为 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>、数组和 <code class="docutils literal notranslate"><span class="pre">List</span></code>；
+目前不能返回自定义对象常量，也不在编译期执行原生 <code class="docutils literal notranslate"><span class="pre">string</span></code> 构造或成员函数。</p>
+<section id="id2">
+<h3><span class="section-number">11.3.1. </span>调用限制<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>只能调用有源码定义的其他 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数，包括相应的操作符重载；普通函数即使看起来没有副作用，也不能调用。</p></li>
+<li><p>不能访问文件、IO、OS、C/C++ 扩展等外部资源；<code class="docutils literal notranslate"><span class="pre">os::argv</span></code>、<code class="docutils literal notranslate"><span class="pre">os::platform</span></code>、<code class="docutils literal notranslate"><span class="pre">os::command</span></code>、<code class="docutils literal notranslate"><span class="pre">os::radom</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os::sleep</span></code> 都不能在 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中调用。</p></li>
+<li><p>不能修改实例成员、静态成员、全局变量、数组元素或其他引用指向的值，不能读取可变静态成员。</p></li>
+<li><p>不能使用 <code class="docutils literal notranslate"><span class="pre">handle</span></code>、<code class="docutils literal notranslate"><span class="pre">free</span></code>、<code class="docutils literal notranslate"><span class="pre">throw</span></code> 或 <code class="docutils literal notranslate"><span class="pre">try</span></code>。</p></li>
+<li><p>未调用的非泛型 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数也会检查这些限制；泛型在实例化后检查。</p></li>
+</ul>
+<p>参数、所依赖的局部值、全局常量以及读取的实例状态必须在调用处可确定。
+例如普通函数的参数 <code class="docutils literal notranslate"><span class="pre">number</span></code> 是运行时值时，调用 <code class="docutils literal notranslate"><span class="pre">sum(number)</span></code> 会报错，
+即使当前调用者恰好传入了字面量，也不能依赖未来的运行时调用来满足这个要求。</p>
+</section>
+</section>
+<section id="id3">
+<h2><span class="section-number">11.4. </span>const 类方法：允许读取，不允许修改<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
+    value base:private int = 0;
+
+    func init:public void(number:int) {
+        member$base = number;
+    }
+
+    func add:public const int(number:int) {
+        return member$base + number;
+    }
+}
+
+func main:int() {
+    value box:Box = Box(40);
+    return box.add(2);
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">add</span></code> 可以按普通访问权限读取私有成员 <code class="docutils literal notranslate"><span class="pre">base</span></code>，但不能赋值、自增、
+通过别名修改成员，或调用非 <code class="docutils literal notranslate"><span class="pre">const</span></code> 方法间接修改它。
+这不是只保证“运行时只读”的方法：调用结果仍必须在编译期确定。</p>
+<p>编译器可以根据已知构造实参、成员初值，以及构造方法对 <code class="docutils literal notranslate"><span class="pre">self</span></code> 的初始化计算实例状态，
+不会执行外部代码。实例来自运行时输入、构造需要外部资源、实例后来被修改，
+或被交给可能修改它的普通函数后，都不能视为已知实例。
+运行时分支和循环会保守地清除局部已知值；无法证明时明确报错。
+<code class="docutils literal notranslate"><span class="pre">init</span></code> 本身不是 <code class="docutils literal notranslate"><span class="pre">const</span></code>；类型空间中的 <code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">const</span></code> 方法和非类型空间方法也受同样的求值限制。</p>
+</section>
+<section id="auto">
+<h2><span class="section-number">11.5. </span>auto 泛型与组合修饰符<a class="headerlink" href="#auto" title="Link to this heading">¶</a></h2>
+<p>泛型先按实际类型生成具体代码，再进行类型检查和编译期求值：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func square:const auto(number:auto) {
+    return number * number;
+}
+
+func main:int() {
+    value floating:float = square(2.);
+    return square(6) + 6;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">square</span></code> 分别实例化为 <code class="docutils literal notranslate"><span class="pre">float</span></code> 和 <code class="docutils literal notranslate"><span class="pre">int</span></code> 版本；诊断中的求值调用链会显示
+实际参数类型和 <code class="docutils literal notranslate"><span class="pre">auto</span></code> 绑定。<code class="docutils literal notranslate"><span class="pre">inline</span></code> 泛型同样在具体化后展开。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func answer:inline const int() {
+    return 42;
+}
+
+func main:int() {
+    return answer();
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">inline</span> <span class="pre">const</span></code> 优先遵守 <code class="docutils literal notranslate"><span class="pre">const</span></code>：必须算出常量，而不是保留运行时代码。
+在普通或 <code class="docutils literal notranslate"><span class="pre">inline</span></code> 函数体里调用 <code class="docutils literal notranslate"><span class="pre">const</span></code> 时，也必须在那个调用处知道实参，
+不能依赖日后的内联调用者传入的值。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">11.6. </span>限制和常见报错<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>内联展开深度最多 32，每个被编译函数最多展开 4096 次；展开链的直接或间接循环会报错。
+编译期求值每次最多 100000 步，递归深度最多 32。
+死循环、超深递归、除零、越界或整数溢出都会在编译时报告，不会拖到运行时。</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">inline</span> <span class="pre">is</span> <span class="pre">only</span> <span class="pre">supported</span> <span class="pre">on</span> <span class="pre">free</span> <span class="pre">functions</span></code>：将 <code class="docutils literal notranslate"><span class="pre">inline</span></code> 写在了类方法上。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">call</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">computable</span> <span class="pre">at</span> <span class="pre">compile</span> <span class="pre">time</span></code>：实参或实例状态未知，或结果不能物化为常量；查看后续原因和调用链。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">function</span> <span class="pre">may</span> <span class="pre">only</span> <span class="pre">call</span> <span class="pre">const</span> <span class="pre">functions</span></code>：调用了普通函数或外部资源。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">function</span> <span class="pre">cannot</span> <span class="pre">modify</span> <span class="pre">members,</span> <span class="pre">globals</span> <span class="pre">or</span> <span class="pre">referenced</span> <span class="pre">values</span></code>：修改了成员、全局或引用数据。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">recursive</span> <span class="pre">inline</span> <span class="pre">expansion</span> <span class="pre">or</span> <span class="pre">expansion</span> <span class="pre">limit</span> <span class="pre">exceeded</span></code>：内联链循环，或展开规模超限。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">evaluation</span> <span class="pre">exceeded</span> <span class="pre">100000</span> <span class="pre">steps</span></code> / <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">evaluation</span> <span class="pre">exceeded</span> <span class="pre">recursion</span> <span class="pre">depth</span> <span class="pre">32</span></code>：编译期计算超过保护上限。</p></li>
+</ul>
+<p>报错会指明处理中的函数和调用位置；求值链显示具体参数、返回类型及泛型绑定，
+应从调用点检查哪些输入不是编译期已知值，而不是把变量简单改成只读就认为它是常量。</p>
+</section>
+<section id="id5">
+<h2><span class="section-number">11.7. </span>库、反汇编和验证<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>含 <code class="docutils literal notranslate"><span class="pre">inline</span></code> 或 <code class="docutils literal notranslate"><span class="pre">const</span></code> 声明的库会在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 中写入
+<code class="docutils literal notranslate"><span class="pre">__compile_time__|source_required||void|</span></code>。导入需要同目录的 <code class="docutils literal notranslate"><span class="pre">.ax</span></code>，
+以便读取修饰符、泛型和函数体；没有源码会报错，不会退回普通运行时调用。
+普通二进制库的导入规则不变。</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">axiomc demo.ax -o demo.axbin</span>
+<span class="go">axbin-dump demo.axbin</span>
+<span class="go">axiom demo.axbin</span>
+<span class="go">axiom-aot demo.axbin -o demo.exe</span>
+</pre></div>
+</div>
+<p>仓库也提供 <code class="docutils literal notranslate"><span class="pre">src/examples/compile_time.ax</span></code>。
+<code class="docutils literal notranslate"><span class="pre">inline_and_const_functions</span></code> 和 <code class="docutils literal notranslate"><span class="pre">compile_time_aot_execution</span></code> 验证语言语义及真实 AOT 执行；
+<code class="docutils literal notranslate"><span class="pre">inline_const_documentation</span></code> 编译并运行本章完整示例，检查 RST 与 Markdown 的代码一致。</p>
+<p>相关章节：<a class="reference internal" href="functions.html"><span class="doc">函数</span></a>、<a class="reference internal" href="generics.html"><span class="doc">泛型与编译期分支</span></a>、<a class="reference internal" href="classes.html"><span class="doc">类、成员与继承</span></a> 和 <a class="reference internal" href="libraries.html"><span class="doc">创建和使用库</span></a>。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">11. inline 与 const 函数教程</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">11.1. 声明位置</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#inline">11.2. inline：展开而不是预先算出结果</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#const">11.3. const：调用必须在编译期完成</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">11.4. const 类方法：允许读取，不允许修改</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#auto">11.5. auto 泛型与组合修饰符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">11.6. 限制和常见报错</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">11.7. 库、反汇编和验证</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">12. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">14. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">15. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">16. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">17. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">18. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">19. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">20. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">21. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">22. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">23. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">24. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">25. 实用标准库与进程扩展</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="functions.html" title="previous chapter"><span class="section-number">10. </span>函数</a></li>
+      <li>Next: <a href="operator-overloading.html" title="next chapter"><span class="section-number">12. </span>操作符重载</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/inline-and-const.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

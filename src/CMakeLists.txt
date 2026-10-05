@@ -238,6 +238,10 @@ endif()
 if(WIN32)
     find_program(AXIOM_POWERSHELL NAMES pwsh powershell)
     if(AXIOM_POWERSHELL)
+        add_test(NAME inline_const_documentation COMMAND "${AXIOM_POWERSHELL}"
+            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/inline_const_documentation_test.ps1"
+            -Compiler "$<TARGET_FILE:axiomc>" -Vm "$<TARGET_FILE:axiom>"
+            -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}/..")
         set(AXIOM_STD_BUILD_AOT_ARGS)
         if(AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM" AND AXIOM_NATIVE_ASSEMBLER AND
                 AXIOM_NATIVE_LINKER AND AXIOM_NATIVE_LIB_DIR)

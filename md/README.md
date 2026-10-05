@@ -24,6 +24,7 @@ src\dist\bin\axbin-dump.exe program.axbin
 - [条件式](条件式.md)：比较、逻辑运算和短路求值。
 - [语句](语句.md)：分支、循环、选择、异常和返回。
 - [函数](函数.md)：声明、调用、重载、`void` 和入口函数。
+- [inline 与 const 函数](inline和const.md)：内联、编译期求值、只读类方法、泛型、限制和常见报错。
 - [调用者限定符](../docs/rst/caller-qualifiers.rst)：使用 `local$`、`member$`、`namespace$`、`static$`、`lib_x$` 与 `argv$` 消除名称二义性。
 - [空间](空间.md)：成员、方法、`init`、权限、静态成员和继承。
 - [命名空间](命名空间.md)：限定名称与内部名称改写。

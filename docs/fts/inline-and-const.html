@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>inline 与 const 函数教程</h2>
+<p><code>inline</code> 和 <code>const</code> 都由编译器处理，但含义不同：<br>
+<code>inline</code> 展开函数体，实参可以在运行时变化；<br>
+<code>const</code> 必须在编译期算出调用结果，不能退回运行时。<br>
+本章所有完整程序示例的 <code>main</code> 都返回 42。</p>
+<h3>声明位置</h3>
+<p>修饰符写在冒号之后、返回类型之前；若有可见性修饰符，先写可见性。<br>
+例如 <code>func add:public inline int(...)</code>、<code>func sum:const int(...)</code>、<br>
+<code>func get:public const int(...)</code>。可以组合 <code>inline const</code>，但不能重复同一修饰符。<br>
+<code>function</code> 关键字和 <code>int number</code> 形式的参数同样可用。</p>
+<ul>
+<li><code>inline</code>：只支持自由函数，包括命名空间中的自由函数和自由操作符，不支持类方法。</li>
+<li><code>const</code>：支持自由函数、类方法、静态方法和非类型空间方法；不能修饰 <code>main</code> 或 <code>init</code>。</li>
+<li>变量声明中的 <code>const</code> 只表示变量只读，不保证其初值可以编译期计算；函数声明中的 <code>const</code> 则要求每次调用都能编译期求值。</li>
+</ul>
+<h3>inline：展开而不是预先算出结果</h3>
+<pre><code>func twice:inline int(number:int) {
+    return number + number;
+}
+
+func calculate:int(number:int) {
+    return twice(number);
+}
+
+func main:int() {
+    return calculate(21);
+}</code></pre>
+<p>编译 <code>calculate</code> 时，<code>number</code> 可以是运行时参数。<br>
+编译器把 <code>twice</code> 的函数体放入调用处，而不是要求提前知道 <code>number</code> 的值。<br>
+该调用不再生成对 <code>twice</code> 的 <code>CALL</code> 或 <code>LCALL</code>，VM 和汇编 AOT 共用展开结果。</p>
+<p>实参从左到右各求值一次；例如 <code>twice(number++)</code> 不会把自增执行两遍。<br>
+参数和局部变量拥有独立变量槽，不会覆盖调用者的同名变量。<br>
+展开中的 <code>return</code> 只结束本次展开，不会直接退出调用者。<br>
+<code>inline</code> 函数体仍可调用普通函数或外部资源，这些调用不会自动成为 <code>const</code>。</p>
+<p>支持重载、<code>auto</code>、控制流、自由操作符及 <code>void</code>：</p>
+<pre><code>func observe:inline void(number:int) {
+    if number &gt; 0; {
+        return;
+    }
+}
+
+func main:int() {
+    observe(1);
+    return 42;
+}</code></pre>
+<p>内联可能增加代码体积，不保证一定更快。函数表里仍可能保留函数本身，<br>
+函数体中的其他调用也仍可能出现 <code>CALL</code>；检查反汇编时应关注具体调用处。<br>
+<code>try</code> / <code>catch</code> 可以在 VM 中内联，但目前原生 AOT 仍会拒绝异常处理指令。</p>
+<h3>const：调用必须在编译期完成</h3>
+<pre><code>func sum:const int(count:int) {
+    value total:int = 0;
+    while count &gt; 0; {
+        total = total + count;
+        count = count - 1;
+    }
+    return total;
+}
+
+value answer:const int = sum(8);
+
+func main:int() {
+    compif sum(2) == 3; {
+        return answer + 6;
+    } else {
+        return 0;
+    }
+}</code></pre>
+<p>编译器计算 <code>sum(8)</code> 为 36，并选择 <code>compif</code> 的真分支。<br>
+调用结果替换为常量，<code>const</code> 函数体不写入运行时字节码。<br>
+全局常量的原始调用仍经过重载和类型检查，不能靠提前求值绕过规则。</p>
+<p>支持局部标量赋值、自增减、分支、循环、<code>switch</code>、递归和重载。<br>
+可以改变自己的局部标量及按值传入的标量参数。<br>
+结果可物化为 <code>int</code>、<code>byte</code>、<code>float</code>、<code>bool</code>、<code>str</code>、数组和 <code>List</code>；<br>
+目前不能返回自定义对象常量，也不在编译期执行原生 <code>string</code> 构造或成员函数。</p>
+<h4>调用限制</h4>
+<ul>
+<li>只能调用有源码定义的其他 <code>const</code> 函数，包括相应的操作符重载；普通函数即使看起来没有副作用，也不能调用。</li>
+<li>不能访问文件、IO、OS、C/C++ 扩展等外部资源；<code>os::argv</code>、<code>os::platform</code>、<code>os::command</code>、<code>os::radom</code> 和 <code>os::sleep</code> 都不能在 <code>const</code> 函数中调用。</li>
+<li>不能修改实例成员、静态成员、全局变量、数组元素或其他引用指向的值，不能读取可变静态成员。</li>
+<li>不能使用 <code>handle</code>、<code>free</code>、<code>throw</code> 或 <code>try</code>。</li>
+<li>未调用的非泛型 <code>const</code> 函数也会检查这些限制；泛型在实例化后检查。</li>
+</ul>
+<p>参数、所依赖的局部值、全局常量以及读取的实例状态必须在调用处可确定。<br>
+例如普通函数的参数 <code>number</code> 是运行时值时，调用 <code>sum(number)</code> 会报错，<br>
+即使当前调用者恰好传入了字面量，也不能依赖未来的运行时调用来满足这个要求。</p>
+<h3>const 类方法：允许读取，不允许修改</h3>
+<pre><code>class Box {
+    value base:private int = 0;
+
+    func init:public void(number:int) {
+        member$base = number;
+    }
+
+    func add:public const int(number:int) {
+        return member$base + number;
+    }
+}
+
+func main:int() {
+    value box:Box = Box(40);
+    return box.add(2);
+}</code></pre>
+<p><code>add</code> 可以按普通访问权限读取私有成员 <code>base</code>，但不能赋值、自增、<br>
+通过别名修改成员，或调用非 <code>const</code> 方法间接修改它。<br>
+这不是只保证“运行时只读”的方法：调用结果仍必须在编译期确定。</p>
+<p>编译器可以根据已知构造实参、成员初值，以及构造方法对 <code>self</code> 的初始化计算实例状态，<br>
+不会执行外部代码。实例来自运行时输入、构造需要外部资源、实例后来被修改，<br>
+或被交给可能修改它的普通函数后，都不能视为已知实例。<br>
+运行时分支和循环会保守地清除局部已知值；无法证明时明确报错。<br>
+<code>init</code> 本身不是 <code>const</code>；类型空间中的 <code>static const</code> 方法和非类型空间方法也受同样的求值限制。</p>
+<h3>auto 泛型与组合修饰符</h3>
+<p>泛型先按实际类型生成具体代码，再进行类型检查和编译期求值：</p>
+<pre><code>func square:const auto(number:auto) {
+    return number * number;
+}
+
+func main:int() {
+    value floating:float = square(2.);
+    return square(6) + 6;
+}</code></pre>
+<p><code>square</code> 分别实例化为 <code>float</code> 和 <code>int</code> 版本；诊断中的求值调用链会显示<br>
+实际参数类型和 <code>auto</code> 绑定。<code>inline</code> 泛型同样在具体化后展开。</p>
+<pre><code>func answer:inline const int() {
+    return 42;
+}
+
+func main:int() {
+    return answer();
+}</code></pre>
+<p><code>inline const</code> 优先遵守 <code>const</code>：必须算出常量，而不是保留运行时代码。<br>
+在普通或 <code>inline</code> 函数体里调用 <code>const</code> 时，也必须在那个调用处知道实参，<br>
+不能依赖日后的内联调用者传入的值。</p>
+<h3>限制和常见报错</h3>
+<p>内联展开深度最多 32，每个被编译函数最多展开 4096 次；展开链的直接或间接循环会报错。<br>
+编译期求值每次最多 100000 步，递归深度最多 32。<br>
+死循环、超深递归、除零、越界或整数溢出都会在编译时报告，不会拖到运行时。</p>
+<ul>
+<li><code>inline is only supported on free functions</code>：将 <code>inline</code> 写在了类方法上。</li>
+<li><code>const call must be computable at compile time</code>：实参或实例状态未知，或结果不能物化为常量；查看后续原因和调用链。</li>
+<li><code>const function may only call const functions</code>：调用了普通函数或外部资源。</li>
+<li><code>const function cannot modify members, globals or referenced values</code>：修改了成员、全局或引用数据。</li>
+<li><code>recursive inline expansion or expansion limit exceeded</code>：内联链循环，或展开规模超限。</li>
+<li><code>const evaluation exceeded 100000 steps</code> / <code>const evaluation exceeded recursion depth 32</code>：编译期计算超过保护上限。</li>
+</ul>
+<p>报错会指明处理中的函数和调用位置；求值链显示具体参数、返回类型及泛型绑定，<br>
+应从调用点检查哪些输入不是编译期已知值，而不是把变量简单改成只读就认为它是常量。</p>
+<h3>库、反汇编和验证</h3>
+<p>含 <code>inline</code> 或 <code>const</code> 声明的库会在 <code>.symbol</code> 中写入<br>
+<code>__compile_time__|source_required||void|</code>。导入需要同目录的 <code>.ax</code>，<br>
+以便读取修饰符、泛型和函数体；没有源码会报错，不会退回普通运行时调用。<br>
+普通二进制库的导入规则不变。</p>
+<pre><code>axiomc demo.ax -o demo.axbin
+axbin-dump demo.axbin
+axiom demo.axbin
+axiom-aot demo.axbin -o demo.exe</code></pre>
+<p>仓库也提供 <code>src/examples/compile_time.ax</code>。<br>
+<code>inline_and_const_functions</code> 和 <code>compile_time_aot_execution</code> 验证语言语义及真实 AOT 执行；<br>
+<code>inline_const_documentation</code> 编译并运行本章完整示例，检查 RST 与 Markdown 的代码一致。</p>
+<p>相关章节：<a href="functions.html">functions</a>、<a href="generics.html">generics</a>、<a href="classes.html">classes</a> 和 <a href="libraries.html">libraries</a>。</p>
+</body>
+</html>

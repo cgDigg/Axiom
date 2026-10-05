@@ -8,6 +8,8 @@
 </head>
 <body>
 <h2>函数</h2>
+<p><code>inline</code> 展开与 <code>const</code> 编译期求值的完整示例、只读实例规则和常见报错，<br>
+参见 <a href="inline-and-const.html">inline-and-const</a>。</p>
 <h3>声明与调用</h3>
 <pre><code>func add:int(left:int, right:int) {
     return left + right;
@@ -62,8 +64,8 @@ func calculate:int(number:int) {
 <pre><code>func sum:const int(count:int) {
     value total:int = 0;
     while count &gt; 0; {
-        total += count;
-        count--;
+        total = total + count;
+        count = count - 1;
     }
     return total;
 }

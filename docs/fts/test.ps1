@@ -43,6 +43,18 @@ try {
     }
     $functionsFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.fts'))
     $functionsHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.html'))
+    $inlineConstFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'inline-and-const.fts'))
+    $inlineConstHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'inline-and-const.html'))
+    if (-not $indexHtml.Contains('href="inline-and-const.html"') -or
+        -not $functionsHtml.Contains('inline-and-const.html') -or
+        -not $inlineConstFts.Contains('func answer:inline const int()') -or
+        -not $inlineConstHtml.Contains('func add:public const int(number:int)') -or
+        -not $inlineConstHtml.Contains('100000') -or
+        -not $inlineConstHtml.Contains('4096') -or
+        -not $inlineConstHtml.Contains('source_required') -or
+        -not $inlineConstHtml.Contains('inline_const_documentation')) {
+        throw 'Standalone inline/const tutorial, links, examples or restrictions are missing'
+    }
     if (-not $functionsFts.Contains('func twice:inline int(number:int)') -or
         -not $functionsHtml.Contains('func sum:const int(count:int)') -or
         -not $functionsHtml.Contains('func add:public const int(number:int)') -or

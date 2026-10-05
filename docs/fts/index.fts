@@ -22,6 +22,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 [ 枚举 & enums.html ]
 [ 条件与控制流 & control-flow.html ]
 [ 函数 & functions.html ]
+[ inline 与 const 函数教程 & inline-and-const.html ]
 [ 操作符重载 & operator-overloading.html ]
 [ ` null ` 空值生成 & null.html ]
 [ 泛型与编译期分支 & generics.html ]

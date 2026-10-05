@@ -1,6 +1,9 @@
 函数
 ====
 
+``inline`` 展开与 ``const`` 编译期求值的完整示例、只读实例规则和常见报错，
+参见 :doc:`inline-and-const`。
+
 声明与调用
 ----------
 
@@ -86,8 +89,8 @@ const 编译期函数
    func sum:const int(count:int) {
        value total:int = 0;
        while count > 0; {
-           total += count;
-           count--;
+           total = total + count;
+           count = count - 1;
        }
        return total;
    }
