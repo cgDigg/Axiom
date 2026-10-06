@@ -125,7 +125,8 @@ bool supported_builtin(const bytecode::Function& function) {
         {"_NI_Ccpp_____Fsinif", "_NI_Ccpp_____Fsinff"}, {"_NI_Ccpp_____Fcosif", "_NI_Ccpp_____Fcosff"},
         {"_CError_____Finitsv"}, {"_Cstring_____Fupperstring"}, {"_Cstring_____Flowerstring"},
         {"_Cstring_____Fcutstringstringl"}, {"_NI_Cos_____Fargvsl"}, {"_NI_Cos_____Fplatforms"},
-        {"_NI_Cos_____Fcommandsi"}, {"_NI_Cos_____Fradomii"}, {"_NI_Cos_____Fsleepiv"}
+        {"_NI_Cos_____Fcommandsi"}, {"_NI_Cos_____Fradomii"}, {"_NI_Cos_____Fsleepiv"},
+        {"_NI_Ccpp_____Fcrc32yli"}, {"_Cstring_____Fbytesyl", "_NI_Cobject_____Fstring_bytesstringyl"}
     };
     return id >= 56 && id - 56 < last.size() &&
         std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) != last[id - 56].end();
@@ -159,7 +160,8 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
     const bool receives_self = ((function.flags & 0xe0000000u) == 0 && (function.flags & 1u) != 0) ||
         (supported_builtin(function) && ((function.flags & 0x7fffffffu) <= 2 ||
             ((function.flags & 0x7fffffffu) >= 7 && (function.flags & 0x7fffffffu) <= 15) ||
-            ((function.flags & 0x7fffffffu) >= 58 && (function.flags & 0x7fffffffu) <= 61)));
+            ((function.flags & 0x7fffffffu) >= 58 && (function.flags & 0x7fffffffu) <= 61) ||
+            ((function.flags & 0x7fffffffu) == 68 && function.symbol == "_Cstring_____Fbytesyl")));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
         const auto owner_end = function.symbol.find(symbol_separator, owner_begin);

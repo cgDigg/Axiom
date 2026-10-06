@@ -29,6 +29,7 @@
 #include "axiom/os_command.hpp"
 #include "axiom/os_radom.hpp"
 #include "axiom/os_sleep.hpp"
+#include "axiom/crc32.hpp"
 
 namespace axiom {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
@@ -125,6 +126,8 @@ const std::vector<std::string>& native_names() {
         result.push_back("os.command");
         result.push_back("os.radom");
         result.push_back("os.sleep");
+        result.push_back("cpp.crc32");
+        result.push_back("string.bytes");
         return result;
     }();
     return names;
@@ -133,17 +136,24 @@ std::uint32_t native_id(const std::string&name){auto found=std::find(native_name
 Type named_type(std::string_view name){if(name=="int")return Type::integer;if(name=="float")return Type::floating;if(name=="str")return Type::string;if(name=="bool")return Type::boolean;if(name=="byte")return Type::byte;if(name=="string")return Type::custom("string");throw SourceError("unknown native type");}
 void install_std(ModuleAst&module){if(std::any_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="string";}))return;auto method=[](std::string owner,std::string name,Type result,std::vector<Type>types,std::string native,Visibility visibility){FunctionAst function;function.owner=std::move(owner);function.name=std::move(name);function.result=std::move(result);function.native_name=std::move(native);function.visibility=visibility;for(std::size_t index=0;index<types.size();++index)function.parameters.push_back({"arg"+std::to_string(index),std::move(types[index])});return function;};
     SpaceAst string_space;string_space.name="string";string_space.methods.push_back(method("string","init",Type::integer,{Type::string},"string.init",Visibility::public_access));string_space.methods.push_back(method("string","size",Type::integer,{},"string.size",Visibility::public_access));string_space.methods.push_back(method("string","index",Type::string,{Type::integer},"string.index",Visibility::public_access));string_space.methods.push_back(method("string","upper",Type::custom("string"),{},"string.upper",Visibility::public_access));string_space.methods.push_back(method("string","lower",Type::custom("string"),{},"string.lower",Visibility::public_access));string_space.methods.push_back(method("string","cut",Type::list(Type::custom("string")),{Type::custom("string")},"string.cut",Visibility::public_access));string_space.methods.push_back(method("string","paste",Type::custom("string"),{Type::custom("string"),Type::custom("string")},"string.paste",Visibility::static_access));string_space.methods.push_back(method("string","int_str",Type::custom("string"),{Type::integer},"string.int_str",Visibility::static_access));
+    string_space.methods.push_back(method("string", "bytes", Type::list(Type::byte), {},
+        "string.bytes", Visibility::public_access));
     auto string_operator=[&](std::string name,Type result,std::string native){FunctionAst function;function.name=std::move(name);function.result=std::move(result);function.native_name=std::move(native);function.operator_result=true;function.visibility=Visibility::public_access;function.parameters={{"left",Type::custom("string")},{"right",Type::custom("string")}};module.functions.push_back(std::move(function));};string_operator("+",Type::custom("string"),"string.paste");string_operator("==",Type::boolean,"string.equal");string_operator("!=",Type::boolean,"string.not_equal");
     SpaceAst file;file.name="file";file.methods.push_back(method("file","init",Type::integer,{Type::string},"file.init",Visibility::public_access));file.methods.push_back(method("file","read",Type::custom("string"),{},"file.read",Visibility::public_access));file.methods.push_back(method("file","write",Type::integer,{Type::custom("string")},"file.write",Visibility::public_access));file.methods.push_back(method("file","overwrite",Type::integer,{Type::custom("string")},"file.overwrite",Visibility::public_access));file.methods.push_back(method("file","size",Type::integer,{},"file.size",Visibility::public_access));file.methods.push_back(method("file","binary",Type::boolean,{},"file.binary",Visibility::public_access));file.methods.push_back(method("file","bread",Type::list(Type::byte),{},"file.bread",Visibility::public_access));file.methods.push_back(method("file","bwrite",Type::integer,{Type::list(Type::byte)},"file.bwrite",Visibility::public_access));file.methods.push_back(method("file","boverwrite",Type::integer,{Type::list(Type::byte)},"file.boverwrite",Visibility::public_access));
     SpaceAst output;output.name="oiput";output.non_type=true;output.methods.push_back(method("oiput","printf",Type::integer,{Type::custom("string")},"oiput.printf",Visibility::static_access));output.methods.push_back(method("oiput","input",Type::custom("string"),{Type::custom("string")},"oiput.input",Visibility::static_access));
     SpaceAst input_output;input_output.name="ioput";input_output.non_type=true;input_output.methods.push_back(method("ioput","printf",Type::integer,{Type::custom("string")},"oiput.printf",Visibility::static_access));input_output.methods.push_back(method("ioput","input",Type::custom("string"),{Type::custom("string")},"oiput.input",Visibility::static_access));
     SpaceAst object;object.name="object";object.non_type=true;const std::array names{"int","float","str","bool","byte","string"};for(auto source:names)for(auto target:names)if(source!=target)object.methods.push_back(method("object",std::string(source)+"_"+target,named_type(target),{named_type(source)},std::string("object.convert.")+source+"."+target,Visibility::static_access));
+    object.methods.push_back(method("object", "string_bytes", Type::list(Type::byte), {Type::custom("string")},
+        "string.bytes", Visibility::static_access));
     module.spaces.push_back(std::move(string_space));module.spaces.push_back(std::move(file));module.spaces.push_back(std::move(output));module.spaces.push_back(std::move(input_output));module.spaces.push_back(std::move(object));if(std::none_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="List";})){SpaceAst list;list.name="List";list.non_type=true;list.list_template=true;module.spaces.push_back(std::move(list));}for(auto&space:module.spaces)for(auto&function:space.methods)function.non_type_owner=space.non_type;
 }
 void install_cpp(ModuleAst&module){
     if(std::any_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="cpp";}))return;
     auto method=[](std::string name,Type result,std::vector<Type>types,std::string native){FunctionAst function;function.owner="cpp";function.name=std::move(name);function.result=std::move(result);function.native_name=std::move(native);function.visibility=Visibility::static_access;function.non_type_owner=true;for(std::size_t index=0;index<types.size();++index)function.parameters.push_back({"arg"+std::to_string(index),std::move(types[index])});return function;};
     SpaceAst cpp;cpp.name="cpp";cpp.non_type=true;
+    auto crc32 = method("crc32", Type::integer, {Type::list(Type::byte)}, "cpp.crc32");
+    crc32.parameters.front().name = "a";
+    cpp.methods.push_back(std::move(crc32));
     SpaceMember pi;pi.name="PI";pi.type=Type::floating;pi.visibility=Visibility::static_access;pi.constant=true;auto pi_value=std::make_unique<LiteralExpr>();pi_value->value=3.1415926535;pi.initializer=std::move(pi_value);cpp.members.push_back(std::move(pi));
     cpp.methods.push_back(method("abs",Type::integer,{Type::integer},"cpp.abs"));cpp.methods.push_back(method("sqrt",Type::floating,{Type::floating},"cpp.sqrt"));cpp.methods.push_back(method("sqrt",Type::floating,{Type::integer},"cpp.sqrt"));for(const auto&left:std::array{Type::integer,Type::floating})for(const auto&right:std::array{Type::integer,Type::floating})cpp.methods.push_back(method("pow",Type::floating,{left,right},"cpp.pow"));cpp.methods.push_back(method("min",Type::integer,{Type::integer,Type::integer},"cpp.min"));cpp.methods.push_back(method("max",Type::integer,{Type::integer,Type::integer},"cpp.max"));cpp.methods.push_back(method("to_string",Type::string,{Type::integer},"cpp.to_string"));cpp.methods.push_back(method("stoi",Type::integer,{Type::string},"cpp.stoi"));cpp.methods.push_back(method("stod",Type::floating,{Type::string},"cpp.stod"));cpp.methods.push_back(method("sin",Type::floating,{Type::floating},"cpp.sin"));cpp.methods.push_back(method("sin",Type::floating,{Type::integer},"cpp.sin"));cpp.methods.push_back(method("cos",Type::floating,{Type::floating},"cpp.cos"));cpp.methods.push_back(method("cos",Type::floating,{Type::integer},"cpp.cos"));module.spaces.push_back(std::move(cpp));if(std::none_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="List";})){SpaceAst list;list.name="List";list.non_type=true;list.list_template=true;module.spaces.push_back(std::move(list));}
 }
@@ -2072,6 +2082,30 @@ Value VirtualMachine::execute_c(const bytecode::Function&function,const std::vec
 Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&args){
     const auto&name=native_names().at(id);auto object=[](const Value&value){auto result=std::get_if<std::shared_ptr<ObjectValue>>(&value);if(!result||!*result)throw SourceError("native function requires an object");return *result;};auto text=[&](const Value&value)->const std::string&{auto result=object(value);if(result->type_name!="string")throw SourceError("string object required");return result->native_state;};auto make_string=[](std::string value)->Value{auto result=std::make_shared<ObjectValue>();result->type_name="string";result->native_state=std::move(value);return result;};
     if(name=="Error.init"){auto self=object(args.at(0));self->members.at(0)=std::get<std::string>(args.at(1));return std::monostate{};}if(name=="string.init"){auto self=object(args.at(0));self->native_state=std::get<std::string>(args.at(1));return std::int64_t{0};}if(name=="string.size")return static_cast<std::int64_t>(text(args.at(0)).size());if(name=="string.index"){const auto&value=text(args.at(0));auto index=std::get<std::int64_t>(args.at(1));if(index<0||static_cast<std::size_t>(index)>=value.size())throw SourceError("string index out of bounds");return std::string(1,value[static_cast<std::size_t>(index)]);}if(name=="string.paste")return make_string(text(args.at(0))+text(args.at(1)));if(name=="string.equal")return text(args.at(0))==text(args.at(1));if(name=="string.not_equal")return text(args.at(0))!=text(args.at(1));if(name=="string.int_str")return make_string(std::to_string(std::get<std::int64_t>(args.at(0))));
+    if (name == "string.bytes") {
+        const auto& value = text(args.at(0));
+        if (value.size() > 65536) throw SourceError("string.bytes exceeds List<byte> capacity of 65536");
+        auto bytes = std::make_shared<ArrayValue>();
+        bytes->elements.reserve(value.size());
+        for (const unsigned char byte : value) bytes->elements.emplace_back(static_cast<std::int64_t>(byte));
+        return bytes;
+    }
+    if (name == "cpp.crc32") {
+        auto bytes = std::get_if<std::shared_ptr<ArrayValue>>(&args.at(0));
+        if (!bytes || !*bytes) throw SourceError("crc32 requires List<byte>");
+        try {
+            auto result = detail::crc32_ieee((*bytes)->elements.size(), [&](std::size_t index) {
+                auto* byte = std::get_if<std::int64_t>(&(*bytes)->elements[index]);
+                if (!byte) throw SourceError("crc32 requires List<byte> containing byte values");
+                return *byte;
+            });
+            return static_cast<std::int64_t>(result);
+        } catch (const std::invalid_argument& error) {
+            throw SourceError(error.what());
+        } catch (const std::length_error& error) {
+            throw SourceError(error.what());
+        }
+    }
     auto file_path=[&](const Value&value){auto result=object(value);if(result->type_name!="file")throw SourceError("file object required");if(result->native_state.empty())throw SourceError("file is not initialized");return std::filesystem::path(result->native_state);};
     if(name=="file.init"){auto self=object(args.at(0));if(self->type_name!="file")throw SourceError("file object required");self->native_state=std::get<std::string>(args.at(1));std::ofstream stream(file_path(args.at(0)),std::ios::app);if(!stream)throw SourceError("cannot initialize file: "+self->native_state);return std::int64_t{0};}if(name=="file.read"){std::ifstream stream(file_path(args.at(0)),std::ios::binary);if(!stream)throw SourceError("cannot read file");return make_string(std::string(std::istreambuf_iterator<char>(stream),{}));}if(name=="file.write"||name=="file.overwrite"){const auto&value=text(args.at(1));std::ofstream stream(file_path(args.at(0)),std::ios::binary|(name=="file.write"?std::ios::app:std::ios::trunc));if(!stream)throw SourceError("cannot write file");stream.write(value.data(),static_cast<std::streamsize>(value.size()));return static_cast<std::int64_t>(value.size());}if(name=="file.size")return static_cast<std::int64_t>(std::filesystem::file_size(file_path(args.at(0))));if(name=="file.binary"){std::ifstream stream(file_path(args.at(0)),std::ios::binary);std::string value(std::istreambuf_iterator<char>(stream),{});return value.find('\0')!=std::string::npos;}if(name=="file.bread"){std::ifstream stream(file_path(args.at(0)),std::ios::binary);auto result=std::make_shared<ArrayValue>();for(char value;stream.get(value);)result->elements.emplace_back(static_cast<std::int64_t>(static_cast<unsigned char>(value)));return result;}if(name=="file.bwrite"||name=="file.boverwrite"){auto array=std::get<std::shared_ptr<ArrayValue>>(args.at(1));std::ofstream stream(file_path(args.at(0)),std::ios::binary|(name=="file.bwrite"?std::ios::app:std::ios::trunc));for(const auto&item:array->elements){auto value=std::get<std::int64_t>(item);if(value<0||value>255)throw SourceError("byte value out of range");stream.put(static_cast<char>(value));}return static_cast<std::int64_t>(array->elements.size());}
     if(name=="oiput.printf"){const auto&value=text(args.at(0));std::cout<<value;return static_cast<std::int64_t>(value.size());}if(name=="oiput.input"){std::cout<<text(args.at(0));std::string value;std::getline(std::cin,value);return make_string(std::move(value));}

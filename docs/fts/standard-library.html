@@ -39,6 +39,7 @@ func main:int() {
 <li><code>upper(): string</code>：返回 ASCII 字母转为大写后的新字符串；</li>
 <li><code>lower(): string</code>：返回 ASCII 字母转为小写后的新字符串；</li>
 <li><code>cut(separator:string): List&lt;string&gt;</code>：按单个字符分割字符串。</li>
+<li><code>bytes(): List&lt;byte&gt;</code>：复制字符串的原始 UTF-8 字节，返回新的字节列表。</li>
 </ul>
 <p><code>string</code> 支持只读下标访问，<code>text[index]</code> 返回长度为 1 的 <code>string</code>。下标从 0<br>
 开始，必须是非负 <code>int</code>；越界会报告 <code>string index out of bounds</code>。当前下标按 UTF-8<br>
@@ -59,6 +60,13 @@ value greeting:string = prefix + suffix;</code></pre>
 保留空片段，因此 <code>string("a\nb\n").cut(string("\n"))</code> 会得到三个元素：<br>
 <code>"a"</code>、<code>"b"</code> 和 <code>""</code>。<br>
 <code>import std</code> 会同时提供 <code>List</code>，所以 <code>cut</code> 的返回值不要求额外导入 <code>cpp</code>。</p>
+<p><code>text.bytes()</code> 与 <code>object::string_bytes(text)</code> 是相同的显式转换入口，<br>
+参数使用对象类型 <code>string</code>，不是内置 <code>str</code>。要转换 <code>str</code>，先用 <code>string(text)</code>。<br>
+转换不会追加末尾零，内嵌 <code>\0</code> 会保留；多字节字符按 UTF-8 字节复制，不进行字符集转换或归一化。<br>
+每次返回独立的列表，修改列表不会修改原字符串或其他转换结果。<br>
+最多复制 65536 个字节，超出 <code>List</code> 容量时报告运行时错误；空字符串得到空列表。<br>
+原有 <code>object::string_byte</code> 仍是单个 <code>byte</code> 的数值转换，不是这个字节列表接口。<br>
+现有类型名是 <code>byte</code>，<code>bte</code> 不是类型别名。</p>
 <p>字符串字面量支持标准反斜杠转义。换行使用 <code>\n</code>，制表使用 <code>\t</code>；例如：</p>
 <pre><code>value lines:string = string("first\nsecond");
 value parts:List&lt;string&gt; = lines.cut(string("\n"));</code></pre>
@@ -115,6 +123,43 @@ func main:int() {
 }</code></pre>
 <p><code>cpp</code> 还提供 <code>abs</code>、<code>pow</code>、<code>min</code>、<code>to_string</code>、<code>stoi</code>、<code>stod</code>、<br>
 <code>sin</code>、<code>cos</code> 和只读常量 <code>cpp::PI</code>。这些接口拥有固定的 Axiom 类型签名。</p>
+<h3>CRC32 与字符串字节转换</h3>
+<p><code>cpp::crc32(a:List&lt;byte&gt;): int</code> 计算整个列表的 CRC-32/IEEE 校验值，只接收一个参数，<br>
+不接收第二个列表、种子或查找表。使用前导入 <code>cpp</code>；需要字符串转换时另外导入 <code>std</code>。</p>
+<pre><code>import cpp;
+import std;
+
+func main:int() {
+    value text:string = "123456789"S;
+    value data:List&lt;byte&gt; = text.bytes();
+    value checksum:int = cpp::crc32(data);
+    if checksum == 3421780262; {
+        return 0;
+    }
+    return 1;
+}</code></pre>
+<p>也可以写 <code>cpp::crc32(object::string_bytes(text))</code>。<br>
+函数按元素顺序读取，每个 <code>byte</code> 值只作为一个字节参与校验，不修改列表。<br>
+空列表返回 0。结果在 <code>0..4294967295</code> 范围内，用 Axiom <code>int</code> 表示，<br>
+不会错误地转成负的有符号 32 位数。标准测试文本 <code>123456789</code> 的结果为<br>
+<code>0xCBF43926</code>，即 3421780262。</p>
+<p>采用反向多项式 <code>0xEDB88320</code>（正向 <code>0x04C11DB7</code>）、<br>
+初值 <code>0xFFFFFFFF</code>、最终异或 <code>0xFFFFFFFF</code>，与 gzip 的 CRC32 约定一致，<br>
+不是 CRC32C。算法参数参考 https:<em></em>www.rfc-editor.org<em>rfc</em>rfc1952.txt 。<br>
+CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作为安全防篡改保证。</p>
+<p>只接受 <code>List&lt;byte&gt;</code>；<code>List&lt;int&gt;</code>、固定数组、<code>str</code> 或 <code>string</code> 不会自动转换。<br>
+参数个数或类型错误在编译阶段报告；宿主传入的非字节元素、越界值或超容量列表<br>
+在运行时拒绝。输入最多 65536 个元素，字符串转换也受相同的容量限制。<br>
+这两个原生入口是运行时函数，不能在 <code>const</code> 函数中调用。</p>
+<p>VM 和汇编 AOT 共享 CRC32 实现，不依赖额外 zlib 安装，也不使用 VM 模拟 AOT。<br>
+新增内置 ID 67 为 CRC32、68 为字符串字节转换，原有 ID 不变。<br>
+简记符号分别为 <code>_NI_Ccpp_____Fcrc32yli</code>、<code>_Cstring_____Fbytesyl</code>，<br>
+转换空间的别名为 <code>_NI_Cobject_____Fstring_bytesstringyl</code>。<br>
+部署 AOT 产物需要新版 <code>AxiomNative.dll</code> <em><code>.so</code></em> <code>.dylib</code>，<br>
+实体入口为 <code>axiom_native_builtin_67</code> 与 <code>axiom_native_builtin_68</code>。</p>
+<p><code>crc32_and_string_bytes</code> 和 <code>crc32_aot_execution</code> 覆盖标准向量、空输入、<br>
+高位字节、内嵌 NUL、UTF-8、65536 字节边界、列表独立性、参数检查、<br>
+宿主非法数据和真实 VM <em>AOT EXE</em> 动态库执行。</p>
 <h3>动态列表</h3>
 <p>导入 <code>cpp</code> 后可以使用泛型动态数组 <code>List&lt;T&gt;</code>。<code>new(value)</code> 追加元素，<br>
 <code>delete(index)</code> 删除元素，<code>size()</code> 返回当前长度，并可通过 <code>list[index]</code><br>

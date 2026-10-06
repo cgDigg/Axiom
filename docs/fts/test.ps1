@@ -29,6 +29,16 @@ try {
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
+    $standardHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'standard-library.html'))
+    if (-not $standardHtml.Contains('cpp::crc32(a:List&lt;byte&gt;): int') -or
+        -not $standardHtml.Contains('text.bytes()') -or
+        -not $standardHtml.Contains('object::string_bytes(text)') -or
+        -not $standardHtml.Contains('3421780262') -or
+        -not $standardHtml.Contains('axiom_native_builtin_67') -or
+        -not $standardHtml.Contains('axiom_native_builtin_68') -or
+        -not $standardHtml.Contains('crc32_aot_execution')) {
+        throw 'CRC32 and string byte conversion APIs, vectors or deployment are missing'
+    }
     if (-not $osHtml.Contains('os::sleep(a:int): void') -or
         -not $osHtml.Contains('os::sleep(1000)') -or
         -not $osHtml.Contains('axiom_native_builtin_66') -or

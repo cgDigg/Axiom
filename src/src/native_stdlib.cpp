@@ -31,6 +31,7 @@
 #include "axiom/os_command.hpp"
 #include "axiom/os_radom.hpp"
 #include "axiom/os_sleep.hpp"
+#include "axiom/crc32.hpp"
 
 // This entity library contains ordinary native operations, never AXBIN/VM code.
 namespace {
@@ -714,6 +715,26 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_66(const Argument* args) 
     return guarded([&]() -> std::uint64_t {
         axiom::detail::os_sleep(integer(args[0]));
         return 0;
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_67(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        const auto* bytes = list(args[0]);
+        const auto result = axiom::detail::crc32_ieee(static_cast<std::size_t>(bytes->size),
+            [&](std::size_t index) { return bytes->data[index]; });
+        return integer_result(static_cast<std::int64_t>(result));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_68(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        const auto value = text(args[0]);
+        require(value.size() <= 65536, "string.bytes exceeds List<byte> capacity of 65536");
+        std::vector<std::uint64_t> bytes;
+        bytes.reserve(value.size());
+        for (const unsigned char byte : value) bytes.push_back(byte);
+        return pointer(make_list(bytes));
     });
 }
 
