@@ -90,9 +90,13 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
         for (auto instruction : program.code) {
             using bytecode::OpCode;
             switch (instruction.opcode) {
+            case OpCode::call_indirect:
+                instruction.a += strings;
+                break;
             case OpCode::constant:
                 instruction.a += constants;
                 break;
+            case OpCode::function_ref:
             case OpCode::call:
             case OpCode::LCALL:
                 instruction.a += functions;
@@ -145,7 +149,7 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
         }
     }
     for (auto& instruction : root.code) {
-        if (instruction.opcode != bytecode::OpCode::call && instruction.opcode != bytecode::OpCode::LCALL) {
+        if (instruction.opcode != bytecode::OpCode::call && instruction.opcode != bytecode::OpCode::LCALL && instruction.opcode != bytecode::OpCode::function_ref) {
             continue;
         }
         const auto& target = root.functions.at(instruction.a);

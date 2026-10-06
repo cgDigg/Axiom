@@ -133,5 +133,55 @@ func main:int() {
 <p><code>inline_and_const_functions</code> 验证语义、错误位置、只读规则、库导入和<br>
 字节码展开；<code>compile_time_aot_execution</code> 用真实汇编器和链接器<br>
 执行相同案例，验证 AOT 与 VM 一致。</p>
+<h3>函数指针 fhandle</h3>
+<p><code>fhandle&lt;返回类型,参数类型...&gt;</code> 是显式签名的函数指针类型。<br>
+第一个类型是返回类型，后续类型依次对应参数；无参数函数写成 <code>fhandle&lt;int&gt;</code>，<br>
+无返回值函数可以写成 <code>fhandle&lt;void,int&gt;</code>。参数不能是 <code>void</code>，签名不能含 <code>auto</code>。</p>
+<p>绝对函数地址以 <code>::</code> 从根开始，例如 <code>::calculate</code>、<code>::math::calculate</code><br>
+或 <code>::Ops::calculate</code>。签名用于选择重载；不存在匹配或存在多个匹配时报告错误。<br>
+局部变量和形参不能遮蔽绝对地址，函数名称本身不是整数地址，不能通过整数伪造函数指针。</p>
+<pre><code>func first:int(x:int) {
+    return x + 1;
+}
+
+func second:int(x:int) {
+    return x + 2;
+}
+
+func main:int() {
+    value callback:fhandle&lt;int,int&gt; = ::first;
+    value a:int = callback.call(20);
+    callback = ::second;
+    return a + callback.call(19);
+}</code></pre>
+<p>普通 <code>value</code> 可以改变指向；<code>const</code> 局部变量不能重新赋值。<br>
+新目标必须与原签名完全一致，不能改变返回类型、参数数量或参数类型。<br>
+未初始化的函数指针不能读取或调用，也没有默认的 <code>null</code> 函数指针。</p>
+<p><code>.call(...)</code> 在编译时检查参数数量和类型，参数从左到右求值一次。<br>
+调用先读取函数指针当前值，再计算参数；参数求值期间即使修改原变量，也不改变本次调用目标。<br>
+调用结果类型是签名中的返回类型；<code>void</code> 结果不能用于赋值。<br>
+函数指针可以作为参数、返回值、实例成员和 <code>List</code> 元素使用，例如：</p>
+<pre><code>func invoke:int(callback:fhandle&lt;int,int&gt;, x:int) {
+    return callback.call(x);
+}
+
+func select:fhandle&lt;int,int&gt;() {
+    return ::first;
+}</code></pre>
+<p>当前可取地址的目标是具体自由函数、命名空间自由函数、静态类方法和非类型空间方法。<br>
+实例方法需要接收者，不会自动绑定对象，因此不能直接取地址；未实例化的泛型和<br>
+仅允许编译期求值的 <code>const</code> 函数也不能取地址。<br>
+运行时指针不能在 <code>const</code> 函数或 <code>compif</code> 中间接执行。<br>
+全局常量及成员声明的初始化仍受现有自包含初始化表达式规则限制，不能直接填写函数地址；<br>
+实例成员可在 <code>init</code> 中赋值。外部库是否能调用仍取决于原有后端支持的库类型和签名。</p>
+<p>字节码含函数指针时使用 AXBIN 1.4：<code>function_ref a</code> 加载函数表引用；<br>
+<code>call_indirect a b c</code> 使用栈上的函数引用，<code>a</code> 为签名字串索引，<br>
+<code>b</code> 为参数数，<code>c</code> 为返回类型编号。VM 运行时再次检查目标签名；<br>
+汇编 AOT 生成真实函数地址和 <code>call r11</code>，不生成 VM 模拟调用。<br>
+库链接会重定位函数引用和签名字串，反汇编器显示目标函数及调用签名。<br>
+没有函数指针指令的程序仍使用原有 AXBIN 1.3，工具可读取 1.2、1.3、1.4。</p>
+<p><code>function_handles</code> 和 <code>fhandle_aot_execution</code> 覆盖签名匹配、重新赋值、<br>
+高阶函数、重载、成员、参数寄存器/栈传递、库重定位和真实原生执行。<br>
+完整示例为 <code>src/examples/fhandle.ax</code>。本次功能更新标记为 <code>1.3.0</code>。</p>
 </body>
 </html>

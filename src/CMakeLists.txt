@@ -178,6 +178,9 @@ add_test(NAME binary_byte_conversions COMMAND binary_bytes_tests)
 add_executable(logical_operator_tests tools/tests/logical_operator_tests.cpp)
 target_link_libraries(logical_operator_tests PRIVATE axiom_bytecode)
 add_test(NAME logical_operator_overloads COMMAND logical_operator_tests)
+add_executable(fhandle_tests tools/tests/fhandle_tests.cpp)
+target_link_libraries(fhandle_tests PRIVATE axiom_bytecode)
+add_test(NAME function_handles COMMAND fhandle_tests)
 if(MSVC)
     target_compile_options(aot_stdlib_tests PRIVATE /utf-8)
 endif()
@@ -214,6 +217,12 @@ if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
     add_test(NAME aot_object_execution COMMAND aot_object_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    add_test(NAME fhandle_aot_execution COMMAND fhandle_tests
+        "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    set_tests_properties(fhandle_aot_execution PROPERTIES TIMEOUT 60)
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        set_tests_properties(fhandle_aot_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     add_test(NAME compile_time_aot_execution COMMAND compile_time_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
     set_tests_properties(compile_time_aot_execution PROPERTIES TIMEOUT 60)

@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <charconv>
 #include <deque>
 #include <map>
 #include <optional>
@@ -14,7 +15,7 @@ namespace {
 
 using bytecode::OpCode;
 enum class Kind {
-    unset, integer, floating, boolean, empty, string, string_list = 7,
+    unset, integer, floating, boolean, empty, string, function_pointer, string_list = 7,
     integer_list, float_list, bool_list, str_list, byte_list, object = 32
 };
 using ObjectKinds = std::map<std::string, Kind>;
@@ -199,6 +200,30 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
         if (position == codes.size()) {
             return;
         }
+        if (codes[position] == 'q') {
+            auto end = position + 1;
+            bool valid{};
+            while (end < codes.size() && codes[end] != 'z') {
+                const auto separator = codes.find('_', end);
+                if (separator == std::string::npos) { valid = false; break; }
+                std::size_t size{};
+                const auto parsed = std::from_chars(codes.data() + end, codes.data() + separator, size);
+                if (parsed.ec != std::errc{} || parsed.ptr != codes.data() + separator ||
+                    size == 0 || size > codes.size() - separator - 1) { valid = false; break; }
+                end = separator + 1 + size;
+                valid = true;
+            }
+            if (valid && end < codes.size() && codes[end] == 'z') {
+                if (end + 1 < codes.size() && (codes[end + 1] == 'l' || codes[end + 1] == 'a')) {
+                    current.push_back({typed_list(Kind::function_pointer), false});
+                    recurse(recurse, end + 2);
+                    current.pop_back();
+                }
+                current.push_back({Kind::function_pointer, false});
+                recurse(recurse, end + 1);
+                current.pop_back();
+            }
+        }
         const auto kind = code_kind(codes[position]);
         if (kind != Kind::unset && (kind != Kind::empty || current.size() + 1 == count)) {
             if (kind != Kind::empty && position + 1 < codes.size() &&
@@ -235,7 +260,8 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
     }
     result.result = matches[0].back().first;
     const auto result_type = static_cast<TypeKind>(function.return_type);
-    const auto expected = result_type == TypeKind::floating ? Kind::floating :
+    const auto expected = result_type == TypeKind::fhandle ? Kind::function_pointer :
+        result_type == TypeKind::floating ? Kind::floating :
         result_type == TypeKind::boolean ? Kind::boolean :
         result_type == TypeKind::void_type ? Kind::empty :
         result_type == TypeKind::string ? Kind::string :
@@ -361,6 +387,21 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         const auto op = instruction.opcode;
         switch (op) {
         case OpCode::nop: break;
+        case OpCode::function_ref:
+            state.stack.push_back(Kind::function_pointer);
+            break;
+        case OpCode::call_indirect: {
+            bytecode::Function prototype{"", "_F" + program.strings[instruction.a], instruction.c, instruction.b};
+            const auto target = signature(prototype, objects);
+            for (std::size_t index = instruction.b; index-- > 0;) {
+                const auto actual = pop();
+                if (actual != target.arguments[index] && !(inferred && actual == Kind::unset)) fail(function, pc, "indirect call argument type mismatch");
+            }
+            const auto pointer = pop();
+            if (pointer != Kind::function_pointer && !(inferred && pointer == Kind::unset)) fail(function, pc, "indirect call requires fhandle");
+            state.stack.push_back(target.result);
+            break;
+        }
         case OpCode::constant: {
             const auto& constant = program.constants[instruction.a];
             if (std::holds_alternative<std::int64_t>(constant)) {
@@ -402,6 +443,9 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
                 byte = code == "y";
                 if (element == Kind::unset && objects.contains(code)) {
                     element = objects.at(code);
+                } else if (element == Kind::unset && code.starts_with("q")) {
+                    bytecode::Function prototype{"", "_F" + code, static_cast<std::uint32_t>(TypeKind::fhandle), 0};
+                    element = signature(prototype, objects).result;
                 }
                 if (element == Kind::unset || element == Kind::empty) {
                     fail(function, pc, "unsupported native array element type: " + code);
@@ -822,15 +866,17 @@ void binary(Emitter& output, OpCode original, Kind left, Kind right) {
 }
 
 void emit_function(Emitter& output, const bytecode::Program& program, std::size_t index,
-    const std::vector<Signature>& signatures, const Analysis& analysis, const MemberKinds& members) {
+    const std::vector<Signature>& signatures, const Analysis& analysis, const MemberKinds& members, const ObjectKinds& objects) {
     const auto& function = program.functions[index];
     const auto& type = signatures[index];
     const auto depth_slot = static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
     std::size_t outgoing = shadow_space() + 32; // Two native entity argument records.
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
         const auto& instruction = program.code[pc];
-        if (instruction.opcode == OpCode::call || instruction.opcode == OpCode::LCALL) {
-            for (const auto& location : argument_locations(signatures[instruction.a])) {
+        if (instruction.opcode == OpCode::call || instruction.opcode == OpCode::LCALL || instruction.opcode == OpCode::call_indirect) {
+            bytecode::Function prototype{"", "_F" + (instruction.opcode == OpCode::call_indirect ? program.strings[instruction.a] : ""), instruction.c, instruction.b};
+            const auto target = instruction.opcode == OpCode::call_indirect ? signature(prototype, objects) : signatures[instruction.a];
+            for (const auto& location : argument_locations(target)) {
                 if (location.reg.empty()) {
                     outgoing = std::max(outgoing, shadow_space() + (location.stack_index + 1) * 8);
                 }
@@ -914,6 +960,10 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
             case OpCode::nop:
             case OpCode::pop:
             case OpCode::free_local: break;
+            case OpCode::function_ref:
+                output.line("lea rax, [" + std::string(output.masm ? "" : "rip+") + fn_label(instruction.a) + "]");
+                store(temporary(size));
+                break;
             case OpCode::constant: {
                 const auto& constant = program.constants[instruction.a];
                 if (auto integer = std::get_if<std::int64_t>(&constant)) {
@@ -1121,9 +1171,12 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 output.line("jnz " + pc_label(op == OpCode::BR ? instruction.a : instruction.b));
                 output.line("jmp " + pc_label(op == OpCode::BR ? instruction.b : instruction.c));
                 break;
+            case OpCode::call_indirect:
             case OpCode::call:
             case OpCode::LCALL: {
-                const auto& target = signatures[instruction.a];
+                const bool indirect = op == OpCode::call_indirect;
+                bytecode::Function prototype{"", indirect ? "_F" + program.strings[instruction.a] : "", instruction.c, instruction.b};
+                const auto target = indirect ? signature(prototype, objects) : signatures[instruction.a];
                 const auto arguments = argument_locations(target);
                 for (std::size_t argument = 0; argument < arguments.size(); ++argument) {
                     const auto& location = arguments[argument];
@@ -1139,11 +1192,14 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 }
                 load("r10", output.memory(depth_slot));
                 output.line("inc r10");
-                output.line("call " + fn_label(instruction.a));
+                if (indirect) {
+                    load("r11", temporary(size - instruction.b - 1));
+                    output.line("call r11");
+                } else output.line("call " + fn_label(instruction.a));
                 if (target.result == Kind::floating) {
                     output.line("movq rax, xmm0");
                 }
-                store(op == OpCode::call ? temporary(size - instruction.b) : output.memory(instruction.c));
+                store(indirect ? temporary(size - instruction.b - 1) : op == OpCode::call ? temporary(size - instruction.b) : output.memory(instruction.c));
                 break;
             }
             case OpCode::RET:
@@ -1509,7 +1565,7 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
             if ((op == OpCode::load_member || op == OpCode::store_member) && instruction.a >= 65536) {
                 fail(function, pc, "native member slot limit exceeded");
             }
-            if (instruction.opcode == OpCode::call || instruction.opcode == OpCode::LCALL) {
+            if (instruction.opcode == OpCode::call || instruction.opcode == OpCode::LCALL || instruction.opcode == OpCode::function_ref) {
                 retain(instruction.a);
             }
         }
@@ -1683,7 +1739,7 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
                 continue;
             }
             const auto analysis = analyze(program, program.functions[index], signatures, static_count, objects, members);
-            emit_function(output, program, index, signatures, analysis, members);
+            emit_function(output, program, index, signatures, analysis, members, objects);
         }
     }
     if (object_runtime) {

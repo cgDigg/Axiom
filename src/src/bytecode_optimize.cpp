@@ -182,6 +182,13 @@ Analysis analyze(const Program& program, const Function& function) {
         };
         bool terminal{};
         switch (op) {
+        case OpCode::function_ref:
+            state.stack.push_back(true);
+            break;
+        case OpCode::call_indirect:
+            consume(static_cast<std::size_t>(instruction.b)+1);
+            state.stack.push_back(false);
+            break;
         case OpCode::constant:
             state.stack.push_back(!std::holds_alternative<std::monostate>(program.constants[instruction.a]));
             break;
@@ -380,7 +387,7 @@ bool optimize_pass(Program& program, OptimizationStats& stats) {
             if (first.opcode == OpCode::SLCL && plain(first) && second.opcode == OpCode::LLCL &&
                 plain(second) && first.a == second.a) {
                 first.flags = local_store_keep_flag;
-                program.minor = 3;
+                program.minor = std::max<std::uint16_t>(program.minor, 3);
                 erase(pc + 1, 1);
             } else if (first.opcode == OpCode::LLCL && plain(first) && second.opcode == OpCode::SLCL &&
                 plain(second) && first.a == second.a && incoming->locals[first.a]) {

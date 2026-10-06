@@ -27,6 +27,13 @@ try {
     $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
+    $fhandleHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.html'))
+    if (-not $fhandleHtml.Contains('fhandle') -or
+        -not $fhandleHtml.Contains('callback.call(20)') -or
+        -not $fhandleHtml.Contains('call r11') -or
+        -not $fhandleHtml.Contains('AXBIN 1.4')) {
+        throw 'Function handle tutorial or native indirect call description is missing'
+    }
     $logicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'operator-overloading.html'))
     if (-not $logicalHtml.Contains('func not:public operator bool(self)') -or
         -not $logicalHtml.Contains('func and:public operator bool(self, right:int)') -or

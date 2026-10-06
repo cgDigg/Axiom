@@ -199,7 +199,7 @@ private:
         return std::visit([](const auto& item) -> bytecode::Constant {
             using T = std::decay_t<decltype(item)>;
             if constexpr (std::is_same_v<T, std::shared_ptr<ArrayValue>> ||
-                std::is_same_v<T, std::shared_ptr<ObjectValue>>) {
+                std::is_same_v<T, std::shared_ptr<ObjectValue>> || std::is_same_v<T, FunctionValue>) {
                 throw SourceError("const result cannot be materialized as a scalar constant");
             } else return item;
         }, input);

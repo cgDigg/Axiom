@@ -1,0 +1,14 @@
+func first:int(x:int) {
+    return x + 1;
+}
+
+func second:int(x:int) {
+    return x + 2;
+}
+
+func main:int() {
+    value callback:fhandle<int,int> = ::first;
+    value a:int = callback.call(20);
+    callback = ::second;
+    return a + callback.call(19);
+}

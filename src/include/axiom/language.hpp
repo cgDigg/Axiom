@@ -31,13 +31,16 @@ public: explicit Lexer(std::string_view source); [[nodiscard]] std::vector<Token
 private: std::string_view source_; std::size_t position_{}; std::uint32_t line_{1},column_{1};
 };
 
-enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list, generic, handle, container };
+enum class TypeKind : std::uint8_t { integer, floating, boolean, string, byte, custom, array, void_type, list, generic, handle, container, fhandle };
 struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
     std::optional<std::uint32_t> length;
     std::string qualifier;
     std::vector<std::string> allowed_types;
+    std::vector<Type> signature{};
+    [[nodiscard]] static Type function_handle(std::vector<Type> signature);
+    [[nodiscard]] bool is_fhandle() const noexcept { return kind == TypeKind::fhandle; }
     static const Type integer, floating, boolean, string, byte, void_type;
     [[nodiscard]] static Type custom(std::string name);
     [[nodiscard]] static Type array(Type element, std::optional<std::uint32_t> length=std::nullopt);
@@ -71,7 +74,7 @@ struct Expr { virtual ~Expr()=default; Type inferred{Type::void_type}; std::uint
 using ExprPtr=std::unique_ptr<Expr>;
 struct LiteralExpr:Expr { bytecode::Constant value; bool object_string{}; };
 struct NullExpr:Expr { std::optional<Type> explicit_type; std::string resolved_symbol,resolved_origin; bool builtin_default{}; };
-struct NameExpr:Expr { std::string name,qualifier,resolved_origin; bool global{}; std::uint32_t global_index{}; };
+struct NameExpr:Expr { std::string name,qualifier,resolved_origin,resolved_symbol; bool global{},function_address{}; std::uint32_t global_index{}; };
 struct BinaryExpr:Expr { std::string op,resolved_symbol; ExprPtr left,right; bool overloaded{},receiver_right{}; };
 struct UpdateExpr:Expr {
     ExprPtr target;
@@ -169,8 +172,9 @@ class Optimizer { public: void optimize(ModuleAst& module); };
 class Compiler { public: [[nodiscard]] bytecode::Program compile(ModuleAst& module, bool executable=true); };
 struct ArrayValue;
 struct ObjectValue;
+struct FunctionValue { std::uint32_t index{}; auto operator==(const FunctionValue&) const -> bool = default; };
 using Value=std::variant<std::monostate, bool, std::int64_t, double, std::string,
-    std::shared_ptr<ArrayValue>, std::shared_ptr<ObjectValue>>;
+    std::shared_ptr<ArrayValue>, std::shared_ptr<ObjectValue>, FunctionValue>;
 struct ArrayValue { std::vector<Value> elements; };
 struct ObjectValue { std::string type_name; std::string native_state; std::vector<Value> members; std::vector<std::string> base_types; };
 class VirtualMachine {
