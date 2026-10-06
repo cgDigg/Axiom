@@ -43,6 +43,9 @@ try {
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
     $standardHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'standard-library.html'))
+    if (-not $standardHtml.Contains('string(37)') -or -not $standardHtml.Contains('text.init(42)') -or -not $standardHtml.Contains('string_integer_aot_execution')) {
+        throw 'Integer string constructor tutorial or tests are missing'
+    }
     if (-not $standardHtml.Contains('ioput::byte_int') -or -not $standardHtml.Contains('ioput::int_byte') -or -not $standardHtml.Contains('ioput_byte_aot_execution')) {
         throw 'ioput byte conversion APIs or tests are missing from tutorial'
     }

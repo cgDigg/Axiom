@@ -834,3 +834,14 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_string_at(const Argument* args) n
         return make_string(value.substr(static_cast<std::size_t>(index), 1));
     });
 }
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_80(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        auto* self = object(args[0]);
+        require(self->member_count >= 1, "native string object has no text member");
+        const auto value = integer(args[1]);
+        (void)integer_result(value);
+        members(self)[0] = {pointer(make_str(std::to_string(value))), AXIOM_NATIVE_STR};
+        return 0;
+    });
+}

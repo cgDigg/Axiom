@@ -34,6 +34,23 @@ func main:int() {
     value number:string = string::int_str(37);
     return text.size() + object::string_int(number);
 }</code></pre>
+<p><code>string</code> 的 <code>init</code> 支持 <code>str</code> 和 <code>int</code> 两个重载。现在可以直接使用<br>
+<code>string(37)</code>，其结果为 <code>string</code> 对象，内容是十进制文本 <code>"37"</code>；<br>
+<code>string(0)</code> 为 <code>"0"</code>，<code>string(-37)</code> 为 <code>"-37"</code>，不会补零、添加正号或使用科学计数法。<br>
+支持整个 <code>int</code> 范围 <code>-4294967296..4294967296</code>，运行时变量和整数表达式也可以传入。</p>
+<pre><code>import std;
+func main:int() {
+    value n:int = -37;
+    value text:string = string(n);
+    return text.size();
+}</code></pre>
+<p><code>text.init(42)</code> 可将已有实例重新初始化为 <code>"42"</code>；原有 <code>string("hello")</code>、<br>
+字符串后缀和 <code>string::int_str(int)</code> 继续可用。新结果不是内置 <code>str</code>。<br>
+<code>bool</code> 和 <code>float</code> 不会隐式转换来匹配整数构造重载。<br>
+VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，不改变旧入口编号，<br>
+部署时需要一起更新编译器、VM、AOT 与 <code>AxiomNative.dll</code>。<br>
+<code>string_integer_constructor</code> 与 <code>string_integer_aot_execution</code> 测试零、负数、<br>
+上下界、运行时参数、重新初始化和已有文本构造行为。</p>
 <p><code>string</code> 还提供以下实例成员：</p>
 <ul>
 <li><code>upper(): string</code>：返回 ASCII 字母转为大写后的新字符串；</li>

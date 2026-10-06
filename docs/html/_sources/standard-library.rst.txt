@@ -41,6 +41,28 @@
        return text.size() + object::string_int(number);
    }
 
+``string`` 的 ``init`` 支持 ``str`` 和 ``int`` 两个重载。现在可以直接使用
+``string(37)``，其结果为 ``string`` 对象，内容是十进制文本 ``"37"``；
+``string(0)`` 为 ``"0"``，``string(-37)`` 为 ``"-37"``，不会补零、添加正号或使用科学计数法。
+支持整个 ``int`` 范围 ``-4294967296..4294967296``，运行时变量和整数表达式也可以传入。
+
+.. code-block:: text
+
+   import std;
+   func main:int() {
+       value n:int = -37;
+       value text:string = string(n);
+       return text.size();
+   }
+
+``text.init(42)`` 可将已有实例重新初始化为 ``"42"``；原有 ``string("hello")``、
+字符串后缀和 ``string::int_str(int)`` 继续可用。新结果不是内置 ``str``。
+``bool`` 和 ``float`` 不会隐式转换来匹配整数构造重载。
+VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，不改变旧入口编号，
+部署时需要一起更新编译器、VM、AOT 与 ``AxiomNative.dll``。
+``string_integer_constructor`` 与 ``string_integer_aot_execution`` 测试零、负数、
+上下界、运行时参数、重新初始化和已有文本构造行为。
+
 ``string`` 还提供以下实例成员：
 
 * ``upper(): string``：返回 ASCII 字母转为大写后的新字符串；

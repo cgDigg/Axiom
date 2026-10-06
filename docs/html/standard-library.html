@@ -68,6 +68,25 @@ func main:int() {
 }
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">string</span></code> 的 <code class="docutils literal notranslate"><span class="pre">init</span></code> 支持 <code class="docutils literal notranslate"><span class="pre">str</span></code> 和 <code class="docutils literal notranslate"><span class="pre">int</span></code> 两个重载。现在可以直接使用
+<code class="docutils literal notranslate"><span class="pre">string(37)</span></code>，其结果为 <code class="docutils literal notranslate"><span class="pre">string</span></code> 对象，内容是十进制文本 <code class="docutils literal notranslate"><span class="pre">&quot;37&quot;</span></code>；
+<code class="docutils literal notranslate"><span class="pre">string(0)</span></code> 为 <code class="docutils literal notranslate"><span class="pre">&quot;0&quot;</span></code>，<code class="docutils literal notranslate"><span class="pre">string(-37)</span></code> 为 <code class="docutils literal notranslate"><span class="pre">&quot;-37&quot;</span></code>，不会补零、添加正号或使用科学计数法。
+支持整个 <code class="docutils literal notranslate"><span class="pre">int</span></code> 范围 <code class="docutils literal notranslate"><span class="pre">-4294967296..4294967296</span></code>，运行时变量和整数表达式也可以传入。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
+func main:int() {
+    value n:int = -37;
+    value text:string = string(n);
+    return text.size();
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">text.init(42)</span></code> 可将已有实例重新初始化为 <code class="docutils literal notranslate"><span class="pre">&quot;42&quot;</span></code>；原有 <code class="docutils literal notranslate"><span class="pre">string(&quot;hello&quot;)</span></code>、
+字符串后缀和 <code class="docutils literal notranslate"><span class="pre">string::int_str(int)</span></code> 继续可用。新结果不是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>。
+<code class="docutils literal notranslate"><span class="pre">bool</span></code> 和 <code class="docutils literal notranslate"><span class="pre">float</span></code> 不会隐式转换来匹配整数构造重载。
+VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，不改变旧入口编号，
+部署时需要一起更新编译器、VM、AOT 与 <code class="docutils literal notranslate"><span class="pre">AxiomNative.dll</span></code>。
+<code class="docutils literal notranslate"><span class="pre">string_integer_constructor</span></code> 与 <code class="docutils literal notranslate"><span class="pre">string_integer_aot_execution</span></code> 测试零、负数、
+上下界、运行时参数、重新初始化和已有文本构造行为。</p>
 <p><code class="docutils literal notranslate"><span class="pre">string</span></code> 还提供以下实例成员：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">upper():</span> <span class="pre">string</span></code>：返回 ASCII 字母转为大写后的新字符串；</p></li>

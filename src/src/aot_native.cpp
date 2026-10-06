@@ -138,7 +138,7 @@ bool supported_builtin(const bytecode::Function& function) {
         {"_NI_Cobject_____Fstr_bytessyl"}, {"_NI_Cobject_____Fbytes_intyli"},
         {"_NI_Cobject_____Fbytes_floatylf"}, {"_NI_Cobject_____Fbytes_boolylb"},
         {"_NI_Cobject_____Fbytes_byteyly"}, {"_NI_Cobject_____Fbytes_stryls"},
-        {"_NI_Cobject_____Fbytes_stringylstring"}
+        {"_NI_Cobject_____Fbytes_stringylstring"}, {"_Cstring_____Finitii"}
     };
     return id >= 56 && id - 56 < last.size() &&
         std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) != last[id - 56].end();
@@ -177,7 +177,8 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
         (supported_builtin(function) && ((function.flags & 0x7fffffffu) <= 2 ||
             ((function.flags & 0x7fffffffu) >= 7 && (function.flags & 0x7fffffffu) <= 15) ||
             ((function.flags & 0x7fffffffu) >= 58 && (function.flags & 0x7fffffffu) <= 61) ||
-            ((function.flags & 0x7fffffffu) == 68 && function.symbol == "_Cstring_____Fbytesyl")));
+            ((function.flags & 0x7fffffffu) == 68 && function.symbol == "_Cstring_____Fbytesyl") ||
+            (function.flags & 0x7fffffffu) == 80));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
         const auto owner_end = function.symbol.find(symbol_separator, owner_begin);
