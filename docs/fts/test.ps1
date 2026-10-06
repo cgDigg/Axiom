@@ -30,6 +30,13 @@ try {
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
     $standardHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'standard-library.html'))
+    if (-not $standardHtml.Contains('object::int_bytes(42)') -or
+        -not $standardHtml.Contains('object::bytes_int(data)') -or
+        -not $standardHtml.Contains('bytes_float') -or
+        -not $standardHtml.Contains('bytes_string') -or
+        -not $standardHtml.Contains('binary_bytes_aot_execution')) {
+        throw 'Binary object conversion APIs, examples or tests are missing'
+    }
     if (-not $standardHtml.Contains('cpp::crc32(a:List&lt;byte&gt;): int') -or
         -not $standardHtml.Contains('text.bytes()') -or
         -not $standardHtml.Contains('object::string_bytes(text)') -or

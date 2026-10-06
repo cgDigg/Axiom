@@ -126,7 +126,13 @@ bool supported_builtin(const bytecode::Function& function) {
         {"_CError_____Finitsv"}, {"_Cstring_____Fupperstring"}, {"_Cstring_____Flowerstring"},
         {"_Cstring_____Fcutstringstringl"}, {"_NI_Cos_____Fargvsl"}, {"_NI_Cos_____Fplatforms"},
         {"_NI_Cos_____Fcommandsi"}, {"_NI_Cos_____Fradomii"}, {"_NI_Cos_____Fsleepiv"},
-        {"_NI_Ccpp_____Fcrc32yli"}, {"_Cstring_____Fbytesyl", "_NI_Cobject_____Fstring_bytesstringyl"}
+        {"_NI_Ccpp_____Fcrc32yli"}, {"_Cstring_____Fbytesyl", "_NI_Cobject_____Fstring_bytesstringyl"},
+        {"_NI_Cobject_____Fint_bytesiyl"}, {"_NI_Cobject_____Ffloat_bytesfyl"},
+        {"_NI_Cobject_____Fbool_bytesbyl"}, {"_NI_Cobject_____Fbyte_bytesyyl"},
+        {"_NI_Cobject_____Fstr_bytessyl"}, {"_NI_Cobject_____Fbytes_intyli"},
+        {"_NI_Cobject_____Fbytes_floatylf"}, {"_NI_Cobject_____Fbytes_boolylb"},
+        {"_NI_Cobject_____Fbytes_byteyly"}, {"_NI_Cobject_____Fbytes_stryls"},
+        {"_NI_Cobject_____Fbytes_stringylstring"}
     };
     return id >= 56 && id - 56 < last.size() &&
         std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) != last[id - 56].end();

@@ -30,6 +30,7 @@
 #include "axiom/os_radom.hpp"
 #include "axiom/os_sleep.hpp"
 #include "axiom/crc32.hpp"
+#include "axiom/binary_bytes.hpp"
 
 namespace axiom {
 const Type Type::integer{TypeKind::integer,"int",std::nullopt};
@@ -128,6 +129,10 @@ const std::vector<std::string>& native_names() {
         result.push_back("os.sleep");
         result.push_back("cpp.crc32");
         result.push_back("string.bytes");
+        for (const auto* type : {"int", "float", "bool", "byte", "str"})
+            result.push_back(std::string("object.binary.encode.") + type);
+        for (const auto* type : {"int", "float", "bool", "byte", "str", "string"})
+            result.push_back(std::string("object.binary.decode.") + type);
         return result;
     }();
     return names;
@@ -145,6 +150,14 @@ void install_std(ModuleAst&module){if(std::any_of(module.spaces.begin(),module.s
     SpaceAst object;object.name="object";object.non_type=true;const std::array names{"int","float","str","bool","byte","string"};for(auto source:names)for(auto target:names)if(source!=target)object.methods.push_back(method("object",std::string(source)+"_"+target,named_type(target),{named_type(source)},std::string("object.convert.")+source+"."+target,Visibility::static_access));
     object.methods.push_back(method("object", "string_bytes", Type::list(Type::byte), {Type::custom("string")},
         "string.bytes", Visibility::static_access));
+    for (const auto* name : {"int", "float", "bool", "byte", "str"}) {
+        object.methods.push_back(method("object", std::string(name) + "_bytes", Type::list(Type::byte),
+            {named_type(name)}, std::string("object.binary.encode.") + name, Visibility::static_access));
+    }
+    for (const auto* name : {"int", "float", "bool", "byte", "str", "string"}) {
+        object.methods.push_back(method("object", std::string("bytes_") + name, named_type(name),
+            {Type::list(Type::byte)}, std::string("object.binary.decode.") + name, Visibility::static_access));
+    }
     module.spaces.push_back(std::move(string_space));module.spaces.push_back(std::move(file));module.spaces.push_back(std::move(output));module.spaces.push_back(std::move(input_output));module.spaces.push_back(std::move(object));if(std::none_of(module.spaces.begin(),module.spaces.end(),[](const SpaceAst&space){return space.name=="List";})){SpaceAst list;list.name="List";list.non_type=true;list.list_template=true;module.spaces.push_back(std::move(list));}for(auto&space:module.spaces)for(auto&function:space.methods)function.non_type_owner=space.non_type;
 }
 void install_cpp(ModuleAst&module){
@@ -2082,6 +2095,43 @@ Value VirtualMachine::execute_c(const bytecode::Function&function,const std::vec
 Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&args){
     const auto&name=native_names().at(id);auto object=[](const Value&value){auto result=std::get_if<std::shared_ptr<ObjectValue>>(&value);if(!result||!*result)throw SourceError("native function requires an object");return *result;};auto text=[&](const Value&value)->const std::string&{auto result=object(value);if(result->type_name!="string")throw SourceError("string object required");return result->native_state;};auto make_string=[](std::string value)->Value{auto result=std::make_shared<ObjectValue>();result->type_name="string";result->native_state=std::move(value);return result;};
     if(name=="Error.init"){auto self=object(args.at(0));self->members.at(0)=std::get<std::string>(args.at(1));return std::monostate{};}if(name=="string.init"){auto self=object(args.at(0));self->native_state=std::get<std::string>(args.at(1));return std::int64_t{0};}if(name=="string.size")return static_cast<std::int64_t>(text(args.at(0)).size());if(name=="string.index"){const auto&value=text(args.at(0));auto index=std::get<std::int64_t>(args.at(1));if(index<0||static_cast<std::size_t>(index)>=value.size())throw SourceError("string index out of bounds");return std::string(1,value[static_cast<std::size_t>(index)]);}if(name=="string.paste")return make_string(text(args.at(0))+text(args.at(1)));if(name=="string.equal")return text(args.at(0))==text(args.at(1));if(name=="string.not_equal")return text(args.at(0))!=text(args.at(1));if(name=="string.int_str")return make_string(std::to_string(std::get<std::int64_t>(args.at(0))));
+    if (name.starts_with("object.binary.")) {
+        try {
+            if (name.starts_with("object.binary.encode.")) {
+                detail::BinaryBytes data;
+                if (name.ends_with(".int")) data = detail::encode_int(std::get<std::int64_t>(args.at(0)));
+                else if (name.ends_with(".float")) data = detail::encode_float(std::get<double>(args.at(0)));
+                else if (name.ends_with(".bool")) data = {std::get<bool>(args.at(0)) ? 1u : 0u};
+                else if (name.ends_with(".byte")) {
+                    auto value = std::get<std::int64_t>(args.at(0));
+                    if (value < 0 || value > 255) throw SourceError("byte value outside 0..255");
+                    data = {static_cast<std::uint64_t>(value)};
+                } else data = detail::encode_text(std::get<std::string>(args.at(0)), 512);
+                auto result = std::make_shared<ArrayValue>();
+                for (auto byte : data) result->elements.emplace_back(static_cast<std::int64_t>(byte));
+                return result;
+            }
+            auto* input = std::get_if<std::shared_ptr<ArrayValue>>(&args.at(0));
+            if (!input || !*input) throw SourceError("binary conversion requires List<byte>");
+            if ((*input)->elements.size() > 65536) throw SourceError("byte list exceeds 65536 elements");
+            detail::BinaryBytes data;
+            for (const auto& item : (*input)->elements) {
+                auto* byte = std::get_if<std::int64_t>(&item);
+                if (!byte || *byte < 0 || *byte > 255) throw SourceError("byte list values must be in 0..255");
+                data.push_back(static_cast<std::uint64_t>(*byte));
+            }
+            if (name.ends_with(".int")) return detail::decode_int(data);
+            if (name.ends_with(".float")) return detail::decode_float(data);
+            if (name.ends_with(".bool")) return detail::decode_single(data, true) != 0;
+            if (name.ends_with(".byte")) return static_cast<std::int64_t>(detail::decode_single(data));
+            if (name.ends_with(".str")) return detail::decode_text(data, 512);
+            return make_string(detail::decode_text(data));
+        } catch (const std::invalid_argument& error) {
+            throw SourceError(error.what());
+        } catch (const std::length_error& error) {
+            throw SourceError(error.what());
+        }
+    }
     if (name == "string.bytes") {
         const auto& value = text(args.at(0));
         if (value.size() > 65536) throw SourceError("string.bytes exceeds List<byte> capacity of 65536");

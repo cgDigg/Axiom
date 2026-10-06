@@ -174,6 +174,53 @@ C++ 数学包装
 ``cpp`` 还提供 ``abs``、``pow``、``min``、``to_string``、``stoi``、``stod``、
 ``sin``、``cos`` 和只读常量 ``cpp::PI``。这些接口拥有固定的 Axiom 类型签名。
 
+object 与字节列表的双向转换
+------------------------------------------
+
+导入 ``std`` 后，``object`` 非类型空间支持基本类型与 ``List<byte>`` 的显式二进制转换。
+``bytes`` 是转换函数名中的后缀，不是新增的数据类型。
+
+* ``int_bytes(int): List<byte>`` / ``bytes_int(List<byte>): int``：8 字节，小端序、有符号二进制补码；整数范围仍为 ``-4294967296..4294967296``。
+* ``float_bytes(float): List<byte>`` / ``bytes_float(List<byte>): float``：8 字节小端 IEEE 754 binary64，按原始位转换。
+* ``bool_bytes(bool): List<byte>`` / ``bytes_bool(List<byte>): bool``：1 字节，只允许 0 或 1。
+* ``byte_bytes(byte): List<byte>`` / ``bytes_byte(List<byte>): byte``：1 字节，值在 0..255。
+* ``str_bytes(str): List<byte>`` / ``bytes_str(List<byte>): str``：原始 UTF-8 字节，最多 512 字节。
+* ``string_bytes(string): List<byte>`` / ``bytes_string(List<byte>): string``：原始 UTF-8 字节，最多 65536 字节；正向接口与 ``text.bytes()`` 相同。
+
+.. code-block:: text
+
+   import std;
+
+   func main:int() {
+       value data:List<byte> = object::int_bytes(42);
+       value restored:int = object::bytes_int(data);
+       return restored;
+   }
+
+例如 ``object::int_bytes(258)`` 的元素依次是 ``2, 1, 0, 0, 0, 0, 0, 0``，
+``object::int_bytes(-1)`` 为八个 255。编码与宿主机器的字节序无关。
+浮点转换不是十进制字符串转换，保留负零、无穷和 NaN 原始位（包括载荷）；
+得到这些值后再进行运算仍按普通浮点规则处理。
+
+列表中不携带类型标签或长度前缀，解码时需要调用者选择正确的目标类型。
+整数和浮点解码必须恰好 8 字节，布尔和单字节解码必须恰好 1 字节；
+整数越界、布尔值不是 0/1、字节越界或错误长度会报运行时错误，不截断、不补零。
+``bytes_str`` 超过 512 字节也会拒绝，``bytes_string`` 最多 65536 字节。
+
+文本转换不添加末尾零，保留内嵌 ``\0``。按原始字节复制，不进行字符集重编码、
+Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致。
+编码每次产生新的列表，解码产生独立文本值，均不修改输入。
+原有 ``object::int_str`` 等数值/文本转换不变，这些二进制接口不替代它们。
+所有入口都有静态类型检查，不接受 ``List<int>`` 或固定数组代替 ``List<byte>``。
+这些原生入口是运行时函数，不能在 ``const`` 函数中调用。
+
+VM 和原生汇编 AOT 均支持。新 ID 按顺序追加为 69..79：
+69..73 对应 ``int/float/bool/byte/str_bytes``，74..79 对应
+``bytes_int/float/bool/byte/str/string``；已有 ``string_bytes`` 仍用 ID 68。
+旧 ID 不变，AOT 需部署新版 AxiomNative，入口为 ``axiom_native_builtin_69`` 到 ``axiom_native_builtin_79``。
+``binary_byte_conversions`` 与 ``binary_bytes_aot_execution`` 测试验证格式、边界、
+双向往返、浮点原始位和真实 VM / 原生 EXE / 动态库执行。
+
 CRC32 与字符串字节转换
 ----------------------
 

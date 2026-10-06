@@ -32,6 +32,7 @@
 #include "axiom/os_radom.hpp"
 #include "axiom/os_sleep.hpp"
 #include "axiom/crc32.hpp"
+#include "axiom/binary_bytes.hpp"
 
 // This entity library contains ordinary native operations, never AXBIN/VM code.
 namespace {
@@ -736,6 +737,79 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_68(const Argument* args) 
         for (const unsigned char byte : value) bytes.push_back(byte);
         return pointer(make_list(bytes));
     });
+}
+
+namespace {
+template<unsigned Id>
+std::uint64_t binary_conversion(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        using namespace axiom::detail;
+        if constexpr (Id >= 69 && Id <= 73) {
+            BinaryBytes bytes;
+            if constexpr (Id == 69) bytes = encode_int(integer(args[0]));
+            if constexpr (Id == 70) {
+                require(args[0].tag == AXIOM_NATIVE_FLOAT, "binary float argument required");
+                bytes = encode_float(std::bit_cast<double>(args[0].value));
+            }
+            if constexpr (Id == 71) {
+                require(args[0].tag == AXIOM_NATIVE_BOOL && args[0].value <= 1, "binary bool must be 0 or 1");
+                bytes = {args[0].value};
+            }
+            if constexpr (Id == 72) {
+                const auto value = integer(args[0]);
+                require(value >= 0 && value <= 255, "byte value outside 0..255");
+                bytes = {static_cast<std::uint64_t>(value)};
+            }
+            if constexpr (Id == 73) bytes = encode_text(str(args[0]), 512);
+            return pointer(make_list(bytes));
+        } else {
+            const auto* input = list(args[0]);
+            BinaryBytes bytes;
+            bytes.reserve(static_cast<std::size_t>(input->size));
+            for (std::uint64_t index = 0; index < input->size; ++index) bytes.push_back(input->data[index]);
+            if constexpr (Id == 74) return integer_result(decode_int(bytes));
+            if constexpr (Id == 75) return std::bit_cast<std::uint64_t>(decode_float(bytes));
+            if constexpr (Id == 76) return decode_single(bytes, true);
+            if constexpr (Id == 77) return integer_result(static_cast<std::int64_t>(decode_single(bytes)));
+            if constexpr (Id == 78) return pointer(make_str(decode_text(bytes, 512)));
+            if constexpr (Id == 79) return make_string(decode_text(bytes));
+        }
+    });
+}
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_69(const Argument* args) noexcept {
+    return binary_conversion<69>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_70(const Argument* args) noexcept {
+    return binary_conversion<70>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_71(const Argument* args) noexcept {
+    return binary_conversion<71>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_72(const Argument* args) noexcept {
+    return binary_conversion<72>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_73(const Argument* args) noexcept {
+    return binary_conversion<73>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_74(const Argument* args) noexcept {
+    return binary_conversion<74>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_75(const Argument* args) noexcept {
+    return binary_conversion<75>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_76(const Argument* args) noexcept {
+    return binary_conversion<76>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_77(const Argument* args) noexcept {
+    return binary_conversion<77>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_78(const Argument* args) noexcept {
+    return binary_conversion<78>(args);
+}
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_79(const Argument* args) noexcept {
+    return binary_conversion<79>(args);
 }
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_concat(const Argument* args) noexcept {

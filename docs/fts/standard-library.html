@@ -123,6 +123,44 @@ func main:int() {
 }</code></pre>
 <p><code>cpp</code> 还提供 <code>abs</code>、<code>pow</code>、<code>min</code>、<code>to_string</code>、<code>stoi</code>、<code>stod</code>、<br>
 <code>sin</code>、<code>cos</code> 和只读常量 <code>cpp::PI</code>。这些接口拥有固定的 Axiom 类型签名。</p>
+<h3>object 与字节列表的双向转换</h3>
+<p>导入 <code>std</code> 后，<code>object</code> 非类型空间支持基本类型与 <code>List&lt;byte&gt;</code> 的显式二进制转换。<br>
+<code>bytes</code> 是转换函数名中的后缀，不是新增的数据类型。</p>
+<ul>
+<li><code>int_bytes(int): List&lt;byte&gt;</code> / <code>bytes_int(List&lt;byte&gt;): int</code>：8 字节，小端序、有符号二进制补码；整数范围仍为 <code>-4294967296..4294967296</code>。</li>
+<li><code>float_bytes(float): List&lt;byte&gt;</code> / <code>bytes_float(List&lt;byte&gt;): float</code>：8 字节小端 IEEE 754 binary64，按原始位转换。</li>
+<li><code>bool_bytes(bool): List&lt;byte&gt;</code> / <code>bytes_bool(List&lt;byte&gt;): bool</code>：1 字节，只允许 0 或 1。</li>
+<li><code>byte_bytes(byte): List&lt;byte&gt;</code> / <code>bytes_byte(List&lt;byte&gt;): byte</code>：1 字节，值在 0..255。</li>
+<li><code>str_bytes(str): List&lt;byte&gt;</code> / <code>bytes_str(List&lt;byte&gt;): str</code>：原始 UTF-8 字节，最多 512 字节。</li>
+<li><code>string_bytes(string): List&lt;byte&gt;</code> / <code>bytes_string(List&lt;byte&gt;): string</code>：原始 UTF-8 字节，最多 65536 字节；正向接口与 <code>text.bytes()</code> 相同。</li>
+</ul>
+<pre><code>import std;
+
+func main:int() {
+    value data:List&lt;byte&gt; = object::int_bytes(42);
+    value restored:int = object::bytes_int(data);
+    return restored;
+}</code></pre>
+<p>例如 <code>object::int_bytes(258)</code> 的元素依次是 <code>2, 1, 0, 0, 0, 0, 0, 0</code>，<br>
+<code>object::int_bytes(-1)</code> 为八个 255。编码与宿主机器的字节序无关。<br>
+浮点转换不是十进制字符串转换，保留负零、无穷和 NaN 原始位（包括载荷）；<br>
+得到这些值后再进行运算仍按普通浮点规则处理。</p>
+<p>列表中不携带类型标签或长度前缀，解码时需要调用者选择正确的目标类型。<br>
+整数和浮点解码必须恰好 8 字节，布尔和单字节解码必须恰好 1 字节；<br>
+整数越界、布尔值不是 0/1、字节越界或错误长度会报运行时错误，不截断、不补零。<br>
+<code>bytes_str</code> 超过 512 字节也会拒绝，<code>bytes_string</code> 最多 65536 字节。</p>
+<p>文本转换不添加末尾零，保留内嵌 <code>\0</code>。按原始字节复制，不进行字符集重编码、<br>
+Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致。<br>
+编码每次产生新的列表，解码产生独立文本值，均不修改输入。<br>
+原有 <code>object::int_str</code> 等数值/文本转换不变，这些二进制接口不替代它们。<br>
+所有入口都有静态类型检查，不接受 <code>List&lt;int&gt;</code> 或固定数组代替 <code>List&lt;byte&gt;</code>。<br>
+这些原生入口是运行时函数，不能在 <code>const</code> 函数中调用。</p>
+<p>VM 和原生汇编 AOT 均支持。新 ID 按顺序追加为 69..79：<br>
+69..73 对应 <code>int/float/bool/byte/str_bytes</code>，74..79 对应<br>
+<code>bytes_int/float/bool/byte/str/string</code>；已有 <code>string_bytes</code> 仍用 ID 68。<br>
+旧 ID 不变，AOT 需部署新版 AxiomNative，入口为 <code>axiom_native_builtin_69</code> 到 <code>axiom_native_builtin_79</code>。<br>
+<code>binary_byte_conversions</code> 与 <code>binary_bytes_aot_execution</code> 测试验证格式、边界、<br>
+双向往返、浮点原始位和真实 VM <em>原生 EXE</em> 动态库执行。</p>
 <h3>CRC32 与字符串字节转换</h3>
 <p><code>cpp::crc32(a:List&lt;byte&gt;): int</code> 计算整个列表的 CRC-32/IEEE 校验值，只接收一个参数，<br>
 不接收第二个列表、种子或查找表。使用前导入 <code>cpp</code>；需要字符串转换时另外导入 <code>std</code>。</p>
