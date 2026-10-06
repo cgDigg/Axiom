@@ -176,6 +176,12 @@ void install_std(ModuleAst&module){if(std::any_of(module.spaces.begin(),module.s
     SpaceAst file;file.name="file";file.methods.push_back(method("file","init",Type::integer,{Type::string},"file.init",Visibility::public_access));file.methods.push_back(method("file","read",Type::custom("string"),{},"file.read",Visibility::public_access));file.methods.push_back(method("file","write",Type::integer,{Type::custom("string")},"file.write",Visibility::public_access));file.methods.push_back(method("file","overwrite",Type::integer,{Type::custom("string")},"file.overwrite",Visibility::public_access));file.methods.push_back(method("file","size",Type::integer,{},"file.size",Visibility::public_access));file.methods.push_back(method("file","binary",Type::boolean,{},"file.binary",Visibility::public_access));file.methods.push_back(method("file","bread",Type::list(Type::byte),{},"file.bread",Visibility::public_access));file.methods.push_back(method("file","bwrite",Type::integer,{Type::list(Type::byte)},"file.bwrite",Visibility::public_access));file.methods.push_back(method("file","boverwrite",Type::integer,{Type::list(Type::byte)},"file.boverwrite",Visibility::public_access));
     SpaceAst output;output.name="oiput";output.non_type=true;output.methods.push_back(method("oiput","printf",Type::integer,{Type::custom("string")},"oiput.printf",Visibility::static_access));output.methods.push_back(method("oiput","input",Type::custom("string"),{Type::custom("string")},"oiput.input",Visibility::static_access));
     SpaceAst input_output;input_output.name="ioput";input_output.non_type=true;input_output.methods.push_back(method("ioput","printf",Type::integer,{Type::custom("string")},"oiput.printf",Visibility::static_access));input_output.methods.push_back(method("ioput","input",Type::custom("string"),{Type::custom("string")},"oiput.input",Visibility::static_access));
+    for (auto* space : {&input_output, &output}) {
+        space->methods.push_back(method(space->name, "byte_int", Type::integer,
+            {Type::byte}, "object.convert.byte.int", Visibility::static_access));
+        space->methods.push_back(method(space->name, "int_byte", Type::byte,
+            {Type::integer}, "object.convert.int.byte", Visibility::static_access));
+    }
     SpaceAst object;object.name="object";object.non_type=true;const std::array names{"int","float","str","bool","byte","string"};for(auto source:names)for(auto target:names)if(source!=target)object.methods.push_back(method("object",std::string(source)+"_"+target,named_type(target),{named_type(source)},std::string("object.convert.")+source+"."+target,Visibility::static_access));
     object.methods.push_back(method("object", "string_bytes", Type::list(Type::byte), {Type::custom("string")},
         "string.bytes", Visibility::static_access));
@@ -2442,6 +2448,11 @@ Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&a
 #else
         return std::string("unknown");
 #endif
+    }
+    if(name=="object.convert.int.byte"){
+        auto* value=std::get_if<std::int64_t>(&args.at(0));
+        if(!value||*value<0||*value>255)throw SourceError("byte value outside 0..255");
+        return *value;
     }
     if(name.starts_with("object.convert.")){auto split=name.rfind('.');auto target=name.substr(split+1);Value value=args.at(0);std::string string_value;if(auto*string=std::get_if<std::string>(&value))string_value=*string;else if(auto*object_value=std::get_if<std::shared_ptr<ObjectValue>>(&value))string_value=(*object_value)->native_state;else if(auto*integer=std::get_if<std::int64_t>(&value))string_value=std::to_string(*integer);else if(auto*floating=std::get_if<double>(&value))string_value=std::to_string(*floating);else if(auto*boolean=std::get_if<bool>(&value))string_value=*boolean?"true":"false";if(target=="string")return make_string(string_value);if(target=="str")return string_value;if(target=="int"||target=="byte")return std::stoll(string_value);if(target=="float")return std::stod(string_value);if(target=="bool")return string_value=="true";}
     throw SourceError("unsupported native function: "+name);

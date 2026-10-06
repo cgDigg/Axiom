@@ -116,8 +116,13 @@ bool supported_builtin(const bytecode::Function& function) {
                 const auto source = types[source_index];
                 const auto target = types[target_index];
                 if (source != target && code++ == id) {
-                    return function.symbol == "_NI_Cobject_____F" + std::string(source) + "_" +
+                    const auto suffix = "_F" + std::string(source) + "_" +
                         std::string(target) + std::string(codes[source_index]) + std::string(codes[target_index]);
+                    if (function.symbol == "_NI_Cobject____" + suffix) return true;
+                    const bool byte_conversion = (source == "byte" && target == "int") ||
+                        (source == "int" && target == "byte");
+                    return byte_conversion && (function.symbol == "_NI_Cioput____" + suffix ||
+                        function.symbol == "_NI_Coiput____" + suffix);
                 }
             }
         }

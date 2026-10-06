@@ -181,6 +181,9 @@ add_test(NAME logical_operator_overloads COMMAND logical_operator_tests)
 add_executable(fhandle_tests tools/tests/fhandle_tests.cpp)
 target_link_libraries(fhandle_tests PRIVATE axiom_bytecode)
 add_test(NAME function_handles COMMAND fhandle_tests)
+add_executable(ioput_byte_tests tools/tests/ioput_byte_tests.cpp)
+target_link_libraries(ioput_byte_tests PRIVATE axiom_bytecode)
+add_test(NAME ioput_byte_conversions COMMAND ioput_byte_tests)
 if(MSVC)
     target_compile_options(aot_stdlib_tests PRIVATE /utf-8)
 endif()
@@ -220,8 +223,12 @@ if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
     add_test(NAME fhandle_aot_execution COMMAND fhandle_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
     set_tests_properties(fhandle_aot_execution PROPERTIES TIMEOUT 60)
+    add_test(NAME ioput_byte_aot_execution COMMAND ioput_byte_tests
+        "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    set_tests_properties(ioput_byte_aot_execution PROPERTIES TIMEOUT 60)
     if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
         set_tests_properties(fhandle_aot_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+        set_tests_properties(ioput_byte_aot_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
     endif()
     add_test(NAME compile_time_aot_execution COMMAND compile_time_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")

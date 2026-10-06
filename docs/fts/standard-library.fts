@@ -138,6 +138,25 @@ value empty:string = null;
 ` ioput::printf(string) ` 输出文本，` ioput::input(string) ` 显示提示并读取一行。
 旧名称 ` oiput ` 仍为兼容别名。
 
+` ioput::byte_int(value:byte):int ` 返回字节对应的无符号整数值（0～255），
+` ioput::int_byte(value:int):byte ` 进行反向转换，超出 0～255 时报告运行时错误，
+不截断、不取模，也不是字符编码转换。这两个类型匹配入口也可以通过 ` oiput ` 调用，
+与 ` object::byte_int ` / ` object::int_byte ` 使用相同转换实现。
+
+:: codebox{
+import std;
+func main:int() {
+    value data:byte = ioput::int_byte(255);
+    return ioput::byte_int(data);
+}
+}
+
+` byte_int ` 不接受 ` bool `、` str ` 或普通 ` int ` 参数；先用
+` int_byte ` 将整数转换成 ` byte `。函数也可赋给相应显式签名的 ` fhandle `。
+` ioput_byte_conversions ` 和 ` ioput_byte_aot_execution ` 验证边界、
+类型错误、旧名称及 VM / 汇编 AOT 执行，不改变原有原生函数编号。
+
+
 文件
 ++
 
