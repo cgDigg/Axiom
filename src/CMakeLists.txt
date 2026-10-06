@@ -51,7 +51,7 @@ target_compile_definitions(axiom_core PRIVATE AXIOM_CORE_BUILD)
 target_include_directories(axiom_core PUBLIC include)
 target_link_libraries(axiom_core PRIVATE axiom_bytecode)
 if(MSVC)
-    target_compile_options(axiom_bytecode PRIVATE /W4 /utf-8 /permissive-)
+    target_compile_options(axiom_bytecode PRIVATE /W4 /utf-8 /permissive- /MP)
 else()
     target_compile_options(axiom_bytecode PRIVATE -Wall -Wextra -Wpedantic)
 endif()
@@ -254,6 +254,9 @@ endif()
 if(WIN32)
     find_program(AXIOM_POWERSHELL NAMES pwsh powershell)
     if(AXIOM_POWERSHELL)
+        add_test(NAME parallel_build_script COMMAND "${AXIOM_POWERSHELL}"
+            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/parallel_build_test.ps1"
+            -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME inline_const_documentation COMMAND "${AXIOM_POWERSHELL}"
             -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/inline_const_documentation_test.ps1"
             -Compiler "$<TARGET_FILE:axiomc>" -Vm "$<TARGET_FILE:axiom>"

@@ -3,6 +3,9 @@ setlocal EnableExtensions
 cd /d "%~dp0" || exit /b 1
 set "BUILD_DIR=%CD%\build"
 set "DIST_DIR=%CD%\dist"
+set "BUILD_JOBS=%CMAKE_BUILD_PARALLEL_LEVEL%"
+if not defined BUILD_JOBS set "BUILD_JOBS=%NUMBER_OF_PROCESSORS%"
+if not defined BUILD_JOBS set "BUILD_JOBS=1"
 where cmake.exe >nul 2>&1 || goto :cmake_missing
 if /i "%~1"=="--check" (
     echo [SUCCESS] Native C++20 build environment is ready.
@@ -16,7 +19,7 @@ if exist "%DIST_DIR%" (
 if exist "%BUILD_DIR%" goto :stale_build
 for /f %%I in ('dir /b "%DIST_DIR%" 2^>nul') do goto :stale_dist
 cmake -S "%CD%" -B "%BUILD_DIR%" -A x64 || goto :failed
-cmake --build "%BUILD_DIR%" --config Release --parallel || goto :failed
+cmake --build "%BUILD_DIR%" --config Release --parallel "%BUILD_JOBS%" || goto :failed
 ctest --test-dir "%BUILD_DIR%" -C Release --output-on-failure || goto :failed
 cmake --install "%BUILD_DIR%" --config Release --prefix "%DIST_DIR%" || goto :failed
 rmdir /s /q "%BUILD_DIR%"
