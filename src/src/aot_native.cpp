@@ -161,7 +161,11 @@ Signature signature(const bytecode::Function& function, const ObjectKinds& objec
     if (marker == std::string::npos) {
         fail(function, function.code_offset, "unsupported native signature");
     }
-    const auto codes = function.symbol.substr(marker + 2 + function.name.size());
+    auto codes = function.symbol.substr(marker + 2 + function.name.size());
+    // Instance operators encode the self position in their names; it is not
+    // a type code. Their implicit receiver is handled separately below.
+    if (codes.starts_with("$self_left")) codes.erase(0, 10);
+    else if (codes.starts_with("$self_right")) codes.erase(0, 11);
     Signature result;
     const bool receives_self = ((function.flags & 0xe0000000u) == 0 && (function.flags & 1u) != 0) ||
         (supported_builtin(function) && ((function.flags & 0x7fffffffu) <= 2 ||

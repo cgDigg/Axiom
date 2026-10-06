@@ -6,6 +6,8 @@ public:
     using Environment = std::unordered_map<std::string, Value>;
 
     explicit CompileTimeEngine(ModuleAst& module) : module_(module) {}
+    void additional_functions(std::vector<FunctionAst>& functions) { additional_ = &functions; }
+    static bytecode::Constant constant(const Value& value) { return scalar(value); }
 
     Value evaluate(Expr& expression, Environment& environment) {
         steps_ = 0;
@@ -102,6 +104,7 @@ public:
         for (auto& function : module_.functions) if (matches(function)) return &function;
         for (auto& space : module_.spaces)
             for (auto& function : space.methods) if (matches(function)) return &function;
+        if (additional_) for (auto& function : *additional_) if (matches(function)) return &function;
         return nullptr;
     }
 
@@ -150,6 +153,7 @@ public:
 
 private:
     ModuleAst& module_;
+    std::vector<FunctionAst>* additional_{};
     std::size_t steps_{}, depth_{};
     std::unordered_set<const GlobalAst*> evaluating_globals_;
     enum class Flow { next, returned, stopped, continued };
@@ -388,6 +392,12 @@ private:
         }
         if (auto* binary_expr = dynamic_cast<BinaryExpr*>(&expression)) {
             auto left = eval(*binary_expr->left, environment, caller, constructing);
+            if (binary_expr->op == "not") {
+                if (!binary_expr->overloaded) return !boolean(left);
+                auto* callee = target(expression);
+                if (!callee) throw SourceError("const not operator body is unavailable");
+                return callee->owner.empty() ? invoke(*callee, {left}) : invoke(*callee, {}, left);
+            }
             if (!binary_expr->overloaded && binary_expr->op == "and" && !boolean(left)) return false;
             if (!binary_expr->overloaded && binary_expr->op == "or" && boolean(left)) return true;
             auto right = eval(*binary_expr->right, environment, caller, constructing);

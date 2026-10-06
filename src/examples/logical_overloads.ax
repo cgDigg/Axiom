@@ -1,0 +1,24 @@
+class Flag {
+    value value:private int;
+
+    func init:public void(value:int) {
+        member$value = argv$value;
+    }
+
+    func not:public operator bool(self) {
+        return member$value == 0;
+    }
+
+    func and:public operator bool(self, right:int) {
+        return member$value != 0 and right != 0;
+    }
+}
+
+func main:int() {
+    value off:Flag = Flag(0);
+    value on:Flag = Flag(1);
+    if not off and (on and 1); {
+        return 42;
+    }
+    return 0;
+}

@@ -34,7 +34,7 @@ func main:int() {
 <p>这里的返回类型分别是 <code>operator int</code>。如果只写 <code>:int</code>，编译器会报告错误；<br>
 <code>operator</code> 不能用于普通函数的返回类型。</p>
 <h3><code>self</code> 的位置</h3>
-<p>操作符方法必须有且只有一个裸 <code>self</code> 和一个普通参数。<code>self</code> 不需要类型和名称，<br>
+<p>二元操作符方法必须有且只有一个裸 <code>self</code> 和一个普通参数。<code>self</code> 不需要类型和名称，<br>
 它的位置决定当前实例位于表达式哪一侧：</p>
 <ul>
 <li><code>func +:operator int(self, int right)</code> 匹配 <code>number + 1</code>；</li>
@@ -65,6 +65,63 @@ func *:operator int(int left, Number right) {
 <p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有<br>
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>%</code>、<code>==</code>、<code>!=</code>、<br>
-<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code> 和 <code>=&gt;</code>。</p>
+<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code>、<code>=&gt;</code>、<code>[]</code>、<code>and</code>、<code>or</code> 和一元 <code>not</code>。</p>
+<h3>逻辑操作符重载</h3>
+<p><code>and</code> 和 <code>or</code> 是二元操作符，沿用两个普通参数或 <code>self</code> 加一个参数的声明规则。<br>
+<code>not</code> 是一元操作符：自由函数必须恰好有一个带类型参数；实例方法只写一个裸 <code>self</code>。<br>
+三个操作符的返回类型都必须包含 <code>operator</code> 标记；可以返回 <code>bool</code> 或其他合法类型，<br>
+但用于 <code>if</code>、<code>while</code>、<code>compif</code> 条件时，整个条件仍必须是 <code>bool</code>。<br>
+<code>!value</code> 与 <code>not value</code> 使用同一个 <code>not</code> 操作符查找，不会通过 <code>== false</code> 间接调用比较重载。</p>
+<pre><code>class Flag {
+    value value:private int;
+
+    func init:public void(value:int) {
+        member$value = argv$value;
+    }
+
+    func not:public operator bool(self) {
+        return member$value == 0;
+    }
+
+    func and:public operator bool(self, right:int) {
+        return member$value != 0 and right != 0;
+    }
+}
+
+func main:int() {
+    value off:Flag = Flag(0);
+    value on:Flag = Flag(1);
+    if not off and (on and 1); {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<p>自由函数示例为 <code>func not:operator bool(value:int)</code>、<br>
+<code>func and:operator bool(left:int, right:int)</code> 和 <code>func or:operator int(left:int, right:int)</code>。<br>
+它们也可以声明在命名空间中。精确匹配优先于泛型，成员与自由函数同样适合时报告二义性；<br>
+私有访问和继承仍遵守已有规则。</p>
+<h4>短路与求值顺序</h4>
+<p>没有匹配重载时，<code>and</code> / <code>or</code> 只接受 <code>bool</code>，仍按内置规则短路：<br>
+<code>false and expr</code> 不执行右侧，<code>true or expr</code> 不执行右侧。<br>
+<code>not</code> 没有匹配重载时也只接受 <code>bool</code>。声明匹配 <code>bool</code> 的重载可以覆盖内置行为。</p>
+<p>匹配重载后，它们是普通函数调用，不进行短路：左、右操作数从左到右各求值一次，<br>
+即使左侧值在内置规则下会短路，也必须执行右侧。<br>
+<code>self</code> 在右边只改变调用参数的排列，不改变操作数的求值顺序。<br>
+一元 <code>not</code> 的操作数只求值一次。若需要短路副作用，应使用普通布尔表达式或显式 <code>if</code>。<br>
+优先级不变：<code>not</code> 高于二元操作，<code>and</code> 高于 <code>or</code>；括号可明确组合顺序。</p>
+<h4>泛型、编译期和后端</h4>
+<p>支持 <code>auto</code> 泛型及自由函数 <code>inline</code>；<code>const operator</code> 仍必须能编译期求值，<br>
+不能调用非 <code>const</code> 函数或外部资源，不能修改成员或引用数据。<br>
+值表达式中的 <code>compif</code> 会按逻辑重载规则选择操作符，无法编译期计算时报告错误。<br>
+继承的成员操作符和导入库的操作符也参加查找；公开的自由 <code>not</code> 按 <code>free_operator</code><br>
+记录进 <code>.symbol</code>，其中只有一个参数，成员 <code>not</code> 使用 <code>operator_left</code> 和零个普通参数。</p>
+<p>VM、汇编 AOT、内联展开及 <code>const</code> 求值都按实际操作数数量调用：<br>
+<code>not</code> 一个，<code>and</code> / <code>or</code> 两个。不新增字节码指令，不改变原有内置逻辑指令。<br>
+后端原有的类型限制仍适用：VM 可以调用继承的操作符；目前 AOT 对派生实例<br>
+传给基类方法的 <code>self</code> 类型严格检查，可能报告 <code>call argument type does not match native signature</code>，<br>
+不会自动退回 VM。<br>
+<code>logical_operator_overloads</code> 与 <code>logical_operator_aot_execution</code> 验证自由/成员重载、<br>
+泛型、<code>inline</code>、<code>const</code>、二义性、权限、短路、副作用次序、库导入及原生执行。<br>
+仓库完整示例为 <code>src/examples/logical_overloads.ax</code>。</p>
 </body>
 </html>

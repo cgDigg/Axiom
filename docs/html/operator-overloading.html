@@ -64,7 +64,7 @@ func main:int() {
 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 不能用于普通函数的返回类型。</p>
 <section id="self">
 <h2><span class="section-number">12.1. </span><code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置<a class="headerlink" href="#self" title="Link to this heading">¶</a></h2>
-<p>操作符方法必须有且只有一个裸 <code class="docutils literal notranslate"><span class="pre">self</span></code> 和一个普通参数。<code class="docutils literal notranslate"><span class="pre">self</span></code> 不需要类型和名称，
+<p>二元操作符方法必须有且只有一个裸 <code class="docutils literal notranslate"><span class="pre">self</span></code> 和一个普通参数。<code class="docutils literal notranslate"><span class="pre">self</span></code> 不需要类型和名称，
 它的位置决定当前实例位于表达式哪一侧：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">+:operator</span> <span class="pre">int(self,</span> <span class="pre">int</span> <span class="pre">right)</span></code> 匹配 <code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">+</span> <span class="pre">1</span></code>；</p></li>
@@ -101,7 +101,72 @@ func *:operator int(int left, Number right) {
 <p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code>、<code class="docutils literal notranslate"><span class="pre">%</span></code>、<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code>、
-<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">=&lt;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">=&gt;</span></code>。</p>
+<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">=&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">=&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">[]</span></code>、<code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 和一元 <code class="docutils literal notranslate"><span class="pre">not</span></code>。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">12.4. </span>逻辑操作符重载<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">and</span></code> 和 <code class="docutils literal notranslate"><span class="pre">or</span></code> 是二元操作符，沿用两个普通参数或 <code class="docutils literal notranslate"><span class="pre">self</span></code> 加一个参数的声明规则。
+<code class="docutils literal notranslate"><span class="pre">not</span></code> 是一元操作符：自由函数必须恰好有一个带类型参数；实例方法只写一个裸 <code class="docutils literal notranslate"><span class="pre">self</span></code>。
+三个操作符的返回类型都必须包含 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 标记；可以返回 <code class="docutils literal notranslate"><span class="pre">bool</span></code> 或其他合法类型，
+但用于 <code class="docutils literal notranslate"><span class="pre">if</span></code>、<code class="docutils literal notranslate"><span class="pre">while</span></code>、<code class="docutils literal notranslate"><span class="pre">compif</span></code> 条件时，整个条件仍必须是 <code class="docutils literal notranslate"><span class="pre">bool</span></code>。
+<code class="docutils literal notranslate"><span class="pre">!value</span></code> 与 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">value</span></code> 使用同一个 <code class="docutils literal notranslate"><span class="pre">not</span></code> 操作符查找，不会通过 <code class="docutils literal notranslate"><span class="pre">==</span> <span class="pre">false</span></code> 间接调用比较重载。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Flag {
+    value value:private int;
+
+    func init:public void(value:int) {
+        member$value = argv$value;
+    }
+
+    func not:public operator bool(self) {
+        return member$value == 0;
+    }
+
+    func and:public operator bool(self, right:int) {
+        return member$value != 0 and right != 0;
+    }
+}
+
+func main:int() {
+    value off:Flag = Flag(0);
+    value on:Flag = Flag(1);
+    if not off and (on and 1); {
+        return 42;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+<p>自由函数示例为 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">not:operator</span> <span class="pre">bool(value:int)</span></code>、
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">and:operator</span> <span class="pre">bool(left:int,</span> <span class="pre">right:int)</span></code> 和 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">or:operator</span> <span class="pre">int(left:int,</span> <span class="pre">right:int)</span></code>。
+它们也可以声明在命名空间中。精确匹配优先于泛型，成员与自由函数同样适合时报告二义性；
+私有访问和继承仍遵守已有规则。</p>
+<section id="id5">
+<h3><span class="section-number">12.4.1. </span>短路与求值顺序<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
+<p>没有匹配重载时，<code class="docutils literal notranslate"><span class="pre">and</span></code> / <code class="docutils literal notranslate"><span class="pre">or</span></code> 只接受 <code class="docutils literal notranslate"><span class="pre">bool</span></code>，仍按内置规则短路：
+<code class="docutils literal notranslate"><span class="pre">false</span> <span class="pre">and</span> <span class="pre">expr</span></code> 不执行右侧，<code class="docutils literal notranslate"><span class="pre">true</span> <span class="pre">or</span> <span class="pre">expr</span></code> 不执行右侧。
+<code class="docutils literal notranslate"><span class="pre">not</span></code> 没有匹配重载时也只接受 <code class="docutils literal notranslate"><span class="pre">bool</span></code>。声明匹配 <code class="docutils literal notranslate"><span class="pre">bool</span></code> 的重载可以覆盖内置行为。</p>
+<p>匹配重载后，它们是普通函数调用，不进行短路：左、右操作数从左到右各求值一次，
+即使左侧值在内置规则下会短路，也必须执行右侧。
+<code class="docutils literal notranslate"><span class="pre">self</span></code> 在右边只改变调用参数的排列，不改变操作数的求值顺序。
+一元 <code class="docutils literal notranslate"><span class="pre">not</span></code> 的操作数只求值一次。若需要短路副作用，应使用普通布尔表达式或显式 <code class="docutils literal notranslate"><span class="pre">if</span></code>。
+优先级不变：<code class="docutils literal notranslate"><span class="pre">not</span></code> 高于二元操作，<code class="docutils literal notranslate"><span class="pre">and</span></code> 高于 <code class="docutils literal notranslate"><span class="pre">or</span></code>；括号可明确组合顺序。</p>
+</section>
+<section id="id6">
+<h3><span class="section-number">12.4.2. </span>泛型、编译期和后端<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<p>支持 <code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型及自由函数 <code class="docutils literal notranslate"><span class="pre">inline</span></code>；<code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">operator</span></code> 仍必须能编译期求值，
+不能调用非 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数或外部资源，不能修改成员或引用数据。
+值表达式中的 <code class="docutils literal notranslate"><span class="pre">compif</span></code> 会按逻辑重载规则选择操作符，无法编译期计算时报告错误。
+继承的成员操作符和导入库的操作符也参加查找；公开的自由 <code class="docutils literal notranslate"><span class="pre">not</span></code> 按 <code class="docutils literal notranslate"><span class="pre">free_operator</span></code>
+记录进 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code>，其中只有一个参数，成员 <code class="docutils literal notranslate"><span class="pre">not</span></code> 使用 <code class="docutils literal notranslate"><span class="pre">operator_left</span></code> 和零个普通参数。</p>
+<p>VM、汇编 AOT、内联展开及 <code class="docutils literal notranslate"><span class="pre">const</span></code> 求值都按实际操作数数量调用：
+<code class="docutils literal notranslate"><span class="pre">not</span></code> 一个，<code class="docutils literal notranslate"><span class="pre">and</span></code> / <code class="docutils literal notranslate"><span class="pre">or</span></code> 两个。不新增字节码指令，不改变原有内置逻辑指令。
+后端原有的类型限制仍适用：VM 可以调用继承的操作符；目前 AOT 对派生实例
+传给基类方法的 <code class="docutils literal notranslate"><span class="pre">self</span></code> 类型严格检查，可能报告 <code class="docutils literal notranslate"><span class="pre">call</span> <span class="pre">argument</span> <span class="pre">type</span> <span class="pre">does</span> <span class="pre">not</span> <span class="pre">match</span> <span class="pre">native</span> <span class="pre">signature</span></code>，
+不会自动退回 VM。
+<code class="docutils literal notranslate"><span class="pre">logical_operator_overloads</span></code> 与 <code class="docutils literal notranslate"><span class="pre">logical_operator_aot_execution</span></code> 验证自由/成员重载、
+泛型、<code class="docutils literal notranslate"><span class="pre">inline</span></code>、<code class="docutils literal notranslate"><span class="pre">const</span></code>、二义性、权限、短路、副作用次序、库导入及原生执行。
+仓库完整示例为 <code class="docutils literal notranslate"><span class="pre">src/examples/logical_overloads.ax</span></code>。</p>
+</section>
 </section>
 </section>
 
@@ -147,6 +212,7 @@ func *:operator int(int left, Number right) {
 <li class="toctree-l2"><a class="reference internal" href="#self">12.1. <code class="docutils literal notranslate"><span class="pre">self</span></code> 的位置</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">12.2. 自由函数和命名空间操作符</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">12.3. 查找与匹配</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">12.4. 逻辑操作符重载</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>

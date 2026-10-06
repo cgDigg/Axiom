@@ -27,6 +27,12 @@ try {
     $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))
     $aotHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'bytecode-and-aot.html'))
+    $logicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'operator-overloading.html'))
+    if (-not $logicalHtml.Contains('func not:public operator bool(self)') -or
+        -not $logicalHtml.Contains('func and:public operator bool(self, right:int)') -or
+        -not $logicalHtml.Contains('logical_operator_aot_execution')) {
+        throw 'Logical operator overload syntax, semantics or native tests are missing'
+    }
     $practicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'practical-standard-library.html'))
     $osHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'os-library.html'))
     $standardHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'standard-library.html'))
