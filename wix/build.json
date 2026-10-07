@@ -1,10 +1,16 @@
 {
     "software name":"",
     "software version":"",
-    "software file":[""],"//1":"可以是通配符或者是具体名称",
+    "software file":{
+        "rootpath":"","//0":"搜索根目录，相对 build.json；空表示 build.json 所在目录。安装包内的目录结构相对此目录",
+        "addfile":[""],"//1":"相对 rootpath 的通配符或具体文件名"
+    },
     "setting":{
         "language":"zh-CN","//0":"安装包语言，例如 zh-CN、en-US、ja-JP",
-        "add path":true,"//1":"是否询问用户把安装位置加入path",
+        "add path":{
+            "chioce":false,"//0":"是否把安装目录加入系统 PATH（false 表示不加入）",
+            "path":"","//1":"叠加在 [INSTALLFOLDER] 之后的路径，空=[INSTALLFOLDER]，bin=[INSTALLFOLDER]\\bin，也可以写绝对路径"
+        },"//1":"安装时写入系统 PATH 的目录设置",
         "add folder":false,"//2":"是否询问用户增加桌面快捷方式",
         "normal install path":"","//3":"软件默认安装位置,null就是默认原来的",
         "lisense":{

@@ -1,6 +1,6 @@
 {
     "software name": "Axiom",
-    "software version": "1.1.9",
+    "software version": "1.2.1",
     "software file": [
         "dist/bin/*"
     ],
@@ -34,9 +34,9 @@
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode": "03DEAD8B-D3CE-492B-929D-C9777A6E1776",
             "//10": "版本号，空就会自动生成并填入此json",
-            "ProductCodeDigitalVersion": 4
+            "ProductCodeDigitalVersion": 5
         }
     },
-    "software digital version": 4,
+    "software digital version": 5,
     "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }

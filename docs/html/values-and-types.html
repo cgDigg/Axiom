@@ -91,10 +91,19 @@ pair[1] = 2;
 <p>使用变量下标读取时，编译器要求数组的所有元素都已初始化。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">2.4. </span>运算<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.4. </span>字符串转义<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>字符串转义 <code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\0</span></code> 分别生成换行、制表符、回车和
+NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code>。例如
+<code class="docutils literal notranslate"><span class="pre">&quot;A\0B&quot;</span></code> 的长度为 3，不会把 NUL 当成字符串结束位置；向系统 C 字符串接口
+传递时必须进行相应检查，<code class="docutils literal notranslate"><span class="pre">os::command</span></code> 会拒绝含 NUL 的命令并返回 -1。</p>
+</section>
+<section id="id6">
+<h2><span class="section-number">2.5. </span>运算<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>数值支持 <code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code> 和 <code class="docutils literal notranslate"><span class="pre">%</span></code>。<code class="docutils literal notranslate"><span class="pre">int</span></code> 与 <code class="docutils literal notranslate"><span class="pre">float</span></code> 可以混合
 参与数值运算，除法结果总是 <code class="docutils literal notranslate"><span class="pre">float</span></code>。两个 <code class="docutils literal notranslate"><span class="pre">str</span></code> 可以使用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，
 但不会把数字隐式转换成字符串。</p>
+<p><code class="docutils literal notranslate"><span class="pre">==</span></code> 和 <code class="docutils literal notranslate"><span class="pre">!=</span></code> 会优先查询操作符重载。没有匹配重载且两边类型不同时，编译器直接将
+<code class="docutils literal notranslate"><span class="pre">==</span></code> 折叠为 <code class="docutils literal notranslate"><span class="pre">false</span></code>、将 <code class="docutils literal notranslate"><span class="pre">!=</span></code> 折叠为 <code class="docutils literal notranslate"><span class="pre">true</span></code>，不会在运行时尝试错误的类型转换。</p>
 </section>
 </section>
 
@@ -130,7 +139,8 @@ pair[1] = 2;
 <li class="toctree-l2"><a class="reference internal" href="#id2">2.1. 变量声明</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">2.2. 常量与释放</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">2.3. 定长数组</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">2.4. 运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">2.4. 字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">2.5. 运算</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
@@ -149,7 +159,12 @@ pair[1] = 2;
 <li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">19. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">

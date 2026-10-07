@@ -50,12 +50,19 @@ light.exe -nologo -ext WixUIExtension -cultures:zh-cn `
 {
     "software name": "Axiom",
     "software version": "1.1.1",
-    "software file": [
-        "dist/bin/*"
-    ],
+    "software file": {
+        "rootpath": "dist",
+        "addfile": [
+            "bin/*",
+            "data/**/*.json"
+        ]
+    },
     "setting": {
         "language": "zh-CN",
-        "add path": true,
+        "add path": {
+            "chioce": true,
+            "path": "bin"
+        },
         "add folder": false,
         "normal install path": null,
         "lisense": {
@@ -123,24 +130,62 @@ JSON 中以 `//0`、`//1` 等命名的属性只是说明文字，生成器不会
 
 ### `software file`
 
-需要打包的文件列表。路径相对于 `build.json` 所在目录，可以使用具体名称或通配符。
+需要打包的文件规则。支持对象形式（推荐）和旧数组形式。
 
 ```json
-"software file": [
-    "dist/bin/*",
-    "assets/**/*.json",
-    "README.md"
-]
+"software file": {
+    "rootpath": "dist",
+    "addfile": [
+        "bin/*",
+        "data/**/*.json",
+        "README.md"
+    ]
+}
 ```
+
+#### `rootpath`
+
+搜索根目录，相对于 `build.json` 所在目录；也可以写绝对路径。留空或 `""` 时表示 `build.json` 所在目录本身。
+
+```json
+"rootpath": "dist/bin"
+```
+
+`rootpath` 同时决定安装包内的目录结构：匹配到的文件会以**相对于 `rootpath`** 的路径放进安装目录。
+
+| rootpath | addfile | 安装后的位置 |
+|---|---|---|
+| `""` | `["dist/bin/*"]` | `[INSTALLFOLDER]\dist\bin\` |
+| `"dist"` | `["bin/*"]` | `[INSTALLFOLDER]\bin\` |
+| `"dist/bin"` | `["*"]` | `[INSTALLFOLDER]\` |
+| `"dist/bin"` | `["**/*"]` | `[INSTALLFOLDER]\`（含子目录） |
+
+#### `addfile`
+
+相对 `rootpath` 的文件规则数组，可以使用具体名称或通配符。
 
 说明：
 
 - `*` 匹配当前目录中的项目。
 - `**` 配合 `recursive` 语义递归匹配子目录。
 - 只会打包文件，不会把空目录加入 MSI。
+- 匹配到的文件必须位于 `rootpath` 之内。
 - 匹配不到任何文件时生成失败。
 - 单个规则没有匹配项时显示警告；只要其他规则仍匹配到文件，生成可以继续。
-- 不允许打包 `build.json` 所在目录之外的文件。
+- `rootpath` 指向 `build.json` 目录之外时显示警告，仍会继续生成。
+
+#### 旧数组形式
+
+下面的写法仍然可用，等价于 `rootpath` 为 `""`、`addfile` 为该数组：
+
+```json
+"software file": [
+    "dist/bin/*",
+    "README.md"
+]
+```
+
+此时安装包内的目录结构保留 `build.json` 之下的完整相对路径。
 
 ## 5. `setting` 字段
 
@@ -170,13 +215,39 @@ JSON 中以 `//0`、`//1` 等命名的属性只是说明文字，生成器不会
 
 ### `add path`
 
-为 `true` 时，安装界面显示“添加安装目录到系统 PATH”复选框，默认选中。
+控制是否把安装目录下的某个目录写入系统 PATH。
 
 ```json
-"add path": true
+"add path": {
+    "chioce": true,
+    "path": "bin"
+}
 ```
 
-安装和卸载由 MSI 的 `Environment` 表管理，不需要手动修改注册表。
+- `chioce`：是否启用。为 `false` 时不写入 PATH，生成器也不会生成 `Environment` 条目；为 `true` 时安装过程中直接写入，卸载时自动移除。**该字段名称沿用模板写法 `chioce`，同时兼容拼写成 `choice`。**
+- `path`：叠加在 `[INSTALLFOLDER]` 之后的相对路径。留空表示 `[INSTALLFOLDER]` 本身。
+
+| path | 写入 PATH 的值 |
+|---|---|
+| `""` | `[INSTALLFOLDER]` |
+| `"bin"` | `[INSTALLFOLDER]\bin` |
+| `"bin/x64"` 或 `"bin\\x64"` | `[INSTALLFOLDER]\bin\x64` |
+
+`path` 也可以直接写 MSI 格式化值或绝对路径，此时原样使用：
+
+```json
+"path": "[INSTALLFOLDER]\\runtime"
+```
+
+```json
+"path": "C:\\Tools\\Axiom\\bin"
+```
+
+PATH 由 MSI 的 `Environment` 表管理，安装时追加、卸载时移除，不需要手动修改注册表。
+
+旧的布尔写法仍然可用：`"add path": true` 等价于 `{"chioce": true, "path": ""}`，即写入 `[INSTALLFOLDER]`；`"add path": false` 等价于 `{"chioce": false}`。
+
+注意：相比旧版，启用后不再显示“添加到 PATH”复选框，而是无条件写入；需要用户可选时请改为 `chioce: false` 并在安装后自行处理。安装选项界面现在只保留桌面快捷方式复选框。
 
 ### `add folder`
 
@@ -341,7 +412,15 @@ Language="2052" Codepage="936"
 
 ### `software file 没有匹配到任何文件`
 
-所有文件规则都相对于 `build.json`，请检查路径、通配符以及程序是否已完成构建。
+`addfile` 中的规则相对于 `rootpath`，请检查 `rootpath` 目录是否存在、`addfile` 的路径与通配符是否正确，以及程序是否已完成构建。
+
+### `software file.rootpath 不是有效目录`
+
+`rootpath` 解析后必须是一个已存在的目录。请确认它相对于 `build.json` 的路径是否正确。
+
+### `software file 不能包含 rootpath 之外的文件`
+
+`addfile` 里出现了 `..` 等跳出 `rootpath` 的规则，或使用了指向 `rootpath` 之外的绝对路径。
 
 ### 升级时没有卸载旧版本
 
