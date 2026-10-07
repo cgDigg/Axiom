@@ -65,13 +65,13 @@ func *:operator int(int left, Number right) {
 <p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有<br>
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>%</code>、<code>==</code>、<code>!=</code>、<br>
-<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code>、<code>=&gt;</code>、<code>[]</code>、<code>&amp;</code>、<code>|</code>、<code>^</code>、<code>and</code>、<code>or</code> 和一元 <code>not</code>。</p>
+<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code>、<code>=&gt;</code>、<code>[]</code>、<code>&amp;</code>、<code>|</code>、<code>^</code>、<code>and</code>、<code>or</code>、一元 <code>not</code> 和单目位取反 <code>!</code>。</p>
 <h3>逻辑操作符重载</h3>
 <p><code>and</code> 和 <code>or</code> 是二元操作符，沿用两个普通参数或 <code>self</code> 加一个参数的声明规则。<br>
 <code>not</code> 是一元操作符：自由函数必须恰好有一个带类型参数；实例方法只写一个裸 <code>self</code>。<br>
 三个操作符的返回类型都必须包含 <code>operator</code> 标记；可以返回 <code>bool</code> 或其他合法类型，<br>
 但用于 <code>if</code>、<code>while</code>、<code>compif</code> 条件时，整个条件仍必须是 <code>bool</code>。<br>
-<code>!value</code> 与 <code>not value</code> 使用同一个 <code>not</code> 操作符查找，不会通过 <code>== false</code> 间接调用比较重载。</p>
+<code>not value</code> 查询逻辑 <code>not</code> 重载；<code>!value</code> 现在是独立的单目位取反，见下文。</p>
 <pre><code>class Flag {
     value value:private int;
 
@@ -153,9 +153,9 @@ func main:int() {
 <li>2 | 一元负号 <code>-</code> | 作用于紧随的完整操作数</li>
 <li>3 | <code>*</code>、<code>/</code>、<code>%</code> | 同级，从左到右</li>
 <li>4 | <code>+</code>、<code>-</code>；函数结果作为完整操作数参与算术 | 同级二元算术从左到右</li>
-<li>5 | <code>&amp;</code>、<code>|</code>、<code>^</code> | 三者同级，从左到右</li>
+<li>5 | <code>&amp;</code>、<code>|</code>、<code>^</code>；单目 <code>!</code> 的操作数止于同组二元符号 | 三者同级，从左到右</li>
 <li>6 | 比较 <code>== != &lt; &gt; &lt;= &gt;= =&lt; =&gt;</code> （逻辑判断） | 同级，从左到右；不展开链式比较</li>
-<li>7 | 逻辑取反 <code>not</code> <em><code>!</code> | 包含右侧算术、位运算和比较，止于 ` and</em>or `</li>
+<li>7 | 逻辑取反 <code>not</code> | 包含右侧算术、位运算和比较，止于 <code>and/or</code></li>
 <li>8 | <code>and</code>、<code>or</code> | 两者同级，从左到右，内置版本仍短路</li>
 </ul>
 <p>例如 <code>20 - 3 - 2</code> 为 15，<code>24 / 3 / 2</code> 为 4.0；<br>
@@ -193,5 +193,41 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code>and</
 <p><code>bitwise_operators</code> 与 <code>bitwise_aot_execution</code> 覆盖内置类型、负数、溢出、<br>
 同级优先级、函数边界、不短路、16 槽优化、重载、泛型、编译期求值、转义和二进制库。<br>
 语言功能版本标签为 <code>1.4.0</code>，字节码指令集版本为 <code>AXBIN 1.5</code>。</p>
+<h3>单目位取反 !（1.5.0）</h3>
+<p><code>!</code> 已改为位运算符，不再是逻辑 <code>not</code> 的别名。内置 <code>!int</code> 返回 <code>int</code>，<br>
+按 64 位补码翻转每一位，继续检查 <code>int</code> 的 <code>-4294967296..4294967296</code> 范围。<br>
+例如 <code>!0</code> 为 -1、<code>!1</code> 为 -2、<code>!-1</code> 为 0、<code>!!42</code> 为 42。<br>
+<code>!4294967296</code> 的结果为 -4294967297，越界时运行时或编译期求值报错。</p>
+<p><code>!byte</code> 只翻转 8 位并返回 <code>byte</code>：0→255、255→0、213→42，不会生成负值。<br>
+<code>bool</code>、<code>float</code> 等类型必须自行提供重载，否则拒绝；逻辑取反写 <code>not flag</code>。<br>
+旧源码的 <code>!flag</code> 或 <code>!value</code> 调用 <code>not</code> 重载的用法应迁移为 <code>not flag</code>、<br>
+<code>not value</code>，已经编译好的旧字节码不会改变行为。</p>
+<pre><code>import std;
+func main:int() {
+    value input:byte = ioput::int_byte(213);
+    value result:byte = !input;
+    return ioput::byte_int(result);
+}</code></pre>
+<p><code>!</code> 属于位运算组。算术强于它，比较与逻辑弱于它，函数和括号保持原有边界。<br>
+<code>!a + b</code> 按 <code>!(a + b)</code> 计算；<code>!a &amp; b</code> 按 <code>(!a) &amp; b</code> 计算；<br>
+<code>!a == b</code> 按 <code>(!a) == b</code>，重复前缀 <code>!!a</code> 从内向外执行。<br>
+<code>!a</code> 的操作数只求值一次，且不会查询 <code>not</code> 的重载。</p>
+<p><code>!</code> 可在自由函数、命名空间和类中重载，返回类型须含 <code>operator</code>。<br>
+自由函数恰好一个参数，类实例方法只写 <code>self</code>，例如：</p>
+<pre><code>func !:operator int(value:int) {
+    return value + 1;
+}</code></pre>
+<p>类方法写成 <code>func !:public operator int(self)</code>。<br>
+支持泛型、<code>inline</code>、<code>const</code> 和 <code>compif</code>；权限和二义性仍按现有规则检查。<br>
+导出自由函数的 <code>.symbol</code> 标签为 <code>free_operator</code>，类方法为 <code>operator_left</code>。</p>
+<p>动态单目位取反使用 AXBIN 1.6：<code>BITNOT</code> 为栈形式；<br>
+<code>LBITNOT a 0 c</code> 从槽 a 读取并写入槽 c，两槽必须在 0～15。<br>
+两条指令的 <code>flags</code> 位 0 表示按 byte 的 8 位执行；无该位则按 int 执行。<br>
+AOT 的 int 版本使用真实 <code>not rax</code>，byte 版本检查输入后使用 <code>xor rax,255</code>。<br>
+与二元位运算或函数指针混用时采用最高需要的字节码版本，不降级到 1.4/1.5。<br>
+不使用单目位取反时，旧版 1.2～1.5 字节码继续受支持。</p>
+<p><code>bitwise_not</code> 和 <code>bitnot_aot_execution</code> 覆盖宽度、范围、优先级、一次求值、<br>
+自由/类重载、泛型、编译期、槽形式、版本校验与真实原生执行。<br>
+语言功能标签为 <code>1.5.0</code>，最新字节码为 <code>AXBIN 1.6</code>。</p>
 </body>
 </html>

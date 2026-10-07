@@ -60,4 +60,6 @@
 #define OPLBITAND 59
 #define OPLBITOR 60
 #define OPLBITXOR 61
+#define OPBITNOT 62
+#define OPLBITNOT 63
 #define VERSION "1.1.9"

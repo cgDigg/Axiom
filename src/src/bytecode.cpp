@@ -56,19 +56,24 @@ struct Section { SectionType type; std::uint32_t flags{}; std::vector<std::uint8
 std::uint32_t checked_u32(std::size_t value,const char* what){ if(value>std::numeric_limits<std::uint32_t>::max()) throw FormatError(std::string(what)+" is too large"); return static_cast<std::uint32_t>(value); }
 
 void validate_program(const Program& p) {
-    if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5)) {
+    if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 && p.minor != 6)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if(p.functions.empty()) throw FormatError("program has no functions");
     if(p.entry_function>=p.functions.size()) throw FormatError("entry function index is invalid");
     for(const auto& fn:p.functions) if(fn.code_offset>p.code.size() || fn.code_count>p.code.size()-fn.code_offset) throw FormatError("function code range is invalid");
     for(const auto& ins:p.code){
+        if(ins.opcode==OpCode::BITNOT||ins.opcode==OpCode::LBITNOT){
+            if(p.minor<6)throw FormatError("bitwise not requires AXBIN 1.6");
+            if((ins.flags&~bitnot_byte_flag)!=0)throw FormatError("invalid BITNOT width flag");
+            if(ins.opcode==OpCode::LBITNOT&&(ins.a>=16||ins.c>=16))throw FormatError("local bitwise slot must be in 0..15");
+        }
         if(ins.opcode>=OpCode::BITAND&&ins.opcode<=OpCode::LBITXOR&&p.minor<5)throw FormatError("bitwise instructions require AXBIN 1.5");
         if ((ins.opcode == OpCode::function_ref || ins.opcode == OpCode::call_indirect) && p.minor < 4) throw FormatError("fhandle instructions require AXBIN 1.4");
         if (ins.opcode == OpCode::SLCL && (ins.flags & local_store_keep_flag) != 0 && p.minor < 3) {
             throw FormatError("SLCL keep requires AXBIN 1.3");
         }
-        if(static_cast<std::uint16_t>(ins.opcode)>static_cast<std::uint16_t>(OpCode::LBITXOR)) throw FormatError("unknown opcode");
+        if(static_cast<std::uint16_t>(ins.opcode)>static_cast<std::uint16_t>(OpCode::LBITNOT)) throw FormatError("unknown opcode");
         if(ins.opcode==OpCode::call_indirect && ins.a>=p.strings.size()) throw FormatError("indirect call signature index is invalid");
         if(ins.opcode==OpCode::constant && ins.a>=p.constants.size()) throw FormatError("constant index is invalid");
         if((ins.opcode==OpCode::call||ins.opcode==OpCode::function_ref) && ins.a>=p.functions.size()) throw FormatError("function index is invalid");
@@ -142,7 +147,7 @@ Program decode(const std::vector<std::uint8_t>& bytes) {
     if(!std::equal(magic.begin(),magic.end(),bytes.begin())) throw FormatError("invalid AXBIN magic");
     Reader head(bytes,8,header_size-8); Program p; p.major=head.get<std::uint16_t>();p.minor=head.get<std::uint16_t>();p.flags=head.get<std::uint32_t>();
     const auto file_size=head.get<std::uint64_t>(),table_offset=head.get<std::uint64_t>(); const auto section_count=head.get<std::uint32_t>();p.entry_function=head.get<std::uint32_t>();
-    if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5)) {
+    if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 && p.minor != 6)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (file_size != bytes.size()) {
@@ -163,7 +168,7 @@ Program decode(const std::vector<std::uint8_t>& bytes) {
 
 void write_file(const Program& p,const std::filesystem::path& path){auto bytes=encode(p);std::ofstream out(path,std::ios::binary);if(!out)throw FormatError("cannot open output file");out.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));if(!out)throw FormatError("cannot write bytecode file");}
 Program read_file(const std::filesystem::path& path){std::ifstream in(path,std::ios::binary);if(!in)throw FormatError("cannot open bytecode file");std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in),std::istreambuf_iterator<char>()};return decode(bytes);}
-std::string opcode_name(OpCode op){static const std::array names{"nop","constant","LLCL","SLCL","pop","ADD","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","BR","call","RET","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static","try_begin","try_end","throw_value","free_local","list_new","list_delete","LADD","LSUB","LMUL","LDIV","LMOD","LNEG","LEQ","LNE","LLT","LLE","LGT","LGE","LAND","LOR","LCALL","LIFJUMP","make_container","container_type","floor_divide","function_ref","call_indirect","BITAND","BITOR","BITXOR","LBITAND","LBITOR","LBITXOR"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
+std::string opcode_name(OpCode op){static const std::array names{"nop","constant","LLCL","SLCL","pop","ADD","multiply","divide","modulo","negate","equal","not_equal","less","less_equal","greater","greater_equal","jump","BR","call","RET","make_array","load_index","store_index","array_size","new_object","load_member","store_member","load_static","store_static","try_begin","try_end","throw_value","free_local","list_new","list_delete","LADD","LSUB","LMUL","LDIV","LMOD","LNEG","LEQ","LNE","LLT","LLE","LGT","LGE","LAND","LOR","LCALL","LIFJUMP","make_container","container_type","floor_divide","function_ref","call_indirect","BITAND","BITOR","BITXOR","LBITAND","LBITOR","LBITXOR","BITNOT","LBITNOT"};auto i=static_cast<std::size_t>(op);return i<names.size()?names[i]:"<invalid>";}
 
 std::string describe_constant(const Constant& constant){
     if(std::holds_alternative<std::monostate>(constant))return "null";

@@ -35,6 +35,10 @@ try {
         throw 'Function handle tutorial or native indirect call description is missing'
     }
     $logicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'operator-overloading.html'))
+    if (-not $logicalHtml.Contains('LBITNOT') -or -not $logicalHtml.Contains('func !:operator int(value:int)') -or
+        -not $logicalHtml.Contains('bitnot_aot_execution') -or -not $logicalHtml.Contains('AXBIN 1.6')) {
+        throw 'Unary bitwise not documentation or native tests are missing'
+    }
     if (-not $logicalHtml.Contains('1 | 2 &amp; 4') -or
         -not $logicalHtml.Contains('true or false and false') -or
         -not $logicalHtml.Contains('LBITAND') -or

@@ -392,10 +392,15 @@ private:
         }
         if (auto* binary_expr = dynamic_cast<BinaryExpr*>(&expression)) {
             auto left = eval(*binary_expr->left, environment, caller, constructing);
-            if (binary_expr->op == "not") {
-                if (!binary_expr->overloaded) return !boolean(left);
+            if (binary_expr->op == "not" || binary_expr->op == "!") {
+                if (!binary_expr->overloaded) {
+                    if (binary_expr->op == "not") return !boolean(left);
+                    const auto* integer=std::get_if<std::int64_t>(&left);
+                    if(!integer)throw SourceError("! operand must be int or byte");
+                    return checked_axiom_int(static_cast<long double>(detail::bitnot_value(*integer,binary_expr->left->inferred==Type::byte)));
+                }
                 auto* callee = target(expression);
-                if (!callee) throw SourceError("const not operator body is unavailable");
+                if (!callee) throw SourceError("const "+binary_expr->op+" operator body is unavailable");
                 return callee->owner.empty() ? invoke(*callee, {left}) : invoke(*callee, {}, left);
             }
             if (!binary_expr->overloaded && binary_expr->op == "and" && !boolean(left)) return false;

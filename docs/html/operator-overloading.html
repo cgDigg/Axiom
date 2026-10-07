@@ -101,7 +101,7 @@ func *:operator int(int left, Number right) {
 <p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code>、<code class="docutils literal notranslate"><span class="pre">%</span></code>、<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code>、
-<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">=&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">=&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">[]</span></code>、<code class="docutils literal notranslate"><span class="pre">&amp;</span></code>、<code class="docutils literal notranslate"><span class="pre">|</span></code>、<code class="docutils literal notranslate"><span class="pre">^</span></code>、<code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 和一元 <code class="docutils literal notranslate"><span class="pre">not</span></code>。</p>
+<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>、<code class="docutils literal notranslate"><span class="pre">=&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">=&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">[]</span></code>、<code class="docutils literal notranslate"><span class="pre">&amp;</span></code>、<code class="docutils literal notranslate"><span class="pre">|</span></code>、<code class="docutils literal notranslate"><span class="pre">^</span></code>、<code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code>、一元 <code class="docutils literal notranslate"><span class="pre">not</span></code> 和单目位取反 <code class="docutils literal notranslate"><span class="pre">!</span></code>。</p>
 </section>
 <section id="id4">
 <h2><span class="section-number">12.4. </span>逻辑操作符重载<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
@@ -109,7 +109,7 @@ func *:operator int(int left, Number right) {
 <code class="docutils literal notranslate"><span class="pre">not</span></code> 是一元操作符：自由函数必须恰好有一个带类型参数；实例方法只写一个裸 <code class="docutils literal notranslate"><span class="pre">self</span></code>。
 三个操作符的返回类型都必须包含 <code class="docutils literal notranslate"><span class="pre">operator</span></code> 标记；可以返回 <code class="docutils literal notranslate"><span class="pre">bool</span></code> 或其他合法类型，
 但用于 <code class="docutils literal notranslate"><span class="pre">if</span></code>、<code class="docutils literal notranslate"><span class="pre">while</span></code>、<code class="docutils literal notranslate"><span class="pre">compif</span></code> 条件时，整个条件仍必须是 <code class="docutils literal notranslate"><span class="pre">bool</span></code>。
-<code class="docutils literal notranslate"><span class="pre">!value</span></code> 与 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">value</span></code> 使用同一个 <code class="docutils literal notranslate"><span class="pre">not</span></code> 操作符查找，不会通过 <code class="docutils literal notranslate"><span class="pre">==</span> <span class="pre">false</span></code> 间接调用比较重载。</p>
+<code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">value</span></code> 查询逻辑 <code class="docutils literal notranslate"><span class="pre">not</span></code> 重载；<code class="docutils literal notranslate"><span class="pre">!value</span></code> 现在是独立的单目位取反，见下文。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Flag {
     value value:private int;
 
@@ -221,7 +221,7 @@ func main:int() {
 <td><p>同级二元算术从左到右</p></td>
 </tr>
 <tr class="row-even"><td><p>5</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&amp;</span></code>、<code class="docutils literal notranslate"><span class="pre">|</span></code>、<code class="docutils literal notranslate"><span class="pre">^</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&amp;</span></code>、<code class="docutils literal notranslate"><span class="pre">|</span></code>、<code class="docutils literal notranslate"><span class="pre">^</span></code>；单目 <code class="docutils literal notranslate"><span class="pre">!</span></code> 的操作数止于同组二元符号</p></td>
 <td><p>三者同级，从左到右</p></td>
 </tr>
 <tr class="row-odd"><td><p>6</p></td>
@@ -229,7 +229,7 @@ func main:int() {
 <td><p>同级，从左到右；不展开链式比较</p></td>
 </tr>
 <tr class="row-even"><td><p>7</p></td>
-<td><p>逻辑取反 <code class="docutils literal notranslate"><span class="pre">not</span></code> / <code class="docutils literal notranslate"><span class="pre">!</span></code></p></td>
+<td><p>逻辑取反 <code class="docutils literal notranslate"><span class="pre">not</span></code></p></td>
 <td><p>包含右侧算术、位运算和比较，止于 <code class="docutils literal notranslate"><span class="pre">and/or</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>8</p></td>
@@ -281,6 +281,48 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code class
 语言功能版本标签为 <code class="docutils literal notranslate"><span class="pre">1.4.0</span></code>，字节码指令集版本为 <code class="docutils literal notranslate"><span class="pre">AXBIN</span> <span class="pre">1.5</span></code>。</p>
 </section>
 </section>
+<section id="id11">
+<h2><span class="section-number">12.6. </span>单目位取反 !（1.5.0）<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">!</span></code> 已改为位运算符，不再是逻辑 <code class="docutils literal notranslate"><span class="pre">not</span></code> 的别名。内置 <code class="docutils literal notranslate"><span class="pre">!int</span></code> 返回 <code class="docutils literal notranslate"><span class="pre">int</span></code>，
+按 64 位补码翻转每一位，继续检查 <code class="docutils literal notranslate"><span class="pre">int</span></code> 的 <code class="docutils literal notranslate"><span class="pre">-4294967296..4294967296</span></code> 范围。
+例如 <code class="docutils literal notranslate"><span class="pre">!0</span></code> 为 -1、<code class="docutils literal notranslate"><span class="pre">!1</span></code> 为 -2、<code class="docutils literal notranslate"><span class="pre">!-1</span></code> 为 0、<code class="docutils literal notranslate"><span class="pre">!!42</span></code> 为 42。
+<code class="docutils literal notranslate"><span class="pre">!4294967296</span></code> 的结果为 -4294967297，越界时运行时或编译期求值报错。</p>
+<p><code class="docutils literal notranslate"><span class="pre">!byte</span></code> 只翻转 8 位并返回 <code class="docutils literal notranslate"><span class="pre">byte</span></code>：0→255、255→0、213→42，不会生成负值。
+<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code> 等类型必须自行提供重载，否则拒绝；逻辑取反写 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">flag</span></code>。
+旧源码的 <code class="docutils literal notranslate"><span class="pre">!flag</span></code> 或 <code class="docutils literal notranslate"><span class="pre">!value</span></code> 调用 <code class="docutils literal notranslate"><span class="pre">not</span></code> 重载的用法应迁移为 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">flag</span></code>、
+<code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">value</span></code>，已经编译好的旧字节码不会改变行为。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
+func main:int() {
+    value input:byte = ioput::int_byte(213);
+    value result:byte = !input;
+    return ioput::byte_int(result);
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">!</span></code> 属于位运算组。算术强于它，比较与逻辑弱于它，函数和括号保持原有边界。
+<code class="docutils literal notranslate"><span class="pre">!a</span> <span class="pre">+</span> <span class="pre">b</span></code> 按 <code class="docutils literal notranslate"><span class="pre">!(a</span> <span class="pre">+</span> <span class="pre">b)</span></code> 计算；<code class="docutils literal notranslate"><span class="pre">!a</span> <span class="pre">&amp;</span> <span class="pre">b</span></code> 按 <code class="docutils literal notranslate"><span class="pre">(!a)</span> <span class="pre">&amp;</span> <span class="pre">b</span></code> 计算；
+<code class="docutils literal notranslate"><span class="pre">!a</span> <span class="pre">==</span> <span class="pre">b</span></code> 按 <code class="docutils literal notranslate"><span class="pre">(!a)</span> <span class="pre">==</span> <span class="pre">b</span></code>，重复前缀 <code class="docutils literal notranslate"><span class="pre">!!a</span></code> 从内向外执行。
+<code class="docutils literal notranslate"><span class="pre">!a</span></code> 的操作数只求值一次，且不会查询 <code class="docutils literal notranslate"><span class="pre">not</span></code> 的重载。</p>
+<p><code class="docutils literal notranslate"><span class="pre">!</span></code> 可在自由函数、命名空间和类中重载，返回类型须含 <code class="docutils literal notranslate"><span class="pre">operator</span></code>。
+自由函数恰好一个参数，类实例方法只写 <code class="docutils literal notranslate"><span class="pre">self</span></code>，例如：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func !:operator int(value:int) {
+    return value + 1;
+}
+</pre></div>
+</div>
+<p>类方法写成 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">!:public</span> <span class="pre">operator</span> <span class="pre">int(self)</span></code>。
+支持泛型、<code class="docutils literal notranslate"><span class="pre">inline</span></code>、<code class="docutils literal notranslate"><span class="pre">const</span></code> 和 <code class="docutils literal notranslate"><span class="pre">compif</span></code>；权限和二义性仍按现有规则检查。
+导出自由函数的 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 标签为 <code class="docutils literal notranslate"><span class="pre">free_operator</span></code>，类方法为 <code class="docutils literal notranslate"><span class="pre">operator_left</span></code>。</p>
+<p>动态单目位取反使用 AXBIN 1.6：<code class="docutils literal notranslate"><span class="pre">BITNOT</span></code> 为栈形式；
+<code class="docutils literal notranslate"><span class="pre">LBITNOT</span> <span class="pre">a</span> <span class="pre">0</span> <span class="pre">c</span></code> 从槽 a 读取并写入槽 c，两槽必须在 0～15。
+两条指令的 <code class="docutils literal notranslate"><span class="pre">flags</span></code> 位 0 表示按 byte 的 8 位执行；无该位则按 int 执行。
+AOT 的 int 版本使用真实 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">rax</span></code>，byte 版本检查输入后使用 <code class="docutils literal notranslate"><span class="pre">xor</span> <span class="pre">rax,255</span></code>。
+与二元位运算或函数指针混用时采用最高需要的字节码版本，不降级到 1.4/1.5。
+不使用单目位取反时，旧版 1.2～1.5 字节码继续受支持。</p>
+<p><code class="docutils literal notranslate"><span class="pre">bitwise_not</span></code> 和 <code class="docutils literal notranslate"><span class="pre">bitnot_aot_execution</span></code> 覆盖宽度、范围、优先级、一次求值、
+自由/类重载、泛型、编译期、槽形式、版本校验与真实原生执行。
+语言功能标签为 <code class="docutils literal notranslate"><span class="pre">1.5.0</span></code>，最新字节码为 <code class="docutils literal notranslate"><span class="pre">AXBIN</span> <span class="pre">1.6</span></code>。</p>
+</section>
 </section>
 
 
@@ -327,6 +369,7 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code class
 <li class="toctree-l2"><a class="reference internal" href="#id3">12.3. 查找与匹配</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">12.4. 逻辑操作符重载</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id7">12.5. 按位运算与优先级（1.4.0）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id11">12.6. 单目位取反 !（1.5.0）</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>

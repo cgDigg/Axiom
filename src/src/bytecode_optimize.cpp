@@ -109,13 +109,13 @@ Analysis analyze(const Program& program, const Function& function) {
         const auto& instruction = program.code[pc];
         const auto op = instruction.opcode;
         if (op == OpCode::LLCL || op == OpCode::SLCL || op == OpCode::free_local ||
-            op == OpCode::LNEG || op == OpCode::LIFJUMP || local_binary(op)) {
+            op == OpCode::LNEG || op == OpCode::LBITNOT || op == OpCode::LIFJUMP || local_binary(op)) {
             local(pc, instruction.a);
         }
         if (local_binary(op)) {
             local(pc, instruction.b);
         }
-        if (op == OpCode::LCALL || op == OpCode::LNEG || local_binary(op)) {
+        if (op == OpCode::LCALL || op == OpCode::LNEG || op == OpCode::LBITNOT || local_binary(op)) {
             local(pc, instruction.c);
         }
         if (op == OpCode::call || op == OpCode::LCALL) {
@@ -299,6 +299,11 @@ Analysis analyze(const Program& program, const Function& function) {
             consume(1);
             terminal = true;
             break;
+        case OpCode::BITNOT:
+            consume(1);
+            state.stack.push_back(true);
+            break;
+        case OpCode::LBITNOT:
         case OpCode::LNEG:
             state.locals[instruction.a] = true;
             state.locals[instruction.c] = true;

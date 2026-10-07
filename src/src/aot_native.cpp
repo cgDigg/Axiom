@@ -625,6 +625,14 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
             state.stack.push_back(kind);
             break;
         }
+        case OpCode::BITNOT:
+        case OpCode::LBITNOT:{
+            const auto input=op==OpCode::BITNOT?pop():state.locals[instruction.a];
+            if(input!=Kind::integer&&!(inferred&&input==Kind::unset))fail(function,pc,"! operand must be integer");
+            if(op==OpCode::BITNOT)state.stack.push_back(Kind::integer);
+            else state.locals[instruction.c]=Kind::integer;
+            break;
+        }
         case OpCode::LNEG: state.locals[instruction.c] = state.locals[instruction.a]; break;
         default:
             if (local_binary(op)) {
@@ -1236,6 +1244,19 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 output.line("pop rbp");
                 output.line("ret");
                 break;
+            case OpCode::BITNOT:
+            case OpCode::LBITNOT:
+                load("rax",op==OpCode::BITNOT?temporary(size-1):output.memory(instruction.a));
+                if((instruction.flags&bytecode::bitnot_byte_flag)!=0){
+                    output.line("cmp rax, 255");
+                    output.line("ja axiom_native_trap");
+                    output.line("xor rax, 255");
+                }else{
+                    output.line("not rax");
+                    check_integer(output);
+                }
+                store(op==OpCode::BITNOT?temporary(size-1):output.memory(instruction.c));
+                break;
             case OpCode::negate:
             case OpCode::LNEG: {
                 const auto kind = op == OpCode::negate ? state.stack.back() : state.locals[instruction.a];
@@ -1571,13 +1592,13 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
                 }
             };
             if (op == OpCode::LLCL || op == OpCode::SLCL || op == OpCode::free_local ||
-                op == OpCode::LIFJUMP || op == OpCode::LNEG || local_binary(op)) {
+                op == OpCode::LIFJUMP || op == OpCode::LNEG || op == OpCode::LBITNOT || local_binary(op)) {
                 check_local(instruction.a);
             }
             if (local_binary(op)) {
                 check_local(instruction.b);
             }
-            if (local_binary(op) || op == OpCode::LNEG || op == OpCode::LCALL) {
+            if (local_binary(op) || op == OpCode::LNEG || op == OpCode::LBITNOT || op == OpCode::LCALL) {
                 check_local(instruction.c);
             }
             if ((op == OpCode::load_static || op == OpCode::store_static) && instruction.a >= 65536) {

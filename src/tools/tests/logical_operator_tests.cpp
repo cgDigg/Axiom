@@ -100,7 +100,7 @@ func main:int() {
     {
         return 1;
     }
-    if !false and flag or false;
+    if not false and flag or false;
     {
         return 42;
     }
@@ -152,7 +152,7 @@ class Flag {
 func main:int() {
     value off:Flag = Flag(0);
     value on:Flag = Flag(1);
-    if not off and !off and (on and 1) and (0 or on);
+    if not off and not off and (on and 1) and (0 or on);
     {
         return 42;
     }
@@ -164,7 +164,7 @@ func not:const operator bool(value:auto<int>) {
     return value == 0;
 }
 func main:int() {
-    if not 0 and !(1 == 0);
+    if not 0 and not (1 == 0);
     {
         return 42;
     }
@@ -212,7 +212,7 @@ namespace bits {
     }
 }
 func main:int() {
-    return (20 and 20) + !1;
+    return (20 and 20) + not 1;
 }
 )");
         check(R"(

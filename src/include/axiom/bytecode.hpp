@@ -26,7 +26,8 @@ enum class OpCode : std::uint16_t {
     LCALL=OPLCALL, LIFJUMP=OPLIFJUMP, make_container=OPMAKE_CONTAINER, container_type=OPCONTAINER_TYPE,
     floor_divide=OPFLOOR_DIVIDE, function_ref=OPFUNCTION_REF, call_indirect=OPCALL_INDIRECT,
     BITAND=OPBITAND, BITOR=OPBITOR, BITXOR=OPBITXOR,
-    LBITAND=OPLBITAND, LBITOR=OPLBITOR, LBITXOR=OPLBITXOR
+    LBITAND=OPLBITAND, LBITOR=OPLBITOR, LBITXOR=OPLBITXOR,
+    BITNOT=OPBITNOT, LBITNOT=OPLBITNOT
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
@@ -48,6 +49,8 @@ inline constexpr std::uint8_t object_ancestry_flag = 1;
 inline constexpr std::uint8_t array_element_type_flag = 1;
 // AXBIN 1.3 SLCL: write the top value without consuming it, and check initialization.
 inline constexpr std::uint8_t local_store_keep_flag = 1;
+// BITNOT/LBITNOT: invert only eight bits for a byte operand.
+inline constexpr std::uint8_t bitnot_byte_flag = 1;
 
 struct Function {
     std::string name;

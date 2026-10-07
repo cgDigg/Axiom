@@ -6,7 +6,15 @@
 
 namespace axiom::detail {
 constexpr bool is_bitwise(std::string_view operation) {
-    return operation == "&" || operation == "|" || operation == "^";
+    return operation == "&" || operation == "|" || operation == "^" || operation == "!";
+}
+
+constexpr std::int64_t bitnot_value(std::int64_t input, bool byte = false) {
+    if (byte) {
+        if (input < 0 || input > 255) throw std::out_of_range("byte value outside 0..255");
+        return input ^ 255;
+    }
+    return std::bit_cast<std::int64_t>(~std::bit_cast<std::uint64_t>(input));
 }
 
 // Operate on explicit 64-bit two's-complement patterns, not host int widths.
