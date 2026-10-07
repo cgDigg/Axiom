@@ -38,7 +38,11 @@
 <section id="id2">
 <h2><span class="section-number">9.1. </span>条件表达式<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>比较运算符包括 <code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code> 和 <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>。
-逻辑运算使用 <code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 和 <code class="docutils literal notranslate"><span class="pre">not</span></code>，其中 <code class="docutils literal notranslate"><span class="pre">and</span></code> 与 <code class="docutils literal notranslate"><span class="pre">or</span></code> 会短路求值。</p>
+逻辑运算使用 <code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 和 <code class="docutils literal notranslate"><span class="pre">not</span></code>；内置 <code class="docutils literal notranslate"><span class="pre">and</span></code> 与 <code class="docutils literal notranslate"><span class="pre">or</span></code> 仍短路，但两者同级，
+从左到右结合。算术强于位运算，位运算强于比较，比较强于 <code class="docutils literal notranslate"><span class="pre">not</span></code>，最后是 <code class="docutils literal notranslate"><span class="pre">and/or</span></code>。
+<code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">a</span> <span class="pre">==</span> <span class="pre">b</span></code> 是 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">(a</span> <span class="pre">==</span> <span class="pre">b)</span></code>；<code class="docutils literal notranslate"><span class="pre">true</span> <span class="pre">or</span> <span class="pre">false</span> <span class="pre">and</span> <span class="pre">false</span></code> 为 false。
+函数参数保留括号边界，完整优先级和兼容性见 <a class="reference internal" href="operator-overloading.html"><span class="doc">操作符重载</span></a>。
+<code class="docutils literal notranslate"><span class="pre">&amp;</span></code> / <code class="docutils literal notranslate"><span class="pre">|</span></code> 已不再是逻辑别名，<code class="docutils literal notranslate"><span class="pre">&amp;</span></code> / <code class="docutils literal notranslate"><span class="pre">|</span></code> / <code class="docutils literal notranslate"><span class="pre">^</span></code> 三者为同级的位运算。</p>
 </section>
 <section id="id3">
 <h2><span class="section-number">9.2. </span>条件分支<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
@@ -159,20 +163,21 @@ VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍�
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">11. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">12. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">13. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">14. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">15. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">16. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">17. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">18. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">19. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">20. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">21. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">22. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">23. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">24. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">11. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">12. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">14. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">15. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">16. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">17. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">18. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">19. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">20. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">21. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">22. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">23. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">24. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">25. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">

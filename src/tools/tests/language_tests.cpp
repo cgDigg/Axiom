@@ -280,7 +280,7 @@ int main(){
     assert(std::get<bool>(local_vm.call("greater_equal",{std::int64_t{3},std::int64_t{3}})));
     assert(std::get<bool>(local_vm.call("both",{true,true})));
     assert(std::get<bool>(local_vm.call("either",{false,true})));
-    auto logical=axiom::compile_source("func main:int(){value a:bool=true and not false;value b:bool=false|true;value c:bool=true&true;if a and b and c;{if false and (1/0==0);{return 1;}if true or (1/0==0);{return 42;}}return 0;}");
+    auto logical=axiom::compile_source("func main:int(){value a:bool=true and not false;value b:bool=false or true;value c:bool=true and true;if a and b and c;{if false and (1/0==0);{return 1;}if true or (1/0==0);{return 42;}}return 0;}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(logical)).call("main"))==42);
     auto overloads=axiom::compile_source("func select:int(int value){return 40;}func select:int(float value){return 2;}func main:int(){return select(1)+select(1.0);}");
     assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(overloads)).call("main"))==42);

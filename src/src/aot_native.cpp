@@ -289,6 +289,9 @@ struct State {
 
 OpCode base_operation(OpCode op) {
     switch (op) {
+    case OpCode::LBITAND: return OpCode::BITAND;
+    case OpCode::LBITOR: return OpCode::BITOR;
+    case OpCode::LBITXOR: return OpCode::BITXOR;
     case OpCode::LADD: return OpCode::ADD;
     case OpCode::LMUL: return OpCode::multiply;
     case OpCode::LDIV: return OpCode::divide;
@@ -308,11 +311,17 @@ bool local_binary(OpCode op) {
     return op == OpCode::LADD || op == OpCode::LSUB || op == OpCode::LMUL ||
         op == OpCode::LDIV || op == OpCode::LMOD || op == OpCode::LEQ ||
         op == OpCode::LNE || op == OpCode::LLT || op == OpCode::LLE ||
-        op == OpCode::LGT || op == OpCode::LGE || op == OpCode::LAND || op == OpCode::LOR;
+        op == OpCode::LGT || op == OpCode::LGE || op == OpCode::LAND || op == OpCode::LOR ||
+        (op >= OpCode::LBITAND && op <= OpCode::LBITXOR);
 }
 
 Kind operation_kind(OpCode op, Kind left, Kind right) {
     op = base_operation(op);
+    if(op>=OpCode::BITAND&&op<=OpCode::BITXOR){
+        if(left==Kind::unset||right==Kind::unset)return Kind::unset;
+        if(left!=Kind::integer||right!=Kind::integer)throw SourceError("native AOT: bitwise operands must be integers");
+        return Kind::integer;
+    }
     if (op == OpCode::equal || op == OpCode::not_equal || op == OpCode::less ||
         op == OpCode::less_equal || op == OpCode::greater || op == OpCode::greater_equal ||
         op == OpCode::LAND || op == OpCode::LOR) {
@@ -624,7 +633,7 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
             } else if (op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide ||
                 op == OpCode::modulo || op == OpCode::floor_divide || op == OpCode::equal || op == OpCode::not_equal ||
                 op == OpCode::less || op == OpCode::less_equal || op == OpCode::greater ||
-                op == OpCode::greater_equal) {
+                op == OpCode::greater_equal || (op >= OpCode::BITAND && op <= OpCode::BITXOR)) {
                 const auto right = pop();
                 const auto left = pop();
                 state.stack.push_back(operation_kind(op, left, right));
@@ -782,6 +791,12 @@ void binary(Emitter& output, OpCode original, Kind left, Kind right) {
     const bool comparison = op == OpCode::equal || op == OpCode::not_equal ||
         op == OpCode::less || op == OpCode::less_equal || op == OpCode::greater ||
         op == OpCode::greater_equal;
+    if(op>=OpCode::BITAND&&op<=OpCode::BITXOR){
+        if(left!=Kind::integer||right!=Kind::integer)throw SourceError("native AOT: bitwise operands must be integers");
+        output.line(std::string(op==OpCode::BITAND?"and":op==OpCode::BITOR?"or":"xor")+" rax, r10");
+        check_integer(output);
+        return;
+    }
     if (op == OpCode::LAND || op == OpCode::LOR) {
         if (left != Kind::boolean || right != Kind::boolean) {
             throw SourceError("native AOT: logical operands must be bool");

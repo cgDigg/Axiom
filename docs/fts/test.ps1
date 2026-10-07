@@ -35,6 +35,13 @@ try {
         throw 'Function handle tutorial or native indirect call description is missing'
     }
     $logicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'operator-overloading.html'))
+    if (-not $logicalHtml.Contains('1 | 2 &amp; 4') -or
+        -not $logicalHtml.Contains('true or false and false') -or
+        -not $logicalHtml.Contains('LBITAND') -or
+        -not $logicalHtml.Contains('bitwise_aot_execution') -or
+        -not $logicalHtml.Contains('AXBIN 1.5')) {
+        throw 'Bitwise precedence or VM/native instruction documentation is missing'
+    }
     if (-not $logicalHtml.Contains('func not:public operator bool(self)') -or
         -not $logicalHtml.Contains('func and:public operator bool(self, right:int)') -or
         -not $logicalHtml.Contains('logical_operator_aot_execution')) {

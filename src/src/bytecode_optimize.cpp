@@ -55,14 +55,18 @@ struct Analysis {
 }
 
 bool local_binary(OpCode op) {
-    return op >= OpCode::LADD && op <= OpCode::LOR && op != OpCode::LNEG;
+    return (op >= OpCode::LADD && op <= OpCode::LOR && op != OpCode::LNEG) ||
+        (op >= OpCode::LBITAND && op <= OpCode::LBITXOR);
 }
 bool stack_binary(OpCode op) {
     return op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide || op == OpCode::modulo ||
-        (op >= OpCode::equal && op <= OpCode::greater_equal) || op == OpCode::floor_divide;
+        (op >= OpCode::equal && op <= OpCode::greater_equal) || op == OpCode::floor_divide || (op >= OpCode::BITAND && op <= OpCode::BITXOR);
 }
 std::optional<OpCode> local_operation(OpCode op) {
     switch (op) {
+    case OpCode::BITAND: return OpCode::LBITAND;
+    case OpCode::BITOR: return OpCode::LBITOR;
+    case OpCode::BITXOR: return OpCode::LBITXOR;
     case OpCode::ADD: return OpCode::LADD;
     case OpCode::multiply: return OpCode::LMUL;
     case OpCode::divide: return OpCode::LDIV;

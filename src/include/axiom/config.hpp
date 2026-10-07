@@ -54,4 +54,10 @@
 #define OPFLOOR_DIVIDE 53
 #define OPFUNCTION_REF 54
 #define OPCALL_INDIRECT 55
+#define OPBITAND 56
+#define OPBITOR 57
+#define OPBITXOR 58
+#define OPLBITAND 59
+#define OPLBITOR 60
+#define OPLBITXOR 61
 #define VERSION "1.1.9"

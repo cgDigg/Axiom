@@ -24,7 +24,9 @@ enum class OpCode : std::uint16_t {
     LADD=OPLADD, LSUB=OPLSUB, LMUL=OPLMUL, LDIV=OPLDIV, LMOD=OPLMOD, LNEG=OPLNEG,
     LEQ=OPLEQ, LNE=OPLNE, LLT=OPLLT, LLE=OPLLE, LGT=OPLGT, LGE=OPLGE, LAND=OPLAND, LOR=OPLOR,
     LCALL=OPLCALL, LIFJUMP=OPLIFJUMP, make_container=OPMAKE_CONTAINER, container_type=OPCONTAINER_TYPE,
-    floor_divide=OPFLOOR_DIVIDE, function_ref=OPFUNCTION_REF, call_indirect=OPCALL_INDIRECT
+    floor_divide=OPFLOOR_DIVIDE, function_ref=OPFUNCTION_REF, call_indirect=OPCALL_INDIRECT,
+    BITAND=OPBITAND, BITOR=OPBITOR, BITXOR=OPBITXOR,
+    LBITAND=OPLBITAND, LBITOR=OPLBITOR, LBITXOR=OPLBITXOR
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;

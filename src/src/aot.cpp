@@ -1,4 +1,5 @@
 #include "axiom/aot.hpp"
+#include "axiom/symbol_fields.hpp"
 
 #include "axiom/language.hpp"
 #include "aot_native.hpp"
@@ -111,7 +112,7 @@ std::vector<std::string> read_exported_symbols(const std::filesystem::path& path
         if (second == std::string::npos || third == std::string::npos) {
             continue;
         }
-        auto symbol = line.substr(second + 1, third - second - 1);
+        auto symbol = detail::decode_symbol_field(line.substr(second + 1, third - second - 1));
         if (!symbol.empty() && seen.insert(symbol).second) {
             result.push_back(std::move(symbol));
         }

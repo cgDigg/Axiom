@@ -31,6 +31,8 @@
 #include "axiom/os_sleep.hpp"
 #include "axiom/crc32.hpp"
 #include "axiom/binary_bytes.hpp"
+#include "axiom/bitwise.hpp"
+#include "axiom/symbol_fields.hpp"
 
 namespace axiom {
 namespace { Type symbol_type(std::string text); }
@@ -89,7 +91,7 @@ std::string ast_function_symbol(const FunctionAst&function){if(!function.externa
 namespace {
 bool contains_generic(const Type&type){return type.is_generic()||((type.is_array()||type.is_handle())&&contains_generic(type.element_type()));}
 std::optional<std::string_view> binary_operator_spelling(std::string_view name){
-    static constexpr std::array<std::string_view,17>names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","[]","and","or","not"};
+    static constexpr std::array<std::string_view,20>names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","[]","and","or","not","&","|","^"};
     for(auto candidate:names)if(name==candidate||(name.starts_with("nsp_")&&name.size()>candidate.size()&&name.ends_with(candidate)&&name[name.size()-candidate.size()-1]=='_'))return candidate;
     return std::nullopt;
 }
@@ -547,7 +549,7 @@ FunctionAst Parser::function(){
     if(!(accept("func")||accept("function")))error("expected function declaration");
     FunctionAst f;
     f.line=start.line;f.column=start.column;
-    static const std::unordered_set<std::string>operator_names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>"};if(tokens_[current_].kind==TokenKind::identifier)f.name=identifier();else if(accept("[")){expect("]");f.name="[]";}else if(operator_names.contains(tokens_[current_].text))f.name=tokens_[current_++].text;else error("expected function name or operator");
+    static const std::unordered_set<std::string>operator_names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","&","|","^"};if(tokens_[current_].kind==TokenKind::identifier)f.name=identifier();else if(accept("[")){expect("]");f.name="[]";}else if(operator_names.contains(tokens_[current_].text))f.name=tokens_[current_++].text;else error("expected function name or operator");
     if(accept(":")){
         if(tokens_[current_].text=="public"||tokens_[current_].text=="private"||tokens_[current_].text=="static"||tokens_[current_].text=="override")f.visibility=visibility();
         while(tokens_[current_].text=="inline"||tokens_[current_].text=="const"||tokens_[current_].text=="operator"){
@@ -655,7 +657,7 @@ ExprPtr Parser::primary(){
         return update;
     }
     if(accept("not")||accept("!")){
-        auto value=primary();
+        auto value=expression(3);
         auto literal=std::make_unique<LiteralExpr>();
         literal->value=false;
         auto result=std::make_unique<BinaryExpr>();
@@ -744,7 +746,30 @@ ExprPtr Parser::primary(){
     }
     if(result&&result->line==0){result->line=start.line;result->column=start.column;}return result;
 }
-ExprPtr Parser::expression(int minimum){auto left=primary();static const std::unordered_map<std::string,int> prec{{"or",1},{"|",1},{"and",2},{"&",2},{"==",3},{"!=",3},{"<",3},{">",3},{"<=",3},{">=",3},{"=<",3},{"=>",3},{"+",4},{"-",4},{"*",5},{"/",5},{"%",5}};while(true){auto it=prec.find(tokens_[current_].text);if(it==prec.end()||it->second<minimum)break;const auto operator_token=tokens_[current_];auto op=tokens_[current_++].text;auto right=expression(it->second+1);auto e=std::make_unique<BinaryExpr>();e->line=operator_token.line;e->column=operator_token.column;e->op=op=="&"?"and":op=="|"?"or":op;e->left=std::move(left);e->right=std::move(right);left=std::move(e);}return left;}
+ExprPtr Parser::expression(int minimum) {
+    auto left = primary();
+    static const std::unordered_map<std::string, int> precedence{
+        {"or", 1}, {"and", 1},
+        {"==", 3}, {"!=", 3}, {"<", 3}, {">", 3}, {"<=", 3}, {">=", 3}, {"=<", 3}, {"=>", 3},
+        {"&", 4}, {"|", 4}, {"^", 4},
+        {"+", 7}, {"-", 7},
+        {"*", 8}, {"/", 8}, {"%", 8}
+    };
+    while (true) {
+        const auto found = precedence.find(tokens_[current_].text);
+        if (found == precedence.end() || found->second < minimum) break;
+        const auto operation = tokens_[current_++];
+        auto right = expression(found->second + 1);
+        auto binary = std::make_unique<BinaryExpr>();
+        binary->line = operation.line;
+        binary->column = operation.column;
+        binary->op = operation.text;
+        binary->left = std::move(left);
+        binary->right = std::move(right);
+        left = std::move(binary);
+    }
+    return left;
+}
 ExprPtr Parser::init_list(){expect("(");auto result=std::make_unique<InitListExpr>();if(!accept(")")){do{result->arguments.push_back(expression());}while(accept(","));expect(")");}return result;}
 
 namespace {
@@ -1196,6 +1221,11 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 if(l!=Type::boolean||r!=Type::boolean)return binary_error("logical operands must be bool or have a matching overload");
                 return e.inferred=Type::boolean;
             }
+            if(detail::is_bitwise(cast_20->op)){
+                const auto integral=[](const Type& type){return type==Type::integer||type==Type::byte;};
+                if(!integral(l)||!integral(r))return binary_error("bitwise operands must be int or byte, or have a matching overload");
+                return e.inferred=l==Type::byte&&r==Type::byte?Type::byte:Type::integer;
+            }
             const auto l_enum=l.is_custom()&&spaces.at(l.name)->enumeration,r_enum=r.is_custom()&&spaces.at(r.name)->enumeration;if(l_enum||r_enum){if(!l_enum||!r_enum||l!=r)return binary_error("enum operands must have the same type");if(cast_20->op=="=="||cast_20->op=="!="||cast_20->op=="<"||cast_20->op==">"||cast_20->op=="<="||cast_20->op==">="||cast_20->op=="=<"||cast_20->op=="=>")return e.inferred=Type::boolean;return binary_error("enum values only support comparison");}if(cast_20->op=="=="||cast_20->op=="!="||cast_20->op=="<"||cast_20->op==">"||cast_20->op=="<="||cast_20->op==">="||cast_20->op=="=<"||cast_20->op=="=>")return e.inferred=Type::boolean;if(l==Type::string&&r==Type::string&&cast_20->op=="+")return e.inferred=Type::string;if((l==Type::integer||l==Type::floating)&&(r==Type::integer||r==Type::floating))return e.inferred=(l==Type::floating||r==Type::floating||cast_20->op=="/")?Type::floating:Type::integer;return binary_error("invalid operand types: "+l.display()+" and "+r.display());
         };
         std::function<bool(const Type&,Expr&)> assignable=[&](const Type&target,Expr&source){
@@ -1264,7 +1294,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
             throw SourceError("update requires an assignable target", target.line, target.column);
         };
         using CompileValue=std::variant<bytecode::Constant,Type>;std::function<CompileValue(Expr&)>compile_value=[&](Expr&value)->CompileValue{if(auto*literal=dynamic_cast<LiteralExpr*>(&value))return literal->value;if(auto*call=dynamic_cast<CallExpr*>(&value);call&&(call->name=="Type"||call->name=="Tyoe")&&call->qualifier.empty()){if(call->arguments.empty()&&f.generic_binding)return *f.generic_binding;if(call->arguments.size()==1)return expr(*call->arguments.front());}if(auto*method=dynamic_cast<MethodCallExpr*>(&value);method&&(method->name=="Type"||method->name=="Tyoe")&&!method->scope_access&&method->arguments.empty())return expr(*method->receiver);if(auto*name=dynamic_cast<NameExpr*>(&value)){if(name->qualifier.empty()||name->qualifier=="type"||name->qualifier=="class"||name->qualifier=="enum"){if(name->name=="int")return Type::integer;if(name->name=="float")return Type::floating;if(name->name=="bool")return Type::boolean;if(name->name=="str")return Type::string;if(name->name=="byte")return Type::byte;if(spaces.contains(lower_namespace_name(name->name)))return Type::custom(lower_namespace_name(name->name));}}if(auto*binary=dynamic_cast<BinaryExpr*>(&value)){auto left=compile_value(*binary->left),right=compile_value(*binary->right);if(auto*l=std::get_if<bytecode::Constant>(&left))if(auto*r=std::get_if<bytecode::Constant>(&right)){
-                if(binary->op=="not"||binary->op=="and"||binary->op=="or"){
+                if(binary->op=="not"||binary->op=="and"||binary->op=="or"||detail::is_bitwise(binary->op)){
                     auto resolved=std::make_unique<BinaryExpr>();
                     resolved->op=binary->op;
                     resolved->line=binary->line;
@@ -1389,7 +1419,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 bool logical_condition=false, type_query=false;
                 std::function<void(Expr&)> inspect_condition=[&](Expr&value){
                     if(auto*binary=dynamic_cast<BinaryExpr*>(&value))
-                        logical_condition=logical_condition||binary->op=="not"||binary->op=="and"||binary->op=="or";
+                        logical_condition=logical_condition||binary->op=="not"||binary->op=="and"||binary->op=="or"||detail::is_bitwise(binary->op);
                     if(auto*call=dynamic_cast<CallExpr*>(&value))type_query=type_query||call->name=="Type"||call->name=="Tyoe";
                     if(auto*method=dynamic_cast<MethodCallExpr*>(&value))type_query=type_query||method->name=="Type"||method->name=="Tyoe";
                     CompileTimeEngine::children(value,[&](ExprPtr&child){if(child)inspect_condition(*child);});
@@ -1437,6 +1467,14 @@ namespace {
 using ConstantEnvironment=std::unordered_map<std::string,bytecode::Constant>;
 
 std::optional<bytecode::Constant> fold_binary(const std::string&op,const bytecode::Constant&left,const bytecode::Constant&right){
+    if(detail::is_bitwise(op)){
+        const auto* l=std::get_if<std::int64_t>(&left);
+        const auto* r=std::get_if<std::int64_t>(&right);
+        if(!l||!r)return std::nullopt;
+        const auto result=detail::bitwise_value(op,*l,*r);
+        if(result<axiom_int_min||result>axiom_int_max)return std::nullopt;
+        return result;
+    }
     if(op=="not"){
         if(auto*boolean=std::get_if<bool>(&left))return !*boolean;
         return std::nullopt;
@@ -1962,7 +2000,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                     emit_call(fn_index.at(cast_114->resolved_symbol),1);
                     return;
                 }
-                if(cast_114->receiver_right&&(cast_114->op=="and"||cast_114->op=="or")){
+                if(cast_114->receiver_right&&(cast_114->op=="and"||cast_114->op=="or"||detail::is_bitwise(cast_114->op))){
                     expr(*cast_114->left);
                     const auto left_slot=temporary_slot();
                     out.code.push_back({bytecode::OpCode::SLCL,0,0,left_slot});
@@ -1981,7 +2019,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                 out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});
                 out.code.push_back({bytecode::OpCode::equal});
                 return;
-            }if(cast_114->op=="and"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});expr(*cast_114->right);auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());out.constants.emplace_back(false);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}if(cast_114->op=="or"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});out.constants.emplace_back(true);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());expr(*cast_114->right);out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}expr(*cast_114->left);expr(*cast_114->right);if(cast_114->op=="-"){out.code.push_back({bytecode::OpCode::negate});out.code.push_back({bytecode::OpCode::ADD});return;}static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::ADD},{"*",bytecode::OpCode::multiply},{"/",bytecode::OpCode::divide},{"%",bytecode::OpCode::modulo},{"==",bytecode::OpCode::equal},{"!=",bytecode::OpCode::not_equal},{"<",bytecode::OpCode::less},{">",bytecode::OpCode::greater},{"<=",bytecode::OpCode::less_equal},{"=<",bytecode::OpCode::less_equal},{">=",bytecode::OpCode::greater_equal},{"=>",bytecode::OpCode::greater_equal}};out.code.push_back({ops.at(cast_114->op)});
+            }if(cast_114->op=="and"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});expr(*cast_114->right);auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());out.constants.emplace_back(false);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}if(cast_114->op=="or"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});out.constants.emplace_back(true);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());expr(*cast_114->right);out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}expr(*cast_114->left);expr(*cast_114->right);if(cast_114->op=="-"){out.code.push_back({bytecode::OpCode::negate});out.code.push_back({bytecode::OpCode::ADD});return;}static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::ADD},{"*",bytecode::OpCode::multiply},{"/",bytecode::OpCode::divide},{"%",bytecode::OpCode::modulo},{"&",bytecode::OpCode::BITAND},{"|",bytecode::OpCode::BITOR},{"^",bytecode::OpCode::BITXOR},{"==",bytecode::OpCode::equal},{"!=",bytecode::OpCode::not_equal},{"<",bytecode::OpCode::less},{">",bytecode::OpCode::greater},{"<=",bytecode::OpCode::less_equal},{"=<",bytecode::OpCode::less_equal},{">=",bytecode::OpCode::greater_equal},{"=>",bytecode::OpCode::greater_equal}};out.code.push_back({ops.at(cast_114->op)});
         };
         expr_for_target=[&](Expr&e,const Type&target){expr(e);if(target.is_container()&&!e.inferred.is_container())out.code.push_back({bytecode::OpCode::make_container,0,0,intern_string(e.inferred.display())});};
         std::function<void(Expr&,std::uint32_t,const Type&)> expr_to_local=[&](Expr&e,std::uint32_t target,const Type&target_type){
@@ -2002,7 +2040,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                 if(auto*cast_117=dynamic_cast<MethodCallExpr*>(&e);cast_117&&!cast_117->resolved_symbol.starts_with("$") ){auto function_index=fn_index.at(cast_117->resolved_symbol);auto*callee=units.at(function_index);if(std::none_of(callee->parameters.begin(),callee->parameters.end(),[](const Parameter&p){return p.type.is_container();})){if(!cast_117->static_call)expr(*cast_117->receiver);for(auto&argument:cast_117->arguments)expr(*argument);out.code.push_back({bytecode::OpCode::LCALL,0,0,function_index,static_cast<std::uint32_t>(cast_117->arguments.size()+(cast_117->static_call?0:1)),target});return;}}
                 if(auto*x=dynamic_cast<BinaryExpr*>(&e)){
                     if (x->overloaded) {
-                        if (units.at(fn_index.at(x->resolved_symbol))->inline_function || x->op == "not" || x->op == "and" || x->op == "or") {
+                        if (units.at(fn_index.at(x->resolved_symbol))->inline_function || x->op == "not" || x->op == "and" || x->op == "or" || detail::is_bitwise(x->op)) {
                             expr(e);
                             out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
                             return;
@@ -2013,7 +2051,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                         return;
                     }
                     auto*left=dynamic_cast<NameExpr*>(x->left.get());auto*right=dynamic_cast<NameExpr*>(x->right.get());
-                    if(left&&right&&!left->global&&!right->global&&locals.at(left->name)<16&&locals.at(right->name)<16){static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::LADD},{"-",bytecode::OpCode::LSUB},{"*",bytecode::OpCode::LMUL},{"/",bytecode::OpCode::LDIV},{"%",bytecode::OpCode::LMOD},{"==",bytecode::OpCode::LEQ},{"!=",bytecode::OpCode::LNE},{"<",bytecode::OpCode::LLT},{"<=",bytecode::OpCode::LLE},{"=<",bytecode::OpCode::LLE},{">",bytecode::OpCode::LGT},{">=",bytecode::OpCode::LGE},{"=>",bytecode::OpCode::LGE},{"and",bytecode::OpCode::LAND},{"or",bytecode::OpCode::LOR}};if(auto found=ops.find(x->op);found!=ops.end()){out.code.push_back({found->second,0,0,locals.at(left->name),locals.at(right->name),target});return;}}
+                    if(left&&right&&!left->global&&!right->global&&locals.at(left->name)<16&&locals.at(right->name)<16){static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::LADD},{"-",bytecode::OpCode::LSUB},{"*",bytecode::OpCode::LMUL},{"/",bytecode::OpCode::LDIV},{"%",bytecode::OpCode::LMOD},{"&",bytecode::OpCode::LBITAND},{"|",bytecode::OpCode::LBITOR},{"^",bytecode::OpCode::LBITXOR},{"==",bytecode::OpCode::LEQ},{"!=",bytecode::OpCode::LNE},{"<",bytecode::OpCode::LLT},{"<=",bytecode::OpCode::LLE},{"=<",bytecode::OpCode::LLE},{">",bytecode::OpCode::LGT},{">=",bytecode::OpCode::LGE},{"=>",bytecode::OpCode::LGE},{"and",bytecode::OpCode::LAND},{"or",bytecode::OpCode::LOR}};if(auto found=ops.find(x->op);found!=ops.end()){out.code.push_back({found->second,0,0,locals.at(left->name),locals.at(right->name),target});return;}}
                     if(x->op=="-"){auto*zero=dynamic_cast<LiteralExpr*>(x->left.get());if(zero&&std::holds_alternative<std::int64_t>(zero->value)&&std::get<std::int64_t>(zero->value)==0&&right&&!right->global&&locals.at(right->name)<16){out.code.push_back({bytecode::OpCode::LNEG,0,0,locals.at(right->name),0,target});return;}}
                 }
             }
@@ -2107,6 +2145,12 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
             else if(dynamic_cast<ContinueStmt*>(s.get())){auto it=std::find_if(controls.rbegin(),controls.rend(),[](const Control&c){return c.continue_target.has_value();});out.code.push_back({bytecode::OpCode::jump,0,0,it->continue_target.value()});}
             else if(auto*cast_127=dynamic_cast<SwitchStmt*>(s.get())){auto slot=static_cast<std::uint32_t>(locals.size());locals["$switch"+std::to_string(slot)]=slot;expr(*cast_127->value);out.code.push_back({bytecode::OpCode::SLCL,0,0,slot});controls.push_back({{},std::nullopt});std::vector<std::size_t>end_jumps;for(auto&item:cast_127->cases){out.code.push_back({bytecode::OpCode::LLCL,0,0,slot});expr(*item.value);out.code.push_back({bytecode::OpCode::equal});auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});stmts(item.body);if(out.code.empty()||!terminates(out.code.back().opcode)){end_jumps.push_back(out.code.size());out.code.push_back({bytecode::OpCode::jump});}out.code[branch].b=static_cast<std::uint32_t>(out.code.size());}stmts(cast_127->default_body);out.code.push_back({bytecode::OpCode::nop});auto target=static_cast<std::uint32_t>(out.code.size()-1);for(auto position:end_jumps)out.code[position].a=target;patch_breaks(controls.back(),target);controls.pop_back();}
         }};for(auto&global:module.globals){expr_for_target(*global.initializer,global.type);out.code.push_back({bytecode::OpCode::store_static,0,0,global.slot});out.code.push_back({bytecode::OpCode::pop});}if(f.name=="main"&&f.owner.empty())for(auto&space:module.spaces)for(auto&member:space.members)if(member.visibility==Visibility::static_access&&member.initializer){expr_for_target(*member.initializer,member.type);out.code.push_back({bytecode::OpCode::store_static,0,0,static_slots.at(space.name+"."+member.name)});out.code.push_back({bytecode::OpCode::pop});}stmts(f.body);if(f.result==Type::void_type&&(out.code.size()==start||out.code.back().opcode!=bytecode::OpCode::RET))out.code.push_back({bytecode::OpCode::RET});auto symbol=ast_function_symbol(f);out.strings.push_back(f.name);out.strings.push_back(symbol);auto has_self=receives_self;out.functions.push_back({f.name,std::move(symbol),static_cast<std::uint32_t>(f.result),static_cast<std::uint32_t>(f.parameters.size()+(has_self?1:0)),static_cast<std::uint32_t>(locals.size()),64,start,static_cast<std::uint32_t>(out.code.size()-start),has_self?1u:0u});}
+    for(const auto& instruction:out.code){
+        if(instruction.opcode>=bytecode::OpCode::BITAND&&instruction.opcode<=bytecode::OpCode::LBITXOR){
+            out.minor=5;
+            break;
+        }
+    }
     (void)bytecode::optimize(out);
     return out;
 }
@@ -2616,13 +2660,31 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
         case bytecode::OpCode::RET:return i.a==1?pop():Value{std::monostate{}};
         case bytecode::OpCode::negate:{auto value=pop();if(auto*integer=std::get_if<std::int64_t>(&value))stack.push_back(checked_axiom_int(-static_cast<long double>(*integer)));else if(auto*floating=std::get_if<double>(&value))stack.push_back(-*floating);else throw SourceError("numeric value required");break;}
         case bytecode::OpCode::LNEG:{const auto&value=locals.at(i.a);if(std::holds_alternative<std::monostate>(value))throw SourceError("use of uninitialized local variable");if(auto*integer=std::get_if<std::int64_t>(&value))locals.at(i.c)=checked_axiom_int(-static_cast<long double>(*integer));else if(auto*floating=std::get_if<double>(&value))locals.at(i.c)=-*floating;else throw SourceError("numeric value required");break;}
-        case bytecode::OpCode::LADD:case bytecode::OpCode::LSUB:case bytecode::OpCode::LMUL:case bytecode::OpCode::LDIV:case bytecode::OpCode::LMOD:case bytecode::OpCode::LEQ:case bytecode::OpCode::LNE:case bytecode::OpCode::LLT:case bytecode::OpCode::LLE:case bytecode::OpCode::LGT:case bytecode::OpCode::LGE:case bytecode::OpCode::LAND:case bytecode::OpCode::LOR:{
+        case bytecode::OpCode::LBITAND:case bytecode::OpCode::LBITOR:case bytecode::OpCode::LBITXOR:case bytecode::OpCode::LADD:case bytecode::OpCode::LSUB:case bytecode::OpCode::LMUL:case bytecode::OpCode::LDIV:case bytecode::OpCode::LMOD:case bytecode::OpCode::LEQ:case bytecode::OpCode::LNE:case bytecode::OpCode::LLT:case bytecode::OpCode::LLE:case bytecode::OpCode::LGT:case bytecode::OpCode::LGE:case bytecode::OpCode::LAND:case bytecode::OpCode::LOR:{
             const auto&left=locals.at(i.a);const auto&right=locals.at(i.b);if(std::holds_alternative<std::monostate>(left)||std::holds_alternative<std::monostate>(right))throw SourceError("use of uninitialized local variable");Value result;
-            if(i.opcode==bytecode::OpCode::LAND||i.opcode==bytecode::OpCode::LOR){auto l=std::get_if<bool>(&left),r=std::get_if<bool>(&right);if(!l||!r)throw SourceError("bool operands required");result=i.opcode==bytecode::OpCode::LAND?*l&&*r:*l||*r;}
+            if(i.opcode==bytecode::OpCode::LBITAND||i.opcode==bytecode::OpCode::LBITOR||i.opcode==bytecode::OpCode::LBITXOR){
+                const auto* l=std::get_if<std::int64_t>(&left);
+                const auto* r=std::get_if<std::int64_t>(&right);
+                if(!l||!r)throw SourceError("bitwise operands must be integers");
+                const auto operation=i.opcode==bytecode::OpCode::LBITAND?"&":i.opcode==bytecode::OpCode::LBITOR?"|":"^";
+                result=checked_axiom_int(static_cast<long double>(detail::bitwise_value(operation,*l,*r)));
+            }else if(i.opcode==bytecode::OpCode::LAND||i.opcode==bytecode::OpCode::LOR){auto l=std::get_if<bool>(&left),r=std::get_if<bool>(&right);if(!l||!r)throw SourceError("bool operands required");result=i.opcode==bytecode::OpCode::LAND?*l&&*r:*l||*r;}
             else if(auto*string_left=std::get_if<std::string>(&left)){auto*string_right=std::get_if<std::string>(&right);if(!string_right)throw SourceError("string operands must have the same type");switch(i.opcode){case bytecode::OpCode::LADD:{auto value=*string_left+*string_right;if(value.size()>axiom_str_max)throw SourceError("str value exceeds 512 characters");result=std::move(value);break;}case bytecode::OpCode::LEQ:result=*string_left==*string_right;break;case bytecode::OpCode::LNE:result=*string_left!=*string_right;break;case bytecode::OpCode::LLT:result=*string_left<*string_right;break;case bytecode::OpCode::LLE:result=*string_left<=*string_right;break;case bytecode::OpCode::LGT:result=*string_left>*string_right;break;case bytecode::OpCode::LGE:result=*string_left>=*string_right;break;default:throw SourceError("unsupported string operation");}}
             else if(auto*bool_left=std::get_if<bool>(&left)){auto*bool_right=std::get_if<bool>(&right);if(!bool_right||(i.opcode!=bytecode::OpCode::LEQ&&i.opcode!=bytecode::OpCode::LNE))throw SourceError("unsupported bool operation");result=i.opcode==bytecode::OpCode::LEQ?*bool_left==*bool_right:*bool_left!=*bool_right;}
             else{double a=number(left),b=number(right);bool integral=std::holds_alternative<std::int64_t>(left)&&std::holds_alternative<std::int64_t>(right);switch(i.opcode){case bytecode::OpCode::LADD:result=integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))+std::get<std::int64_t>(right))}:Value{a+b};break;case bytecode::OpCode::LSUB:result=integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))-std::get<std::int64_t>(right))}:Value{a-b};break;case bytecode::OpCode::LMUL:result=integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))*std::get<std::int64_t>(right))}:Value{a*b};break;case bytecode::OpCode::LDIV:if(b==0.0)throw SourceError("division by zero");result=a/b;break;case bytecode::OpCode::LMOD:{auto divisor=std::get<std::int64_t>(right);if(divisor==0)throw SourceError("modulo by zero");result=std::get<std::int64_t>(left)%divisor;break;}case bytecode::OpCode::LEQ:result=a==b;break;case bytecode::OpCode::LNE:result=a!=b;break;case bytecode::OpCode::LLT:result=a<b;break;case bytecode::OpCode::LLE:result=a<=b;break;case bytecode::OpCode::LGT:result=a>b;break;case bytecode::OpCode::LGE:result=a>=b;break;default:throw SourceError("unsupported local opcode");}}
             locals.at(i.c)=std::move(result);break;
+        }
+        case bytecode::OpCode::BITAND:
+        case bytecode::OpCode::BITOR:
+        case bytecode::OpCode::BITXOR:{
+            const auto right=pop();
+            const auto left=pop();
+            const auto* l=std::get_if<std::int64_t>(&left);
+            const auto* r=std::get_if<std::int64_t>(&right);
+            if(!l||!r)throw SourceError("bitwise operands must be integers");
+            const auto operation=i.opcode==bytecode::OpCode::BITAND?"&":i.opcode==bytecode::OpCode::BITOR?"|":"^";
+            stack.push_back(checked_axiom_int(static_cast<long double>(detail::bitwise_value(operation,*l,*r))));
+            break;
         }
         default:{auto right=pop(),left=pop();if(i.opcode==bytecode::OpCode::ADD&&std::holds_alternative<std::string>(left)){auto value=std::get<std::string>(left)+std::get<std::string>(right);if(value.size()>axiom_str_max)throw SourceError("str value exceeds 512 characters");stack.push_back(std::move(value));break;}if(auto*l=std::get_if<bool>(&left)){auto*r=std::get_if<bool>(&right);if(!r||(i.opcode!=bytecode::OpCode::equal&&i.opcode!=bytecode::OpCode::not_equal))throw SourceError("unsupported bool operation");stack.push_back(i.opcode==bytecode::OpCode::equal?*l==*r:*l!=*r);break;}if(auto*l=std::get_if<std::string>(&left)){auto*r=std::get_if<std::string>(&right);if(!r)throw SourceError("string operands must have the same type");switch(i.opcode){case bytecode::OpCode::equal:stack.push_back(*l==*r);break;case bytecode::OpCode::not_equal:stack.push_back(*l!=*r);break;case bytecode::OpCode::less:stack.push_back(*l<*r);break;case bytecode::OpCode::less_equal:stack.push_back(*l<=*r);break;case bytecode::OpCode::greater:stack.push_back(*l>*r);break;case bytecode::OpCode::greater_equal:stack.push_back(*l>=*r);break;default:throw SourceError("unsupported string operation");}break;}double a=number(left),b=number(right);bool integral=std::holds_alternative<std::int64_t>(left)&&std::holds_alternative<std::int64_t>(right);switch(i.opcode){case bytecode::OpCode::ADD:stack.push_back(integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))+std::get<std::int64_t>(right))}:Value{a+b});break;case bytecode::OpCode::multiply:stack.push_back(integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))*std::get<std::int64_t>(right))}:Value{a*b});break;case bytecode::OpCode::divide:if(b==0.0)throw SourceError("division by zero");stack.push_back(a/b);break;case bytecode::OpCode::modulo:{auto divisor=std::get<std::int64_t>(right);if(divisor==0)throw SourceError("modulo by zero");stack.push_back(std::get<std::int64_t>(left)%divisor);break;}case bytecode::OpCode::equal:stack.push_back(a==b);break;case bytecode::OpCode::not_equal:stack.push_back(a!=b);break;case bytecode::OpCode::less:stack.push_back(a<b);break;case bytecode::OpCode::less_equal:stack.push_back(a<=b);break;case bytecode::OpCode::greater:stack.push_back(a>b);break;case bytecode::OpCode::greater_equal:stack.push_back(a>=b);break;default:throw SourceError("unsupported opcode");}}
     }} catch (const SourceError& error) {
@@ -2691,6 +2753,8 @@ void import_symbols(const std::filesystem::path&path,const std::string&library,c
         if (fields.size() != 5) {
             throw SourceError("invalid symbol line in " + path.string() + ": " + line);
         }
+        fields[0]=detail::decode_symbol_field(std::move(fields[0]));
+        fields[2]=detail::decode_symbol_field(std::move(fields[2]));
         const auto kind = canonical_symbol_kind(fields[1]);
         if (kind == "global") {
             auto metadata = split_fields(fields[4], ',');
@@ -2891,7 +2955,7 @@ std::string symbol_text(ModuleAst&module){
     for(const auto&space:module.spaces)source_required=source_required||std::any_of(space.methods.begin(),space.methods.end(),[](const FunctionAst&function){return function.const_function;});
     if(source_required)output<<"__compile_time__|source_required||void|\n";
     for(const auto&global:module.globals)output<<global.name<<"|global|_G"<<global.name<<'|'<<global.type.display()<<'|'<<global.namespace_name<<','<<global_literal(global)<<'\n';
-    for(const auto&function:module.functions){if(function.visibility!=Visibility::public_access||function.generic_template)continue;std::vector<Type>types;for(const auto&parameter:function.parameters)types.push_back(parameter.type);output<<function.name<<'|'<<((is_binary_operator_name(function.name)||is_unary_operator_name(function.name))?"free_operator":"function")<<'|'<<ast_function_symbol(function)<<'|'<<function.result.display()<<'|';for(std::size_t index=0;index<types.size();++index){if(index)output<<',';output<<types[index].display();}output<<'\n';}
+    for(const auto&function:module.functions){if(function.visibility!=Visibility::public_access||function.generic_template)continue;std::vector<Type>types;for(const auto&parameter:function.parameters)types.push_back(parameter.type);output<<detail::encode_symbol_field(function.name)<<'|'<<((is_binary_operator_name(function.name)||is_unary_operator_name(function.name))?"free_operator":"function")<<'|'<<detail::encode_symbol_field(ast_function_symbol(function))<<'|'<<function.result.display()<<'|';for(std::size_t index=0;index<types.size();++index){if(index)output<<',';output<<types[index].display();}output<<'\n';}
     for (const auto&space : module.spaces) {
         if (space.visibility != Visibility::public_access) {
             continue;
@@ -2946,8 +3010,8 @@ std::string symbol_text(ModuleAst&module){
             } else {
                 tag = scoped_method ? "static_method" : "method";
             }
-            output << space.name << (scoped_method ? "::" : ".") << method.name << '|'
-                   << tag << '|' << ast_function_symbol(method) << '|'
+            output << detail::encode_symbol_field(space.name + (scoped_method ? "::" : ".") + method.name) << '|'
+                   << tag << '|' << detail::encode_symbol_field(ast_function_symbol(method)) << '|'
                    << method.result.display() << '|';
             for (std::size_t index = 0; index < types.size(); ++index) {
                 if (index != 0) {

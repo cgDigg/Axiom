@@ -65,7 +65,7 @@ func *:operator int(int left, Number right) {
 <p>继承的方法也参与查找，并继续遵守成员可见性规则。私有操作符只能在允许访问该类私有<br>
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>%</code>、<code>==</code>、<code>!=</code>、<br>
-<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code>、<code>=&gt;</code>、<code>[]</code>、<code>and</code>、<code>or</code> 和一元 <code>not</code>。</p>
+<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code>、<code>=&gt;</code>、<code>[]</code>、<code>&amp;</code>、<code>|</code>、<code>^</code>、<code>and</code>、<code>or</code> 和一元 <code>not</code>。</p>
 <h3>逻辑操作符重载</h3>
 <p><code>and</code> 和 <code>or</code> 是二元操作符，沿用两个普通参数或 <code>self</code> 加一个参数的声明规则。<br>
 <code>not</code> 是一元操作符：自由函数必须恰好有一个带类型参数；实例方法只写一个裸 <code>self</code>。<br>
@@ -108,7 +108,8 @@ func main:int() {
 即使左侧值在内置规则下会短路，也必须执行右侧。<br>
 <code>self</code> 在右边只改变调用参数的排列，不改变操作数的求值顺序。<br>
 一元 <code>not</code> 的操作数只求值一次。若需要短路副作用，应使用普通布尔表达式或显式 <code>if</code>。<br>
-优先级不变：<code>not</code> 高于二元操作，<code>and</code> 高于 <code>or</code>；括号可明确组合顺序。</p>
+优先级见下文的新分组表：<code>and</code> / <code>or</code> 同级，从左到右，<code>not</code> 在算术、位运算和比较之后。<br>
+括号可明确组合顺序。</p>
 <h4>泛型、编译期和后端</h4>
 <p>支持 <code>auto</code> 泛型及自由函数 <code>inline</code>；<code>const operator</code> 仍必须能编译期求值，<br>
 不能调用非 <code>const</code> 函数或外部资源，不能修改成员或引用数据。<br>
@@ -123,5 +124,74 @@ func main:int() {
 <code>logical_operator_overloads</code> 与 <code>logical_operator_aot_execution</code> 验证自由/成员重载、<br>
 泛型、<code>inline</code>、<code>const</code>、二义性、权限、短路、副作用次序、库导入及原生执行。<br>
 仓库完整示例为 <code>src/examples/logical_overloads.ax</code>。</p>
+<h3>按位运算与优先级（1.4.0）</h3>
+<p><code>&amp;</code> 为按位和，<code>|</code> 为按位或，<code>^</code> 为按位异或。内置操作数只能是<br>
+<code>int</code> 或 <code>byte</code>，两个 <code>byte</code> 返回 <code>byte</code>，其余组合返回 <code>int</code>。<br>
+位运算不短路，左右操作数从左到右各求值一次。<br>
+<code>int</code> 按 64 位二进制补码位模式计算，但结果仍必须位于<br>
+<code>-4294967296..4294967296</code>，越界报错，不回绕、不截断；<br>
+<code>byte</code> 的有效数值为 0～255。</p>
+<pre><code>func main:int() {
+    value a:int = 12;
+    value b:int = 10;
+    value both:int = a &amp; b;
+    value either:int = a | b;
+    value different:int = a ^ b;
+    return both + either + different;
+}</code></pre>
+<p>上例三个结果分别是 8、14、6。负数示例：<code>-1 &amp; 255</code> 为 255，<br>
+<code>-1 ^ 255</code> 为 -256；<code>4294967296 | 1</code> 超出 <code>int</code> 范围，运行时报告错误，<br>
+在必须编译期求值的 <code>const</code> / <code>compif</code> 中报告编译错误。</p>
+<h4>分组顺序从强到弱</h4>
+<p>括号先确定表达式边界；算术（乘除、加减）强于位运算，位运算强于逻辑判断。<br>
+函数不是可与二元运算符竞争的运算符：<code>f(...)</code> 始终形成一个完整操作数，<br>
+参数在自己的括号内计算后再调用，函数结果再参与外部运算。<br>
+<code>f(2) * 3</code> 是先调用 <code>f(2)</code> 再乘 3，绝不改写成 <code>f(2 * 3)</code>。</p>
+<ul>
+<li>强 → 弱 | 内容 | 分组方式</li>
+<li>1 | 括号、函数参数边界、成员访问和下标 | 先确定完整操作数</li>
+<li>2 | 一元负号 <code>-</code> | 作用于紧随的完整操作数</li>
+<li>3 | <code>*</code>、<code>/</code>、<code>%</code> | 同级，从左到右</li>
+<li>4 | <code>+</code>、<code>-</code>；函数结果作为完整操作数参与算术 | 同级二元算术从左到右</li>
+<li>5 | <code>&amp;</code>、<code>|</code>、<code>^</code> | 三者同级，从左到右</li>
+<li>6 | 比较 <code>== != &lt; &gt; &lt;= &gt;= =&lt; =&gt;</code> （逻辑判断） | 同级，从左到右；不展开链式比较</li>
+<li>7 | 逻辑取反 <code>not</code> <em><code>!</code> | 包含右侧算术、位运算和比较，止于 ` and</em>or `</li>
+<li>8 | <code>and</code>、<code>or</code> | 两者同级，从左到右，内置版本仍短路</li>
+</ul>
+<p>例如 <code>20 - 3 - 2</code> 为 15，<code>24 / 3 / 2</code> 为 4.0；<br>
+<code>1 | 2 &amp; 4</code> 按 <code>(1 | 2) &amp; 4</code> 得到 0，不按 C/C++ 的位运算优先级解析。<br>
+<code>6 &amp; 3 == 2</code> 按 <code>(6 &amp; 3) == 2</code> 为 true；<br>
+<code>not 6 &amp; 3 == 0</code> 按 <code>not ((6 &amp; 3) == 0)</code> 为 true。<br>
+<code>true or false and false</code> 按 <code>(true or false) and false</code> 为 false。<br>
+需要其他组合时显式加括号，例如 <code>a | (b &amp; c)</code>、<code>a or (b and c)</code>。</p>
+<p>“从左到右”表示同级左结合及操作数的求值顺序，优先级决定分组，不要求先执行<br>
+文本中靠右的函数。例如 <code>f(1) + f(2) * f(3)</code> 依次调用 f(1)、f(2)、f(3)，<br>
+但算术分组为 <code>f(1) + (f(2) * f(3))</code>。<br>
+比较是逻辑判断层，链式比较不会自动变为两个条件；应写 <code>a &lt; b and b &lt; c</code>。</p>
+<h4>兼容性与重载</h4>
+<p>以前 <code>&amp;</code> <em><code>|</code> 是 <code>and</code></em> <code>or</code> 的别名，现在只表示位运算。<br>
+原来的布尔表达式必须改写为 <code>and</code> / <code>or</code>，或者自行提供对应的布尔重载。<br>
+以前 <code>and</code> 高于 <code>or</code>、<code>not</code> 高于所有二元操作，现在按上表的新分组规则。<br>
+新规则只影响重新编译的源码，既有字节码的执行规则不变。</p>
+<p>三个符号沿用现有重载规则，可以在自由函数、命名空间或类中声明，<br>
+返回类型必须包含 <code>operator</code> 标记；类方法使用一个 <code>self</code> 和一个普通参数，<br>
+精确匹配优先于泛型，同等适合候选会报二义性。左右操作数仍依次求值，右侧 <code>self</code><br>
+不改变求值次序。支持自由函数 <code>inline</code>、<code>const</code>、泛型及编译期 <code>compif</code>。</p>
+<pre><code>func ^:operator int(a:int, b:int) {
+    return a + b;
+}</code></pre>
+<p><code>.symbol</code> 仍是五列竖线分隔；名字及简记符号中的操作符 <code>|</code> 用 <code>%7C</code> 转义，<br>
+例如 <code>%7C|free_operator|_F%7Ciii|int|int,int</code>。编译器和 AOT 读取时还原，<br>
+不会把符号拆成额外的列，字节码和原生导出的真正函数名仍包含 <code>|</code>。</p>
+<h4>执行与测试</h4>
+<p>动态位运算使用 AXBIN 1.5 的 <code>BITAND</code>、<code>BITOR</code>、<code>BITXOR</code>，<br>
+以及 16 槽版本 <code>LBITAND a b c</code>、<code>LBITOR</code>、<code>LBITXOR</code>：<br>
+前两个槽执行运算，结果写到第三个槽，槽号为 0～15。优化器可合并栈形式为槽形式。<br>
+常量表达式可以直接折叠，不新增运行时指令；含函数指针及动态位运算时使用较新的 1.5。<br>
+VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code>and</code>、<code>or</code>、<code>xor</code> 指令，<br>
+不回退 VM。读取旧版 1.2 <em>1.3</em> 1.4 字节码仍受支持。</p>
+<p><code>bitwise_operators</code> 与 <code>bitwise_aot_execution</code> 覆盖内置类型、负数、溢出、<br>
+同级优先级、函数边界、不短路、16 槽优化、重载、泛型、编译期求值、转义和二进制库。<br>
+语言功能版本标签为 <code>1.4.0</code>，字节码指令集版本为 <code>AXBIN 1.5</code>。</p>
 </body>
 </html>
