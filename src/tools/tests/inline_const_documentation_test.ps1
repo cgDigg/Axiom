@@ -17,8 +17,8 @@ $markdown = [IO.File]::ReadAllText($markdownPath, $utf8).Replace("`r`n", "`n")
 $rstMatches = [regex]::Matches($rst,
     '(?m)^\.\. code-block:: text[ \t]*\n\n((?:[ \t]*\n| {3}[^\n]*\n)+)')
 $markdownMatches = [regex]::Matches($markdown, '(?ms)^```text[ \t]*\n(.*?)^```[ \t]*$')
-if ($rstMatches.Count -ne 6 -or $markdownMatches.Count -ne $rstMatches.Count) {
-    throw "Expected 6 complete examples in both tutorials, found $($rstMatches.Count) and $($markdownMatches.Count)"
+if ($rstMatches.Count -ne 7 -or $markdownMatches.Count -ne $rstMatches.Count) {
+    throw "Expected 7 complete examples in both tutorials, found $($rstMatches.Count) and $($markdownMatches.Count)"
 }
 $compilerPath = (Resolve-Path -LiteralPath $Compiler).Path
 $vmPath = (Resolve-Path -LiteralPath $Vm).Path

@@ -298,7 +298,24 @@ func main:int() {
     value floating:float = square(2.);
     return twice(square(4)) + 10;
 })", 42);
-        reject("class C { func f:inline int() { return 1; } } func main:int() { return 0; }", "only supported on free");
+        check("class C { value x:private int = 40; func init:public void() { return; } func f:public inline int(a:int) { return self.x + a; } } func main:int() { value c:C = C(); return c.f(2); }", 42);
+        check("class C { func f:static inline int(a:int) { return a + 1; } } func main:int() { return C::f(41); }", 42);
+        check("class C { func init:public void() { return; } func f:public inline int(a:int) { return a; } } class Factory { value calls:public int = 0; func init:public void() { return; } func make:public C() { self.calls += 1; return C(); } } func main:int() { value factory:Factory = Factory(); return factory.make().f(41) + factory.calls; }", 42);
+        check("class C { value x:public int = 0; func init:public void(a:int) { self.x = a; return; } func null:public operator C() { return C(42); } } func main:int() { value c:C = null; return c.x; }", 42);
+        check("class C { func null:public inline operator int() { return 42; } } func main:int() { return null:int; }", 42);
+        check("class C { value x:private int = 0; func init:public inline void(a:int) { self.x = a; return; } func f:public inline int(a:auto<int>) { return self.x + a; } } func main:int() { value c:C = C(40); value result:int = c.f(2); return result; }", 42);
+        check("class C { func null:public operator int() { return 42; } } func main:int() { return C::null(); }", 42);
+        check("class C { value x:private int = 40; func init:public void() { return; } func +:public inline operator int(self,a:int) { return self.x+a; } } func main:int() { value c:C = C(); return c+2; }", 42);
+        check("class C { func null:public operator auto<int,float>() { compif Type()==int; { return 42; } else { return 2.; } } } func main:int() { value x:float = null:float; return null:int; }", 42);
+        reject("class C { func null:private operator C() { return C(); } func init:public void() { return; } } func main:int() { value c:C = null; return 0; }", "no null operator");
+        reject("class C { func null:public operator int(a:int) { return a; } } func main:int() { return 0; }", "no parameters");
+        reject("class C { func null:public operator int() { return 1; } } class D { func null:public operator int() { return 2; } } func main:int() { return null:int; }", "ambiguous null");
+        auto member_inline = axiom::compile_source("class C { func init:public void() { return; } func f:public inline int(a:int) { return a + 1; } } func main:int() { value c:C = C(); value result:int = c.f(41); return result; }");
+        for (const auto& instruction : member_inline.code)
+            if (instruction.opcode == axiom::bytecode::OpCode::call || instruction.opcode == axiom::bytecode::OpCode::LCALL)
+                require(member_inline.functions.at(instruction.a).name != "f", "inline member left CALL/LCALL at call site");
+        reject("class C { func null:public operator int(self) { return 0; } } func main:int() { return 0; }", "self is forbidden");
+        reject("class C { value x:public int = 1; func null:public operator int() { return self.x; } } func main:int() { return 0; }", "self");
         reject("func f:const int(x:int) { return x; } func g:int(x:int) { return f(x); } func main:int() { return g(1); }", "must be computable");
         reject("import os; func f:const int() { return os::command(\"echo forbidden\"); } func main:int() { return 0; }", "only call const");
         reject("func runtime:int() { return 1; } func f:const int() { return runtime(); } func main:int() { return 0; }", "only call const");
@@ -320,6 +337,17 @@ func main:int() {
         reject("func f:const const int() { return 1; } func main:int() { return 0; }", "duplicate function modifier");
         reject("func f:const int(x:int) { return x; } value g:const int = f(1.); func main:int() { return 0; }", "initializer");
         test_imports();
+        {
+            const auto library = test_directory / "members.ax";
+            file(library, "export; class C { func init:public void() { return; } func f:public inline int(a:int) { return a+1; } }");
+            auto artifacts = axiom::compile_library_file(library);
+            require(artifacts.symbols.find("source_required") != std::string::npos, "inline member export must require source");
+            file(test_directory / "members.symbol", artifacts.symbols);
+            axiom::bytecode::write_file(artifacts.program, test_directory / "members.axbin");
+            file(test_directory / "member_main.ax", "from local import members; func main:int() { value c:C = C(); return c.f(41); }");
+            auto imported = axiom::compile_file(test_directory / "member_main.ax");
+            require(std::get<std::int64_t>(axiom::VirtualMachine(imported).call("main")) == 42, "imported inline member failed");
+        }
         auto inlined = axiom::compile_source("func f:inline int(x:int) { return x + 1; } func main:int() { value x:int = f(41); return x; }");
         for (const auto& instruction : inlined.code)
             if (instruction.opcode == axiom::bytecode::OpCode::call || instruction.opcode == axiom::bytecode::OpCode::LCALL)

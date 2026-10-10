@@ -14,12 +14,29 @@ inline 与 const 函数教程
 ``func get:public const int(...)``。可以组合 ``inline const``，但不能重复同一修饰符。
 ``function`` 关键字和 ``int number`` 形式的参数同样可用。
 
-* ``inline``：只支持自由函数，包括命名空间中的自由函数和自由操作符，不支持类方法。
+* ``inline``：支持自由函数、命名空间函数、成员函数和操作符；实例成员函数可以使用 ``self``。
 * ``const``：支持自由函数、类方法、静态方法和非类型空间方法；不能修饰 ``main`` 或 ``init``。
 * 变量声明中的 ``const`` 只表示变量只读，不保证其初值可以编译期计算；函数声明中的 ``const`` 则要求每次调用都能编译期求值。
 
 inline：展开而不是预先算出结果
 --------------------------------------------------
+
+成员函数的接收者只求值一次，然后从左到右求值实参；展开体保留定义处的
+私有访问权限。静态成员、初始化方法和成员操作符也可以展开。
+递归和展开数量限制仍适用。导出含内联成员的库时，调用端需要配套源码。
+
+.. code-block:: text
+
+   class Counter {
+       value count:private int = 40;
+       func init:public void() { return; }
+       func add:public inline int(n:int) { return self.count + n; }
+   }
+   func main:int() {
+       value counter:Counter = Counter();
+       return counter.add(2);
+   }
+
 
 .. code-block:: text
 

@@ -18,7 +18,7 @@
 <li><code>List&lt;T&gt;</code> 为空列表；</li>
 <li>标准库 <code>file</code> 为空文件对象，必须重新赋予有效对象后才能进行文件操作。</li>
 </ul>
-<p>用户类型仍可通过无参数的顶层 <code>null</code> 操作符定义空值；用户声明的精确或泛型重载<br>
+<p>用户类型可通过无参数的顶层或成员 <code>null</code> 操作符定义空值；用户声明的精确或泛型重载<br>
 优先于上述默认生成规则：</p>
 <pre><code>func null:operator int() {
     return 0;
@@ -42,6 +42,22 @@ func main:int() {
 }</code></pre>
 <p>冒号后的内容只是重载选择提示，不会让 <code>null</code> 成为类型。显式类型与上下文类型不<br>
 一致时，编译器会报错；没有上下文的 <code>auto</code> 变量也不能直接用裸 <code>null</code> 初始化。</p>
+<h3>成员空值生成函数</h3>
+<p>类内 <code>null</code> 要求返回类型包含 <code>operator</code>，无参数且返回非 void 值。<br>
+它没有隐式实例，不能声明 <code>self</code> 参数或读取 <code>self</code>、实例成员。<br>
+即使声明为 <code>public</code>，也按无实例函数处理，可以写 <code>类名::null()</code>，<br>
+不能通过 <code>实例.null()</code> 调用。允许创建和操作新的对象，也可组合 <code>inline</code>。<br>
+私有 <code>null</code> 保留访问权限；可访问的成员候选和自由函数候选按返回类型匹配，<br>
+多个同类型候选报二义性，不按声明顺序挑选。</p>
+<pre><code>class Empty {
+    value count:public int = 0;
+    func init:public void() { return; }
+    func null:public inline operator Empty() { return Empty(); }
+}
+func main:int() {
+    value item:Empty = null:Empty;
+    return item.count;
+}</code></pre>
 <h3>泛型 <code>null</code></h3>
 <p><code>null</code> 操作符可以使用受限泛型。编译器会按实际需要的具体类型分别实例化代码：</p>
 <pre><code>func null:operator auto&lt;int,float&gt;() {

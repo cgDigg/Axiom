@@ -6,11 +6,25 @@
 
 修饰符放在冒号后、返回类型前，可见性修饰符写在最前。例如 `func add:public inline int(...)`、`func sum:const int(...)`、`func get:public const int(...)`。可组合 `inline const`，不能重复同一修饰符。`function` 和 `int number` 参数形式也可用。
 
-- `inline` 只用于自由函数，包括命名空间中的自由函数和自由操作符，不支持类方法。
+- `inline` 支持自由函数、命名空间函数、成员函数和操作符；实例成员函数可以使用 `self`。
 - `const` 可用于自由函数、类方法、静态方法及非类型空间方法，但不能用于 `main`、`init`。
 - 变量上的 `const` 只是只读，不保证初值可编译期计算；函数上的 `const` 要求每次调用都能编译期求值。
 
 ## inline：展开而不是预先算出结果
+
+成员函数的接收者只求值一次，然后从左到右求值实参；展开体保留定义处的私有访问权限。静态成员、初始化方法和成员操作符也可以展开。递归和展开数量限制仍适用。导出含内联成员的库时，调用端需要配套源码。
+
+```text
+class Counter {
+    value count:private int = 40;
+    func init:public void() { return; }
+    func add:public inline int(n:int) { return self.count + n; }
+}
+func main:int() {
+    value counter:Counter = Counter();
+    return counter.add(2);
+}
+```
 
 ```text
 func twice:inline int(number:int) {

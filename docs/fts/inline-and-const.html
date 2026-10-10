@@ -18,11 +18,23 @@
 <code>func get:public const int(...)</code>。可以组合 <code>inline const</code>，但不能重复同一修饰符。<br>
 <code>function</code> 关键字和 <code>int number</code> 形式的参数同样可用。</p>
 <ul>
-<li><code>inline</code>：只支持自由函数，包括命名空间中的自由函数和自由操作符，不支持类方法。</li>
+<li><code>inline</code>：支持自由函数、命名空间函数、成员函数和操作符；实例成员函数可以使用 <code>self</code>。</li>
 <li><code>const</code>：支持自由函数、类方法、静态方法和非类型空间方法；不能修饰 <code>main</code> 或 <code>init</code>。</li>
 <li>变量声明中的 <code>const</code> 只表示变量只读，不保证其初值可以编译期计算；函数声明中的 <code>const</code> 则要求每次调用都能编译期求值。</li>
 </ul>
 <h3>inline：展开而不是预先算出结果</h3>
+<p>成员函数的接收者只求值一次，然后从左到右求值实参；展开体保留定义处的<br>
+私有访问权限。静态成员、初始化方法和成员操作符也可以展开。<br>
+递归和展开数量限制仍适用。导出含内联成员的库时，调用端需要配套源码。</p>
+<pre><code>class Counter {
+    value count:private int = 40;
+    func init:public void() { return; }
+    func add:public inline int(n:int) { return self.count + n; }
+}
+func main:int() {
+    value counter:Counter = Counter();
+    return counter.add(2);
+}</code></pre>
 <pre><code>func twice:inline int(number:int) {
     return number + number;
 }

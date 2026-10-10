@@ -45,7 +45,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code> 为空列表；</p></li>
 <li><p>标准库 <code class="docutils literal notranslate"><span class="pre">file</span></code> 为空文件对象，必须重新赋予有效对象后才能进行文件操作。</p></li>
 </ul>
-<p>用户类型仍可通过无参数的顶层 <code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符定义空值；用户声明的精确或泛型重载
+<p>用户类型可通过无参数的顶层或成员 <code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符定义空值；用户声明的精确或泛型重载
 优先于上述默认生成规则：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func null:operator int() {
     return 0;
@@ -76,7 +76,27 @@ func main:int() {
 一致时，编译器会报错；没有上下文的 <code class="docutils literal notranslate"><span class="pre">auto</span></code> 变量也不能直接用裸 <code class="docutils literal notranslate"><span class="pre">null</span></code> 初始化。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">13.2. </span>泛型 <code class="docutils literal notranslate"><span class="pre">null</span></code><a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.2. </span>成员空值生成函数<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>类内 <code class="docutils literal notranslate"><span class="pre">null</span></code> 要求返回类型包含 <code class="docutils literal notranslate"><span class="pre">operator</span></code>，无参数且返回非 void 值。
+它没有隐式实例，不能声明 <code class="docutils literal notranslate"><span class="pre">self</span></code> 参数或读取 <code class="docutils literal notranslate"><span class="pre">self</span></code>、实例成员。
+即使声明为 <code class="docutils literal notranslate"><span class="pre">public</span></code>，也按无实例函数处理，可以写 <code class="docutils literal notranslate"><span class="pre">类名::null()</span></code>，
+不能通过 <code class="docutils literal notranslate"><span class="pre">实例.null()</span></code> 调用。允许创建和操作新的对象，也可组合 <code class="docutils literal notranslate"><span class="pre">inline</span></code>。
+私有 <code class="docutils literal notranslate"><span class="pre">null</span></code> 保留访问权限；可访问的成员候选和自由函数候选按返回类型匹配，
+多个同类型候选报二义性，不按声明顺序挑选。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Empty {
+    value count:public int = 0;
+    func init:public void() { return; }
+    func null:public inline operator Empty() { return Empty(); }
+}
+func main:int() {
+    value item:Empty = null:Empty;
+    return item.count;
+}
+</pre></div>
+</div>
+</section>
+<section id="id3">
+<h2><span class="section-number">13.3. </span>泛型 <code class="docutils literal notranslate"><span class="pre">null</span></code><a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符可以使用受限泛型。编译器会按实际需要的具体类型分别实例化代码：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func null:operator auto&lt;int,float&gt;() {
     compif Type()==int; { return 0; }
@@ -140,7 +160,8 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">12. 操作符重载</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">13.1. 显式选择类型</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">13.2. 泛型 <code class="docutils literal notranslate"><span class="pre">null</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">13.2. 成员空值生成函数</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">13.3. 泛型 <code class="docutils literal notranslate"><span class="pre">null</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="generics.html">14. 泛型与编译期分支</a></li>

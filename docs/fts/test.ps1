@@ -23,6 +23,12 @@ try {
     }
 
     $classesFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.fts'))
+    $nullTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'null.html'))
+    $inlineTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'inline-and-const.html'))
+    if (-not $nullTutorial.Contains('func null:public inline operator Empty()') -or
+        -not $inlineTutorial.Contains('func add:public inline int(n:int)')) {
+        throw 'Member inline/null tutorial is missing'
+    }
     $stringHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'string.html'))
     foreach ($required in @('string(-37)', 'index(index:int):str', 'cut(separator:string):List', '65536', 'AxiomNative', 'null:string')) {
         if (-not $stringHtml.Contains($required)) {

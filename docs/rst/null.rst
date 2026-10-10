@@ -11,7 +11,7 @@
 * ``List<T>`` 为空列表；
 * 标准库 ``file`` 为空文件对象，必须重新赋予有效对象后才能进行文件操作。
 
-用户类型仍可通过无参数的顶层 ``null`` 操作符定义空值；用户声明的精确或泛型重载
+用户类型可通过无参数的顶层或成员 ``null`` 操作符定义空值；用户声明的精确或泛型重载
 优先于上述默认生成规则：
 
 .. code-block:: text
@@ -46,6 +46,28 @@
 
 冒号后的内容只是重载选择提示，不会让 ``null`` 成为类型。显式类型与上下文类型不
 一致时，编译器会报错；没有上下文的 ``auto`` 变量也不能直接用裸 ``null`` 初始化。
+
+成员空值生成函数
+----------------
+
+类内 ``null`` 要求返回类型包含 ``operator``，无参数且返回非 void 值。
+它没有隐式实例，不能声明 ``self`` 参数或读取 ``self``、实例成员。
+即使声明为 ``public``，也按无实例函数处理，可以写 ``类名::null()``，
+不能通过 ``实例.null()`` 调用。允许创建和操作新的对象，也可组合 ``inline``。
+私有 ``null`` 保留访问权限；可访问的成员候选和自由函数候选按返回类型匹配，
+多个同类型候选报二义性，不按声明顺序挑选。
+
+.. code-block:: text
+
+   class Empty {
+       value count:public int = 0;
+       func init:public void() { return; }
+       func null:public inline operator Empty() { return Empty(); }
+   }
+   func main:int() {
+       value item:Empty = null:Empty;
+       return item.count;
+   }
 
 泛型 ``null``
 -------------
