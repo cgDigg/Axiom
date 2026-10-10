@@ -14,6 +14,12 @@ $ErrorActionPreference = 'Stop'
 $directory = Join-Path ([IO.Path]::GetTempPath()) ('axiom std build ' + [guid]::NewGuid().ToString('N'))
 $output = Join-Path $directory 'std'
 $builder = Join-Path $SourceDirectory 'std/build.ps1'
+foreach ($required in @('build.ps1', 'text.ax', 'numbers.ax', 'collections.ax', 'process.ax')) {
+    $requiredPath = Join-Path $SourceDirectory ('std/' + $required)
+    if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf)) {
+        throw "Required standard library file is missing: $requiredPath"
+    }
+}
 New-Item -ItemType Directory -Path $output -Force | Out-Null
 try {
     Copy-Item -LiteralPath $NativeLibrary -Destination $output

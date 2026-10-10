@@ -229,6 +229,12 @@ CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作�
 高位字节、内嵌 NUL、UTF-8、65536 字节边界、列表独立性、参数检查、<br>
 宿主非法数据和真实 VM <em>AOT EXE</em> 动态库执行。</p>
 <h3>动态列表</h3>
+<p>实体标准库文件维护<br>
+~~~~~~~~~~~~~~~~~~</p>
+<p><code>src/std</code> 中的源码和 <code>build.ps1</code> 是标准库测试与打包的必要输入，<br>
+不属于可以删除的构建缓存。特别是 <code>text.ax</code>、<code>numbers.ax</code>、<br>
+<code>collections.ax</code> 和 <code>process.ax</code> 必须保留；构建脚本测试会先检查这些文件，<br>
+缺失时报告完整路径。误删后应从版本控制恢复，不应跳过相关测试。</p>
 <p>导入 <code>cpp</code> 后可以使用泛型动态数组 <code>List&lt;T&gt;</code>。<code>new(value)</code> 追加元素，<br>
 <code>delete(index)</code> 删除元素，<code>size()</code> 返回当前长度，并可通过 <code>list[index]</code><br>
 读取或修改元素。<code>T</code> 不能是另一个 <code>List</code>，嵌套列表会在编译期被拒绝。<br>
