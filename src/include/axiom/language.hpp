@@ -128,7 +128,7 @@ struct FunctionAst {
     std::vector<Parameter> parameters;
     std::vector<StmtPtr> body;
     std::string owner;
-    std::string native_name,external_library,external_symbol,namespace_name,origin;
+    std::string native_name,external_library,external_symbol,namespace_name,origin,source_path;
     std::optional<Type> generic_binding;
     std::optional<std::uint32_t> self_parameter_index;
     bool non_type_owner{},c_external{},generic_template{},operator_result{};
@@ -152,7 +152,8 @@ struct SpaceAst {
 struct GlobalAst { std::string name,namespace_name,origin; Type type; bool constant{}; ExprPtr initializer; std::uint32_t line{},column{},slot{}; };
 enum class ImportSource : std::uint8_t { automatic, local, standard, file };
 struct ImportAst { std::string name; ImportSource source{ImportSource::automatic}; };
-struct ModuleAst { bool exported{}; std::vector<ImportAst> imports; std::vector<GlobalAst> globals; std::vector<FunctionAst> functions; std::vector<SpaceAst> spaces; };
+struct SourceWarning { std::string message,path; std::uint32_t line{},column{}; };
+struct ModuleAst { bool exported{}; std::vector<ImportAst> imports; std::vector<GlobalAst> globals; std::vector<FunctionAst> functions; std::vector<SpaceAst> spaces; std::vector<SourceWarning> warnings{}; };
 
 class Parser {
 public: explicit Parser(std::vector<Token> tokens); [[nodiscard]] ModuleAst parse();
@@ -181,13 +182,14 @@ class VirtualMachine {
 public: explicit VirtualMachine(bytecode::Program program,std::vector<std::string> process_arguments={}); VirtualMachine(bytecode::Program program,const std::filesystem::path&library_directory,std::vector<std::string> process_arguments={}); ~VirtualMachine(); VirtualMachine(const VirtualMachine&)=delete; VirtualMachine&operator=(const VirtualMachine&)=delete; [[nodiscard]] Value call(std::string_view function,const std::vector<Value>& arguments={});
 private: bytecode::Program program_; std::vector<Value> statics_; std::vector<void*> c_libraries_; std::vector<std::string> process_arguments_; std::size_t execution_depth_{}; [[nodiscard]] Value execute(std::uint32_t function,const std::vector<Value>& arguments); [[nodiscard]] Value execute_native(std::uint32_t id,const std::vector<Value>& arguments); [[nodiscard]] Value execute_c(const bytecode::Function& function,const std::vector<Value>& arguments);
 };
-[[nodiscard]] bytecode::Program compile_source(std::string_view source);
+[[nodiscard]] bytecode::Program compile_source(std::string_view source, std::vector<SourceWarning>* warnings=nullptr);
 [[nodiscard]] std::string format_source_diagnostic(std::string_view source,const SourceError& error,std::string_view path={});
 [[nodiscard]] bytecode::Program compile_file(const std::filesystem::path& source,
-    const std::vector<std::filesystem::path>& library_paths={});
+    const std::vector<std::filesystem::path>& library_paths={}, std::vector<SourceWarning>* warnings=nullptr);
 struct LibraryArtifacts { bytecode::Program program; std::string symbols; };
 [[nodiscard]] LibraryArtifacts compile_library_file(const std::filesystem::path& source,
-    const std::vector<std::filesystem::path>& library_paths={});
+    const std::vector<std::filesystem::path>& library_paths={}, std::vector<SourceWarning>* warnings=nullptr);
+[[nodiscard]] std::string format_source_warning(std::string_view source,const SourceWarning& warning,std::string_view path={});
 // Loads, links, checks and optimizes a source module for non-bytecode backends.
 [[nodiscard]] ModuleAst load_aot_module_file(const std::filesystem::path& source,
     const std::vector<std::filesystem::path>& library_paths={});

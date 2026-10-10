@@ -237,8 +237,8 @@ func select:fhandle&lt;int,int&gt;() {
 <code class="docutils literal notranslate"><span class="pre">b</span></code> 为参数数，<code class="docutils literal notranslate"><span class="pre">c</span></code> 为返回类型编号。VM 运行时再次检查目标签名；
 汇编 AOT 生成真实函数地址和 <code class="docutils literal notranslate"><span class="pre">call</span> <span class="pre">r11</span></code>，不生成 VM 模拟调用。
 库链接会重定位函数引用和签名字串，反汇编器显示目标函数及调用签名。
-没有函数指针或动态位运算指令的程序仍使用原有 AXBIN 1.3，工具可读取 1.2、1.3、1.4、1.5、1.6。
-二元位运算使用 AXBIN 1.5，单目 <code class="docutils literal notranslate"><span class="pre">!</span></code> 使用 1.6；含函数指针及位运算时采用较新版本。</p>
+没有函数指针或动态位运算指令的程序仍使用原有 AXBIN 1.3，工具可读取 1.2、1.3、1.4、1.5、1.6、1.7。
+二元位运算使用 AXBIN 1.5，单目 <code class="docutils literal notranslate"><span class="pre">!</span></code> 使用 1.6，移位使用 1.7；含函数指针及位运算时采用较新版本。</p>
 <p><code class="docutils literal notranslate"><span class="pre">function_handles</span></code> 和 <code class="docutils literal notranslate"><span class="pre">fhandle_aot_execution</span></code> 覆盖签名匹配、重新赋值、
 高阶函数、重载、成员、参数寄存器/栈传递、库重定位和真实原生执行。
 完整示例为 <code class="docutils literal notranslate"><span class="pre">src/examples/fhandle.ax</span></code>。本次功能更新标记为 <code class="docutils literal notranslate"><span class="pre">1.3.0</span></code>。</p>

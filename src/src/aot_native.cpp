@@ -289,6 +289,8 @@ struct State {
 
 OpCode base_operation(OpCode op) {
     switch (op) {
+    case OpCode::LSHL: return OpCode::SHL;
+    case OpCode::LSHR: return OpCode::SHR;
     case OpCode::LBITAND: return OpCode::BITAND;
     case OpCode::LBITOR: return OpCode::BITOR;
     case OpCode::LBITXOR: return OpCode::BITXOR;
@@ -312,7 +314,7 @@ bool local_binary(OpCode op) {
         op == OpCode::LDIV || op == OpCode::LMOD || op == OpCode::LEQ ||
         op == OpCode::LNE || op == OpCode::LLT || op == OpCode::LLE ||
         op == OpCode::LGT || op == OpCode::LGE || op == OpCode::LAND || op == OpCode::LOR ||
-        (op >= OpCode::LBITAND && op <= OpCode::LBITXOR);
+        (op >= OpCode::LBITAND && op <= OpCode::LBITXOR) || op==OpCode::LSHL || op==OpCode::LSHR;
 }
 
 Kind operation_kind(OpCode op, Kind left, Kind right) {
@@ -623,6 +625,22 @@ Analysis analyze(const bytecode::Program& program, const bytecode::Function& fun
         case OpCode::negate: {
             const auto kind = pop();
             state.stack.push_back(kind);
+            break;
+        }
+        case OpCode::SHL:
+        case OpCode::SHR:
+        case OpCode::LSHL:
+        case OpCode::LSHR:{
+            const bool local=op==OpCode::LSHL||op==OpCode::LSHR;
+            const auto count=local?state.locals[instruction.b]:pop();
+            const auto input=local?state.locals[instruction.a]:pop();
+            using S=bytecode::ShiftKind;
+            const auto mode=static_cast<S>(instruction.flags);
+            const auto expected=mode==S::floating?Kind::floating:mode==S::boolean?Kind::boolean:mode==S::string?Kind::string:Kind::integer;
+            if(count!=Kind::integer&&!(inferred&&count==Kind::unset))fail(function,pc,"shift count must be integer");
+            if(input!=expected&&!(inferred&&input==Kind::unset))fail(function,pc,"shift input type does not match encoded kind");
+            if(local)state.locals[instruction.c]=expected;
+            else state.stack.push_back(expected);
             break;
         }
         case OpCode::BITNOT:
@@ -1244,6 +1262,48 @@ void emit_function(Emitter& output, const bytecode::Program& program, std::size_
                 output.line("pop rbp");
                 output.line("ret");
                 break;
+            case OpCode::SHL:
+            case OpCode::SHR:
+            case OpCode::LSHL:
+            case OpCode::LSHR:{
+                const bool local=op==OpCode::LSHL||op==OpCode::LSHR;
+                const bool left=op==OpCode::SHL||op==OpCode::LSHL;
+                const auto input=local?output.memory(instruction.a):temporary(size-2);
+                const auto count=local?output.memory(instruction.b):temporary(size-1);
+                const auto destination=local?output.memory(instruction.c):temporary(size-2);
+                using S=bytecode::ShiftKind;
+                const auto mode=static_cast<S>(instruction.flags);
+                if(mode==S::string){
+                    native_call(output,left?"axiom_native_str_shl":"axiom_native_str_shr",{{input,Kind::string},{count,Kind::integer}});
+                }else{
+                    load("rax",input);
+                    load("rcx",count);
+                    output.line("test rcx, rcx");
+                    output.line("js axiom_native_trap");
+                    if(mode==S::byte){
+                        output.line("cmp rax, 255");
+                        output.line("ja axiom_native_trap");
+                    }
+                    const auto width=mode==S::byte||mode==S::boolean?8:64;
+                    const auto large="axiom_shift_large_"+std::to_string(pc);
+                    const auto done="axiom_shift_done_"+std::to_string(pc);
+                    output.line("cmp rcx, "+std::to_string(width));
+                    output.line("jae "+large);
+                    output.line(std::string(left?"shl":"shr")+" rax, cl");
+                    if(width==8)output.line("and rax, 255");
+                    if(mode==S::boolean){
+                        output.line("test rax, rax");
+                        output.line("setne al");
+                        output.line("movzx eax, al");
+                    }else if(mode==S::integer)check_integer(output);
+                    output.line("jmp "+done);
+                    output.label(large);
+                    output.line("xor eax, eax");
+                    output.label(done);
+                }
+                store(destination);
+                break;
+            }
             case OpCode::BITNOT:
             case OpCode::LBITNOT:
                 load("rax",op==OpCode::BITNOT?temporary(size-1):output.memory(instruction.a));
@@ -1693,6 +1753,8 @@ AotArtifacts lower_native_aot(const bytecode::Program& program, bool library_mod
                 runtime_imports.insert("axiom_native_string_at");
             }
             const auto& instruction = program.code[pc];
+            if((op==OpCode::SHL||op==OpCode::SHR||op==OpCode::LSHL||op==OpCode::LSHR)&&instruction.flags==static_cast<std::uint8_t>(bytecode::ShiftKind::string))
+                runtime_imports.insert(op==OpCode::SHL||op==OpCode::LSHL?"axiom_native_str_shl":"axiom_native_str_shr");
             const auto operation = base_operation(op);
             if (((local_binary(op) && state.locals[instruction.a] == Kind::string &&
                     state.locals[instruction.b] == Kind::string) ||

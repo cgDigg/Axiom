@@ -12,9 +12,12 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 4. 每次更新文档必须把docs/rst的所有文件搬移到docs/make/docs/source里（覆盖），之后运行docs/make/docs/make.bat,把docs/make/docs/build/html的全部文件搬移到docs/html里；并且运行命令docs/fts.exe --batch docs/fts/batch.txt。
 5. 每次修改必须写测试文件，只有全部通过才能提交。
 6. 修改也要写入此文件
-7. 构建完成后，任务完成后，删除构建缓存
+7. 构建完成后，任务完成后，删除构建缓存。
+8. 在编译中一旦出现警告必须消除。
 
 ## 内容
+
+- 1.6.0：增加按位 `<<`/`>>`，支持 int/float 64 位、bool/byte 8 位和固定 512 字节 str，丢弃移出位，编译期已知过大计数发出源码定位警告；新增 AXBIN 1.7 栈/槽移位、实体字符串移位和 VM/AOT/警告回归，保留泛型尖括号语法。
 
 - 1.5.0：将 `!` 改为 int/byte 单目位取反并支持独立重载，逻辑取反使用 `not`；新增 AXBIN 1.6 的 BITNOT/LBITNOT 及 8 位 byte 标记，更新 VM/AOT/编译期测试和优先级教程。
 

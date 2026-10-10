@@ -27,7 +27,8 @@ enum class OpCode : std::uint16_t {
     floor_divide=OPFLOOR_DIVIDE, function_ref=OPFUNCTION_REF, call_indirect=OPCALL_INDIRECT,
     BITAND=OPBITAND, BITOR=OPBITOR, BITXOR=OPBITXOR,
     LBITAND=OPLBITAND, LBITOR=OPLBITOR, LBITXOR=OPLBITXOR,
-    BITNOT=OPBITNOT, LBITNOT=OPLBITNOT
+    BITNOT=OPBITNOT, LBITNOT=OPLBITNOT,
+    SHL=OPSHL, SHR=OPSHR, LSHL=OPLSHL, LSHR=OPLSHR
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
@@ -51,6 +52,7 @@ inline constexpr std::uint8_t array_element_type_flag = 1;
 inline constexpr std::uint8_t local_store_keep_flag = 1;
 // BITNOT/LBITNOT: invert only eight bits for a byte operand.
 inline constexpr std::uint8_t bitnot_byte_flag = 1;
+enum class ShiftKind : std::uint8_t { integer, byte, floating, boolean, string };
 
 struct Function {
     std::string name;

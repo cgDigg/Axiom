@@ -40,7 +40,8 @@
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 通常生成 AXBIN 1.3，包含函数指针指令时生成 AXBIN 1.4，
 包含动态二元位运算指令时生成 AXBIN 1.5（含 16 槽版本），
 单目 <code class="docutils literal notranslate"><span class="pre">!</span></code> 指令使用 AXBIN 1.6（<code class="docutils literal notranslate"><span class="pre">BITNOT/LBITNOT</span></code>）。
-当前工具仍可读取 AXBIN 1.2、1.3、1.4、1.5；旧版工具不能读取 1.6，
+移位指令 <code class="docutils literal notranslate"><span class="pre">SHL/SHR/LSHL/LSHR</span></code> 使用 AXBIN 1.7。
+当前工具仍可读取 AXBIN 1.2～1.6；旧版工具不能读取 1.7，
 因此编译器、VM、AOT 和反汇编器需要一同更新。
 可以使用反汇编器检查函数和指令：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axbin-dump</span><span class="p">.</span><span class="n">exe</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>

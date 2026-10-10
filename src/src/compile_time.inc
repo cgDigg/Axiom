@@ -211,6 +211,14 @@ private:
     }
 
     static Value binary(const std::string& op, const Value& left, const Value& right) {
+        if(is_shift(op)){
+            const auto* count=std::get_if<std::int64_t>(&right);
+            if(!count)throw SourceError("shift count must be int or byte");
+            const auto kind=std::holds_alternative<double>(left)?bytecode::ShiftKind::floating:
+                std::holds_alternative<bool>(left)?bytecode::ShiftKind::boolean:
+                std::holds_alternative<std::string>(left)?bytecode::ShiftKind::string:bytecode::ShiftKind::integer;
+            return value(shift_scalar(scalar(left),*count,op=="<<",static_cast<std::uint8_t>(kind)));
+        }
         if (op == "//") {
             const auto* l = std::get_if<std::int64_t>(&left);
             const auto* r = std::get_if<std::int64_t>(&right);
@@ -406,6 +414,11 @@ private:
             if (!binary_expr->overloaded && binary_expr->op == "and" && !boolean(left)) return false;
             if (!binary_expr->overloaded && binary_expr->op == "or" && boolean(left)) return true;
             auto right = eval(*binary_expr->right, environment, caller, constructing);
+            if(!binary_expr->overloaded&&is_shift(binary_expr->op)&&raw_type(*binary_expr->left)==Type::byte){
+                const auto* count=std::get_if<std::int64_t>(&right);
+                if(!count)throw SourceError("shift count must be int or byte");
+                return value(shift_scalar(scalar(left),*count,binary_expr->op=="<<",static_cast<std::uint8_t>(bytecode::ShiftKind::byte)));
+            }
             if (binary_expr->overloaded) {
                 auto* callee = target(expression);
                 if (!callee) throw SourceError("const operator body is unavailable");

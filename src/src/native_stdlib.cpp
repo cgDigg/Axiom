@@ -33,6 +33,7 @@
 #include "axiom/os_sleep.hpp"
 #include "axiom/crc32.hpp"
 #include "axiom/binary_bytes.hpp"
+#include "axiom/shifts.hpp"
 
 // This entity library contains ordinary native operations, never AXBIN/VM code.
 namespace {
@@ -843,5 +844,17 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_80(const Argument* args) 
         (void)integer_result(value);
         members(self)[0] = {pointer(make_str(std::to_string(value))), AXIOM_NATIVE_STR};
         return 0;
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_shl(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(axiom::detail::shifted_str(str(args[0]),integer(args[1]),true)));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_shr(const Argument* args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(axiom::detail::shifted_str(str(args[0]),integer(args[1]),false)));
     });
 }

@@ -12,7 +12,8 @@
 <p><code>axiomc</code> 通常生成 AXBIN 1.3，包含函数指针指令时生成 AXBIN 1.4，<br>
 包含动态二元位运算指令时生成 AXBIN 1.5（含 16 槽版本），<br>
 单目 <code>!</code> 指令使用 AXBIN 1.6（<code>BITNOT/LBITNOT</code>）。<br>
-当前工具仍可读取 AXBIN 1.2、1.3、1.4、1.5；旧版工具不能读取 1.6，<br>
+移位指令 <code>SHL/SHR/LSHL/LSHR</code> 使用 AXBIN 1.7。<br>
+当前工具仍可读取 AXBIN 1.2～1.6；旧版工具不能读取 1.7，<br>
 因此编译器、VM、AOT 和反汇编器需要一同更新。<br>
 可以使用反汇编器检查函数和指令：</p>
 <pre><code>src\dist\bin\axbin-dump.exe program.axbin</code></pre>

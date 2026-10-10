@@ -62,4 +62,8 @@
 #define OPLBITXOR 61
 #define OPBITNOT 62
 #define OPLBITNOT 63
+#define OPSHL 64
+#define OPSHR 65
+#define OPLSHL 66
+#define OPLSHR 67
 #define VERSION "1.1.9"

@@ -35,6 +35,11 @@ try {
         throw 'Function handle tutorial or native indirect call description is missing'
     }
     $logicalHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'operator-overloading.html'))
+    if (-not $logicalHtml.Contains('4096') -or -not $logicalHtml.Contains('LSHL/LSHR') -or
+        -not $logicalHtml.Contains('shift_aot_execution') -or -not $logicalHtml.Contains('warning: shift count 65') -or
+        -not $logicalHtml.Contains('AXBIN 1.7')) {
+        throw 'Shift width, warning or native backend documentation is missing'
+    }
     if (-not $logicalHtml.Contains('LBITNOT') -or -not $logicalHtml.Contains('func !:operator int(value:int)') -or
         -not $logicalHtml.Contains('bitnot_aot_execution') -or -not $logicalHtml.Contains('AXBIN 1.6')) {
         throw 'Unary bitwise not documentation or native tests are missing'

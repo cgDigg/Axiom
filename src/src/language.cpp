@@ -32,6 +32,7 @@
 #include "axiom/crc32.hpp"
 #include "axiom/binary_bytes.hpp"
 #include "axiom/bitwise.hpp"
+#include "axiom/shifts.hpp"
 #include "axiom/symbol_fields.hpp"
 
 namespace axiom {
@@ -91,7 +92,7 @@ std::string ast_function_symbol(const FunctionAst&function){if(!function.externa
 namespace {
 bool contains_generic(const Type&type){return type.is_generic()||((type.is_array()||type.is_handle())&&contains_generic(type.element_type()));}
 std::optional<std::string_view> binary_operator_spelling(std::string_view name){
-    static constexpr std::array<std::string_view,21>names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","[]","and","or","not","&","|","^","!"};
+    static constexpr std::array<std::string_view,23>names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","[]","and","or","not","&","|","^","!","<<",">>"};
     for(auto candidate:names)if(name==candidate||(name.starts_with("nsp_")&&name.size()>candidate.size()&&name.ends_with(candidate)&&name[name.size()-candidate.size()-1]=='_'))return candidate;
     return std::nullopt;
 }
@@ -126,6 +127,43 @@ constexpr std::int64_t axiom_int_max=4294967296LL;
 constexpr std::size_t axiom_str_max=512;
 constexpr std::size_t axiom_call_depth_max=32;
 std::int64_t checked_axiom_int(long double value){if(!std::isfinite(value)||value<axiom_int_min||value>axiom_int_max)throw SourceError("int value out of range");return static_cast<std::int64_t>(value);}
+bool is_shift(std::string_view op){return op=="<<"||op==">>";}
+std::uint8_t shift_kind(const Type& type){
+    using K=bytecode::ShiftKind;
+    return static_cast<std::uint8_t>(type==Type::byte?K::byte:type==Type::floating?K::floating:
+        type==Type::boolean?K::boolean:type==Type::string?K::string:K::integer);
+}
+bytecode::Constant shift_scalar(const bytecode::Constant& value,std::int64_t count,bool left,std::uint8_t kind){
+    if(count<0)throw SourceError("shift count cannot be negative");
+    using K=bytecode::ShiftKind;
+    switch(static_cast<K>(kind)){
+    case K::integer:{
+        const auto bits=std::bit_cast<std::uint64_t>(std::get<std::int64_t>(value));
+        return checked_axiom_int(static_cast<long double>(std::bit_cast<std::int64_t>(detail::shifted_bits(bits,count,left))));
+    }
+    case K::byte:{
+        const auto input=std::get<std::int64_t>(value);
+        if(input<0||input>255)throw SourceError("byte value outside 0..255");
+        return static_cast<std::int64_t>(detail::shifted_bits(static_cast<std::uint64_t>(input),count,left,8));
+    }
+    case K::floating:return std::bit_cast<double>(detail::shifted_bits(std::bit_cast<std::uint64_t>(std::get<double>(value)),count,left));
+    case K::boolean:return detail::shifted_bits(std::get<bool>(value)?1:0,count,left,8)!=0;
+    case K::string:return detail::shifted_str(std::get<std::string>(value),count,left);
+    }
+    throw SourceError("invalid shift operand kind");
+}
+Value shift_value(const Value& value,const Value& count,bool left,std::uint8_t kind){
+    const auto* n=std::get_if<std::int64_t>(&count);
+    if(!n)throw SourceError("shift count must be an initialized integer");
+    bytecode::Constant scalar;
+    if(const auto* integer=std::get_if<std::int64_t>(&value))scalar=*integer;
+    else if(const auto* floating=std::get_if<double>(&value))scalar=*floating;
+    else if(const auto* boolean=std::get_if<bool>(&value))scalar=*boolean;
+    else if(const auto* text=std::get_if<std::string>(&value))scalar=*text;
+    else throw SourceError("shift operand is uninitialized or unsupported");
+    auto result=shift_scalar(scalar,*n,left,kind);
+    return std::visit([](const auto& item)->Value{return item;},result);
+}
 std::string lower_namespace_name(std::string name){if(name.find("::")==std::string::npos)return name;std::string result="nsp_";for(std::size_t position{};position<name.size();){if(position+1<name.size()&&name[position]==':'&&name[position+1]==':'){result.push_back('_');position+=2;}else result.push_back(name[position++]);}return result;}
 constexpr std::uint32_t native_flag=0x80000000u;
 constexpr std::uint32_t external_flag=0x40000000u;
@@ -318,7 +356,7 @@ std::vector<Token> Lexer::scan(){
             continue;
         }
         if(static_cast<unsigned char>(c)>=0x80)throw SourceError("identifier names must use ASCII letters, digits, or '_'",line,column);
-        std::string s(1,advance());if(position_<source_.size()){std::string two=s+source_[position_];if(two=="=="||two=="!="||two=="<="||two==">="||two=="=<"||two=="=>"||two=="::"||two=="++"||two=="--"||two=="+="||two=="-="||two=="*="||two=="/="){s+=advance();}}add(TokenKind::symbol,std::move(s),line,column);
+        std::string s(1,advance());if(position_<source_.size()){std::string two=s+source_[position_];if(two=="<<"||two==">>"||two=="=="||two=="!="||two=="<="||two==">="||two=="=<"||two=="=>"||two=="::"||two=="++"||two=="--"||two=="+="||two=="-="||two=="*="||two=="/="){s+=advance();}}add(TokenKind::symbol,std::move(s),line,column);
     }out.push_back({TokenKind::end,"",line_,column_});return out;
 }
 
@@ -327,7 +365,7 @@ bool Parser::accept(std::string_view s){if(tokens_[current_].text==s){++current_
 const Token& Parser::expect(std::string_view s){if(!accept(s))error(std::string("expected '")+std::string(s)+"'");return tokens_[current_-1];}
 std::string Parser::identifier(){if(tokens_[current_].kind!=TokenKind::identifier)error("expected identifier");return tokens_[current_++].text;}
 std::string Parser::qualified_identifier(){auto result=identifier();while(accept("::"))result+="::"+identifier();return lower_namespace_name(std::move(result));}
-void Parser::expect_list_close(){if(accept(">"))return;if(tokens_[current_].text==">="){tokens_[current_].text="=";++tokens_[current_].column;return;}error("expected '>'");}
+void Parser::expect_list_close(){if(accept(">"))return;if(tokens_[current_].text==">>"){tokens_[current_].text=">";++tokens_[current_].column;return;}if(tokens_[current_].text==">="){tokens_[current_].text="=";++tokens_[current_].column;return;}error("expected '>'");}
 [[noreturn]] void Parser::error(std::string_view msg)const{const auto&t=tokens_[current_];throw SourceError(std::string(msg),t.line,t.column);}
 Type Parser::type() {
     auto n = qualified_identifier();
@@ -549,7 +587,7 @@ FunctionAst Parser::function(){
     if(!(accept("func")||accept("function")))error("expected function declaration");
     FunctionAst f;
     f.line=start.line;f.column=start.column;
-    static const std::unordered_set<std::string>operator_names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","&","|","^","!"};if(tokens_[current_].kind==TokenKind::identifier)f.name=identifier();else if(accept("[")){expect("]");f.name="[]";}else if(operator_names.contains(tokens_[current_].text))f.name=tokens_[current_++].text;else error("expected function name or operator");
+    static const std::unordered_set<std::string>operator_names{"+","-","*","/","%","==","!=","<",">","<=",">=","=<","=>","&","|","^","!","<<",">>"};if(tokens_[current_].kind==TokenKind::identifier)f.name=identifier();else if(accept("[")){expect("]");f.name="[]";}else if(operator_names.contains(tokens_[current_].text))f.name=tokens_[current_++].text;else error("expected function name or operator");
     if(accept(":")){
         if(tokens_[current_].text=="public"||tokens_[current_].text=="private"||tokens_[current_].text=="static"||tokens_[current_].text=="override")f.visibility=visibility();
         while(tokens_[current_].text=="inline"||tokens_[current_].text=="const"||tokens_[current_].text=="operator"){
@@ -751,7 +789,7 @@ ExprPtr Parser::expression(int minimum) {
     static const std::unordered_map<std::string, int> precedence{
         {"or", 1}, {"and", 1},
         {"==", 3}, {"!=", 3}, {"<", 3}, {">", 3}, {"<=", 3}, {">=", 3}, {"=<", 3}, {"=>", 3},
-        {"&", 4}, {"|", 4}, {"^", 4},
+        {"&", 4}, {"|", 4}, {"^", 4}, {"<<", 4}, {">>", 4},
         {"+", 7}, {"-", 7},
         {"*", 8}, {"/", 8}, {"%", 8}
     };
@@ -881,7 +919,7 @@ Type specialized_parameter(const FunctionAst&source,std::size_t index,const Gene
 
 FunctionAst specialize_function(const FunctionAst&source,const GenericBindings&bindings){
     if(!bindings.primary)throw SourceError("generic specialization has no primary binding");
-    FunctionAst result;result.name=source.name;result.result=substitute_generic(source.result,*bindings.primary);result.owner=source.owner;result.native_name=source.native_name;result.external_library=source.external_library;result.external_symbol=source.external_symbol;result.namespace_name=source.namespace_name;result.origin=source.origin;result.generic_binding=*bindings.primary;result.self_parameter_index=source.self_parameter_index;result.non_type_owner=source.non_type_owner;result.c_external=source.c_external;result.operator_result=source.operator_result;result.visibility=source.visibility;result.line=source.line;result.column=source.column;
+    FunctionAst result;result.name=source.name;result.result=substitute_generic(source.result,*bindings.primary);result.owner=source.owner;result.native_name=source.native_name;result.external_library=source.external_library;result.external_symbol=source.external_symbol;result.namespace_name=source.namespace_name;result.origin=source.origin;result.source_path=source.source_path;result.generic_binding=*bindings.primary;result.self_parameter_index=source.self_parameter_index;result.non_type_owner=source.non_type_owner;result.c_external=source.c_external;result.operator_result=source.operator_result;result.visibility=source.visibility;result.line=source.line;result.column=source.column;
     for(std::size_t index=0;index<source.parameters.size();++index){const auto&parameter=source.parameters[index];result.parameters.push_back({parameter.name,specialized_parameter(source,index,bindings),parameter.line,parameter.column});}
     result.inline_function=source.inline_function;
     result.const_function=source.const_function;
@@ -995,6 +1033,16 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
         auto resolve_name=[&](NameExpr&name,bool read)->Type{const auto&q=name.qualifier;if(!q.empty()&&q!="local"&&q!="argv"&&q!="namespace"&&q!="static"&&!q.starts_with("lib_"))throw SourceError("unknown caller qualifier: "+q);auto local=env.find(name.name);const bool is_parameter=parameter_names.contains(name.name);if(q=="local"||q=="argv"){const bool wanted=q=="argv"?is_parameter:local!=env.end()&&!is_parameter&&name.name!="self";if(!wanted)throw SourceError(q+"$ does not name a "+(q=="argv"?std::string("parameter: "):std::string("local variable: "))+name.name);if(read&&!initialized.contains(name.name))throw SourceError("use of uninitialized variable: "+name.name);return name.inferred=local->second.first;}auto candidates=global_candidates(name.name,q);if(q.empty()&&local!=env.end()){if(!candidates.empty())throw SourceError("ambiguous variable reference: "+name.name);if(read&&!initialized.contains(name.name))throw SourceError("use of uninitialized variable: "+name.name);return name.inferred=local->second.first;}if(candidates.size()>1)throw SourceError("ambiguous variable reference: "+name.name);if(candidates.empty())throw SourceError("undefined variable: "+name.name);name.name=candidates.front()->name;name.resolved_origin=candidates.front()->origin;name.global=true;name.global_index=candidates.front()->slot;return name.inferred=candidates.front()->type;};
         auto null_candidates=[&](){std::vector<FunctionAst*>result;auto add=[&](const std::string&name){if(auto found=funcs.find(name);found!=funcs.end())for(auto*candidate:found->second)if(candidate->name.ends_with("null")&&(candidate->operator_result||!candidate->external_library.empty())&&std::find(result.begin(),result.end(),candidate)==result.end())result.push_back(candidate);};add(namespace_name("null"));add("null");return result;};
         auto resolve_null=[&](NullExpr&value,const Type&expected)->Type{if(value.explicit_type&&*value.explicit_type!=expected)throw SourceError("typed null does not match contextual type: expected "+expected.display()+", got "+value.explicit_type->display());if(expected==Type::void_type||expected.is_generic())throw SourceError("null requires a concrete contextual type or null:<type>");FunctionAst*exact{};FunctionAst*generic{};std::optional<Type>binding;for(auto*candidate:null_candidates()){if(candidate->parameters.size()!=0)continue;if(candidate->generic_template){std::optional<Type>candidate_binding;if(bind_generic(candidate->result,expected,candidate_binding)&&candidate_binding){if(generic)throw SourceError("ambiguous generic null operator for type: "+expected.display());generic=candidate;binding=candidate_binding;}}else if(candidate->result==expected){if(exact)throw SourceError("ambiguous null operator for type: "+expected.display());exact=candidate;}}auto*selected=exact?exact:generic;value.explicit_type=expected;if(!selected){const bool primitive=expected==Type::integer||expected==Type::floating||expected==Type::boolean||expected==Type::byte||expected==Type::string;const bool standard_object=expected.is_custom()&&(expected.name=="string"||expected.name=="file")&&spaces.contains(expected.name);const bool standard_list=expected.is_list()&&spaces.contains("List");if(!primitive&&!standard_object&&!standard_list)throw SourceError("no null operator for type: "+expected.display());value.builtin_default=true;value.resolved_symbol.clear();value.resolved_origin.clear();return value.inferred=expected;}value.resolved_origin=selected->origin;if(selected->generic_template)value.resolved_symbol=instantiate(*selected,uniform_bindings(*selected,*binding)).first;else value.resolved_symbol=ast_function_symbol(*selected);return value.inferred=expected;};
+        CompileTimeEngine::Environment shift_constants;
+        const auto shift_scalar_type=[](const Type& type){
+            return type==Type::integer||type==Type::byte||type==Type::floating||type==Type::boolean||type==Type::string;
+        };
+        auto forget_shift_values=[&](){
+            std::erase_if(shift_constants,[&](const auto& entry){
+                auto found=env.find(entry.first);
+                return found==env.end()||!found->second.second;
+            });
+        };
         std::function<Type(Expr&)> expr;
         auto resolve_address = [&](NameExpr& address, const Type* expected) -> Type {
             std::vector<FunctionAst*> candidates;
@@ -1034,6 +1082,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
         auto resolve_null_arguments=[&](FunctionAst&candidate,std::vector<ExprPtr>&arguments,const std::optional<GenericBindings>&bindings){for(std::size_t n=0;n<arguments.size();++n)if(auto*null_value=dynamic_cast<NullExpr*>(arguments[n].get())){auto expected=candidate.generic_template?specialized_parameter(candidate,n,*bindings):candidate.parameters[n].type;resolve_null(*null_value,expected);}};
         expr=[&](Expr&e)->Type{
             if (auto* update = dynamic_cast<UpdateExpr*>(&e)) {
+                if(auto* name=dynamic_cast<NameExpr*>(update->target.get()))shift_constants.erase(name->name);
                 const auto target_type = update_target(*update->target);
                 if (update->step) {
                     if (target_type != Type::integer && target_type != Type::floating) {
@@ -1225,6 +1274,30 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 if(l!=Type::boolean||r!=Type::boolean)return binary_error("logical operands must be bool or have a matching overload");
                 return e.inferred=Type::boolean;
             }
+            if(is_shift(cast_20->op)){
+                if(r!=Type::integer&&r!=Type::byte)return binary_error("shift count must be int or byte");
+                if(l!=Type::integer&&l!=Type::byte&&l!=Type::floating&&l!=Type::boolean&&l!=Type::string)
+                    return binary_error("shift operand must be int, byte, float, bool or str");
+                std::optional<std::int64_t> count;
+                try{
+                    compile_time.additional_functions(generated);
+                    auto value=compile_time.evaluate(*cast_20->right,shift_constants);
+                    if(const auto* integer=std::get_if<std::int64_t>(&value))count=*integer;
+                }catch(const SourceError&){}
+                if(count){
+                    if(*count<0)return binary_error("shift count cannot be negative");
+                    const auto width=l==Type::string?4096:l==Type::boolean||l==Type::byte?8:64;
+                    if(*count>width){
+                        auto context=f.owner.empty()?f.name:f.owner+"."+f.name;
+                        if(f.generic_binding)context+="<"+f.generic_binding->display()+">";
+                        SourceWarning warning{"shift count "+std::to_string(*count)+" exceeds "+std::to_string(width)+
+                            "-bit width of "+l.display()+"; all bits will be discarded (in function "+context+")",f.source_path,cast_20->line,cast_20->column};
+                        if(std::none_of(module.warnings.begin(),module.warnings.end(),[&](const SourceWarning& old){return old.message==warning.message&&old.path==warning.path&&old.line==warning.line&&old.column==warning.column;}))
+                            module.warnings.push_back(std::move(warning));
+                    }
+                }
+                return e.inferred=l;
+            }
             if(detail::is_bitwise(cast_20->op)){
                 const auto integral=[](const Type& type){return type==Type::integer||type==Type::byte;};
                 if(!integral(l)||!integral(r))return binary_error("bitwise operands must be int or byte, or have a matching overload");
@@ -1298,7 +1371,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
             throw SourceError("update requires an assignable target", target.line, target.column);
         };
         using CompileValue=std::variant<bytecode::Constant,Type>;std::function<CompileValue(Expr&)>compile_value=[&](Expr&value)->CompileValue{if(auto*literal=dynamic_cast<LiteralExpr*>(&value))return literal->value;if(auto*call=dynamic_cast<CallExpr*>(&value);call&&(call->name=="Type"||call->name=="Tyoe")&&call->qualifier.empty()){if(call->arguments.empty()&&f.generic_binding)return *f.generic_binding;if(call->arguments.size()==1)return expr(*call->arguments.front());}if(auto*method=dynamic_cast<MethodCallExpr*>(&value);method&&(method->name=="Type"||method->name=="Tyoe")&&!method->scope_access&&method->arguments.empty())return expr(*method->receiver);if(auto*name=dynamic_cast<NameExpr*>(&value)){if(name->qualifier.empty()||name->qualifier=="type"||name->qualifier=="class"||name->qualifier=="enum"){if(name->name=="int")return Type::integer;if(name->name=="float")return Type::floating;if(name->name=="bool")return Type::boolean;if(name->name=="str")return Type::string;if(name->name=="byte")return Type::byte;if(spaces.contains(lower_namespace_name(name->name)))return Type::custom(lower_namespace_name(name->name));}}if(auto*binary=dynamic_cast<BinaryExpr*>(&value)){auto left=compile_value(*binary->left),right=compile_value(*binary->right);if(auto*l=std::get_if<bytecode::Constant>(&left))if(auto*r=std::get_if<bytecode::Constant>(&right)){
-                if(binary->op=="not"||binary->op=="and"||binary->op=="or"||detail::is_bitwise(binary->op)){
+                if(binary->op=="not"||binary->op=="and"||binary->op=="or"||detail::is_bitwise(binary->op)||is_shift(binary->op)){
                     auto resolved=std::make_unique<BinaryExpr>();
                     resolved->op=binary->op;
                     resolved->line=binary->line;
@@ -1320,7 +1393,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
             }if((binary->op=="=="||binary->op=="!=")&&std::holds_alternative<Type>(left)&&std::holds_alternative<Type>(right)){const auto equal=std::get<Type>(left)==std::get<Type>(right);return bytecode::Constant{binary->op=="=="?equal:!equal};}}throw SourceError("compif condition is not compile-time computable");};
         std::function<void(std::vector<StmtPtr>&,int,int)> stmts;
         stmts=[&](std::vector<StmtPtr>&body,int loop_depth,int switch_depth){for(auto&s:body){try{
-            if(auto*cast_21=dynamic_cast<VariableStmt*>(s.get())){if(env.contains(cast_21->name))throw SourceError("duplicate variable: "+cast_21->name);if(cast_21->type==Type::void_type)throw SourceError("variable cannot have void type: "+cast_21->name);if(!known_type(cast_21->type))throw SourceError("unknown variable type: "+cast_21->type.display());if(cast_21->type.is_generic()){if(!cast_21->initializer)throw SourceError("auto variable requires an initializer: "+cast_21->name);auto actual=expr(*cast_21->initializer);if(actual==Type::void_type)throw SourceError("void expression cannot initialize auto variable: "+cast_21->name);if(!generic_accepts(cast_21->type,actual))throw SourceError("auto variable type is outside its allowed set: "+actual.display());cast_21->type=actual;}if(cast_21->type.is_custom()&&spaces.at(cast_21->type.name)->non_type&&!spaces.at(cast_21->type.name)->enumeration)throw SourceError("non-type space cannot be used as a value type: "+cast_21->type.name);if(cast_21->type.is_handle()&&(!cast_21->initializer||!dynamic_cast<HandleExpr*>(cast_21->initializer.get())))throw SourceError("local handle must be created with handle<T>(value): "+cast_21->name);if(cast_21->initializer&&!assignable(cast_21->type,*cast_21->initializer))throw SourceError("initializer type mismatch: "+cast_21->name);env.emplace(cast_21->name,std::pair{cast_21->type,cast_21->constant});if(cast_21->type.is_handle())handle_operators.insert(cast_21->name);if(cast_21->initializer||cast_21->type.is_array())initialized.insert(cast_21->name);if(cast_21->type.is_array()&&cast_21->type.length)array_initialized[cast_21->name]=std::vector<bool>(*cast_21->type.length,cast_21->initializer!=nullptr);}
+            if(auto*cast_21=dynamic_cast<VariableStmt*>(s.get())){if(env.contains(cast_21->name))throw SourceError("duplicate variable: "+cast_21->name);if(cast_21->type==Type::void_type)throw SourceError("variable cannot have void type: "+cast_21->name);if(!known_type(cast_21->type))throw SourceError("unknown variable type: "+cast_21->type.display());if(cast_21->type.is_generic()){if(!cast_21->initializer)throw SourceError("auto variable requires an initializer: "+cast_21->name);auto actual=expr(*cast_21->initializer);if(actual==Type::void_type)throw SourceError("void expression cannot initialize auto variable: "+cast_21->name);if(!generic_accepts(cast_21->type,actual))throw SourceError("auto variable type is outside its allowed set: "+actual.display());cast_21->type=actual;}if(cast_21->type.is_custom()&&spaces.at(cast_21->type.name)->non_type&&!spaces.at(cast_21->type.name)->enumeration)throw SourceError("non-type space cannot be used as a value type: "+cast_21->type.name);if(cast_21->type.is_handle()&&(!cast_21->initializer||!dynamic_cast<HandleExpr*>(cast_21->initializer.get())))throw SourceError("local handle must be created with handle<T>(value): "+cast_21->name);if(cast_21->initializer&&!assignable(cast_21->type,*cast_21->initializer))throw SourceError("initializer type mismatch: "+cast_21->name);env.emplace(cast_21->name,std::pair{cast_21->type,cast_21->constant});if(cast_21->initializer&&shift_scalar_type(cast_21->type)){try{shift_constants[cast_21->name]=compile_time.evaluate(*cast_21->initializer,shift_constants);}catch(const SourceError&){}}if(cast_21->type.is_handle())handle_operators.insert(cast_21->name);if(cast_21->initializer||cast_21->type.is_array())initialized.insert(cast_21->name);if(cast_21->type.is_array()&&cast_21->type.length)array_initialized[cast_21->name]=std::vector<bool>(*cast_21->type.length,cast_21->initializer!=nullptr);}
             else if(auto*cast_22=dynamic_cast<FreeStmt*>(s.get())){if(cast_22->qualifier=="member")throw SourceError("cannot free a member variable: "+cast_22->name);if(cast_22->qualifier=="namespace"||cast_22->qualifier=="static"||cast_22->qualifier.starts_with("lib_"))throw SourceError("cannot free global const: "+cast_22->name);if(!cast_22->qualifier.empty()&&cast_22->qualifier!="local"&&cast_22->qualifier!="argv")throw SourceError("unknown caller qualifier: "+cast_22->qualifier);auto i=env.find(cast_22->name);const bool parameter=parameter_names.contains(cast_22->name);if(i==env.end()||(cast_22->qualifier=="local"&&parameter)||(cast_22->qualifier=="argv"&&!parameter))throw SourceError("cannot free undefined variable: "+cast_22->name);env.erase(i);parameter_names.erase(cast_22->name);initialized.erase(cast_22->name);array_initialized.erase(cast_22->name);}
             else if(auto*x=dynamic_cast<AssignStmt*>(s.get())){
                 Type target_type;
@@ -1364,7 +1437,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                     init->member_count = static_cast<std::uint32_t>(physical_members(space).size());
                     init->resolved_symbol = ast_function_symbol(*selected);
                     init->inferred = target_type;
-                }else{if(!assignable(target_type,*x->value))throw SourceError("assignment type mismatch");}if(auto*assigned_name=dynamic_cast<NameExpr*>(x->target.get())){initialized.insert(assigned_name->name);if(target_type.is_array()&&target_type.length)array_initialized[assigned_name->name]=std::vector<bool>(*target_type.length,true);}else if(auto*index=dynamic_cast<IndexExpr*>(x->target.get()))if(auto*array_name=dynamic_cast<NameExpr*>(index->value.get());array_name&&array_initialized.contains(array_name->name))if(auto*literal=dynamic_cast<LiteralExpr*>(index->index.get());literal&&std::holds_alternative<std::int64_t>(literal->value)){auto position=std::get<std::int64_t>(literal->value);if(position>=0&&static_cast<std::size_t>(position)<array_initialized[array_name->name].size())array_initialized[array_name->name][static_cast<std::size_t>(position)]=true;}
+                }else{if(!assignable(target_type,*x->value))throw SourceError("assignment type mismatch");}if(auto*assigned_name=dynamic_cast<NameExpr*>(x->target.get())){initialized.insert(assigned_name->name);if(shift_scalar_type(target_type)){try{shift_constants[assigned_name->name]=compile_time.evaluate(*x->value,shift_constants);}catch(const SourceError&){shift_constants.erase(assigned_name->name);}}else shift_constants.erase(assigned_name->name);if(target_type.is_array()&&target_type.length)array_initialized[assigned_name->name]=std::vector<bool>(*target_type.length,true);}else if(auto*index=dynamic_cast<IndexExpr*>(x->target.get()))if(auto*array_name=dynamic_cast<NameExpr*>(index->value.get());array_name&&array_initialized.contains(array_name->name))if(auto*literal=dynamic_cast<LiteralExpr*>(index->index.get());literal&&std::holds_alternative<std::int64_t>(literal->value)){auto position=std::get<std::int64_t>(literal->value);if(position>=0&&static_cast<std::size_t>(position)<array_initialized[array_name->name].size())array_initialized[array_name->name][static_cast<std::size_t>(position)]=true;}
             }
             else if(auto*cast_23=dynamic_cast<ReturnStmt*>(s.get())){if(f.result==Type::void_type){if(cast_23->value)throw SourceError("void function cannot return a value: "+f.name);}else{if(!cast_23->value||!assignable(f.result,*cast_23->value))throw SourceError("return type mismatch: "+f.name);}returned=true;}
             else if(auto*cast_24=dynamic_cast<ThrowStmt*>(s.get())){if(!is_space_or_derived(expr(*cast_24->value),"Error"))throw SourceError("throw expression must be Error or a derived type");}
@@ -1374,7 +1447,9 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 const auto before_env = env;
                 const auto before_parameters = parameter_names;
                 const auto before_handles = handle_operators;
+                forget_shift_values();
                 stmts(attempt->body, loop_depth, switch_depth);
+                forget_shift_values();
                 auto merged = initialized;
                 auto merged_arrays = array_initialized;
                 for (auto& clause : attempt->catches) {
@@ -1397,7 +1472,9 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                     parameter_names = before_parameters;
                     handle_operators = before_handles;
                     ++catch_depth;
+                    forget_shift_values();
                     stmts(clause.body, loop_depth, switch_depth);
+                    forget_shift_values();
                     --catch_depth;
                     for (auto it = merged.begin(); it != merged.end();) {
                         if (!initialized.contains(*it)) {
@@ -1423,7 +1500,7 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 bool logical_condition=false, type_query=false;
                 std::function<void(Expr&)> inspect_condition=[&](Expr&value){
                     if(auto*binary=dynamic_cast<BinaryExpr*>(&value))
-                        logical_condition=logical_condition||binary->op=="not"||binary->op=="and"||binary->op=="or"||detail::is_bitwise(binary->op);
+                        logical_condition=logical_condition||binary->op=="not"||binary->op=="and"||binary->op=="or"||detail::is_bitwise(binary->op)||is_shift(binary->op);
                     if(auto*call=dynamic_cast<CallExpr*>(&value))type_query=type_query||call->name=="Type"||call->name=="Tyoe";
                     if(auto*method=dynamic_cast<MethodCallExpr*>(&value))type_query=type_query||method->name=="Type"||method->name=="Tyoe";
                     CompileTimeEngine::children(value,[&](ExprPtr&child){if(child)inspect_condition(*child);});
@@ -1456,12 +1533,12 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 cast_27->resolved=true;
                 stmts(cast_27->selected?cast_27->then_body:cast_27->else_body,loop_depth,switch_depth);
             }
-            else if(auto*cast_28=dynamic_cast<IfStmt*>(s.get())){if(expr(*cast_28->condition)!=Type::boolean)throw SourceError("if condition must be bool");auto before=initialized;auto before_arrays=array_initialized;stmts(cast_28->then_body,loop_depth,switch_depth);auto then_state=initialized;auto then_arrays=array_initialized;initialized=before;array_initialized=before_arrays;stmts(cast_28->else_body,loop_depth,switch_depth);for(auto it=initialized.begin();it!=initialized.end();)if(!then_state.contains(*it))it=initialized.erase(it);else++it;for(auto&[name,state]:array_initialized)if(then_arrays.contains(name))for(std::size_t index=0;index<state.size();++index)state[index]=state[index]&&then_arrays[name][index];}
-            else if(auto*cast_29=dynamic_cast<WhileStmt*>(s.get())){if(expr(*cast_29->condition)!=Type::boolean)throw SourceError("while condition must be bool");auto before=initialized;auto before_arrays=array_initialized;stmts(cast_29->body,loop_depth+1,switch_depth);initialized=std::move(before);array_initialized=std::move(before_arrays);}
-            else if(auto*cast_30=dynamic_cast<LoopStmt*>(s.get())){auto before=initialized;auto before_arrays=array_initialized;stmts(cast_30->body,loop_depth+1,switch_depth);initialized=std::move(before);array_initialized=std::move(before_arrays);}
+            else if(auto*cast_28=dynamic_cast<IfStmt*>(s.get())){if(expr(*cast_28->condition)!=Type::boolean)throw SourceError("if condition must be bool");auto before=initialized;auto before_arrays=array_initialized;forget_shift_values();stmts(cast_28->then_body,loop_depth,switch_depth);auto then_state=initialized;auto then_arrays=array_initialized;initialized=before;array_initialized=before_arrays;forget_shift_values();stmts(cast_28->else_body,loop_depth,switch_depth);forget_shift_values();for(auto it=initialized.begin();it!=initialized.end();)if(!then_state.contains(*it))it=initialized.erase(it);else++it;for(auto&[name,state]:array_initialized)if(then_arrays.contains(name))for(std::size_t index=0;index<state.size();++index)state[index]=state[index]&&then_arrays[name][index];}
+            else if(auto*cast_29=dynamic_cast<WhileStmt*>(s.get())){if(expr(*cast_29->condition)!=Type::boolean)throw SourceError("while condition must be bool");auto before=initialized;auto before_arrays=array_initialized;forget_shift_values();stmts(cast_29->body,loop_depth+1,switch_depth);forget_shift_values();initialized=std::move(before);array_initialized=std::move(before_arrays);}
+            else if(auto*cast_30=dynamic_cast<LoopStmt*>(s.get())){auto before=initialized;auto before_arrays=array_initialized;forget_shift_values();stmts(cast_30->body,loop_depth+1,switch_depth);forget_shift_values();initialized=std::move(before);array_initialized=std::move(before_arrays);}
             else if(dynamic_cast<BreakStmt*>(s.get())){if(loop_depth==0&&switch_depth==0)throw SourceError("break outside loop or switch");}
             else if(dynamic_cast<ContinueStmt*>(s.get())){if(loop_depth==0)throw SourceError("continue outside loop");}
-            else if(auto*cast_31=dynamic_cast<SwitchStmt*>(s.get())){auto choice=expr(*cast_31->value);if(choice==Type::void_type)throw SourceError("switch value cannot be void");auto before=initialized;auto before_arrays=array_initialized;for(auto&item:cast_31->cases){if(expr(*item.value)!=choice)throw SourceError("switch case type mismatch");stmts(item.body,loop_depth,switch_depth+1);initialized=before;array_initialized=before_arrays;}stmts(cast_31->default_body,loop_depth,switch_depth+1);initialized=std::move(before);array_initialized=std::move(before_arrays);}
+            else if(auto*cast_31=dynamic_cast<SwitchStmt*>(s.get())){auto choice=expr(*cast_31->value);if(choice==Type::void_type)throw SourceError("switch value cannot be void");auto before=initialized;auto before_arrays=array_initialized;for(auto&item:cast_31->cases){if(expr(*item.value)!=choice)throw SourceError("switch case type mismatch");forget_shift_values();stmts(item.body,loop_depth,switch_depth+1);forget_shift_values();initialized=before;array_initialized=before_arrays;}forget_shift_values();stmts(cast_31->default_body,loop_depth,switch_depth+1);forget_shift_values();initialized=std::move(before);array_initialized=std::move(before_arrays);}
         }catch(const SourceError&error){if(error.has_location())throw;throw SourceError(error.message(),s->line,s->column);}}};stmts(f.body,0,0);if(f.result!=Type::void_type&&!returned)throw SourceError("function requires return: "+f.name,f.line,f.column);}
     if(!generated.empty()){for(auto&function:generated)if(function.owner.empty())module.functions.push_back(std::move(function));else spaces.at(function.owner)->methods.push_back(std::move(function));check(module,require_main);}
     std::erase_if(module.functions,[](const FunctionAst&function){return function.name.starts_with("$global_initializer_");});
@@ -1471,6 +1548,15 @@ namespace {
 using ConstantEnvironment=std::unordered_map<std::string,bytecode::Constant>;
 
 std::optional<bytecode::Constant> fold_binary(const std::string&op,const bytecode::Constant&left,const bytecode::Constant&right,bool byte_operand){
+    if(is_shift(op)){
+        const auto* count=std::get_if<std::int64_t>(&right);
+        if(!count||*count<0)return std::nullopt;
+        const auto kind=byte_operand?bytecode::ShiftKind::byte:std::holds_alternative<double>(left)?bytecode::ShiftKind::floating:
+            std::holds_alternative<bool>(left)?bytecode::ShiftKind::boolean:
+            std::holds_alternative<std::string>(left)?bytecode::ShiftKind::string:bytecode::ShiftKind::integer;
+        try{return shift_scalar(left,*count,op=="<<",static_cast<std::uint8_t>(kind));}
+        catch(const SourceError&){return std::nullopt;}
+    }
     if(op=="!"){
         const auto* input=std::get_if<std::int64_t>(&left);
         if(!input)return std::nullopt;
@@ -2012,7 +2098,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                     emit_call(fn_index.at(cast_114->resolved_symbol),1);
                     return;
                 }
-                if(cast_114->receiver_right&&(cast_114->op=="and"||cast_114->op=="or"||detail::is_bitwise(cast_114->op))){
+                if(cast_114->receiver_right&&(cast_114->op=="and"||cast_114->op=="or"||detail::is_bitwise(cast_114->op)||is_shift(cast_114->op))){
                     expr(*cast_114->left);
                     const auto left_slot=temporary_slot();
                     out.code.push_back({bytecode::OpCode::SLCL,0,0,left_slot});
@@ -2023,6 +2109,12 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                     expr(cast_114->receiver_right?*cast_114->left:*cast_114->right);
                 }
                 emit_call(fn_index.at(cast_114->resolved_symbol),2);
+                return;
+            }
+            if(is_shift(cast_114->op)){
+                expr(*cast_114->left);
+                expr(*cast_114->right);
+                out.code.push_back({cast_114->op=="<<"?bytecode::OpCode::SHL:bytecode::OpCode::SHR,0,shift_kind(cast_114->left->inferred)});
                 return;
             }
             if(cast_114->op=="!"){
@@ -2037,7 +2129,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                 out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});
                 out.code.push_back({bytecode::OpCode::equal});
                 return;
-            }if(cast_114->op=="and"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});expr(*cast_114->right);auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());out.constants.emplace_back(false);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}if(cast_114->op=="or"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});out.constants.emplace_back(true);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());expr(*cast_114->right);out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}expr(*cast_114->left);expr(*cast_114->right);if(cast_114->op=="-"){out.code.push_back({bytecode::OpCode::negate});out.code.push_back({bytecode::OpCode::ADD});return;}static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::ADD},{"*",bytecode::OpCode::multiply},{"/",bytecode::OpCode::divide},{"%",bytecode::OpCode::modulo},{"&",bytecode::OpCode::BITAND},{"|",bytecode::OpCode::BITOR},{"^",bytecode::OpCode::BITXOR},{"==",bytecode::OpCode::equal},{"!=",bytecode::OpCode::not_equal},{"<",bytecode::OpCode::less},{">",bytecode::OpCode::greater},{"<=",bytecode::OpCode::less_equal},{"=<",bytecode::OpCode::less_equal},{">=",bytecode::OpCode::greater_equal},{"=>",bytecode::OpCode::greater_equal}};out.code.push_back({ops.at(cast_114->op)});
+            }if(cast_114->op=="and"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});expr(*cast_114->right);auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());out.constants.emplace_back(false);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}if(cast_114->op=="or"){expr(*cast_114->left);auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});out.constants.emplace_back(true);out.code.push_back({bytecode::OpCode::constant,0,0,static_cast<std::uint32_t>(out.constants.size()-1)});auto end_jump=out.code.size();out.code.push_back({bytecode::OpCode::jump});out.code[branch].b=static_cast<std::uint32_t>(out.code.size());expr(*cast_114->right);out.code.push_back({bytecode::OpCode::nop});out.code[end_jump].a=static_cast<std::uint32_t>(out.code.size()-1);return;}expr(*cast_114->left);expr(*cast_114->right);if(cast_114->op=="-"){out.code.push_back({bytecode::OpCode::negate});out.code.push_back({bytecode::OpCode::ADD});return;}static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::ADD},{"*",bytecode::OpCode::multiply},{"/",bytecode::OpCode::divide},{"%",bytecode::OpCode::modulo},{"<<" ,bytecode::OpCode::SHL},{">>",bytecode::OpCode::SHR},{"&",bytecode::OpCode::BITAND},{"|",bytecode::OpCode::BITOR},{"^",bytecode::OpCode::BITXOR},{"==",bytecode::OpCode::equal},{"!=",bytecode::OpCode::not_equal},{"<",bytecode::OpCode::less},{">",bytecode::OpCode::greater},{"<=",bytecode::OpCode::less_equal},{"=<",bytecode::OpCode::less_equal},{">=",bytecode::OpCode::greater_equal},{"=>",bytecode::OpCode::greater_equal}};out.code.push_back({ops.at(cast_114->op)});
         };
         expr_for_target=[&](Expr&e,const Type&target){expr(e);if(target.is_container()&&!e.inferred.is_container())out.code.push_back({bytecode::OpCode::make_container,0,0,intern_string(e.inferred.display())});};
         std::function<void(Expr&,std::uint32_t,const Type&)> expr_to_local=[&](Expr&e,std::uint32_t target,const Type&target_type){
@@ -2058,7 +2150,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                 if(auto*cast_117=dynamic_cast<MethodCallExpr*>(&e);cast_117&&!cast_117->resolved_symbol.starts_with("$") ){auto function_index=fn_index.at(cast_117->resolved_symbol);auto*callee=units.at(function_index);if(std::none_of(callee->parameters.begin(),callee->parameters.end(),[](const Parameter&p){return p.type.is_container();})){if(!cast_117->static_call)expr(*cast_117->receiver);for(auto&argument:cast_117->arguments)expr(*argument);out.code.push_back({bytecode::OpCode::LCALL,0,0,function_index,static_cast<std::uint32_t>(cast_117->arguments.size()+(cast_117->static_call?0:1)),target});return;}}
                 if(auto*x=dynamic_cast<BinaryExpr*>(&e)){
                     if (x->overloaded) {
-                        if (units.at(fn_index.at(x->resolved_symbol))->inline_function || x->op == "not" || x->op == "and" || x->op == "or" || detail::is_bitwise(x->op)) {
+                        if (units.at(fn_index.at(x->resolved_symbol))->inline_function || x->op == "not" || x->op == "and" || x->op == "or" || detail::is_bitwise(x->op) || is_shift(x->op)) {
                             expr(e);
                             out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
                             return;
@@ -2074,7 +2166,7 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
                         out.code.push_back({bytecode::OpCode::LBITNOT,0,flags,locals.at(left->name),0,target});
                         return;
                     }
-                    if(left&&right&&!left->global&&!right->global&&locals.at(left->name)<16&&locals.at(right->name)<16){static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::LADD},{"-",bytecode::OpCode::LSUB},{"*",bytecode::OpCode::LMUL},{"/",bytecode::OpCode::LDIV},{"%",bytecode::OpCode::LMOD},{"&",bytecode::OpCode::LBITAND},{"|",bytecode::OpCode::LBITOR},{"^",bytecode::OpCode::LBITXOR},{"==",bytecode::OpCode::LEQ},{"!=",bytecode::OpCode::LNE},{"<",bytecode::OpCode::LLT},{"<=",bytecode::OpCode::LLE},{"=<",bytecode::OpCode::LLE},{">",bytecode::OpCode::LGT},{">=",bytecode::OpCode::LGE},{"=>",bytecode::OpCode::LGE},{"and",bytecode::OpCode::LAND},{"or",bytecode::OpCode::LOR}};if(auto found=ops.find(x->op);found!=ops.end()){out.code.push_back({found->second,0,0,locals.at(left->name),locals.at(right->name),target});return;}}
+                    if(left&&right&&!left->global&&!right->global&&locals.at(left->name)<16&&locals.at(right->name)<16){static const std::unordered_map<std::string,bytecode::OpCode>ops{{"+",bytecode::OpCode::LADD},{"-",bytecode::OpCode::LSUB},{"*",bytecode::OpCode::LMUL},{"/",bytecode::OpCode::LDIV},{"%",bytecode::OpCode::LMOD},{"<<",bytecode::OpCode::LSHL},{">>",bytecode::OpCode::LSHR},{"&",bytecode::OpCode::LBITAND},{"|",bytecode::OpCode::LBITOR},{"^",bytecode::OpCode::LBITXOR},{"==",bytecode::OpCode::LEQ},{"!=",bytecode::OpCode::LNE},{"<",bytecode::OpCode::LLT},{"<=",bytecode::OpCode::LLE},{"=<",bytecode::OpCode::LLE},{">",bytecode::OpCode::LGT},{">=",bytecode::OpCode::LGE},{"=>",bytecode::OpCode::LGE},{"and",bytecode::OpCode::LAND},{"or",bytecode::OpCode::LOR}};if(auto found=ops.find(x->op);found!=ops.end()){out.code.push_back({found->second,0,is_shift(x->op)?shift_kind(x->left->inferred):std::uint8_t{0},locals.at(left->name),locals.at(right->name),target});return;}}
                     if(x->op=="-"){auto*zero=dynamic_cast<LiteralExpr*>(x->left.get());if(zero&&std::holds_alternative<std::int64_t>(zero->value)&&std::get<std::int64_t>(zero->value)==0&&right&&!right->global&&locals.at(right->name)<16){out.code.push_back({bytecode::OpCode::LNEG,0,0,locals.at(right->name),0,target});return;}}
                 }
             }
@@ -2169,9 +2261,9 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
             else if(auto*cast_127=dynamic_cast<SwitchStmt*>(s.get())){auto slot=static_cast<std::uint32_t>(locals.size());locals["$switch"+std::to_string(slot)]=slot;expr(*cast_127->value);out.code.push_back({bytecode::OpCode::SLCL,0,0,slot});controls.push_back({{},std::nullopt});std::vector<std::size_t>end_jumps;for(auto&item:cast_127->cases){out.code.push_back({bytecode::OpCode::LLCL,0,0,slot});expr(*item.value);out.code.push_back({bytecode::OpCode::equal});auto branch=out.code.size();out.code.push_back({bytecode::OpCode::BR,0,0,static_cast<std::uint32_t>(branch+1)});stmts(item.body);if(out.code.empty()||!terminates(out.code.back().opcode)){end_jumps.push_back(out.code.size());out.code.push_back({bytecode::OpCode::jump});}out.code[branch].b=static_cast<std::uint32_t>(out.code.size());}stmts(cast_127->default_body);out.code.push_back({bytecode::OpCode::nop});auto target=static_cast<std::uint32_t>(out.code.size()-1);for(auto position:end_jumps)out.code[position].a=target;patch_breaks(controls.back(),target);controls.pop_back();}
         }};for(auto&global:module.globals){expr_for_target(*global.initializer,global.type);out.code.push_back({bytecode::OpCode::store_static,0,0,global.slot});out.code.push_back({bytecode::OpCode::pop});}if(f.name=="main"&&f.owner.empty())for(auto&space:module.spaces)for(auto&member:space.members)if(member.visibility==Visibility::static_access&&member.initializer){expr_for_target(*member.initializer,member.type);out.code.push_back({bytecode::OpCode::store_static,0,0,static_slots.at(space.name+"."+member.name)});out.code.push_back({bytecode::OpCode::pop});}stmts(f.body);if(f.result==Type::void_type&&(out.code.size()==start||out.code.back().opcode!=bytecode::OpCode::RET))out.code.push_back({bytecode::OpCode::RET});auto symbol=ast_function_symbol(f);out.strings.push_back(f.name);out.strings.push_back(symbol);auto has_self=receives_self;out.functions.push_back({f.name,std::move(symbol),static_cast<std::uint32_t>(f.result),static_cast<std::uint32_t>(f.parameters.size()+(has_self?1:0)),static_cast<std::uint32_t>(locals.size()),64,start,static_cast<std::uint32_t>(out.code.size()-start),has_self?1u:0u});}
     for(const auto& instruction:out.code){
+        if(instruction.opcode>=bytecode::OpCode::SHL&&instruction.opcode<=bytecode::OpCode::LSHR){out.minor=7;break;}
         if(instruction.opcode==bytecode::OpCode::BITNOT||instruction.opcode==bytecode::OpCode::LBITNOT){
-            out.minor=6;
-            break;
+            out.minor=std::max<std::uint16_t>(out.minor,6);
         }
         if(instruction.opcode>=bytecode::OpCode::BITAND&&instruction.opcode<=bytecode::OpCode::LBITXOR){
             out.minor=std::max<std::uint16_t>(out.minor,5);
@@ -2700,6 +2792,19 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
             else{double a=number(left),b=number(right);bool integral=std::holds_alternative<std::int64_t>(left)&&std::holds_alternative<std::int64_t>(right);switch(i.opcode){case bytecode::OpCode::LADD:result=integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))+std::get<std::int64_t>(right))}:Value{a+b};break;case bytecode::OpCode::LSUB:result=integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))-std::get<std::int64_t>(right))}:Value{a-b};break;case bytecode::OpCode::LMUL:result=integral?Value{checked_axiom_int(static_cast<long double>(std::get<std::int64_t>(left))*std::get<std::int64_t>(right))}:Value{a*b};break;case bytecode::OpCode::LDIV:if(b==0.0)throw SourceError("division by zero");result=a/b;break;case bytecode::OpCode::LMOD:{auto divisor=std::get<std::int64_t>(right);if(divisor==0)throw SourceError("modulo by zero");result=std::get<std::int64_t>(left)%divisor;break;}case bytecode::OpCode::LEQ:result=a==b;break;case bytecode::OpCode::LNE:result=a!=b;break;case bytecode::OpCode::LLT:result=a<b;break;case bytecode::OpCode::LLE:result=a<=b;break;case bytecode::OpCode::LGT:result=a>b;break;case bytecode::OpCode::LGE:result=a>=b;break;default:throw SourceError("unsupported local opcode");}}
             locals.at(i.c)=std::move(result);break;
         }
+        case bytecode::OpCode::SHL:
+        case bytecode::OpCode::SHR:{
+            auto count=pop();
+            auto value=pop();
+            stack.push_back(shift_value(value,count,i.opcode==bytecode::OpCode::SHL,i.flags));
+            break;
+        }
+        case bytecode::OpCode::LSHL:
+        case bytecode::OpCode::LSHR:{
+            auto result=shift_value(locals.at(i.a),locals.at(i.b),i.opcode==bytecode::OpCode::LSHL,i.flags);
+            locals.at(i.c)=std::move(result);
+            break;
+        }
         case bytecode::OpCode::BITNOT:
         case bytecode::OpCode::LBITNOT:{
             const auto input=i.opcode==bytecode::OpCode::BITNOT?pop():locals.at(i.a);
@@ -2738,15 +2843,23 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
     }}
     throw SourceError("function ended without return");
 }
+std::string format_source_warning(std::string_view source,const SourceWarning& warning,std::string_view path){
+    SourceError error(warning.message,warning.line,warning.column);
+    auto text=format_source_diagnostic(source,error,path);
+    if(const auto at=text.find(": error:");at!=std::string::npos)text.replace(at,8,": warning:");
+    const auto marker=text.rfind('\n');
+    if(marker!=std::string::npos)for(auto at=marker+1;at<text.size();++at)if(text[at]=='~')text[at]='^';
+    return text;
+}
 std::string format_source_diagnostic(std::string_view source,const SourceError&error,std::string_view path){
     std::ostringstream out;if(!path.empty())out<<path<<':';if(error.has_location())out<<error.line()<<':'<<error.column()<<": ";out<<"error: "<<error.message();
     if(!error.has_location())return out.str();
     std::size_t begin{},line_number=1;while(line_number<error.line()&&begin<source.size()){auto next=source.find('\n',begin);if(next==std::string_view::npos)return out.str();begin=next+1;++line_number;}
-    auto end=source.find('\n',begin);if(end==std::string_view::npos)end=source.size();if(end>begin&&source[end-1]=='\r')--end;const auto line=source.substr(begin,end-begin);const auto column=std::min<std::size_t>(error.column()?error.column()-1:0,line.size());const auto diagnostic_part=[](char value){return (value>='a'&&value<='z')||(value>='A'&&value<='Z')||(value>='0'&&value<='9')||value=='_'||value==':'||value=='$';};std::size_t length=1;if(column<line.size()&&diagnostic_part(line[column]))while(column+length<line.size()&&diagnostic_part(line[column+length]))++length;
+    auto end=source.find('\n',begin);if(end==std::string_view::npos)end=source.size();if(end>begin&&source[end-1]=='\r')--end;const auto line=source.substr(begin,end-begin);const auto column=std::min<std::size_t>(error.column()?error.column()-1:0,line.size());const auto diagnostic_part=[](char value){return (value>='a'&&value<='z')||(value>='A'&&value<='Z')||(value>='0'&&value<='9')||value=='_'||value==':'||value=='$';};std::size_t length=1;if(column+1<line.size()&&(line.substr(column,2)=="<<"||line.substr(column,2)==">>"))length=2;else if(column<line.size()&&diagnostic_part(line[column]))while(column+length<line.size()&&diagnostic_part(line[column+length]))++length;
     const auto width=std::to_string(error.line()).size();out<<'\n'<<std::string(width,' ')<<" |\n"<<error.line()<<" | "<<line<<'\n'<<std::string(width,' ')<<" | "<<std::string(column,'-')<<std::string(length,'~');return out.str();
 }
 
-bytecode::Program compile_source(std::string_view source){Parser p(Lexer(source).scan());auto ast=p.parse();for(const auto&item:ast.imports){const auto&name=item.name;if(item.source==ImportSource::file||item.source==ImportSource::local)throw SourceError("file and local imports require compile_file");if(name=="std")install_std(ast);else if(name=="cpp")install_cpp(ast);else if(name=="os")install_os(ast);else throw SourceError("external imports require compile_file");}install_core(ast);TypeChecker{}.check(ast);Optimizer{}.optimize(ast);return Compiler{}.compile(ast);}
+bytecode::Program compile_source(std::string_view source,std::vector<SourceWarning>*warnings){Parser p(Lexer(source).scan());auto ast=p.parse();for(const auto&item:ast.imports){const auto&name=item.name;if(item.source==ImportSource::file||item.source==ImportSource::local)throw SourceError("file and local imports require compile_file");if(name=="std")install_std(ast);else if(name=="cpp")install_cpp(ast);else if(name=="os")install_os(ast);else throw SourceError("external imports require compile_file");}install_core(ast);TypeChecker{}.check(ast);if(warnings)*warnings=ast.warnings;Optimizer{}.optimize(ast);return Compiler{}.compile(ast);}
 namespace {
 std::string symbol_text(ModuleAst&module);
 struct LoadedModule { ModuleAst module; bool root_exported{}; std::string root_symbols; };
@@ -2965,7 +3078,7 @@ LoadedModule load_linked_module(const std::filesystem::path&source,const std::ve
     auto standard_directories=[&](){std::vector<std::filesystem::path>directories;for(const auto&directory:library_paths)if(directory.filename()=="std")append_unique(directories,directory);append_unique(directories,std::filesystem::current_path()/"std");return directories;};
     std::function<void(const std::filesystem::path&,bool,const std::string&,bool)> load;
     load=[&](const std::filesystem::path&path,bool root,const std::string&origin,bool file_link){
-        auto absolute=std::filesystem::weakly_canonical(path);auto key=absolute.generic_string();if(auto state=visits.find(key);state!=visits.end()){if(state->second==Visit::visiting)throw SourceError("circular import detected at: "+key);return;}visits.emplace(key,Visit::visiting);Parser parser(Lexer(read(absolute)).scan());auto module=parser.parse();for(auto&global:module.globals)global.origin=origin;for(auto&function:module.functions)function.origin=origin;for(auto&space:module.spaces)for(auto&method:space.methods)method.origin=origin;if(root){result.root_exported=module.exported;if(module.exported)result.root_symbols=symbol_text(module);}if(!root&&!file_link&&!module.exported)throw SourceError("imported library does not begin with export: "+key);
+        auto absolute=std::filesystem::weakly_canonical(path);auto key=absolute.generic_string();if(auto state=visits.find(key);state!=visits.end()){if(state->second==Visit::visiting)throw SourceError("circular import detected at: "+key);return;}visits.emplace(key,Visit::visiting);Parser parser(Lexer(read(absolute)).scan());auto module=parser.parse();for(auto&global:module.globals)global.origin=origin;for(auto&function:module.functions){function.origin=origin;function.source_path=absolute.string();}for(auto&space:module.spaces)for(auto&method:space.methods){method.origin=origin;method.source_path=absolute.string();}if(root){result.root_exported=module.exported;if(module.exported)result.root_symbols=symbol_text(module);}if(!root&&!file_link&&!module.exported)throw SourceError("imported library does not begin with export: "+key);
         for(const auto&item:module.imports){const auto&name=item.name;if(item.source!=ImportSource::local&&item.source!=ImportSource::file){if(name=="std"){install_std(result.module);continue;}if(name=="cpp"){install_cpp(result.module);continue;}if(name=="os"){install_os(result.module);continue;}}
             std::vector<std::filesystem::path>directories;if(item.source==ImportSource::local||item.source==ImportSource::file)append_unique(directories,absolute.parent_path());else if(item.source==ImportSource::standard)directories=standard_directories();else{directories=standard_directories();for(const auto&directory:library_paths)append_unique(directories,directory);append_unique(directories,absolute.parent_path());append_unique(directories,std::filesystem::current_path()/"src"/"Clib");append_unique(directories,std::filesystem::current_path()/"Clib");}
             if(item.source==ImportSource::file){auto linked=absolute.parent_path()/(name+".ax");if(!std::filesystem::is_regular_file(linked))throw SourceError("linked source file not found: "+linked.string());load(linked,false,origin,true);continue;}
@@ -3063,7 +3176,7 @@ std::string symbol_text(ModuleAst&module){
     return output.str();
 }
 }
-bytecode::Program compile_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);Optimizer{}.optimize(loaded.module);return Compiler{}.compile(loaded.module,true);}
-LibraryArtifacts compile_library_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);if(!loaded.root_exported)throw SourceError("library source must begin with export");TypeChecker{}.check(loaded.module,false);Optimizer{}.optimize(loaded.module);return {Compiler{}.compile(loaded.module,false),std::move(loaded.root_symbols)};}
+bytecode::Program compile_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths,std::vector<SourceWarning>*warnings){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);if(warnings)*warnings=loaded.module.warnings;Optimizer{}.optimize(loaded.module);return Compiler{}.compile(loaded.module,true);}
+LibraryArtifacts compile_library_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths,std::vector<SourceWarning>*warnings){auto loaded=load_linked_module(source,library_paths);if(!loaded.root_exported)throw SourceError("library source must begin with export");TypeChecker{}.check(loaded.module,false);if(warnings)*warnings=loaded.module.warnings;Optimizer{}.optimize(loaded.module);return {Compiler{}.compile(loaded.module,false),std::move(loaded.root_symbols)};}
 ModuleAst load_aot_module_file(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){auto loaded=load_linked_module(source,library_paths);TypeChecker{}.check(loaded.module,true);Optimizer{}.optimize(loaded.module);return std::move(loaded.module);}
 } // namespace axiom
