@@ -23,5 +23,6 @@ performance.fts
 practical-standard-library.fts
 README.fts
 standard-library.fts
+string.fts
 type-qualifiers.fts
 values-and-types.fts

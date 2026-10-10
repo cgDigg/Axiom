@@ -23,6 +23,12 @@ try {
     }
 
     $classesFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.fts'))
+    $stringHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'string.html'))
+    foreach ($required in @('string(-37)', 'index(index:int):str', 'cut(separator:string):List', '65536', 'AxiomNative', 'null:string')) {
+        if (-not $stringHtml.Contains($required)) {
+            throw "Virtual string tutorial is missing: $required"
+        }
+    }
     $classesHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.html'))
     $indexHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
     $performanceHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'performance.html'))

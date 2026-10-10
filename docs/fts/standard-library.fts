@@ -36,6 +36,8 @@ auto text = Axiom::Std::String::int_str(values[0] + values[1]);
 +++++
 
 
+完整的虚拟标准库字符串使用说明参见 [ string & string.html ]。
+
 基础 ` str ` 最多 512 个字符。需要对象式字符串操作时导入 ` std ` 并使用 ` string `：
 
 :: codebox{

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>虚拟标准库 string</h2>
+<p>本章介绍 <code>import std</code> 提供的原生字符串对象 <code>string</code>，不是<br>
+<code>src/std/string.ax</code> 中的实体包装。虚拟标准库无需查找该源码文件；<br>
+VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomNative 动态库。</p>
+<h3>创建与初始化</h3>
+<pre><code>import std;
+func main:int() {
+    value text:string = "hello"S;
+    value number:string = string(-37);
+    value empty:string = null;
+    text.init(42);
+    return text.size();
+}</code></pre>
+<p><code>string(str)</code> 创建文本对象，<code>string(int)</code> 将整数转换为十进制文本。<br>
+<code>init(value:str):int</code> 和 <code>init(value:int):int</code> 修改已有对象的内容，<br>
+成功返回 0。整数范围为 <code>-4294967296..4294967296</code>；不会添加正号、<br>
+补零或使用科学计数法。<code>bool</code> 和 <code>float</code> 不会隐式匹配整数初始化。</p>
+<p><code>"text"S</code> 是 <code>string</code>，<code>"text"s</code> 和无后缀字面量是内置 <code>str</code>。<br>
+后缀区分大小写且紧跟引号。<code>null</code> 在 <code>string</code> 上下文生成空字符串，<br>
+不是空指针；也可明确写 <code>null:string</code>。两种字符串类型不隐式互换。</p>
+<p>字面量中的换行写作 <code>\n</code>，制表写作 <code>\t</code>，内嵌零写作 <code>\0</code>；<br>
+<code>/n</code> 不是换行转义。</p>
+<h3>成员接口</h3>
+<ul>
+<li><code>size():int</code>：返回 UTF-8 字节数，不是 Unicode 字符数。</li>
+<li><code>index(index:int):str</code>：返回指定位置的单个字节，结果是内置 <code>str</code>。</li>
+<li><code>text[index]</code>：只读下标，返回单字节 <code>string</code>，与 <code>index()</code> 的返回类型不同。</li>
+<li><code>upper():string</code>、<code>lower():string</code>：返回 ASCII 字母大写或小写后的新对象；不修改原对象，也不做 Unicode 大小写转换。</li>
+<li><code>cut(separator:string):List&lt;string&gt;</code>：按单个 Unicode 字符切分，返回新列表。</li>
+<li><code>bytes():List&lt;byte&gt;</code>：复制原始 UTF-8 字节，返回独立列表。</li>
+</ul>
+<p>下标从 0 开始，要求非负 <code>int</code>；越界报告<br>
+<code>string index out of bounds</code>。中文等多字节字符会占多个下标，<br>
+截取单个字节不保证形成有效的 Unicode 字符。不能使用下标赋值。</p>
+<p><code>cut</code> 保留开头、结尾和连续分隔符形成的空片段。分隔符可以是中文，<br>
+但必须恰好一个 Unicode 字符；空分隔符或多个字符会报告<br>
+<code>string.cut separator must contain exactly one character</code>。<br>
+<code>import std</code> 同时提供 <code>List</code>，无需额外导入 <code>cpp</code>。</p>
+<pre><code>import std;
+func main:int() {
+    value text:string = "a\nb\n"S;
+    value parts:List&lt;string&gt; = text.cut("\n"S);
+    value first:string = parts[0].upper();
+    value ch:string = first[0];
+    return parts.size();
+}</code></pre>
+<p>这个程序返回 3，三个片段依次为 <code>"a"</code>、<code>"b"</code>、<code>""</code>。</p>
+<h3>拼接、比较与静态方法</h3>
+<p>两个 <code>string</code> 可以用 <code>+</code> 拼接，结果仍是 <code>string</code>；也可以调用<br>
+<code>string::paste(left:string,right:string):string</code>。<br>
+<code>==</code> 和 <code>!=</code> 按内容比较，不按对象身份比较，不做 Unicode 归一化。<br>
+与其他类型比较时，在没有匹配重载的情况下，<code>==</code> 为 false，<code>!=</code> 为 true。<br>
+拼接 <code>string</code> 和 <code>str</code> 时应先显式转换为同一类型。</p>
+<p><code>string::int_str(value:int):string</code> 与 <code>string(value)</code> 的整数文本结果一致。</p>
+<pre><code>import std;
+func main:int() {
+    value text:string = "answer="S + string::int_str(42);
+    if (text == "answer=42"S) { return 0; }
+    return 1;
+}</code></pre>
+<h3>转换和输入输出</h3>
+<p><code>object</code> 提供显式转换，命名方式为 <code>源类型_目标类型</code>，例如<br>
+<code>object::int_string</code>、<code>object::str_string</code>、<code>object::string_str</code> 和<br>
+<code>object::string_int</code>。数值解析失败或超出目标范围会报告运行时错误。<br>
+转换为 <code>str</code> 时还需满足内置字符串容量限制。</p>
+<p><code>object::string_bytes(text)</code> 与 <code>text.bytes()</code> 相同；<br>
+<code>object::bytes_string(data:List&lt;byte&gt;):string</code> 反向构造字符串。<br>
+字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。<br>
+每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，<br>
+超出容量会失败；空字符串转换为空列表。<code>byte</code> 才是类型名，<code>bte</code> 不是别名。</p>
+<p><code>ioput::printf(text:string)</code> 输出文本，<br>
+<code>ioput::input(prompt:string):string</code> 显示提示并读取一行。<br>
+<code>oiput</code> 是兼容别名。换行接口及其他类型转换参见 <a href="standard-library.html">standard-library</a>。</p>
+<p>这些原生接口使用运行时资源，不能在要求编译期求值的 <code>const</code> 函数中调用。<br>
+字符串对象使用共享引用，赋值不是自动深拷贝；需要独立文本时可通过<br>
+<code>string::paste(text, ""S)</code> 创建新对象。</p>
+</body>
+</html>

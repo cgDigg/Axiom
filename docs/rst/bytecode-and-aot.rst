@@ -126,7 +126,7 @@ AXBIN 1.2 的 ``try_begin`` 使用 ``flags`` 位 0 表示类型捕获、位 1 �
 
 例如：
 
-.. code-block:: axiom
+.. code-block:: text
 
    func add:int(a:int,b:int) {
        return a+b;
