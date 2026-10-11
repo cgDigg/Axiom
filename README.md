@@ -71,6 +71,7 @@ tools\dist\bin\axiom-dump.exe basic.axiom
   `.exe` 和 `.lib` 文件由构建流程产生；
 - 修改 `src/` 后运行 `src\build.bat`；修改 `tools/` 后运行
   `tools\build.bat`，两个脚本都会执行对应测试。
+- 在编译中一旦出现警告必须消除。
 
 ## 教程
 

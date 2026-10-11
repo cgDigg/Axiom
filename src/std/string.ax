@@ -2,27 +2,30 @@ export
 import std;
 namespace std{
     public class String{
-        value dat:string;
-        func init:void(data:string){
-            self.dat=data;
+        value value:string=""S;
+        func init:inline void(v:str){
+            self.value=string(v);
         }
-        func init:void(data:str){
-            self.dat=string(data);
+        func init:inline void(v:string){
+            self.value=v;
         }
-        func +:operator string(self,a:std::String){
-            return string::paste(self.dat,a.dat);
+        func +:operator void(self,s:str){
+            self.value=self.value+string(s);
         }
-        func ==:operator bool(self,a:std::String){
-            return self.dat==a.dat;
+        func +:operator void(self,s:string){
+            self.value=self.value+s;
         }
-        func !=:operator bool(self,a:std::String){
-            return self.dat!=a.dat;
+        func +:operator void(self,s:std::String){
+            self.value=self.value+s.value;
         }
-        func size:int(){
-            return self.dat.size();
+        func []:operator string(self,v:int){
+            return self.value[v];
         }
-        func []:operator std::String(self,a:int){
-            return std::String(self.dat[a]);
+        func byte:List<byte>(){
+            return self.value.bytes();
         }
+    }
+    func null:operator inline const std::String(){
+        return std::String(""S);
     }
 }

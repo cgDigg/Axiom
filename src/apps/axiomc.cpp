@@ -1,4 +1,5 @@
 #include "axiom/language.hpp"
+#include "axiom/debug.hpp"
 #include <fstream>
 #include <iostream>
 #include <regex>
@@ -24,8 +25,8 @@ int main(int argc,char**argv){
         else{if(output.empty())output=source,output.replace_extension(".axbin");if(output.extension()!=".axbin")throw axiom::SourceError("Axiom bytecode output must use the .axbin extension");}
         diagnostic_input=source;
         std::vector<axiom::SourceWarning> warnings;
-        if(library_mode){auto artifacts=axiom::compile_library_file(source,libraries,&warnings);axiom::bytecode::write_file(artifacts.program,output);auto symbol_path=output;symbol_path.replace_extension(".symbol");std::ofstream symbols(symbol_path,std::ios::binary|std::ios::trunc);if(!symbols)throw axiom::SourceError("cannot write symbol file: "+symbol_path.string());symbols<<artifacts.symbols;if(!symbols)throw axiom::SourceError("cannot finish symbol file: "+symbol_path.string());std::cout<<"generated "<<output.string()<<" and "<<symbol_path.string()<<'\n';}
-        else{axiom::bytecode::write_file(axiom::compile_file(source,libraries,&warnings),output);std::cout<<"generated "<<output.string()<<'\n';}for(const auto& warning:warnings){
+        if(library_mode){auto artifacts=axiom::compile_library_file(source,libraries,&warnings);axiom::bytecode::write_file(artifacts.program,output);axiom::write_debug_file(artifacts.program,output);auto symbol_path=output;symbol_path.replace_extension(".symbol");std::ofstream symbols(symbol_path,std::ios::binary|std::ios::trunc);if(!symbols)throw axiom::SourceError("cannot write symbol file: "+symbol_path.string());symbols<<artifacts.symbols;if(!symbols)throw axiom::SourceError("cannot finish symbol file: "+symbol_path.string());std::cout<<"generated "<<output.string()<<" and "<<symbol_path.string()<<'\n';}
+        else{auto program=axiom::compile_file(source,libraries,&warnings);axiom::bytecode::write_file(program,output);axiom::write_debug_file(program,output);std::cout<<"generated "<<output.string()<<'\n';}for(const auto& warning:warnings){
             const auto path=warning.path.empty()?source:std::filesystem::path(warning.path);
             std::cerr<<axiom::format_source_warning(read_source(path),warning,path.string())<<'\n';
         }return 0;

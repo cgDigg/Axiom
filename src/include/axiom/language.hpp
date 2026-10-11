@@ -25,6 +25,7 @@ private: std::string message_; std::uint32_t line_{},column_{}; std::shared_ptr<
 };
 enum class TokenKind { identifier, integer, floating, string, string_object, symbol, end };
 struct Token { TokenKind kind{}; std::string text; std::uint32_t line{}, column{}; };
+struct Annotation { std::string name; std::uint32_t line{},column{}; };
 
 class Lexer {
 public: explicit Lexer(std::string_view source); [[nodiscard]] std::vector<Token> scan();
@@ -91,7 +92,7 @@ struct DerefExpr:Expr { ExprPtr value; };
 struct IndexExpr:Expr { ExprPtr value,index; std::string resolved_symbol; bool overloaded{}; };
 struct SizeExpr:Expr { ExprPtr value; };
 struct MemberExpr:Expr { ExprPtr value; std::string name,qualifier; std::uint32_t member_index{}; bool static_member{},scope_access{},container_type{},caught_message{}; };
-struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; };
+struct Statement { virtual ~Statement()=default; std::uint32_t line{},column{}; std::vector<Annotation> annotations; };
 using StmtPtr=std::unique_ptr<Statement>;
 struct VariableStmt:Statement { std::string name; Type type; bool constant{}; ExprPtr initializer; };
 struct FreeStmt:Statement { std::string name,qualifier; };
@@ -123,6 +124,7 @@ struct FriendAst {
     std::uint32_t line{},column{};
 };
 struct FunctionAst {
+    std::vector<Annotation> annotations;
     std::string name;
     Type result;
     std::vector<Parameter> parameters;
@@ -161,6 +163,7 @@ private:
     std::vector<Token> tokens_; std::size_t current_{};
     bool accept(std::string_view); const Token& expect(std::string_view); std::string identifier(); std::string qualified_identifier();
     void expect_list_close();
+    std::vector<Annotation> annotations();
     Type type(); FunctionAst function(); std::vector<StmtPtr> block(); StmtPtr statement();
     SpaceAst space(Visibility visibility=Visibility::public_access);
     SpaceAst enumeration();

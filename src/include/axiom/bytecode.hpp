@@ -68,6 +68,12 @@ struct Function {
 };
 
 struct Program {
+    struct DebugRecord {
+        std::string path,symbol,annotations;
+        std::uint32_t line{},column{},begin{},end{};
+        std::uint64_t source_hash{};
+    };
+    std::vector<DebugRecord> debug_records;
     std::uint16_t major{1}, minor{3};
     std::uint32_t flags{};
     std::uint32_t entry_function{};

@@ -23,6 +23,10 @@ try {
     }
 
     $classesFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.fts'))
+    $jitTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'annotations-and-jit.html'))
+    foreach($required in @('@unlike','AXDB 1','axiom-debug','AsmJit','128')) {
+        if(-not $jitTutorial.Contains($required)){throw "JIT/debug tutorial is missing: $required"}
+    }
     $nullTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'null.html'))
     $inlineTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'inline-and-const.html'))
     if (-not $nullTutorial.Contains('func null:public inline operator Empty()') -or

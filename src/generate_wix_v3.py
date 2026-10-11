@@ -33,7 +33,6 @@ UI_TEXT = {
     "zh-cn": {
         "title": "安装选项",
         "description": "请选择安装时要执行的可选操作：",
-        "path": "将安装目录添加到系统 PATH",
         "desktop": "创建桌面快捷方式",
         "back": "&上一步",
         "next": "&下一步",
@@ -43,7 +42,6 @@ UI_TEXT = {
     "en-us": {
         "title": "Installation options",
         "description": "Choose the optional tasks to perform:",
-        "path": "Add the installation directory to the system PATH",
         "desktop": "Create a desktop shortcut",
         "back": "&Back",
         "next": "&Next",
@@ -84,8 +82,8 @@ def load_config(path: Path) -> dict:
     major, minor, build = map(int, version.split("."))
     if major > 255 or minor > 65535 or build > 65535:
         raise ValueError("MSI 版本范围为 major 0-255、minor/build 0-65535")
-    if not isinstance(data["software file"], list) or not data["software file"]:
-        raise ValueError("software file 必须是非空数组")
+    normalize_file_spec(data)
+    get_add_path(data.get("setting", {}))
     get_digital_version(data)
     return data
 
@@ -108,6 +106,86 @@ def msi_version_from_digital(value: int) -> str:
     major, remainder = divmod(value, 65536 * 65536)
     minor, build = divmod(remainder, 65536)
     return f"{major}.{minor}.{build}"
+
+
+def normalize_file_spec(config: dict) -> tuple[str, list[str]]:
+    """Return (rootpath, patterns) for software file.
+
+    New form: {"rootpath": "dist/bin", "addfile": ["*", "**/*.dll"]}
+    Legacy form: ["dist/bin/*", "README.md"] -> rootpath "", addfile = the list.
+    """
+    value = config.get("software file")
+    if isinstance(value, dict):
+        rootpath = str(value.get("rootpath") or "").strip()
+        patterns = value.get("addfile")
+        if patterns is None:
+            patterns = []
+        if not isinstance(patterns, list):
+            raise ValueError("software file.addfile 必须是数组")
+        cleaned = [item.strip() for item in patterns if isinstance(item, str) and item.strip()]
+        if not cleaned:
+            raise ValueError("software file.addfile 必须是非空数组")
+        return rootpath, cleaned
+    if isinstance(value, list):
+        cleaned = [item.strip() for item in value if isinstance(item, str) and item.strip()]
+        if not cleaned:
+            raise ValueError("software file 必须是非空数组")
+        return "", cleaned
+    raise ValueError("software file 必须是数组或包含 rootpath / addfile 的对象")
+
+
+def resolve_root(base: Path, rootpath: str) -> Path:
+    """Resolve the search root directory for software file."""
+    if not rootpath:
+        return base.resolve()
+    candidate = Path(rootpath)
+    root = candidate.resolve() if candidate.is_absolute() else (base / candidate).resolve()
+    if not root.is_dir():
+        raise ValueError(f"software file.rootpath 不是有效目录: {root}")
+    if root != base.resolve() and base.resolve() not in root.parents:
+        print(f"警告: software file.rootpath 位于 build.json 目录之外: {root}", file=sys.stderr)
+    return root
+
+
+def get_add_path(settings: dict) -> tuple[bool, str]:
+    """Return (enabled, path) for setting."add path".
+
+    New form: {"chioce": true, "path": "bin"} -> add [INSTALLFOLDER]\\bin to PATH.
+    Legacy form: true -> add [INSTALLFOLDER] itself.
+    """
+    value = settings.get("add path", False)
+    if value is None:
+        return False, ""
+    if isinstance(value, bool):
+        return value, ""
+    if isinstance(value, str):
+        return True, value.strip()
+    if isinstance(value, dict):
+        enabled = value.get("chioce", value.get("choice", False))
+        if isinstance(enabled, str):
+            enabled = enabled.strip().lower() in ("1", "true", "yes", "on")
+        elif not isinstance(enabled, bool):
+            raise ValueError("setting.add path.chioce 必须是布尔值")
+        raw = value.get("path", "")
+        if raw is None:
+            raw = ""
+        if not isinstance(raw, str):
+            raise ValueError("setting.add path.path 必须是字符串")
+        return bool(enabled), raw.strip()
+    raise ValueError("setting.add path 必须是布尔值或包含 chioce / path 的对象")
+
+
+def build_path_value(raw: str) -> str:
+    """Build the MSI formatted value written into the PATH environment entry."""
+    if not raw:
+        return "[INSTALLFOLDER]"
+    candidate = raw.replace("/", "\\")
+    if "[" in candidate:
+        # Already a formatted MSI value such as [INSTALLFOLDER]\bin.
+        return candidate
+    if re.match(r"^[A-Za-z]:\\", candidate) or candidate.startswith("\\\\"):
+        return candidate
+    return "[INSTALLFOLDER]\\" + candidate.strip("\\")
 
 
 def get_language(config: dict) -> tuple[str, str, str]:
@@ -177,23 +255,27 @@ def validate_dependencies(config: dict, files: list[Path]) -> None:
         )
 
 
-def collect_files(base: Path, patterns: list[str], config_path: Path, output: Path) -> list[Path]:
+def collect_files(root: Path, patterns: list[str], config_path: Path, output: Path) -> list[Path]:
+    """Collect files under root; returned paths are relative to root (= install layout)."""
+    excluded = {config_path.resolve(), output.resolve()}
     found: dict[str, Path] = {}
     for pattern in patterns:
         if not isinstance(pattern, str) or not pattern.strip():
             continue
-        absolute_pattern = str((base / pattern).resolve())
+        candidate = Path(pattern)
+        absolute_pattern = str(candidate.resolve()) if candidate.is_absolute() else str((root / pattern).resolve())
         matches = glob.glob(absolute_pattern, recursive=True)
         if not matches:
             print(f"警告: 未匹配文件: {pattern}", file=sys.stderr)
         for item in matches:
             path = Path(item).resolve()
-            if path.is_file() and path not in (config_path.resolve(), output.resolve()):
-                try:
-                    relative = path.relative_to(base.resolve())
-                except ValueError as exc:
-                    raise ValueError(f"software file 不能包含模板目录之外的文件: {path}") from exc
-                found[relative.as_posix().lower()] = relative
+            if not path.is_file() or path in excluded:
+                continue
+            try:
+                relative = path.relative_to(root)
+            except ValueError:
+                raise ValueError(f"software file 不能包含 rootpath 之外的文件: {path}") from None
+            found[relative.as_posix().lower()] = relative
     files = [found[key] for key in sorted(found)]
     if not files:
         raise ValueError("software file 没有匹配到任何文件")
@@ -243,13 +325,14 @@ def prepare_license(config: dict, base: Path, output: Path) -> Path | None:
     return source
 
 
-def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | None) -> str:
+def make_xml(config: dict, base: Path, root: Path, files: list[Path], license_path: Path | None) -> str:
     name = str(config["software name"]).strip()
     display_version = str(config["software version"]).strip()
     digital_version = get_digital_version(config)
     version = msi_version_from_digital(digital_version)
     settings = config.get("setting", {})
-    add_path = bool(settings.get("add path", False))
+    add_path, path_raw = get_add_path(settings)
+    path_value = build_path_value(path_raw)
     add_desktop = bool(settings.get("add folder", False))
     configured_dir = str(settings.get("normal install path") or "").strip()
     guid_config = settings.get("GUID", {})
@@ -304,8 +387,6 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
             print("警告: password.password 不会写入安装包；Windows Installer 将通过 UAC 请求凭据", file=sys.stderr)
     if configured_dir:
         lines.append(f'    <Property Id="INSTALLFOLDER" Value={quoteattr(str((base / configured_dir).resolve()) if not Path(configured_dir).is_absolute() else configured_dir)} />')
-    if add_path:
-        lines.append('    <Property Id="ADD_TO_PATH" Value="1" Secure="yes" />')
     if add_desktop:
         lines.append('    <Property Id="ADD_DESKTOP_SHORTCUT" Value="1" Secure="yes" />')
     lines.extend([
@@ -324,7 +405,7 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
             file_id = wix_id("FIL", path.as_posix())
             component_ids.append(comp_id)
             file_ids[path] = file_id
-            source = str((base / path).resolve())
+            source = str((root / path).resolve())
             lines.append(f'{indent}<Component Id={quoteattr(comp_id)} Guid={quoteattr(guid(namespace, path.as_posix()))}>')
             lines.append(f'{indent}  <File Id={quoteattr(file_id)} Source={quoteattr(source)} KeyPath="yes" />')
             lines.append(f'{indent}</Component>')
@@ -348,9 +429,8 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
         extra_components.append(cid)
         lines.extend([
             f'    <DirectoryRef Id="INSTALLFOLDER"><Component Id="{cid}" Guid={quoteattr(guid(namespace, cid))}>',
-            '      <Condition>ADD_TO_PATH</Condition>',
             '      <CreateFolder />',
-            '      <Environment Id="InstallPathEnvironment" Name="PATH" Value="[INSTALLFOLDER]" Permanent="no" Part="last" Action="set" System="yes" />',
+            f'      <Environment Id="InstallPathEnvironment" Name="PATH" Value={quoteattr(path_value)} Permanent="no" Part="last" Action="set" System="yes" />',
             '    </Component></DirectoryRef>',
         ])
     if add_desktop and exe:
@@ -375,7 +455,7 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
         lines.append('    <UIRef Id="WixUI_InstallDir" />')
     else:
         lines.append('    <UIRef Id="WixUI_InstallDir" />')
-    if add_path or add_desktop:
+    if add_desktop:
         lines.extend([
             '    <UI>',
             f'      <Dialog Id="InstallOptionsDlg" Width="370" Height="270" Title={quoteattr("[ProductName] Setup")}>',
@@ -383,9 +463,6 @@ def make_xml(config: dict, base: Path, files: list[Path], license_path: Path | N
             f'        <Control Id="Description" Type="Text" X="25" Y="35" Width="320" Height="20" Text={quoteattr(ui_text["description"])} />',
         ])
         y = 70
-        if add_path:
-            lines.append(f'        <Control Id="AddPathCheckBox" Type="CheckBox" X="35" Y="{y}" Width="300" Height="18" Property="ADD_TO_PATH" CheckBoxValue="1" Text={quoteattr(ui_text["path"])} />')
-            y += 25
         if add_desktop:
             lines.append(f'        <Control Id="DesktopCheckBox" Type="CheckBox" X="35" Y="{y}" Width="300" Height="18" Property="ADD_DESKTOP_SHORTCUT" CheckBoxValue="1" Text={quoteattr(ui_text["desktop"])} />')
         lines.extend([
@@ -412,16 +489,23 @@ def main() -> int:
         config = load_config(config_path)
         product_code, upgrade_code, guids_changed = ensure_product_guids(config, config_path)
         base = config_path.parent
-        files = collect_files(base, config["software file"], config_path, output)
+        rootpath, patterns = normalize_file_spec(config)
+        root = resolve_root(base, rootpath)
+        files = collect_files(root, patterns, config_path, output)
         validate_dependencies(config, files)
         license_path = prepare_license(config, base, output)
         culture, language_id, codepage = get_language(config)
+        add_path_enabled, path_raw = get_add_path(config.get("setting", {}))
+        path_value = build_path_value(path_raw)
         output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(make_xml(config, base, files, license_path), encoding="utf-8")
+        output.write_text(make_xml(config, base, root, files, license_path), encoding="utf-8")
     except (ValueError, OSError) as exc:
         print(f"错误: {exc}", file=sys.stderr)
         return 1
     print(f"已生成: {output}（{len(files)} 个文件）")
+    print(f"搜索根目录: {root}（安装布局相对该目录）")
+    if add_path_enabled:
+        print(f"写入系统 PATH: {path_value}")
     if guids_changed:
         print(f"已回写 GUID: ProductCode={product_code}, GradeCode={upgrade_code}")
     wixobj = output.with_suffix(".wixobj")

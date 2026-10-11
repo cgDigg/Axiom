@@ -3,6 +3,8 @@
 #include "axiom/aot.hpp"
 #include "axiom/bytecode.hpp"
 #include "axiom/language.hpp"
+#include "axiom/jit.hpp"
+#include "axiom/debug.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -60,7 +62,9 @@ extern "C" int axiom_core_compile(const char* source_path, const char* output_pa
     return guarded([&] {
         require_path(source_path, "source");
         require_path(output_path, "output");
-        axiom::bytecode::write_file(axiom::compile_file(source_path), output_path);
+        auto program=axiom::compile_file(source_path);
+        axiom::bytecode::write_file(program, output_path);
+        axiom::write_debug_file(program, output_path);
     }, error_message, error_capacity);
 }
 
@@ -77,7 +81,7 @@ extern "C" int axiom_core_run(const char* binary_path, int argc, const char* con
             arguments.emplace_back(argv[index]);
         }
         const auto path = std::filesystem::absolute(binary_path);
-        auto result = axiom::VirtualMachine(
+        auto result = axiom::ExecutionEngine(
             axiom::bytecode::read_file(path), path.parent_path(), std::move(arguments)).call("main");
         std::int64_t code{};
         if (auto* value = std::get_if<std::int64_t>(&result)) code = *value;

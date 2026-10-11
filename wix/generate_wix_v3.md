@@ -43,6 +43,7 @@ light.exe -nologo -ext WixUIExtension -cultures:zh-cn `
 - `app.wixobj`：Candle 编译产生的中间文件
 - `app.msi`：最终 Windows 安装包
 - `app.license.rtf`：使用 `$文本文件` 许可证语法时自动生成
+- `app.download.js`：配置了 `CA.ChooseInstall` 且含 `download` 时生成，编译时必须与 `.wxs` 放在同一目录
 
 ## 3. 完整配置示例
 
@@ -80,6 +81,21 @@ light.exe -nologo -ext WixUIExtension -cultures:zh-cn `
             "GradeCode": "",
             "ProductCodeDigitalVersion": 0
         }
+    },
+    "CA": {
+        "ChooseInstall": [
+            {
+                "text": "命令行工具",
+                "install": ["bin/cli.exe"]
+            },
+            {
+                "text": "在线运行库",
+                "install": ["bin/lib.dll"],
+                "download": [
+                    { "url": "https://example.com/runtime.dll", "to": "bin/runtime.dll" }
+                ]
+            }
+        ]
     },
     "software digital version": 0
 }
@@ -363,7 +379,113 @@ PATH 由 MSI 的 `Environment` 表管理，安装时追加、卸载时移除，�
 
 不要在发布不同软件时复用同一个 `GradeCode`，否则 Windows Installer 可能把它们视为同一产品的不同版本。
 
-## 6. 升级示例
+## 6. `CA` 可选安装组件
+
+`CA.ChooseInstall` 定义一组"用户可勾选"的可选组件。勾选后才安装；未勾选时这些文件不会进入安装目录。
+
+```json
+"CA": {
+    "ChooseInstall": [
+        {
+            "text": "命令行工具",
+            "install": ["bin/cli.exe", "docs/**/*.md"]
+        },
+        {
+            "text": "在线运行库",
+            "install": ["bin/lib.dll"],
+            "download": [
+                { "url": "https://example.com/runtime.dll", "to": "bin/runtime.dll" }
+            ]
+        }
+    ]
+}
+```
+
+### `text`
+
+选项名称，同时显示在"安装选项"页和"补充下载"页的复选框上。不能为空。
+
+### `install`
+
+相对 `rootpath` 的文件规则数组，与 `software file.addfile` 语法相同（`*`、`**`、`?`）。
+
+```json
+"install": ["bin/cli.exe", "docs/**/*.md"]
+```
+
+- 规则**只能匹配 `software file` 已经添加的文件**；某条规则一个文件都没匹配到时直接报错停止生成。
+- 被匹配到的文件会从主功能 `ProductFeature` 移到该选项自己的 `Feature`，因此默认不勾选 = 不安装。
+- 同一文件被多个选项匹配时，勾选任意一个都会安装它。
+
+### `download`
+
+勾选后在安装时从网络下载的文件。
+
+```json
+"download": [
+    { "url": "https://example.com/runtime.dll", "to": "bin/runtime.dll" }
+]
+```
+
+- `url`：必须是 `http://` 或 `https://` 地址。
+- `to`：保存到 `[INSTALLFOLDER]` 下的相对路径，会按此写入磁盘；`to` 也可以写成 `path`、`file` 或 `name`。
+- 只写一个 URL 字符串时，文件落到安装目录根部，文件名取 URL 的最后一段。
+- 下载的文件不属于 MSI 文件清单，卸载时由自定义操作删除。
+
+```json
+"download": ["https://example.com/extra.zip"]
+```
+
+### 安装时的行为
+
+"安装选项"页会为每个选项增加一个复选框，默认**不勾选**。
+
+```json
+"CA": { "ChooseInstall": [ { "text": "命令行工具", "install": ["bin/cli.exe"] } ] }
+```
+
+静默安装时用属性选择：
+
+```powershell
+msiexec /i app.msi /qn CHOOSE_1=1
+```
+
+第 n 个选项对应属性 `CHOOSE_n`（从 1 开始）。
+
+### 重新运行安装包：补充下载（More Install）
+
+产品已安装时再次运行 MSI，界面会多出一个入口：
+
+```text
+维护欢迎页 → 维护选项
+                ├─ 补充下载 / 补充安装（More Install） → 勾选组件 → 更改
+                └─ 修复或卸载 → WiX 原有的修复/卸载页
+```
+
+- "补充下载"页列出与安装时相同的选项，可重新勾选此前没装的组件，确认后写入。
+- 已经安装过的组件不会被卸载，重复勾选是幂等的。
+- 该页使用另一组属性 `MORECHOOSE_n`：MSI 的 `CheckBox` 表以属性为主键，同一个属性不能在两个对话框里各占一个复选框，所以安装时用 `CHOOSE_n`、补充下载时用 `MORECHOOSE_n`，组件的安装条件是"两者都没勾选才不安装"。
+- 静默补充安装：
+
+```powershell
+msiexec /i app.msi /qn ADDLOCAL=ChooseFeature_1,ChooseFeature_2
+```
+
+### 下载的实现方式
+
+- 生成器额外输出 `<名称>.download.js`，用 `Binary` + `JScriptCall` 编译成 MSI 自定义操作（类型 3141）。
+- 安装：`InstallFiles` 之后按 `[INSTALLFOLDER]\to` 下载，目录不存在时自动创建。
+- 卸载：`InstallInitialize` 之后删除这些文件。
+- 下载失败只写入 MSI 日志，不会中断安装。查看日志：
+
+```powershell
+msiexec /i app.msi /L*v install.log
+```
+
+- 下载依赖系统自带的 WinHTTP 与 ADODB；需要代理时请使用系统代理设置。
+- 编译前请把 `.download.js` 与 `.wxs` 放在一起，否则 `candle.exe` 会报找不到文件。
+
+## 7. 升级示例
 
 第一次发布：
 
@@ -388,7 +510,7 @@ PATH 由 MSI 的 `Environment` 表管理，安装时追加、卸载时移除，�
 
 每次正式发布时都应递增 `software digital version`。只修改展示版本而不修改数字版本，不会被 Windows Installer 识别为新的重大升级。
 
-## 7. 常见错误
+## 8. 常见错误
 
 ### `LGHT0311`：字符不在代码页 1252 中
 
@@ -422,6 +544,22 @@ Language="2052" Codepage="936"
 
 `addfile` 里出现了 `..` 等跳出 `rootpath` 的规则，或使用了指向 `rootpath` 之外的绝对路径。
 
+### `CA.ChooseInstall[n].install 未匹配到任何已添加文件`
+
+选项里的规则只匹配 `software file` 收集到的文件。请检查规则是否相对 `rootpath`、对应文件是否被 `addfile` 收录。
+
+### `CA.ChooseInstall[n] 的 install 与 download 不能同时为空`
+
+一个选项至少要安装文件或下载文件，否则它在界面上没有任何效果。
+
+### `LGHT0091: Duplicate symbol 'CheckBox:...'`
+
+同一个属性在多个对话框里定义了复选框。生成器已为"补充下载"页使用独立的 `MORECHOOSE_n` 属性；若手工修改 `.wxs`，请注意 MSI 的 `CheckBox` 表以属性为主键。
+
+### `LGHT0204: ICE77` 或找不到 `*.download.js`
+
+下载用的自定义操作必须在 `InstallInitialize` 与 `InstallFinalize` 之间，且 `.download.js` 要与 `.wxs` 在同一目录。用最新版生成器重新生成即可。
+
 ### 升级时没有卸载旧版本
 
 检查以下内容：
@@ -431,14 +569,14 @@ Language="2052" Codepage="936"
 - 新旧包的 `ProductCode` 是否不同。
 - 是否重新运行了生成器、`candle.exe` 和 `light.exe`。
 
-## 8. 推荐发布流程
+## 9. 推荐发布流程
 
 1. 构建程序文件。
 2. 更新 `software version`。
 3. 递增 `software digital version`。
 4. 确认 `GradeCode` 未改变。
 5. 运行 `generate_wix_v3.py`。
-6. 执行生成器打印的 `candle.exe` 命令。
+6. 执行生成器打印的 `candle.exe` 命令（`.download.js` 与 `.wxs` 同目录）。
 7. 执行生成器打印的 `light.exe` 命令。
-8. 在干净的 Windows 环境中测试全新安装、升级、卸载及 PATH 清理。
+8. 在干净的 Windows 环境中测试全新安装、补充下载、升级、卸载及 PATH 清理。
 

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>16. 类、成员与继承 &#8212; Axiom  documentation</title>
+    <title>17. 类、成员与继承 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="17. 错误与异常" href="errors.html" />
-    <link rel="prev" title="15. 调用者限定符" href="caller-qualifiers.html" />
+    <link rel="next" title="18. 错误与异常" href="errors.html" />
+    <link rel="prev" title="16. 调用者限定符" href="caller-qualifiers.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">16. </span>类、成员与继承<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">17. </span>类、成员与继承<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
-<h2><span class="section-number">16.1. </span>声明类<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.1. </span>声明类<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>Axiom 使用 <code class="docutils literal notranslate"><span class="pre">class</span></code> 声明空间类型，初始化方法固定命名为 <code class="docutils literal notranslate"><span class="pre">init</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
     value number:private int;
@@ -64,7 +64,7 @@ box = (42);
 </div>
 </section>
 <section id="id3">
-<h2><span class="section-number">16.2. </span>访问控制<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.2. </span>访问控制<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">public</span></code> 可从类内外访问，<code class="docutils literal notranslate"><span class="pre">private</span></code> 只允许该类的方法访问。同一个类的方法
 可以通过 <code class="docutils literal notranslate"><span class="pre">self</span></code> 或任意同类实例访问私有字段和私有方法：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Vault {
@@ -85,7 +85,7 @@ box = (42);
 <p>其他类和全局函数仍不能访问 <code class="docutils literal notranslate"><span class="pre">Vault.secret</span></code>。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">16.3. </span>友元<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.3. </span>友元<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>类可以使用 <code class="docutils literal notranslate"><span class="pre">friend</span></code> 把私有访问权授予一个自由函数、一个类的全部方法，或某个类方法。
 友元目标必须使用以 <code class="docutils literal notranslate"><span class="pre">::</span></code> 开头、从根作用域计算的绝对地址：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Vault {
@@ -122,7 +122,7 @@ Counter::reset();
 </div>
 </section>
 <section id="id5">
-<h2><span class="section-number">16.4. </span>继承<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.4. </span>继承<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>类体中的 <code class="docutils literal notranslate"><span class="pre">extends</span> <span class="pre">Base;</span></code> 声明单继承。只有基类中标记为 <code class="docutils literal notranslate"><span class="pre">override</span></code> 的成员和
 方法进入派生类的名称查找：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Base {
@@ -144,7 +144,7 @@ class Child {
 自己的公共 <code class="docutils literal notranslate"><span class="pre">init</span></code>。</p>
 </section>
 <section id="id6">
-<h2><span class="section-number">16.5. </span>命名空间<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">17.5. </span>命名空间<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">namespace</span></code> 可以包含函数和类。命名空间内的声明通过完整限定名访问：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>namespace math {
     func add:int(int left, int right) {
@@ -197,36 +197,37 @@ value answer:int = math::add(20, 22);
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">11. inline 与 const 函数教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">12. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">13. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">14. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">15. 调用者限定符</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">16. 类、成员与继承</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">16.1. 声明类</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">16.2. 访问控制</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">16.3. 友元</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">16.4. 继承</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">16.5. 命名空间</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">12. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">13. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">14. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">15. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">16. 调用者限定符</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">17. 类、成员与继承</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">17.1. 声明类</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">17.2. 访问控制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">17.3. 友元</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">17.4. 继承</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">17.5. 命名空间</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">17. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">18. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">19. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">20. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">21. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">22. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">23. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">24. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">25. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">26. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">18. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">19. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">20. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">21. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">22. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">23. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">24. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">25. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">26. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">27. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="caller-qualifiers.html" title="previous chapter"><span class="section-number">15. </span>调用者限定符</a></li>
-      <li>Next: <a href="errors.html" title="next chapter"><span class="section-number">17. </span>错误与异常</a></li>
+      <li>Previous: <a href="caller-qualifiers.html" title="previous chapter"><span class="section-number">16. </span>调用者限定符</a></li>
+      <li>Next: <a href="errors.html" title="next chapter"><span class="section-number">18. </span>错误与异常</a></li>
   </ul></li>
 </ul>
 </div>

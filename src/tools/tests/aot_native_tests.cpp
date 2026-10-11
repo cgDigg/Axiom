@@ -210,18 +210,36 @@ std::uint32_t execute(const std::filesystem::path& path) {
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
+    require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW | DEBUG_ONLY_THIS_PROCESS,
                 nullptr, nullptr, &startup, &process) != FALSE,
         "cannot launch generated native executable");
-    const auto waited = WaitForSingleObject(process.hProcess, 10000);
-    if (waited != WAIT_OBJECT_0) {
-        TerminateProcess(process.hProcess, 1);
+    // Observe intentional native traps instead of letting Windows Error Reporting
+    // display a crash dialog. First-chance exceptions still reach application handlers.
+    const auto deadline=GetTickCount64()+10000;
+    bool completed=false,startup_breakpoint=false;DWORD result{};
+    while(GetTickCount64()<deadline){
+        DEBUG_EVENT event{};if(!WaitForDebugEvent(&event,100))continue;
+        DWORD continuation=DBG_CONTINUE;
+        if(event.dwDebugEventCode==CREATE_PROCESS_DEBUG_EVENT&&event.u.CreateProcessInfo.hFile)
+            CloseHandle(event.u.CreateProcessInfo.hFile);
+        if(event.dwDebugEventCode==LOAD_DLL_DEBUG_EVENT&&event.u.LoadDll.hFile)
+            CloseHandle(event.u.LoadDll.hFile);
+        if(event.dwDebugEventCode==EXCEPTION_DEBUG_EVENT){
+            const auto code=event.u.Exception.ExceptionRecord.ExceptionCode;
+            if(!startup_breakpoint&&event.u.Exception.dwFirstChance&&code==EXCEPTION_BREAKPOINT)startup_breakpoint=true;
+            else {
+                continuation=DBG_EXCEPTION_NOT_HANDLED;
+                if(!event.u.Exception.dwFirstChance)TerminateProcess(process.hProcess,code);
+            }
+        }
+        if(event.dwDebugEventCode==EXIT_PROCESS_DEBUG_EVENT){result=event.u.ExitProcess.dwExitCode;completed=true;}
+        ContinueDebugEvent(event.dwProcessId,event.dwThreadId,continuation);
+        if(completed)break;
     }
-    DWORD result{};
-    const auto queried = GetExitCodeProcess(process.hProcess, &result);
+    if(!completed){TerminateProcess(process.hProcess,1);DebugActiveProcessStop(process.dwProcessId);}
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
-    require(waited == WAIT_OBJECT_0 && queried != FALSE, "native executable timed out");
+    require(completed, "native executable timed out");
     return result;
 #else
     const auto child = fork();

@@ -1,14 +1,23 @@
 {
     "software name": "Axiom",
-    "software version": "1.2.1",
-    "software file": [
-        "dist/bin/*"
-    ],
+    "software version": "1.2.2",
+    "software file": {
+        "rootpath": "dist/bin",
+        "addfile": [
+            "*",
+            "std/*",
+            "include/*"
+        ]
+    },
     "//1": "可以是通配符或者是具体名称",
     "setting": {
         "language": "zh-CN",
         "//0": "安装包语言，例如 zh-CN、en-US、ja-JP",
-        "add path": true,
+        "add path": {
+            "chioce": true,
+            "//0": "是否把安装目录加入系统 PATH（false 表示不加入）",
+            "path": "dist/bin"
+        },
         "//1": "是否询问用户把安装位置加入path",
         "add folder": false,
         "//2": "是否询问用户增加桌面快捷方式",
@@ -20,9 +29,9 @@
             "//4": "软件的许可证，如果开头是$那么是显示的是指定文件的内容"
         },
         "password": {
-            "seting": false,
+            "seting": true,
             "//5": "是否需要凭据安装",
-            "password": "",
+            "password": "Axiom",
             "//6": "凭据"
         },
         "AgreeLowerInstall": false,
@@ -34,9 +43,9 @@
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode": "03DEAD8B-D3CE-492B-929D-C9777A6E1776",
             "//10": "版本号，空就会自动生成并填入此json",
-            "ProductCodeDigitalVersion": 5
+            "ProductCodeDigitalVersion": 6
         }
     },
-    "software digital version": 5,
+    "software digital version": 6,
     "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }

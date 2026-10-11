@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>注解、调试映射与 AsmJit</h2>
+<p>注解写在紧随其后的函数、<code>if</code>、<code>while</code> 或语句块之前。<br>
+同一位置可组合多种注解；未知名称、重复名称、<code>@like @unlike</code> 和<br>
+<code>@hot @unhot</code> 冲突会报告带行列位置的编译错误。<br>
+不支持注解参数或将注解放在变量、表达式、类声明之前。</p>
+<h3>分支和冷热提示</h3>
+<p><code>@like</code> 表示条件更可能为真，<code>@unlike</code> 表示更可能为假。<br>
+它们只能用于 <code>if</code> 和 <code>while</code>，不改变条件求值或分支结果。<br>
+<code>if</code> 默认真分支在前；<code>@unlike if</code> 改为假分支在前，VM/AOT 保持相同语义，<br>
+JIT 将紧邻的分支作为机器码直通路径，避免额外无条件跳转。<br>
+循环提示作为优化元数据保留，不保证每个后端都会改变循环布局。</p>
+<p><code>@hot</code> 标记热点函数或代码块，<code>@unhot</code> 标记冷代码。<br>
+AsmJit 后端会提前编译支持的 <code>@hot</code> 函数；<code>@unhot</code> 函数直接交给 VM。<br>
+代码块的冷热标记保留在元数据中，启用调试映射时也写入调试文件，目前不单独拆分为 JIT 区域。<br>
+这些都是建议或执行策略，不是关于运行结果的承诺。</p>
+<pre><code>@debug
+@hot
+func main:int() {
+    value number:int = 40;
+    @unlike
+    if number &lt; 0; { return 0; }
+    else { return number + 2; }
+}</code></pre>
+<h3>调试文件和源码对应关系</h3>
+<p>编译含 <code>@debug</code> 的程序时，<code>axiomc</code> 在输出字节码旁生成同名 <code>.axdb</code> 文件：</p>
+<pre><code>axiomc example.ax -o example.axbin
+axiom-debug example.axbin --source example.ax
+axiom-debug example.axbin --source example.ax --line 6</code></pre>
+<p><code>@debug</code> 保留函数或语句块中的源码行、列、完整函数符号、指令范围及注解。<br>
+调试工具读取提供的源文件，逐项显示源码行和对应字节码指令，包含指令名称、<br>
+操作数以及 CALL/常量说明。同一源码行可能对应多个指令；嵌套块的范围可以重叠。<br>
+映射的是字节码地址，不是进程机器码地址；该工具是映射查看器，不是断点/单步调试器。</p>
+<p>文件格式为 <code>AXDB 1</code>，包含字节码指纹和源文件指纹；提供过期字节码或修改过的<br>
+源码会拒绝解析。这里的指纹用于避免误配，不是安全认证。<br>
+源文件应与编译时路径对应，<code>.axdb</code> 不嵌入完整源码。<br>
+启用 <code>@debug</code> 产生调试映射时会保留生成的指令布局，不进行会破坏地址范围的字节码窥孔优化；<br>
+编译期常量折叠、泛型实例化和内联仍可发生。<br>
+没有运行时指令的编译期函数和未实例化模板仍保留声明和注解，指令范围为空。<br>
+<code>.axdb</code> 与 <code>.axbin</code> 是分离产物，运行程序不要求调试文件存在。</p>
+<h3>AsmJit 运行后端</h3>
+<p><code>axiom</code> 默认使用新的混合执行器，直接静态链接 <code>src/libs/asmjit</code> 源码，<br>
+不依赖已有的 AsmJit DLL。支持的函数生成并执行真实机器指令，不调用 VM 包装函数。</p>
+<p>首批 JIT 支持 x86-64 Windows/Linux ABI 上的无参数标量函数：<br>
+整数/布尔常量、局部变量、加减乘、负号、比较、条件分支和循环。<br>
+函数必须返回 <code>int</code> 或 <code>bool</code>，局部槽最多 128 个。<br>
+字节码中的运算类型、地址及初始化状态会先检查；整数运算保留 Axiom 的值域限制。<br>
+<code>@hot</code> 可提前生成代码，普通函数在第一次调用时生成并缓存。</p>
+<p>有参数函数、对象、字符串、动态列表、外部调用、异常、浮点及尚未支持的指令<br>
+按整个函数回退 VM，非 x86-64 平台也使用 VM。没有把解释器完全删除。<br>
+从 VM 内部调用的函数暂不独立切换到 JIT。<br>
+本阶段只对不产生外部副作用的标量代码进行 JIT，原生安全检查失败时可以安全地<br>
+交回 VM，保持原有错误行为；原生单次执行的一百万指令预算耗尽时也回退。<br>
+这不是内存沙盒，也不是所有程序都会更快。</p>
+<p><code>annotations_debug_and_jit</code> 检查注解诊断、源码行/指令映射、过期调试文件、<br>
+原生整数运行、冷函数和对象回退；<code>asmjit_source_execution</code> 检查源库机器码生成和释放。</p>
+</body>
+</html>

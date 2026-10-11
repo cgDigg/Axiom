@@ -35,3 +35,5 @@ native_std_test.txt
 *.wixpdb
 *.wxs
 docs/make/
+docs/language.fts
+docs/language.html

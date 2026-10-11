@@ -1,3 +1,4 @@
+annotations-and-jit.fts
 bytecode-and-aot.fts
 caller-qualifiers.fts
 classes.fts
