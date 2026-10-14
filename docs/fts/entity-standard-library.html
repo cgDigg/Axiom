@@ -24,15 +24,29 @@ func main:int() {
 <code>from std import list;</code>。实体名称使用大写开头，以便与原生 <code>int</code>、<code>file</code> 等类型<br>
 区分。实体内部保存原生值，<code>value()</code> 返回对应原生值；运算符的结果遵循原生类型规则。</p>
 <h3>内置值实体</h3>
-<ul>
-<li>导入文件 | 实体 | 主要接口</li>
-<li><code>int</code> | <code>std::Int</code> | <code>value</code>、算术和比较运算符</li>
-<li><code>float</code> | <code>std::Float</code> | <code>value</code>、算术和比较运算符</li>
-<li><code>bool</code> | <code>std::Bool</code> | <code>value</code>、<code>==</code>、<code>!=</code></li>
-<li><code>byte</code> | <code>std::Byte</code> | <code>value</code>、<code>==</code>、<code>!=</code></li>
-<li><code>str</code> | <code>std::Str</code> | <code>value</code>、拼接、<code>==</code>、<code>!=</code></li>
-<li><code>string</code> | <code>std::String</code> <code>size</code>、拼接、比较和只读 <code>[]</code></li>
-</ul>
+<p>.. list-table:: 内置值实体<br>
+:header-rows: 1</p>
+<p>* - 导入文件<br>
+- 实体<br>
+- 主要接口<br>
+* - <code>int</code><br>
+- <code>std::Int</code><br>
+- <code>value</code>、算术和比较运算符<br>
+* - <code>float</code><br>
+- <code>std::Float</code><br>
+- <code>value</code>、算术和比较运算符<br>
+* - <code>bool</code><br>
+- <code>std::Bool</code><br>
+- <code>value</code>、<code>==</code>、<code>!=</code><br>
+* - <code>byte</code><br>
+- <code>std::Byte</code><br>
+- <code>value</code>、<code>==</code>、<code>!=</code><br>
+* - <code>str</code><br>
+- <code>std::Str</code><br>
+- <code>value</code>、拼接、<code>==</code>、<code>!=</code><br>
+* - <code>string</code><br>
+- <code>std::String</code><br>
+- <code>size</code>、拼接、比较和只读 <code>[]</code></p>
 <p>同类实例之间可以读取对方的私有 <code>dat</code> 成员，因此运算符不需要公开实体的内部表示。<br>
 例如 <code>std::Int + std::Int</code> 返回原生 <code>int</code>，而整数除法按语言规则返回 <code>float</code>。</p>
 <h3>泛型列表</h3>

@@ -20,6 +20,7 @@ lists.fts
 null.fts
 operator-overloading.fts
 os-library.fts
+performance-vm-aot-jit-20261011.fts
 performance.fts
 practical-standard-library.fts
 README.fts

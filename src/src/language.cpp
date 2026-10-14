@@ -80,13 +80,25 @@ std::string type_code(const Type&type){
         }
         return result + "z";
     }
-    if(type.is_list())return type_code(type.element_type())+"l";if(type.kind==TypeKind::array)return type_code(type.element_type())+"a";if(type.is_handle())return type_code(type.element_type())+"h";if(type.is_container()){std::string result="c";for(const auto&allowed:type.allowed_types){result+=std::to_string(allowed.size())+"_";for(unsigned char value:allowed)result+=std::isalnum(value)?static_cast<char>(value):'_';}return result+"z";}
+    if(type.is_list())return type_code(type.element_type())+"l";
+    if(type.kind==TypeKind::array)return type_code(type.element_type())+"a";
+    if(type.is_handle())return type_code(type.element_type())+"h";
+    if(type.is_container()){std::string result="c";
+    for(const auto&allowed:type.allowed_types){result+=std::to_string(allowed.size())+"_";
+    for(unsigned char value:allowed)result+=std::isalnum(value)?static_cast<char>(value):'_';
+    }return result+"z";
+    }
     switch(type.kind){case TypeKind::integer:return "i";case TypeKind::floating:return "f";case TypeKind::boolean:return "b";case TypeKind::string:return "s";case TypeKind::byte:return "y";case TypeKind::custom:return type.name;case TypeKind::void_type:return "v";case TypeKind::array:case TypeKind::list:case TypeKind::generic:case TypeKind::handle:case TypeKind::container:case TypeKind::fhandle:break;}
     throw SourceError("unsupported symbol type: "+type.display());
 }
 std::string space_symbol(std::string_view name){if(name.empty())throw SourceError("space symbol requires a name");return "_C"+std::string(name);}
 std::string function_symbol(std::string_view name,const std::vector<Type>&parameters,const Type&result,std::string_view owner,bool non_type_owner){
-    if(name.empty())throw SourceError("function symbol requires a name");std::string symbol="_F"+std::string(name);for(const auto&type:parameters)symbol+=type_code(type);symbol+=type_code(result);if(owner.empty())return symbol;return std::string(non_type_owner?"_NI":"")+space_symbol(owner)+std::string(symbol_separator)+symbol;
+    if(name.empty())throw SourceError("function symbol requires a name");
+    std::string symbol="_F"+std::string(name);
+    for(const auto&type:parameters)symbol+=type_code(type);
+    symbol+=type_code(result);
+    if(owner.empty())return symbol;
+    return std::string(non_type_owner?"_NI":"")+space_symbol(owner)+std::string(symbol_separator)+symbol;
 }
 std::string ast_function_symbol(const FunctionAst&function){if(!function.external_symbol.empty())return function.external_symbol;std::vector<Type>parameters;for(const auto&parameter:function.parameters)parameters.push_back(parameter.type);auto name=function.name;if(function.self_parameter_index)name+=*function.self_parameter_index==0?"$self_left":"$self_right";try{return function_symbol(name,parameters,function.result,function.owner,function.non_type_owner);}catch(const SourceError&error){throw SourceError("cannot generate symbol for "+function.name+": "+error.message(),function.line,function.column);}}
 namespace {
@@ -564,7 +576,12 @@ SpaceAst Parser::enumeration(){
         const auto member_start=tokens_[current_];SpaceMember member;member.line=member_start.line;member.column=member_start.column;member.name=identifier();member.visibility=Visibility::static_access;member.constant=true;
         std::int64_t value=next;if(accept("=")){const bool negative=accept("-");if(tokens_[current_].kind!=TokenKind::integer)error("enum value must be an integer literal");value=std::stoll(tokens_[current_++].text);if(negative)value=-value;}
         auto initializer=std::make_unique<LiteralExpr>();initializer->value=value;member.initializer=std::move(initializer);result.members.push_back(std::move(member));
-        if(accept("}"))break;expect(",");if(tokens_[current_].text=="}"){accept("}");break;}if(value==std::numeric_limits<std::int64_t>::max())error("enum value is out of range");next=value+1;
+        if(accept("}"))break;
+        expect(",");
+        if(tokens_[current_].text=="}"){accept("}");
+        break;
+        }if(value==std::numeric_limits<std::int64_t>::max())error("enum value is out of range");
+        next=value+1;
     }
     accept(";");return result;
 }
@@ -575,7 +592,13 @@ ModuleAst Parser::parse(){ModuleAst m;auto import_declaration=[&](){ImportAst it
         if(tokens_[current_].text=="value"){
             const auto start=tokens_[current_];accept("value");GlobalAst global;global.line=start.line;global.column=start.column;global.name=identifier();expect(":");
             global.constant=accept("const");if(!global.constant)error("global variable must be const");global.type=type();
-            if(!accept("="))error("global const requires initializer");global.initializer=expression();expect(";");global.namespace_name=prefix.empty()?std::string{}:prefix.substr(0,prefix.size()-2);global.name=lower_namespace_name(prefix+global.name);m.globals.push_back(std::move(global));continue;
+            if(!accept("="))error("global const requires initializer");
+            global.initializer=expression();
+            expect(";");
+            global.namespace_name=prefix.empty()?std::string{}:prefix.substr(0,prefix.size()-2);
+            global.name=lower_namespace_name(prefix+global.name);
+            m.globals.push_back(std::move(global));
+            continue;
         }
         if(tokens_[current_].text=="enum"){auto item=enumeration();item.name=lower_namespace_name(prefix+item.name);for(auto&member:item.members)member.type=Type::custom(item.name);m.spaces.push_back(std::move(item));}
         else if(tokens_[current_].text=="class"){auto item=space();item.name=lower_namespace_name(prefix+item.name);for(auto&method:item.methods){method.owner=item.name;method.namespace_name=prefix.empty()?std::string{}:prefix.substr(0,prefix.size()-2);}m.spaces.push_back(std::move(item));}
@@ -654,7 +677,8 @@ StmtPtr Parser::statement(){
         auto root=std::make_unique<IfStmt>(); auto* branch=root.get();
         branch->condition=expression();accept(";");branch->then_body=block();
         while(accept("elif")){auto next=std::make_unique<IfStmt>();next->condition=expression();accept(";");next->then_body=block();branch->else_body.push_back(std::move(next));branch=static_cast<IfStmt*>(branch->else_body.back().get());}
-        if(accept("else"))branch->else_body=block();return located(std::move(root));
+        if(accept("else"))branch->else_body=block();
+        return located(std::move(root));
     }
     if(accept("compif")){auto s=std::make_unique<CompIfStmt>();s->condition=expression();accept(";");s->then_body=block();if(accept("else"))s->else_body=block();return located(std::move(s));}
     if(accept("while")){auto s=std::make_unique<WhileStmt>();s->condition=expression();accept(";");s->body=block();return located(std::move(s));}
@@ -991,7 +1015,8 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
             if(method.name=="init"&&method.visibility==Visibility::override_access)throw SourceError("init method cannot be inherited: "+space.name+".init",method.line,method.column);
             if(method.name=="null"){if(!method.operator_result||method.self_parameter_index||!method.parameters.empty()||method.result==Type::void_type)throw SourceError("null operator method requires operator, no parameters and a value result; self is forbidden",method.line,method.column);}
             if(is_binary_operator_name(method.name)){if(!method.operator_result)throw SourceError("operator return type must include the operator marker: "+space.name+"."+method.name,method.line,method.column);if(!method.self_parameter_index||method.parameters.size()!=1||*method.self_parameter_index>1)throw SourceError("operator overload requires exactly one self parameter and one value parameter: "+space.name+"."+method.name,method.line,method.column);if(method.name=="[]"&&*method.self_parameter_index!=0)throw SourceError("index operator requires self as its first parameter: "+space.name+".[]",method.line,method.column);if(method.visibility==Visibility::static_access||space.non_type)throw SourceError("operator must be an instance method: "+space.name+"."+method.name,method.line,method.column);}else if(method.name!="null"&&!is_unary_operator_name(method.name)&&(method.self_parameter_index||method.operator_result))throw SourceError("operator marker and self parameter are only valid for operator methods: "+method.name,method.line,method.column);
-            if(method.result.is_handle())throw SourceError("handle cannot be a method return type: "+method.name,method.line,method.column);if(!known_type(method.result))throw SourceError("unknown method result type: "+method.result.display(),method.line,method.column);
+            if(method.result.is_handle())throw SourceError("handle cannot be a method return type: "+method.name,method.line,method.column);
+            if(!known_type(method.result))throw SourceError("unknown method result type: "+method.result.display(),method.line,method.column);
             for(const auto&parameter:method.parameters){if(parameter.type==Type::void_type)throw SourceError("parameter cannot have void type: "+parameter.name,parameter.line,parameter.column);if(!known_type(parameter.type))throw SourceError("unknown parameter type: "+parameter.type.display(),parameter.line,parameter.column);}
         }
         for(std::uint32_t index=0;index<space.members.size();++index)if(space.members[index].visibility==Visibility::static_access)static_slots.emplace(space.name+"."+space.members[index].name,next_static_slot++);
@@ -1131,7 +1156,13 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                     if(q=="namespace"){auto wanted=namespace_name(source_name);if(auto found=funcs.find(wanted);found!=funcs.end())for(auto*candidate:found->second)consider(candidate);}
                     else if(q=="static"){if(auto found=funcs.find(lowered_name);found!=funcs.end())for(auto*candidate:found->second)if(candidate->origin==f.origin&&candidate->namespace_name.empty())consider(candidate);}
                     else{auto origin=q.substr(4);if(auto found=funcs.find(lowered_name);found!=funcs.end())for(auto*candidate:found->second)if(candidate->origin==origin&&candidate->namespace_name.empty())consider(candidate);}
-                    if(candidates.size()>1)throw SourceError("ambiguous function reference: "+source_name);if(candidates.empty())throw SourceError("no matching function for qualifier "+q+"$: "+source_name);auto*selected=candidates.front();x->name=selected->name;x->resolved_origin=selected->origin;x->resolved_symbol=ast_function_symbol(*selected);return e.inferred=selected->result;
+                    if(candidates.size()>1)throw SourceError("ambiguous function reference: "+source_name);
+                    if(candidates.empty())throw SourceError("no matching function for qualifier "+q+"$: "+source_name);
+                    auto*selected=candidates.front();
+                    x->name=selected->name;
+                    x->resolved_origin=selected->origin;
+                    x->resolved_symbol=ast_function_symbol(*selected);
+                    return e.inferred=selected->result;
                 }
                 if(auto space_it=spaces.find(lowered_name);space_it!=spaces.end()){
                     x->name=lowered_name;
@@ -1221,7 +1252,8 @@ void TypeChecker::check(ModuleAst& module,bool require_main){
                 auto space_it=spaces.find(owner.name);if(space_it==spaces.end())throw SourceError("unknown space type: "+owner.name);if(x->qualifier=="type")throw SourceError("type$ cannot select a member: "+owner.name);if(x->qualifier=="class"&&space_it->second->enumeration)throw SourceError("class$ requires a class: "+owner.name);if(x->qualifier=="enum"&&!space_it->second->enumeration)throw SourceError("enum$ requires an enum: "+owner.name);if(!x->qualifier.empty()&&x->qualifier!="class"&&x->qualifier!="enum")throw SourceError("unknown type qualifier: "+x->qualifier);
                 auto found=visible_member(*space_it->second,x->name);if(!found)throw SourceError("unknown member: "+owner.name+"."+x->name);auto declaring=found->first;auto member=found->second;
                 if(member->visibility==Visibility::private_access&&!has_private_access(*declaring,f))throw SourceError("private member access: "+owner.name+"."+x->name);
-                if(space_access&&member->visibility!=Visibility::static_access)throw SourceError("instance member requires an object: "+owner.name+"."+x->name);if(!space_access&&member->visibility==Visibility::static_access)throw SourceError("static member requires space access: "+owner.name+"."+x->name);
+                if(space_access&&member->visibility!=Visibility::static_access)throw SourceError("instance member requires an object: "+owner.name+"."+x->name);
+                if(!space_access&&member->visibility==Visibility::static_access)throw SourceError("static member requires space access: "+owner.name+"."+x->name);
                 x->static_member=space_access;if(space_access)x->member_index=static_slots.at(declaring->name+"."+x->name);else{auto layout=physical_members(*space_it->second);auto position=std::find_if(layout.begin(),layout.end(),[&](const auto&entry){return entry.second==member;});x->member_index=static_cast<std::uint32_t>(std::distance(layout.begin(),position));}return e.inferred=member->type;
             }
             auto*cast_20=dynamic_cast<BinaryExpr*>(&e);auto l=expr(*cast_20->left),r=expr(*cast_20->right);
@@ -1836,7 +1868,11 @@ bytecode::Program Compiler::compile(ModuleAst& module,bool executable){bytecode:
     std::unordered_set<std::string>called_symbols,called_names;
     std::function<void(const Expr*)>find_calls=[&](const Expr*expression){if(!expression)return;if(auto*address=dynamic_cast<const NameExpr*>(expression);address&&address->function_address){called_symbols.insert(address->resolved_symbol);return;}if(auto*update=dynamic_cast<const UpdateExpr*>(expression)){find_calls(update->target.get());find_calls(update->calculation.get());}else if(auto*cast_82=dynamic_cast<const LiteralExpr*>(expression)){if(cast_82->object_string)called_symbols.insert(function_symbol("init",{Type::string},Type::integer,"string"));}else if(auto*cast_83=dynamic_cast<const CallExpr*>(expression)){if(!cast_83->resolved_symbol.empty())called_symbols.insert(cast_83->resolved_symbol);else called_names.insert(cast_83->name);for(const auto&argument:cast_83->arguments)find_calls(argument.get());}else if(auto*cast_84=dynamic_cast<const MethodCallExpr*>(expression)){if(!cast_84->resolved_symbol.starts_with("$"))called_symbols.insert(cast_84->resolved_symbol);find_calls(cast_84->receiver.get());for(const auto&argument:cast_84->arguments)find_calls(argument.get());}else if(auto*cast_85=dynamic_cast<const InitListExpr*>(expression)){called_symbols.insert(cast_85->resolved_symbol);for(const auto&argument:cast_85->arguments)find_calls(argument.get());}else if(auto*cast_86=dynamic_cast<const BinaryExpr*>(expression)){if(cast_86->overloaded)called_symbols.insert(cast_86->resolved_symbol);find_calls(cast_86->left.get());find_calls(cast_86->right.get());}else if(auto*cast_87=dynamic_cast<const HandleExpr*>(expression))find_calls(cast_87->value.get());else if(auto*cast_88=dynamic_cast<const DerefExpr*>(expression))find_calls(cast_88->value.get());else if(auto*cast_89=dynamic_cast<const ArrayLiteralExpr*>(expression))for(const auto&value:cast_89->values)find_calls(value.get());else if(auto*cast_90=dynamic_cast<const IndexExpr*>(expression)){if(cast_90->overloaded)called_symbols.insert(cast_90->resolved_symbol);find_calls(cast_90->value.get());find_calls(cast_90->index.get());}else if(auto*cast_91=dynamic_cast<const SizeExpr*>(expression))find_calls(cast_91->value.get());else if(auto*cast_92=dynamic_cast<const MemberExpr*>(expression))find_calls(cast_92->value.get());};
     std::function<void(const std::vector<StmtPtr>&)>find_statement_calls=[&](const auto&body){for(const auto&statement:body){if(auto*cast_93=dynamic_cast<const VariableStmt*>(statement.get()))find_calls(cast_93->initializer.get());else if(auto*cast_94=dynamic_cast<const AssignStmt*>(statement.get())){find_calls(cast_94->target.get());find_calls(cast_94->value.get());}else if(auto*cast_95=dynamic_cast<const ReturnStmt*>(statement.get()))find_calls(cast_95->value.get());else if(auto*cast_96=dynamic_cast<const ThrowStmt*>(statement.get()))find_calls(cast_96->value.get());else if(auto*cast_97=dynamic_cast<const ExprStmt*>(statement.get()))find_calls(cast_97->value.get());else if(auto*cast_98=dynamic_cast<const IfStmt*>(statement.get())){find_calls(cast_98->condition.get());find_statement_calls(cast_98->then_body);find_statement_calls(cast_98->else_body);}else if(auto*cast_99=dynamic_cast<const WhileStmt*>(statement.get())){find_calls(cast_99->condition.get());find_statement_calls(cast_99->body);}else if(auto*cast_100=dynamic_cast<const LoopStmt*>(statement.get()))find_statement_calls(cast_100->body);else if(auto*cast_101=dynamic_cast<const TryStmt*>(statement.get())){find_statement_calls(cast_101->body);for (const auto& clause : cast_101->catches) find_statement_calls(clause.body);}else if(auto*cast_102=dynamic_cast<const SwitchStmt*>(statement.get())){find_calls(cast_102->value.get());for(const auto&item:cast_102->cases){find_calls(item.value.get());find_statement_calls(item.body);}find_statement_calls(cast_102->default_body);}}};
-    for(const auto&global:module.globals)find_calls(global.initializer.get());for(const auto&function:module.functions)find_statement_calls(function.body);for(const auto&space:module.spaces){for(const auto&member:space.members)find_calls(member.initializer.get());for(const auto&method:space.methods)find_statement_calls(method.body);}
+    for(const auto&global:module.globals)find_calls(global.initializer.get());
+    for(const auto&function:module.functions)find_statement_calls(function.body);
+    for(const auto&space:module.spaces){for(const auto&member:space.members)find_calls(member.initializer.get());
+    for(const auto&method:space.methods)find_statement_calls(method.body);
+    }
     auto retained=[&](FunctionAst&function){if(function.const_function)return false;if(function.native_name.empty())return true;const auto symbol=ast_function_symbol(function);return called_symbols.contains(symbol)||(function.owner.empty()&&called_names.contains(function.name));};
     std::vector<FunctionAst*> units;for(auto&function:module.functions)if(!function.generic_template&&retained(function))units.push_back(&function);for(auto&space:module.spaces)for(auto&method:space.methods)if(!method.generic_template&&retained(method))units.push_back(&method);
     if(units.empty()){
@@ -2556,7 +2592,18 @@ Value VirtualMachine::execute_c(const bytecode::Function&function,const std::vec
 #else
     pointer=dlsym(c_libraries_[dependency],external_symbol.c_str());
 #endif
-    if(!pointer)throw SourceError("C extension shorthand symbol is not exported: "+external_symbol);auto codes=function.symbol.substr(marker+2+function.name.size());if(codes.size()<args.size()+1)throw SourceError("invalid C extension signature: "+function.symbol);codes.resize(args.size());switch(static_cast<TypeKind>(function.return_type)){case TypeKind::integer:return select_c_arguments<std::int64_t>(pointer,args,codes);case TypeKind::byte:return select_c_arguments<std::uint8_t>(pointer,args,codes);case TypeKind::floating:return select_c_arguments<double>(pointer,args,codes);case TypeKind::boolean:return select_c_arguments<bool>(pointer,args,codes);case TypeKind::string:return select_c_arguments<const char*>(pointer,args,codes);case TypeKind::void_type:return select_c_arguments<void>(pointer,args,codes);default:throw SourceError("unsupported C extension return type: "+function.name);}}
+    if(!pointer)throw SourceError("C extension shorthand symbol is not exported: "+external_symbol);
+    auto codes=function.symbol.substr(marker+2+function.name.size());
+    if(codes.size()<args.size()+1)throw SourceError("invalid C extension signature: "+function.symbol);
+    codes.resize(args.size());
+    switch(static_cast<TypeKind>(function.return_type)){case TypeKind::integer:return select_c_arguments<std::int64_t>(pointer,args,codes);
+    case TypeKind::byte:return select_c_arguments<std::uint8_t>(pointer,args,codes);
+    case TypeKind::floating:return select_c_arguments<double>(pointer,args,codes);
+    case TypeKind::boolean:return select_c_arguments<bool>(pointer,args,codes);
+    case TypeKind::string:return select_c_arguments<const char*>(pointer,args,codes);
+    case TypeKind::void_type:return select_c_arguments<void>(pointer,args,codes);
+    default:throw SourceError("unsupported C extension return type: "+function.name);
+    }}
 Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&args){
     const auto&name=native_names().at(id);auto object=[](const Value&value){auto result=std::get_if<std::shared_ptr<ObjectValue>>(&value);if(!result||!*result)throw SourceError("native function requires an object");return *result;};auto text=[&](const Value&value)->const std::string&{auto result=object(value);if(result->type_name!="string")throw SourceError("string object required");return result->native_state;};auto make_string=[](std::string value)->Value{auto result=std::make_shared<ObjectValue>();result->type_name="string";result->native_state=std::move(value);return result;};
     if(name=="string.init_int"){
@@ -2629,7 +2676,16 @@ Value VirtualMachine::execute_native(std::uint32_t id,const std::vector<Value>&a
     auto file_path=[&](const Value&value){auto result=object(value);if(result->type_name!="file")throw SourceError("file object required");if(result->native_state.empty())throw SourceError("file is not initialized");return std::filesystem::path(result->native_state);};
     if(name=="file.init"){auto self=object(args.at(0));if(self->type_name!="file")throw SourceError("file object required");self->native_state=std::get<std::string>(args.at(1));std::ofstream stream(file_path(args.at(0)),std::ios::app);if(!stream)throw SourceError("cannot initialize file: "+self->native_state);return std::int64_t{0};}if(name=="file.read"){std::ifstream stream(file_path(args.at(0)),std::ios::binary);if(!stream)throw SourceError("cannot read file");return make_string(std::string(std::istreambuf_iterator<char>(stream),{}));}if(name=="file.write"||name=="file.overwrite"){const auto&value=text(args.at(1));std::ofstream stream(file_path(args.at(0)),std::ios::binary|(name=="file.write"?std::ios::app:std::ios::trunc));if(!stream)throw SourceError("cannot write file");stream.write(value.data(),static_cast<std::streamsize>(value.size()));return static_cast<std::int64_t>(value.size());}if(name=="file.size")return static_cast<std::int64_t>(std::filesystem::file_size(file_path(args.at(0))));if(name=="file.binary"){std::ifstream stream(file_path(args.at(0)),std::ios::binary);std::string value(std::istreambuf_iterator<char>(stream),{});return value.find('\0')!=std::string::npos;}if(name=="file.bread"){std::ifstream stream(file_path(args.at(0)),std::ios::binary);auto result=std::make_shared<ArrayValue>();for(char value;stream.get(value);)result->elements.emplace_back(static_cast<std::int64_t>(static_cast<unsigned char>(value)));return result;}if(name=="file.bwrite"||name=="file.boverwrite"){auto array=std::get<std::shared_ptr<ArrayValue>>(args.at(1));std::ofstream stream(file_path(args.at(0)),std::ios::binary|(name=="file.bwrite"?std::ios::app:std::ios::trunc));for(const auto&item:array->elements){auto value=std::get<std::int64_t>(item);if(value<0||value>255)throw SourceError("byte value out of range");stream.put(static_cast<char>(value));}return static_cast<std::int64_t>(array->elements.size());}
     if(name=="oiput.printf"){const auto&value=text(args.at(0));std::cout<<value;return static_cast<std::int64_t>(value.size());}if(name=="oiput.input"){std::cout<<text(args.at(0));std::string value;std::getline(std::cin,value);return make_string(std::move(value));}
-    if(name=="cpp.abs")return std::abs(std::get<std::int64_t>(args.at(0)));if(name=="cpp.sqrt")return std::sqrt(number(args.at(0)));if(name=="cpp.pow")return std::pow(number(args.at(0)),number(args.at(1)));if(name=="cpp.min")return std::min(std::get<std::int64_t>(args.at(0)),std::get<std::int64_t>(args.at(1)));if(name=="cpp.max")return std::max(std::get<std::int64_t>(args.at(0)),std::get<std::int64_t>(args.at(1)));if(name=="cpp.to_string")return std::to_string(std::get<std::int64_t>(args.at(0)));if(name=="cpp.stoi")return std::stoll(std::get<std::string>(args.at(0)));if(name=="cpp.stod")return std::stod(std::get<std::string>(args.at(0)));if(name=="cpp.sin")return std::sin(number(args.at(0)));if(name=="cpp.cos")return std::cos(number(args.at(0)));
+    if(name=="cpp.abs")return std::abs(std::get<std::int64_t>(args.at(0)));
+    if(name=="cpp.sqrt")return std::sqrt(number(args.at(0)));
+    if(name=="cpp.pow")return std::pow(number(args.at(0)),number(args.at(1)));
+    if(name=="cpp.min")return std::min(std::get<std::int64_t>(args.at(0)),std::get<std::int64_t>(args.at(1)));
+    if(name=="cpp.max")return std::max(std::get<std::int64_t>(args.at(0)),std::get<std::int64_t>(args.at(1)));
+    if(name=="cpp.to_string")return std::to_string(std::get<std::int64_t>(args.at(0)));
+    if(name=="cpp.stoi")return std::stoll(std::get<std::string>(args.at(0)));
+    if(name=="cpp.stod")return std::stod(std::get<std::string>(args.at(0)));
+    if(name=="cpp.sin")return std::sin(number(args.at(0)));
+    if(name=="cpp.cos")return std::cos(number(args.at(0)));
     if(name=="string.upper"||name=="string.lower"){auto result=text(args.at(0));for(char&value:result){auto byte=static_cast<unsigned char>(value);value=static_cast<char>(name=="string.upper"?std::toupper(byte):std::tolower(byte));}return make_string(std::move(result));}
     if (name == "string.cut") {
         const auto& value = text(args.at(0));
@@ -3130,7 +3186,8 @@ void import_c_header(const std::filesystem::path&header,const std::string&librar
     SpaceAst space;space.name=owner;space.non_type=true;space.visibility=Visibility::public_access;
     const std::regex declaration(R"((?:AXIOM_C_EXPORT|extern\s+"C"(?:\s+__declspec\s*\(\s*dllexport\s*\))?)\s+([A-Za-z_][A-Za-z0-9_:]*(?:\s+const)?\s*\*?)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*;)");
     for(std::sregex_iterator it(text.begin(),text.end(),declaration),end;it!=end;++it){FunctionAst function;function.owner=owner;function.name=(*it)[2].str();if(function.name.starts_with("_F"))continue;function.result=c_header_type((*it)[1].str());function.visibility=Visibility::static_access;function.non_type_owner=true;function.c_external=true;function.external_library=library_file;auto arguments=trim_copy((*it)[3].str());if(!arguments.empty()&&arguments!="void"){for(auto field:split_fields(arguments,',')){field=trim_copy(std::move(field));auto split=field.find_last_of(" \t");auto type_text=split==std::string::npos?field:field.substr(0,split);function.parameters.push_back({"arg"+std::to_string(function.parameters.size()),c_header_type(type_text)});}}space.methods.push_back(std::move(function));}
-    if(space.methods.empty())throw SourceError("C extension header contains no AXIOM_C_EXPORT or extern \"C\" declarations: "+header.string());module.spaces.push_back(std::move(space));
+    if(space.methods.empty())throw SourceError("C extension header contains no AXIOM_C_EXPORT or extern \"C\" declarations: "+header.string());
+    module.spaces.push_back(std::move(space));
 }
 LoadedModule load_linked_module(const std::filesystem::path&source,const std::vector<std::filesystem::path>&library_paths){
     enum class Visit{visiting,done};std::unordered_map<std::string,Visit> visits;LoadedModule result;

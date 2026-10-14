@@ -15,6 +15,7 @@ try {
     if($LASTEXITCODE -ne 0 -or -not ($lineListing -join "`n").Contains('@unlike')){throw 'Debugger line filtering failed'}
     & $Runtime $binary
     if($LASTEXITCODE -ne 42){throw 'Runtime result mismatch'}
+    foreach($mode in @('--vm','--jit-only')){& $Runtime $mode $binary;if($LASTEXITCODE -ne 42){throw "Runtime mode failed: $mode"}}
     [IO.File]::AppendAllText($source,"// changed`n")
     & $Debugger $binary --source $source 2>$null | Out-Null
     if($LASTEXITCODE -eq 0){throw 'Debugger accepted changed source'}

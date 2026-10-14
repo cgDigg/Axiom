@@ -2,6 +2,7 @@
 #include <asmjit/x86.h>
 #include <algorithm>
 #include <unordered_map>
+#include <set>
 namespace axiom {
 struct ExecutionEngine::Impl {
     bytecode::Program program;
@@ -10,6 +11,7 @@ struct ExecutionEngine::Impl {
     using Native = int (*)(std::int64_t*);
     std::unordered_map<std::uint32_t, Native> compiled;
     bool native{};
+    bool jit_only{};
     Impl(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args)
         : program(std::move(p)),fallback(program,directory,std::move(args)) {
         bytecode::verify(program);
@@ -26,6 +28,15 @@ struct ExecutionEngine::Impl {
            (f.return_type!=static_cast<unsigned>(TypeKind::integer)&&f.return_type!=static_cast<unsigned>(TypeKind::boolean)))return nullptr;
         if(std::find(program.strings.begin(),program.strings.end(),"@axiom.hint|"+f.symbol+"|unhot")!=program.strings.end())return nullptr;
         const auto end=f.code_offset+f.code_count;
+        std::set<std::uint32_t> leaders{f.code_offset};
+        std::set<std::uint32_t> branch_targets;
+        for(auto pc=f.code_offset;pc<end;++pc){const auto&i=program.code[pc];
+            if(i.opcode==O::jump)branch_targets.insert(i.a);
+            if(i.opcode==O::BR){branch_targets.insert(i.a);branch_targets.insert(i.b);}
+            if(i.opcode==O::LIFJUMP){branch_targets.insert(i.b);branch_targets.insert(i.c);}
+            if((i.opcode==O::jump||i.opcode==O::BR||i.opcode==O::LIFJUMP||i.opcode==O::RET)&&pc+1<end)leaders.insert(pc+1);
+        }
+        leaders.insert(branch_targets.begin(),branch_targets.end());
         // Validate the scalar subset before generating code. Everything else is a VM fallback.
         std::vector<int> locals(f.local_count),stack;
         auto pop=[&](){if(stack.empty())return 0;auto type=stack.back();stack.pop_back();return type;};
@@ -36,7 +47,8 @@ struct ExecutionEngine::Impl {
                 if(std::holds_alternative<std::int64_t>(program.constants[i.a])){
                     auto value=std::get<std::int64_t>(program.constants[i.a]);if(value < -4294967296ll || value > 4294967296ll)return nullptr;stack.push_back(1);}
                 else if(std::holds_alternative<bool>(program.constants[i.a]))stack.push_back(2);
-                else return nullptr;break;
+                else { return nullptr; }
+                break;
             case O::LLCL: if(!locals[i.a])return nullptr;stack.push_back(locals[i.a]);break;
             case O::SLCL:{if(stack.empty())return nullptr;auto type=stack.back();if(locals[i.a]&&locals[i.a]!=type)return nullptr;locals[i.a]=type;if(!(i.flags&bytecode::local_store_keep_flag))pop();break;}
             case O::pop: if(!pop())return nullptr;break;
@@ -45,9 +57,11 @@ struct ExecutionEngine::Impl {
             case O::equal:case O::not_equal:case O::less:case O::less_equal:case O::greater:case O::greater_equal:
                 {auto right=pop(),left=pop();if(!right||right!=left)return nullptr;stack.push_back(2);break;}
             case O::LADD:case O::LSUB:case O::LMUL:
-                if(locals[i.a]!=1||locals[i.b]!=1)return nullptr;locals[i.c]=1;break;
+                if(locals[i.a]!=1||locals[i.b]!=1){return nullptr;}
+                locals[i.c]=1;break;
             case O::LEQ:case O::LNE:case O::LLT:case O::LLE:case O::LGT:case O::LGE:
-                if(!locals[i.a]||locals[i.a]!=locals[i.b])return nullptr;locals[i.c]=2;break;
+                if(!locals[i.a]||locals[i.a]!=locals[i.b]){return nullptr;}
+                locals[i.c]=2;break;
             case O::BR: if(pop()!=2||i.a<f.code_offset||i.a>=end||i.b<f.code_offset||i.b>=end)return nullptr;break;
             case O::LIFJUMP:if(locals[i.a]!=2||i.b<f.code_offset||i.b>=end||i.c<f.code_offset||i.c>=end)return nullptr;break;
             case O::jump:if(i.a<f.code_offset||i.a>=end)return nullptr;break;
@@ -69,8 +83,17 @@ struct ExecutionEngine::Impl {
         auto compare=[&](O op){a.cmp(x86::rax,x86::r8);
             if(op==O::equal||op==O::LEQ)a.sete(x86::al);else if(op==O::not_equal||op==O::LNE)a.setne(x86::al);
             else if(op==O::less||op==O::LLT)a.setl(x86::al);else if(op==O::less_equal||op==O::LLE)a.setle(x86::al);
-            else if(op==O::greater||op==O::LGT)a.setg(x86::al);else a.setge(x86::al);a.movzx(x86::eax,x86::al);};
-        for(auto pc=f.code_offset;pc<end;++pc){const auto&i=program.code[pc];a.bind(labels[pc-f.code_offset]);a.dec(x86::r11);a.jz(failed);
+            else if(op==O::greater||op==O::LGT)a.setg(x86::al);else a.setge(x86::al);
+            a.movzx(x86::eax,x86::al);};
+        for(auto pc=f.code_offset;pc<end;++pc){const auto&i=program.code[pc];a.bind(labels[pc-f.code_offset]);
+            // Charge the same instruction budget once per basic block, not once per opcode.
+            if(leaders.contains(pc)){auto next=leaders.upper_bound(pc);auto stop=next==leaders.end()?end:*next;a.sub(x86::r11,stop-pc);a.jle(failed);}
+            // A same-slot load/store has no effect unless another edge enters the store.
+            if(i.opcode==O::LLCL&&pc+1<end){const auto&next=program.code[pc+1];
+                if(next.opcode==O::SLCL&&next.a==i.a&&!(next.flags&bytecode::local_store_keep_flag)&&!branch_targets.contains(pc+1)){
+                    a.bind(labels[pc+1-f.code_offset]);++pc;continue;
+                }
+            }
             switch(i.opcode){
             case O::nop:break;
             case O::constant:{const auto&v=program.constants[i.a];a.mov(x86::rax,std::holds_alternative<bool>(v)?static_cast<std::int64_t>(std::get<bool>(v)):std::get<std::int64_t>(v));push();break;}
@@ -82,7 +105,7 @@ struct ExecutionEngine::Impl {
             case O::equal:case O::not_equal:case O::less:case O::less_equal:case O::greater:case O::greater_equal:load(x86::r8);load(x86::rax);compare(i.opcode);push();break;
             case O::LADD:case O::LSUB:case O::LMUL:a.mov(x86::rax,slot(i.a));a.mov(x86::r8,slot(i.b));if(i.opcode==O::LADD)a.add(x86::rax,x86::r8);else if(i.opcode==O::LSUB)a.sub(x86::rax,x86::r8);else a.imul(x86::rax,x86::r8);bounds();a.mov(slot(i.c),x86::rax);break;
             case O::LEQ:case O::LNE:case O::LLT:case O::LLE:case O::LGT:case O::LGE:a.mov(x86::rax,slot(i.a));a.mov(x86::r8,slot(i.b));compare(i.opcode);a.mov(slot(i.c),x86::rax);break;
-            case O::jump:a.jmp(labels[i.a-f.code_offset]);break;
+            case O::jump:if(i.a!=pc+1)a.jmp(labels[i.a-f.code_offset]);break;
             case O::BR:load(x86::rax);a.test(x86::rax,x86::rax);
                 if(i.a==pc+1)a.jz(labels[i.b-f.code_offset]);else {a.jnz(labels[i.a-f.code_offset]);if(i.b!=pc+1)a.jmp(labels[i.b-f.code_offset]);}break;
             case O::LIFJUMP:a.cmp(slot(i.a),0);
@@ -105,8 +128,8 @@ struct ExecutionEngine::Impl {
 #endif
     }
 };
-ExecutionEngine::ExecutionEngine(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args)
-    :impl_(std::make_unique<Impl>(std::move(p),directory,std::move(args))){}
+ExecutionEngine::ExecutionEngine(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args,bool jit_only)
+    :impl_(std::make_unique<Impl>(std::move(p),directory,std::move(args))){impl_->jit_only=jit_only;}
 ExecutionEngine::~ExecutionEngine()=default;
 bool ExecutionEngine::last_call_native()const noexcept{return impl_->native;}
 Value ExecutionEngine::call(std::string_view name,const std::vector<Value>& args){
@@ -116,8 +139,10 @@ Value ExecutionEngine::call(std::string_view name,const std::vector<Value>& args
         auto index=static_cast<std::uint32_t>(it-impl_->program.functions.begin());
         auto [entry,inserted]=impl_->compiled.emplace(index,nullptr);if(inserted)entry->second=impl_->compile(index);
         std::int64_t result{};if(entry->second&&entry->second(&result)){impl_->native=true;
-            if(it->return_type==static_cast<unsigned>(TypeKind::boolean))return result!=0;return result;}
+            if(it->return_type==static_cast<unsigned>(TypeKind::boolean)){return result!=0;}
+            return result;}
     }
+    if(impl_->jit_only)throw SourceError("native JIT unsupported or native safety check failed; VM fallback disabled: "+std::string(name));
     return impl_->fallback.call(name,args);
 }
 }

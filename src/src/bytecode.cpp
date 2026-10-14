@@ -144,7 +144,8 @@ std::vector<std::uint8_t> encode(const Program& p) {
     for(auto& section:sections){section.offset=payload_offset;payload_offset+=section.bytes.size();}
     Writer out; out.bytes(magic.data(),magic.size()); out.put(p.major);out.put(p.minor);out.put(p.flags);out.put(payload_offset);out.put(table_offset);out.put(checked_u32(sections.size(),"sections"));out.put(p.entry_function);
     for(const auto& s:sections){out.put(static_cast<std::uint32_t>(s.type));out.put(s.flags);out.put(s.offset);out.put(static_cast<std::uint64_t>(s.bytes.size()));out.put(s.count);out.put(crc32(s.bytes));}
-    for(const auto& s:sections) out.bytes(s.bytes.data(),s.bytes.size()); return out.data;
+    for(const auto& s:sections) out.bytes(s.bytes.data(),s.bytes.size());
+     return out.data;
 }
 
 Program decode(const std::vector<std::uint8_t>& bytes) {

@@ -25,6 +25,19 @@ int main(){
         require(std::get<std::int64_t>(fallback.call("main"))==42&&!fallback.last_call_native(),"cold function did not fall back");
         auto external=axiom::compile_source("import std; func main:int(){return string(42).size();}");axiom::ExecutionEngine objects(external,dir);
         require(std::get<std::int64_t>(objects.call("main"))==2&&!objects.last_call_native(),"object fallback failed");
+        bool strict_rejected=false;try{axiom::ExecutionEngine strict(external,dir,{},true);(void)strict.call("main");}catch(const axiom::SourceError&){strict_rejected=true;}
+        require(strict_rejected,"JIT-only mode silently used VM");
+        {
+            using O=axiom::bytecode::OpCode;
+            axiom::bytecode::Program copy;
+            copy.constants={std::int64_t{41},std::int64_t{1}};
+            copy.functions.push_back({"main","_Fmaini",0,0,1,2,0,10,0});
+            copy.code={{O::constant,0,0,0},{O::SLCL,0,0,0},{O::LLCL,0,0,0},{O::SLCL,0,0,0},
+                       {O::jump,0,0,5},{O::nop},{O::LLCL,0,0,0},{O::constant,0,0,1},{O::ADD},{O::RET,0,0,1}};
+            axiom::bytecode::verify(copy);
+            axiom::ExecutionEngine optimized(copy,dir,{},true);
+            require(std::get<std::int64_t>(optimized.call("main"))==42&&optimized.last_call_native(),"native peephole optimizations changed semantics");
+        }
         auto loop=axiom::compile_source("func main:int(){value a:int=0;value n:int=100;while a<n;{a+=1;}return a;}");axiom::ExecutionEngine loops(loop,dir);
         require(std::get<std::int64_t>(loops.call("main"))==100,"JIT loop failed");
 #if defined(_M_X64)||defined(__x86_64__)

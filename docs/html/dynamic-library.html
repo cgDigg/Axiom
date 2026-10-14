@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>26. AxiomCore 动态链接库 &#8212; Axiom  documentation</title>
+    <title>27. AxiomCore 动态链接库 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="27. 实用标准库与进程扩展" href="practical-standard-library.html" />
-    <link rel="prev" title="25. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
+    <link rel="next" title="28. 实用标准库与进程扩展" href="practical-standard-library.html" />
+    <link rel="prev" title="26. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,11 +34,11 @@
           <div class="body" role="main">
             
   <section id="axiomcore">
-<h1><span class="section-number">26. </span>AxiomCore 动态链接库<a class="headerlink" href="#axiomcore" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">27. </span>AxiomCore 动态链接库<a class="headerlink" href="#axiomcore" title="Link to this heading">¶</a></h1>
 <p>编译器、字节码读写器、虚拟机和 AOT 生成器集中在同一个动态链接库中。
 动态库与命令行工具复用同一套核心实现，而对外只暴露与编译器无关的 C ABI。</p>
 <section id="id1">
-<h2><span class="section-number">26.1. </span>构建产物<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">27.1. </span>构建产物<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>使用 CMake 构建 <code class="docutils literal notranslate"><span class="pre">src</span></code> 目录：</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S src -B src/build</span>
 <span class="go">cmake --build src/build --config Release</span>
@@ -49,7 +49,7 @@
 位于 <code class="docutils literal notranslate"><span class="pre">include/axiom/runtime.h</span></code>。</p>
 </section>
 <section id="c">
-<h2><span class="section-number">26.2. </span>C 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">27.2. </span>C 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
 <p>动态库提供不依赖 C++ 名字修饰的稳定 C 接口：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">axiom_core_compile</span></code>：把 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 源码编译为 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>；</p></li>
@@ -95,7 +95,7 @@
 调用约定和平台验证边界见 <a class="reference internal" href="bytecode-and-aot.html"><span class="doc">字节码、反汇编与 AOT</span></a>；不支持的操作在生成阶段明确报错。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">26.3. </span>链接与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">27.3. </span>链接与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>使用 CMake 的 C 或 C++ 项目可以包含 <code class="docutils literal notranslate"><span class="pre">axiom/runtime.h</span></code>，并链接 AxiomCore 的导入库。
 运行时应把动态库放在应用程序可搜索的位置；Windows 最简单的做法是把
 <code class="docutils literal notranslate"><span class="pre">AxiomCore.dll</span></code> 与可执行文件放在同一目录。C++ 工具链内部还可使用
@@ -155,22 +155,23 @@
 <li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">22. 实体标准库教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html">23. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="performance.html">24. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">25. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">26. AxiomCore 动态链接库</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">26.1. 构建产物</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#c">26.2. C 接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">26.3. 链接与部署</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">25. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">26. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">27. AxiomCore 动态链接库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">27.1. 构建产物</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c">27.2. C 接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">27.3. 链接与部署</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">27. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">28. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="bytecode-and-aot.html" title="previous chapter"><span class="section-number">25. </span>字节码、反汇编与 AOT</a></li>
-      <li>Next: <a href="practical-standard-library.html" title="next chapter"><span class="section-number">27. </span>实用标准库与进程扩展</a></li>
+      <li>Previous: <a href="bytecode-and-aot.html" title="previous chapter"><span class="section-number">26. </span>字节码、反汇编与 AOT</a></li>
+      <li>Next: <a href="practical-standard-library.html" title="next chapter"><span class="section-number">28. </span>实用标准库与进程扩展</a></li>
   </ul></li>
 </ul>
 </div>

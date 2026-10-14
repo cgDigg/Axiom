@@ -50,6 +50,8 @@ axiom-debug example.axbin --source example.ax --line 6</code></pre>
 <p><code>axiom</code> 默认使用新的混合执行器，直接静态链接 <code>src/libs/asmjit</code> 源码，<br>
 不依赖已有的 AsmJit DLL。支持的函数生成并执行真实机器指令，不调用 VM 包装函数。</p>
 <p>首批 JIT 支持 x86-64 Windows/Linux ABI 上的无参数标量函数：<br>
+Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；<br>
+两端均执行机器码而非 VM 包装函数，Ubuntu 22.04 已通过实际原生 JIT 回归。<br>
 整数/布尔常量、局部变量、加减乘、负号、比较、条件分支和循环。<br>
 函数必须返回 <code>int</code> 或 <code>bool</code>，局部槽最多 128 个。<br>
 字节码中的运算类型、地址及初始化状态会先检查；整数运算保留 Axiom 的值域限制。<br>
@@ -57,9 +59,16 @@ axiom-debug example.axbin --source example.ax --line 6</code></pre>
 <p>有参数函数、对象、字符串、动态列表、外部调用、异常、浮点及尚未支持的指令<br>
 按整个函数回退 VM，非 x86-64 平台也使用 VM。没有把解释器完全删除。<br>
 从 VM 内部调用的函数暂不独立切换到 JIT。<br>
+<code>axiom --jit-only program.axbin</code> 禁止执行 VM 回退；不支持的函数或原生检查失败会明确报错。<br>
+<code>axiom --vm program.axbin</code> 明确只运行原 VM，可用于同一程序的性能对照。<br>
+这个选项不扩大指令覆盖，也不把调用 VM 的包装函数算作原生 JIT。<br>
 本阶段只对不产生外部副作用的标量代码进行 JIT，原生安全检查失败时可以安全地<br>
 交回 VM，保持原有错误行为；原生单次执行的一百万指令预算耗尽时也回退。<br>
 这不是内存沙盒，也不是所有程序都会更快。</p>
+<p>当前简单优化包括：无操作指令不生成实际操作；跳到下一条指令时直接直通；<br>
+同一槽的 <code>LLCL/SLCL</code> 在无分支跳入中间且不保留栈值时合并；<br>
+原生指令预算按基本块统一扣减，减少逐条检查，仍保留有界执行检查。<br>
+这些优化只改变生成的机器码，不改变调试文件对应的字节码地址。</p>
 <p><code>annotations_debug_and_jit</code> 检查注解诊断、源码行/指令映射、过期调试文件、<br>
 原生整数运行、冷函数和对象回退；<code>asmjit_source_execution</code> 检查源库机器码生成和释放。</p>
 </body>

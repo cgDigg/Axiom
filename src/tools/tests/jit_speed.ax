@@ -1,0 +1,12 @@
+export;
+func main:int() {
+    value i:int = 0;
+    value limit:int = 20000;
+    value sum:int = 0;
+    while i < limit; {
+        sum += i;
+        i += 1;
+    }
+    if sum == 199990000; { return 0; }
+    return 1;
+}

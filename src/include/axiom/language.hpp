@@ -37,8 +37,8 @@ struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
     std::optional<std::uint32_t> length;
-    std::string qualifier;
-    std::vector<std::string> allowed_types;
+    std::string qualifier{};
+    std::vector<std::string> allowed_types{};
     std::vector<Type> signature{};
     [[nodiscard]] static Type function_handle(std::vector<Type> signature);
     [[nodiscard]] bool is_fhandle() const noexcept { return kind == TypeKind::fhandle; }

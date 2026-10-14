@@ -56,6 +56,41 @@ func main:int() {
 </section>
 <section id="id3">
 <h2><span class="section-number">22.2. </span>内置值实体<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default" id="id7">
+<caption><span class="caption-text">内置值实体</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
+<thead>
+<tr class="row-odd"><th class="head"><p>导入文件</p></th>
+<th class="head"><p>实体</p></th>
+<th class="head"><p>主要接口</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">int</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::Int</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span></code>、算术和比较运算符</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">float</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::Float</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span></code>、算术和比较运算符</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">bool</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::Bool</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span></code>、<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">byte</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::Byte</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span></code>、<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::Str</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">value</span></code>、拼接、<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">string</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">std::String</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">size</span></code>、拼接、比较和只读 <code class="docutils literal notranslate"><span class="pre">[]</span></code></p></td>
+</tr>
+</tbody>
+</table>
 <p>同类实例之间可以读取对方的私有 <code class="docutils literal notranslate"><span class="pre">dat</span></code> 成员，因此运算符不需要公开实体的内部表示。
 例如 <code class="docutils literal notranslate"><span class="pre">std::Int</span> <span class="pre">+</span> <span class="pre">std::Int</span></code> 返回原生 <code class="docutils literal notranslate"><span class="pre">int</span></code>，而整数除法按语言规则返回 <code class="docutils literal notranslate"><span class="pre">float</span></code>。</p>
 </section>
@@ -161,9 +196,10 @@ func main:int() {
 </li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html">23. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="performance.html">24. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">25. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">26. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">27. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">25. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">26. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">27. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">28. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
