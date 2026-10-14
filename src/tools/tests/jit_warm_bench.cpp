@@ -24,6 +24,7 @@ int main(int argc,char**argv){
         auto program=axiom::bytecode::read_file(argv[1]);
         axiom::VirtualMachine vm(program,std::filesystem::absolute(argv[1]).parent_path());
         axiom::ExecutionEngine jit(program,std::filesystem::absolute(argv[1]).parent_path(),{},true);
+        axiom::ExecutionEngine adaptive(program,std::filesystem::absolute(argv[1]).parent_path());
         using Native=std::int64_t(*)();
 #ifdef _WIN32
         auto library=LoadLibraryW(std::filesystem::path(argv[2]).c_str());
@@ -37,6 +38,7 @@ int main(int argc,char**argv){
         if(!native)throw std::runtime_error("native AOT entry symbol is missing");
         measure("VM",[&](){return std::get<std::int64_t>(vm.call("main"));});
         measure("JIT",[&](){auto result=std::get<std::int64_t>(jit.call("main"));if(!jit.last_call_native())throw std::runtime_error("JIT fallback in benchmark");return result;});
+        measure("AdaptiveJIT",[&](){auto result=std::get<std::int64_t>(adaptive.call("main"));if(!adaptive.last_call_native())throw std::runtime_error("hot region did not execute native code");return result;});
         measure("AOT",native);
 #ifdef _WIN32
         FreeLibrary(library);

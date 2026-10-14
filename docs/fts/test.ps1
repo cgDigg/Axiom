@@ -24,6 +24,10 @@ try {
 
     $classesFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.fts'))
     $jitTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'annotations-and-jit.html'))
+    $adaptiveTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'adaptive-jit.html'))
+    foreach($required in @('31','40%','20%','30','collect_jit','VM')) {
+        if(-not $adaptiveTutorial.Contains($required)){throw "Adaptive JIT tutorial is missing: $required"}
+    }
     foreach($required in @('@unlike','AXDB 1','axiom-debug','AsmJit','128')) {
         if(-not $jitTutorial.Contains($required)){throw "JIT/debug tutorial is missing: $required"}
     }

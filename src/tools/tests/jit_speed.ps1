@@ -17,9 +17,9 @@ try {
     if($Linker){$aotArgs+=@('--linker',$Linker)}
     $aotMs=Measure-Checked $aot $aotArgs
     $rows=@()
-    foreach($mode in @('VM','JIT','AOT')) {
+    foreach($mode in @('VM','JIT','AdaptiveJIT','AOT')) {
         $command=if($mode -eq 'AOT'){$native}else{$runtime}
-        $arguments=if($mode -eq 'VM'){@('--vm',$binary)}elseif($mode -eq 'JIT'){@('--jit-only',$binary)}else{@()}
+        $arguments=if($mode -eq 'VM'){@('--vm',$binary)}elseif($mode -eq 'JIT'){@('--jit-only',$binary)}elseif($mode -eq 'AdaptiveJIT'){@($binary)}else{@()}
         1..3 | ForEach-Object { [void](Measure-Checked $command $arguments) }
         $samples=@(1..$Runs | ForEach-Object {Measure-Checked $command $arguments} | Sort-Object)
         $rows+=[pscustomobject]@{Mode=$mode;MedianMs=$samples[[int][Math]::Floor($Runs/2)];MinMs=$samples[0];MaxMs=$samples[-1];Runs=$Runs}

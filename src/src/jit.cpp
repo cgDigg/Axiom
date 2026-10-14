@@ -7,13 +7,14 @@ namespace axiom {
 struct ExecutionEngine::Impl {
     bytecode::Program program;
     VirtualMachine fallback;
+    AdaptiveJit adaptive;
     asmjit::JitRuntime runtime;
     using Native = int (*)(std::int64_t*);
     std::unordered_map<std::uint32_t, Native> compiled;
     bool native{};
     bool jit_only{};
-    Impl(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args)
-        : program(std::move(p)),fallback(program,directory,std::move(args)) {
+    Impl(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args,JitClock clock)
+        : program(std::move(p)),fallback(program,directory,std::move(args)),adaptive(program,std::move(clock)) {
         bytecode::verify(program);
         for(std::uint32_t i=0;i<program.functions.size();++i)
             if(std::find(program.strings.begin(),program.strings.end(),"@axiom.hint|"+program.functions[i].symbol+"|hot")!=program.strings.end())
@@ -128,21 +129,28 @@ struct ExecutionEngine::Impl {
 #endif
     }
 };
-ExecutionEngine::ExecutionEngine(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args,bool jit_only)
-    :impl_(std::make_unique<Impl>(std::move(p),directory,std::move(args))){impl_->jit_only=jit_only;}
+ExecutionEngine::ExecutionEngine(bytecode::Program p,const std::filesystem::path& directory,std::vector<std::string> args,bool jit_only,JitClock clock)
+    :impl_(std::make_unique<Impl>(std::move(p),directory,std::move(args),std::move(clock))){impl_->jit_only=jit_only;if(!jit_only)impl_->fallback.set_execution_hooks(impl_->adaptive.hooks());}
 ExecutionEngine::~ExecutionEngine()=default;
 bool ExecutionEngine::last_call_native()const noexcept{return impl_->native;}
+std::vector<JitProfile> ExecutionEngine::jit_profiles()const{return impl_->adaptive.profiles();}
+void ExecutionEngine::collect_jit(){impl_->adaptive.collect();}
 Value ExecutionEngine::call(std::string_view name,const std::vector<Value>& args){
     impl_->native=false;
+    impl_->adaptive.reset_native();
     auto it=std::find_if(impl_->program.functions.begin(),impl_->program.functions.end(),[&](const auto&f){return f.name==name;});
     if(args.empty()&&it!=impl_->program.functions.end()){
         auto index=static_cast<std::uint32_t>(it-impl_->program.functions.begin());
+        const bool hot=std::find(impl_->program.strings.begin(),impl_->program.strings.end(),"@axiom.hint|"+it->symbol+"|hot")!=impl_->program.strings.end();
+        if(!impl_->jit_only&&!hot&&impl_->adaptive.has_control_flow(index)) {
+            auto result=impl_->fallback.call(name,args);impl_->native=impl_->adaptive.used_native();return result;
+        }
         auto [entry,inserted]=impl_->compiled.emplace(index,nullptr);if(inserted)entry->second=impl_->compile(index);
         std::int64_t result{};if(entry->second&&entry->second(&result)){impl_->native=true;
             if(it->return_type==static_cast<unsigned>(TypeKind::boolean)){return result!=0;}
             return result;}
     }
     if(impl_->jit_only)throw SourceError("native JIT unsupported or native safety check failed; VM fallback disabled: "+std::string(name));
-    return impl_->fallback.call(name,args);
+    auto result=impl_->fallback.call(name,args);impl_->native=impl_->adaptive.used_native();return result;
 }
 }

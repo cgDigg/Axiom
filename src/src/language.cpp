@@ -2747,6 +2747,11 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
     if(++execution_depth_>axiom_call_depth_max){--execution_depth_;throw SourceError("maximum function call depth exceeded");}struct DepthGuard{std::size_t&depth;~DepthGuard(){--depth;}}depth_guard{execution_depth_};
     const auto&f=program_.functions.at(fi);if(args.size()!=f.parameter_count)throw SourceError("argument count mismatch");if((f.flags&c_external_flag)!=0)return execute_c(f,args);if((f.flags&external_flag)!=0)throw SourceError("unlinked external function: "+f.symbol);if((f.flags&native_flag)!=0)return execute_native(f.flags&~native_flag,args);
     std::vector<Value>locals(f.local_count);std::copy(args.begin(),args.end(),locals.begin());std::vector<Value>stack;stack.reserve(f.max_stack);
+    if(hooks_.frame)hooks_.frame(fi,true);
+    struct ExecutionFrameGuard {
+        ExecutionHooks& hooks; std::uint32_t function;
+        ~ExecutionFrameGuard(){if(hooks.frame)hooks.frame(function,false);}
+    } execution_frame_guard{hooks_,fi};
     auto pop=[&](){if(stack.empty())throw SourceError("stack underflow");auto value=std::move(stack.back());stack.pop_back();return value;};
     auto constant=[&](std::uint32_t index)->Value{return std::visit([](const auto&value)->Value{return value;},program_.constants.at(index));};
     auto array_of=[](const Value&value){auto pointer=std::get_if<std::shared_ptr<ArrayValue>>(&value);if(!pointer||!*pointer)throw SourceError("array value required");return *pointer;};
@@ -2789,6 +2794,12 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
     };
     while (pc < code_end) {
         // A break/continue can leave a protected region without executing try_end.
+        while (!exception_handlers.empty() &&
+               (pc <= exception_handlers.back().begin || pc >= exception_handlers.back().end)) {
+            exception_handlers.pop_back();
+        }
+        if(hooks_.region)hooks_.region(fi,pc,locals,stack);
+        // Native regions may finish beyond the end of a protected VM range.
         while (!exception_handlers.empty() &&
                (pc <= exception_handlers.back().begin || pc >= exception_handlers.back().end)) {
             exception_handlers.pop_back();
@@ -2889,8 +2900,8 @@ Value VirtualMachine::execute(std::uint32_t fi,const std::vector<Value>&args){
         case bytecode::OpCode::try_end:if(exception_handlers.empty())throw SourceError("invalid try handler stack");exception_handlers.pop_back();break;
         case bytecode::OpCode::throw_value:{auto error=object_of(pop());if(error->members.empty())throw SourceError("invalid Error object");auto message=std::get_if<std::string>(&error->members.front());if(!message)throw SourceError("invalid Error message");throw SourceError(*message,0,0,error);}
         case bytecode::OpCode::jump:pc=i.a;break;
-        case bytecode::OpCode::BR:{auto value=pop();pc=std::get<bool>(value)?i.a:i.b;break;}
-        case bytecode::OpCode::LIFJUMP:{const auto&value=locals.at(i.a);if(std::holds_alternative<std::monostate>(value))throw SourceError("use of uninitialized local variable");pc=std::get<bool>(value)?i.b:i.c;break;}
+        case bytecode::OpCode::BR:{auto value=pop();const bool taken=std::get<bool>(value);if(hooks_.branch)hooks_.branch(fi,pc-1,taken);pc=taken?i.a:i.b;break;}
+        case bytecode::OpCode::LIFJUMP:{const auto&value=locals.at(i.a);if(std::holds_alternative<std::monostate>(value))throw SourceError("use of uninitialized local variable");const bool taken=std::get<bool>(value);if(hooks_.branch)hooks_.branch(fi,pc-1,taken);pc=taken?i.b:i.c;break;}
         case bytecode::OpCode::RET:return i.a==1?pop():Value{std::monostate{}};
         case bytecode::OpCode::negate:{auto value=pop();if(auto*integer=std::get_if<std::int64_t>(&value))stack.push_back(checked_axiom_int(-static_cast<long double>(*integer)));else if(auto*floating=std::get_if<double>(&value))stack.push_back(-*floating);else throw SourceError("numeric value required");break;}
         case bytecode::OpCode::LNEG:{const auto&value=locals.at(i.a);if(std::holds_alternative<std::monostate>(value))throw SourceError("use of uninitialized local variable");if(auto*integer=std::get_if<std::int64_t>(&value))locals.at(i.c)=checked_axiom_int(-static_cast<long double>(*integer));else if(auto*floating=std::get_if<double>(&value))locals.at(i.c)=-*floating;else throw SourceError("numeric value required");break;}

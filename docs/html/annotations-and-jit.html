@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="13. 操作符重载" href="operator-overloading.html" />
+    <link rel="next" title="13. 自适应热点 JIT（1.7.0）" href="adaptive-jit.html" />
     <link rel="prev" title="11. inline 与 const 函数教程" href="inline-and-const.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -91,15 +91,18 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 整数/布尔常量、局部变量、加减乘、负号、比较、条件分支和循环。
 函数必须返回 <code class="docutils literal notranslate"><span class="pre">int</span></code> 或 <code class="docutils literal notranslate"><span class="pre">bool</span></code>，局部槽最多 128 个。
 字节码中的运算类型、地址及初始化状态会先检查；整数运算保留 Axiom 的值域限制。
-<code class="docutils literal notranslate"><span class="pre">&#64;hot</span></code> 可提前生成代码，普通函数在第一次调用时生成并缓存。</p>
-<p>有参数函数、对象、字符串、动态列表、外部调用、异常、浮点及尚未支持的指令
-按整个函数回退 VM，非 x86-64 平台也使用 VM。没有把解释器完全删除。
-从 VM 内部调用的函数暂不独立切换到 JIT。
+<code class="docutils literal notranslate"><span class="pre">&#64;hot</span></code> 可提前生成整函数代码；没有控制流的普通函数仍在第一次调用时生成。
+普通循环和分支使用 <a class="reference internal" href="adaptive-jit.html"><span class="doc">自适应热点 JIT（1.7.0）</span></a> 的动态热点计数与区域缓存策略。</p>
+<p>整函数后端不支持有参数函数、对象、字符串、动态列表、外部调用、异常和浮点。
+自适应区域后端可在有参数函数及 VM 内部调用的函数中编译整数/布尔区域；
+调用、对象等不支持的指令仍由 VM 执行，非 x86-64 平台也使用 VM。
+没有把解释器完全删除。
 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">--jit-only</span> <span class="pre">program.axbin</span></code> 禁止执行 VM 回退；不支持的函数或原生检查失败会明确报错。
 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">--vm</span> <span class="pre">program.axbin</span></code> 明确只运行原 VM，可用于同一程序的性能对照。
 这个选项不扩大指令覆盖，也不把调用 VM 的包装函数算作原生 JIT。
-本阶段只对不产生外部副作用的标量代码进行 JIT，原生安全检查失败时可以安全地
-交回 VM，保持原有错误行为；原生单次执行的一百万指令预算耗尽时也回退。
+整函数后端只对不产生外部副作用的标量代码进行 JIT，安全检查失败可以交回 VM。
+自适应区域后端在检查失败时保留已经完成的操作，从失败指令恢复 VM，不从头执行函数。
+整函数后端保留一百万指令预算；标量原生循环最多连续执行一百万次，之后交回 VM。
 这不是内存沙盒，也不是所有程序都会更快。</p>
 <p>当前简单优化包括：无操作指令不生成实际操作；跳到下一条指令时直接直通；
 同一槽的 <code class="docutils literal notranslate"><span class="pre">LLCL/SLCL</span></code> 在无分支跳入中间且不保留栈值时合并；
@@ -154,22 +157,24 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 <li class="toctree-l2"><a class="reference internal" href="#id3">12.3. AsmJit 运行后端</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">13. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">14. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">15. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">16. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">17. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">18. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">19. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">20. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">21. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">22. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">23. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">24. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">25. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">26. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">27. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">28. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">13. 自适应热点 JIT（1.7.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">14. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">15. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">16. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">17. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">18. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">19. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">20. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">21. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">22. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">23. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">24. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">25. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">26. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">27. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">28. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">29. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">30. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
@@ -177,7 +182,7 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="inline-and-const.html" title="previous chapter"><span class="section-number">11. </span>inline 与 const 函数教程</a></li>
-      <li>Next: <a href="operator-overloading.html" title="next chapter"><span class="section-number">13. </span>操作符重载</a></li>
+      <li>Next: <a href="adaptive-jit.html" title="next chapter"><span class="section-number">13. </span>自适应热点 JIT（1.7.0）</a></li>
   </ul></li>
 </ul>
 </div>
