@@ -10,9 +10,9 @@ namespace axiom {
 namespace {
 constexpr std::uint32_t external = 0x40000000u;
 
-std::uint32_t static_slots(const bytecode::Program& program) {
+std::uint32_t static_slots(const bytecode::Program &program) {
     std::uint32_t count{};
-    for (const auto& instruction : program.code) {
+    for (const auto &instruction : program.code) {
         if (instruction.opcode == bytecode::OpCode::load_static ||
             instruction.opcode == bytecode::OpCode::store_static) {
             count = std::max(count, instruction.a + 1);
@@ -20,16 +20,18 @@ std::uint32_t static_slots(const bytecode::Program& program) {
     }
     return count;
 }
-}
+} // namespace
 
-bytecode::Program link_aot_dependencies(bytecode::Program root, const std::filesystem::path& directory) {
+bytecode::Program link_aot_dependencies(bytecode::Program root,
+                                        const std::filesystem::path &directory) {
     struct Library {
         std::filesystem::path path;
         bytecode::Program program;
     };
+
     std::vector<Library> libraries;
     std::map<std::filesystem::path, unsigned> visiting;
-    std::function<void(const std::filesystem::path&)> load = [&](const auto& file) {
+    std::function<void(const std::filesystem::path &)> load = [&](const auto &file) {
         if (file.extension() != ".axbin") {
             return; // C extensions are distinct from native standard-library builtins.
         }
@@ -45,18 +47,18 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
             throw SourceError("missing AOT library dependency: " + path.string());
         }
         auto program = bytecode::read_file(path);
-        for (const auto& dependency : program.dependencies) {
+        for (const auto &dependency : program.dependencies) {
             load(path.parent_path() / dependency);
         }
         libraries.push_back({path, std::move(program)});
         visiting[path] = 2;
     };
-    for (const auto& dependency : root.dependencies) {
+    for (const auto &dependency : root.dependencies) {
         load(directory / dependency);
     }
     std::vector<std::string> origins(root.functions.size());
     std::vector<std::string> requested(root.functions.size());
-    auto requests = [](const bytecode::Program& program, const bytecode::Function& function) {
+    auto requests = [](const bytecode::Program &program, const bytecode::Function &function) {
         if ((function.flags & external) == 0) {
             return std::string{};
         }
@@ -69,8 +71,8 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
     for (std::size_t index = 0; index < root.functions.size(); ++index) {
         requested[index] = requests(root, root.functions[index]);
     }
-    for (const auto& library : libraries) {
-        const auto& program = library.program;
+    for (const auto &library : libraries) {
+        const auto &program = library.program;
         root.minor = std::max(root.minor, program.minor);
         const auto strings = static_cast<std::uint32_t>(root.strings.size());
         const auto constants = static_cast<std::uint32_t>(root.constants.size());
@@ -78,7 +80,8 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
         const auto code = static_cast<std::uint32_t>(root.code.size());
         const auto statics = static_slots(root);
         root.strings.insert(root.strings.end(), program.strings.begin(), program.strings.end());
-        root.constants.insert(root.constants.end(), program.constants.begin(), program.constants.end());
+        root.constants.insert(root.constants.end(), program.constants.begin(),
+                              program.constants.end());
         for (auto function : program.functions) {
             requested.push_back(requests(program, function));
             origins.push_back(library.path.filename().string());
@@ -106,7 +109,8 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
                 break;
             case OpCode::try_begin:
                 instruction.a += code;
-                if ((instruction.flags & bytecode::typed_catch_flag) != 0 && instruction.b != UINT32_MAX) {
+                if ((instruction.flags & bytecode::typed_catch_flag) != 0 &&
+                    instruction.b != UINT32_MAX) {
                     instruction.b += strings;
                 }
                 break;
@@ -148,23 +152,27 @@ bytecode::Program link_aot_dependencies(bytecode::Program root, const std::files
             definitions[root.functions[index].symbol].push_back(index);
         }
     }
-    for (auto& instruction : root.code) {
-        if (instruction.opcode != bytecode::OpCode::call && instruction.opcode != bytecode::OpCode::LCALL && instruction.opcode != bytecode::OpCode::function_ref) {
+    for (auto &instruction : root.code) {
+        if (instruction.opcode != bytecode::OpCode::call &&
+            instruction.opcode != bytecode::OpCode::LCALL &&
+            instruction.opcode != bytecode::OpCode::function_ref) {
             continue;
         }
-        const auto& target = root.functions.at(instruction.a);
+        const auto &target = root.functions.at(instruction.a);
         if ((target.flags & external) == 0) {
             continue;
         }
         auto candidates = definitions[target.symbol];
         const auto dependency = requested.at(instruction.a);
-        std::erase_if(candidates, [&](auto index) { return origins[index] != dependency; });
+        std::erase_if(candidates, [&](auto index) {
+            return origins[index] != dependency;
+        });
         if (candidates.size() != 1) {
             throw SourceError((candidates.empty() ? "unresolved" : "ambiguous") +
-                std::string(" AOT library symbol: ") + target.symbol);
+                              std::string(" AOT library symbol: ") + target.symbol);
         }
         instruction.a = candidates.front();
     }
     return root;
 }
-}
+} // namespace axiom

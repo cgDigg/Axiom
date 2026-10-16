@@ -13,7 +13,7 @@ using Clock = std::chrono::steady_clock;
 double milliseconds(Clock::duration duration) {
     return std::chrono::duration<double, std::milli>(duration).count();
 }
-}
+} // namespace
 
 int main() {
     constexpr std::string_view source = R"(
@@ -52,18 +52,17 @@ int main() {
     for (std::size_t iteration = 0; iteration < vm_iterations; ++iteration)
         result = std::get<std::int64_t>(vm.call("main"));
     const auto vm_end = Clock::now();
-    if (result != 59997) return 1;
+    if (result != 59997)
+        return 1;
 
     const auto compile_ms = milliseconds(compile_end - compile_begin);
     const auto codec_ms = milliseconds(codec_end - codec_begin);
     const auto vm_ms = milliseconds(vm_end - vm_begin);
-    std::cout << std::fixed << std::setprecision(3)
-              << "compile_total_ms=" << compile_ms
+    std::cout << std::fixed << std::setprecision(3) << "compile_total_ms=" << compile_ms
               << " compile_per_operation_ms=" << compile_ms / compile_iterations << '\n'
               << "codec_total_ms=" << codec_ms
               << " codec_per_roundtrip_ms=" << codec_ms / codec_iterations
               << " axbin_bytes=" << bytes.size() << '\n'
-              << "vm_total_ms=" << vm_ms
-              << " vm_per_call_ms=" << vm_ms / vm_iterations
+              << "vm_total_ms=" << vm_ms << " vm_per_call_ms=" << vm_ms / vm_iterations
               << " vm_instructions_per_call_estimate=" << 20000 * 13 << '\n';
 }

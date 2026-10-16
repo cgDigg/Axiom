@@ -10,7 +10,7 @@
 #include <string>
 
 namespace {
-void require(bool condition, const std::string& message) {
+void require(bool condition, const std::string &message) {
     if (!condition) {
         throw std::runtime_error(message);
     }
@@ -40,20 +40,21 @@ class ChildError {
 }
 )";
 
-axiom::Value run(const std::string& source) {
+axiom::Value run(const std::string &source) {
     auto program = axiom::compile_source(source);
     auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
     return axiom::VirtualMachine(std::move(decoded)).call("main");
 }
 
-void expect_message(const std::string& body, const std::string& expected) {
-    require(std::get<std::string>(run(errors + body)) == expected, "incorrect message: " + expected);
+void expect_message(const std::string &body, const std::string &expected) {
+    require(std::get<std::string>(run(errors + body)) == expected,
+            "incorrect message: " + expected);
 }
 
-void expect_diagnostic(const std::string& source, const std::string& expected) {
+void expect_diagnostic(const std::string &source, const std::string &expected) {
     try {
         (void)axiom::compile_source(errors + source);
-    } catch (const axiom::SourceError& error) {
+    } catch (const axiom::SourceError &error) {
         require(error.has_location(), "catch diagnostic needs a source location");
         require(error.message().find(expected) != std::string::npos, error.message());
         return;
@@ -72,7 +73,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "a message");
+})",
+                   "a message");
     expect_message(R"(
 func main:str() {
     try {
@@ -85,7 +87,8 @@ func main:str() {
         return "wrong base";
     }
     return "no error";
-})", "child");
+})",
+                   "child");
     expect_message(R"(
 func main:str() {
     try {
@@ -96,10 +99,13 @@ func main:str() {
         return "wrong";
     }
     return "no error";
-})", "first:child");
-    for (const auto& clause : {std::string("catch"), std::string("catch()")}) {
-        expect_message("func main:str() { try { throw Aerror(\"fallback\"); } catch(Berror) { return \"wrong\"; } " +
-            clause + " { return Error.message; } return \"no error\"; }", "fallback");
+})",
+                   "first:child");
+    for (const auto &clause : {std::string("catch"), std::string("catch()")}) {
+        expect_message(
+            "func main:str() { try { throw Aerror(\"fallback\"); } catch(Berror) { return \"wrong\"; } " +
+                clause + " { return Error.message; } return \"no error\"; }",
+            "fallback");
     }
     expect_message(R"(
 func main:str() {
@@ -109,7 +115,8 @@ func main:str() {
         return "wrong";
     }
     return "normal";
-})", "normal");
+})",
+                   "normal");
     expect_message(R"(
 func fail:void() {
     throw Aerror("callee");
@@ -123,7 +130,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "callee");
+})",
+                   "callee");
     expect_message(R"(
 func main:str() {
     try {
@@ -136,7 +144,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "outer handler");
+})",
+                   "outer handler");
     expect_message(R"(
 func main:str() {
     try {
@@ -151,7 +160,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "original forwarded");
+})",
+                   "original forwarded");
     expect_message(R"(
 func main:str() {
     try {
@@ -166,7 +176,8 @@ func main:str() {
         return result + ":" + Error.message;
     }
     return "no error";
-})", "outer:inner:outer");
+})",
+                   "outer:inner:outer");
     expect_message(R"(
 func divide:float(int numerator, int denominator) {
     return numerator / denominator;
@@ -180,7 +191,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "division by zero");
+})",
+                   "division by zero");
 }
 
 void test_scopes_and_generics() {
@@ -197,7 +209,8 @@ func inspect:str(auto value) {
 }
 func main:str() {
     return inspect(1) + ":" + inspect(true);
-})", "generic:generic");
+})",
+                   "generic:generic");
     expect_message(R"(
 func main:str() {
     value result:str = "before";
@@ -211,7 +224,8 @@ func main:str() {
         result = local;
     }
     return result;
-})", "before after");
+})",
+                   "before after");
     expect_message(R"(
 func main:str() {
     try {
@@ -227,7 +241,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "break escaped");
+})",
+                   "break escaped");
     expect_message(R"(
 func main:str() {
     value count:int = 0;
@@ -248,7 +263,8 @@ func main:str() {
         return Error.message;
     }
     return "no error";
-})", "continue escaped");
+})",
+                   "continue escaped");
     expect_message(R"(
 namespace app {
     class Issue {
@@ -269,12 +285,19 @@ namespace app {
 }
 func main:str() {
     return app::fail();
-})", "namespace");
-    expect_diagnostic("func main:int() { try { return 1; } catch(int) { return 0; } }", "catch type must be Error");
-    expect_diagnostic("func main:int() { try { return 1; } catch(MissingError) { return 0; } }", "unknown catch error type");
+})",
+                   "namespace");
+    expect_diagnostic("func main:int() { try { return 1; } catch(int) { return 0; } }",
+                      "catch type must be Error");
+    expect_diagnostic("func main:int() { try { return 1; } catch(MissingError) { return 0; } }",
+                      "unknown catch error type");
     expect_diagnostic("func main:str() { return Error.message; }", "only available inside catch");
-    expect_diagnostic("func main:str() { try { throw Aerror(\"x\"); } catch(Aerror) { Error.message = \"changed\"; return Error.message; } return \"\"; }", "read-only");
-    expect_diagnostic("func main:str() { try { throw Aerror(\"x\"); } catch(Aerror) { return Aerror.message; } return \"\"; }", "space access requires");
+    expect_diagnostic(
+        "func main:str() { try { throw Aerror(\"x\"); } catch(Aerror) { Error.message = \"changed\"; return Error.message; } return \"\"; }",
+        "read-only");
+    expect_diagnostic(
+        "func main:str() { try { throw Aerror(\"x\"); } catch(Aerror) { return Aerror.message; } return \"\"; }",
+        "space access requires");
     expect_diagnostic(R"(
 func main:int() {
     value result:int;
@@ -286,7 +309,8 @@ func main:int() {
         return 0;
     }
     return result;
-})", "uninitialized variable");
+})",
+                      "uninitialized variable");
     try {
         (void)run(errors + R"(
 func fail:void() {
@@ -301,8 +325,9 @@ func main:str() {
     return "no error";
 })");
         throw std::runtime_error("unmatched error was swallowed");
-    } catch (const axiom::SourceError& error) {
-        require(error.object() && error.object()->type_name == "Aerror", "lost error type across calls");
+    } catch (const axiom::SourceError &error) {
+        require(error.object() && error.object()->type_name == "Aerror",
+                "lost error type across calls");
         require(error.message().starts_with("unhandled\n"), "lost unhandled message");
         require(error.message().find("at fail") != std::string::npos, "missing fail stack frame");
         require(error.message().find("at main") != std::string::npos, "missing main stack frame");
@@ -310,8 +335,9 @@ func main:str() {
 }
 
 void test_bytecode() {
-    auto legacy = axiom::compile_source("func main:int() { try { throw Error(\"old\"); } catch { return 42; } return 0; }");
-    for (auto& instruction : legacy.code) {
+    auto legacy = axiom::compile_source(
+        "func main:int() { try { throw Error(\"old\"); } catch { return 42; } return 0; }");
+    for (auto &instruction : legacy.code) {
         if (instruction.opcode == axiom::bytecode::OpCode::try_begin) {
             instruction.flags = 0;
             instruction.b = 0;
@@ -319,7 +345,7 @@ void test_bytecode() {
         }
     }
     require(std::get<std::int64_t>(axiom::VirtualMachine(std::move(legacy)).call("main")) == 42,
-        "legacy zero-flag handler stopped working");
+            "legacy zero-flag handler stopped working");
     auto program = axiom::compile_source(errors + R"(
 func main:str() {
     try {
@@ -329,47 +355,61 @@ func main:str() {
     }
     return "no error";
 })");
-    const auto handler = std::find_if(program.code.begin(), program.code.end(), [](const auto& instruction) {
-        return instruction.opcode == axiom::bytecode::OpCode::try_begin;
-    });
-    require(axiom::bytecode::instruction_annotation(program, *handler).find("catch(Aerror)") != std::string::npos,
-        "dump did not resolve catch type");
+    const auto handler =
+        std::find_if(program.code.begin(), program.code.end(), [](const auto &instruction) {
+            return instruction.opcode == axiom::bytecode::OpCode::try_begin;
+        });
+    require(axiom::bytecode::instruction_annotation(program, *handler).find("catch(Aerror)") !=
+                std::string::npos,
+            "dump did not resolve catch type");
     const auto index = static_cast<std::size_t>(handler - program.code.begin());
     auto invalid = program;
     invalid.code[index].b = static_cast<std::uint32_t>(program.strings.size());
     try {
         (void)axiom::bytecode::encode(invalid);
         throw std::runtime_error("invalid catch filter accepted");
-    } catch (const axiom::bytecode::FormatError&) {}
+    } catch (const axiom::bytecode::FormatError &) {
+    }
     invalid = program;
     invalid.code[index].c = UINT32_MAX;
     try {
         (void)axiom::bytecode::encode(invalid);
         throw std::runtime_error("invalid message slot accepted");
-    } catch (const axiom::bytecode::FormatError&) {}
-    const auto object = std::find_if(program.code.begin(), program.code.end(), [](const auto& instruction) {
-        return instruction.opcode == axiom::bytecode::OpCode::new_object && instruction.flags != 0;
-    });
+    } catch (const axiom::bytecode::FormatError &) {
+    }
+    const auto object =
+        std::find_if(program.code.begin(), program.code.end(), [](const auto &instruction) {
+            return instruction.opcode == axiom::bytecode::OpCode::new_object &&
+                   instruction.flags != 0;
+        });
     invalid = program;
     invalid.code[static_cast<std::size_t>(object - program.code.begin())].c = UINT32_MAX;
     try {
         (void)axiom::bytecode::encode(invalid);
         throw std::runtime_error("invalid ancestry accepted");
-    } catch (const axiom::bytecode::FormatError&) {}
+    } catch (const axiom::bytecode::FormatError &) {
+    }
 }
 
 void test_linked_handlers() {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto directory = std::filesystem::temp_directory_path() / ("axiom_typed_catch_" + std::to_string(stamp));
+    const auto directory =
+        std::filesystem::temp_directory_path() / ("axiom_typed_catch_" + std::to_string(stamp));
     std::filesystem::create_directory(directory);
+
     struct Cleanup {
         std::filesystem::path directory;
-        ~Cleanup() { std::filesystem::remove_all(directory); }
+
+        ~Cleanup() {
+            std::filesystem::remove_all(directory);
+        }
     } cleanup{directory};
+
     const auto source = directory / "errors.ax";
     {
         std::ofstream output(source);
-        output << "export;\n" << errors << R"(
+        output << "export;\n"
+               << errors << R"(
 func fail:void() {
     throw ChildError("library");
 }
@@ -409,10 +449,12 @@ func main:str() {
 })";
     }
     auto program = axiom::compile_file(entry);
-    require(std::get<std::string>(axiom::VirtualMachine(std::move(program), directory).call("main")) == "library:library",
+    require(
+        std::get<std::string>(axiom::VirtualMachine(std::move(program), directory).call("main")) ==
+            "library:library",
         "linked catch filters or ancestry were not relocated");
 }
-}
+} // namespace
 
 int main() {
     try {
@@ -422,7 +464,7 @@ int main() {
         test_linked_handlers();
         std::cout << "typed catch tests passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;
     }

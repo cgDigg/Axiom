@@ -101,4 +101,7 @@ add_test(NAME disasm_groups_code_by_function
     COMMAND axbin-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.axbin")
 set_tests_properties(disasm_groups_code_by_function PROPERTIES
     FIXTURES_REQUIRED info_file
-    PASS_REGULAR_EXPRESSION "function 0 name=\"add\".*kind=local:\n  00000000[ ]+load_local")
+    PASS_REGULAR_EXPRESSION "function 0 name=\"add\".*kind=local:\n  00000000[ ]+LLCL")
+add_test(NAME disasm_branch_targets COMMAND axbin-disasm "${CMAKE_CURRENT_BINARY_DIR}/info-test.axbin")
+set_tests_properties(disasm_branch_targets PROPERTIES FIXTURES_REQUIRED info_file
+    PASS_REGULAR_EXPRESSION "true_target=12 false_target=12")

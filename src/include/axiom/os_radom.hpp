@@ -20,7 +20,8 @@ inline std::uint32_t os_radom_bound(std::int64_t bound) {
 }
 
 inline std::uint64_t os_timestamp_counter() noexcept {
-#if (defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_X64))) || defined(__i386__) || defined(__x86_64__)
+#if (defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_X64))) || defined(__i386__) ||           \
+    defined(__x86_64__)
     // The intrinsic combines EDX:EAX into the full unsigned 64-bit counter.
     // Unlike MSVC's 32-bit inline assembly, it also works in x64 builds.
     return __rdtsc();
@@ -43,8 +44,7 @@ inline std::uint64_t os_radom_next() noexcept {
     return os_radom_mix(state.fetch_add(increment, std::memory_order_relaxed) + increment);
 }
 
-template<class Next>
-inline std::int64_t os_radom_sample(std::int64_t bound, Next next) {
+template <class Next> inline std::int64_t os_radom_sample(std::int64_t bound, Next next) {
     const auto divisor = static_cast<std::uint64_t>(os_radom_bound(bound));
     // Discard the incomplete bucket: the accepted 64-bit interval has a
     // length exactly divisible by bound. Unsigned subtraction wraps by design.
@@ -59,6 +59,8 @@ inline std::int64_t os_radom_sample(std::int64_t bound, Next next) {
 
 // A timestamp-seeded, thread-safe PRNG. Not cryptographically secure.
 inline std::int64_t os_radom(std::int64_t bound) {
-    return os_radom_sample(bound, [] { return os_radom_next(); });
+    return os_radom_sample(bound, [] {
+        return os_radom_next();
+    });
 }
 } // namespace axiom::detail

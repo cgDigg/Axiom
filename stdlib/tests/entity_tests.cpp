@@ -21,11 +21,11 @@ int main() {
     assert(unicode_parts[0].value() == "甲");
     assert(unicode_parts[1].value() == "乙");
     assert(unicode_parts[2].value().empty());
-    for (const auto* separator : {"", "--"}) {
+    for (const auto *separator : {"", "--"}) {
         try {
             (void)String("a-b").cut(String(separator));
             assert(false);
-        } catch (const Error& error) {
+        } catch (const Error &error) {
             assert(std::string(error.what()).find("exactly one character") != std::string::npos);
         }
     }

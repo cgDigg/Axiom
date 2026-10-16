@@ -15,7 +15,16 @@ try {
     if($LASTEXITCODE -ne 0 -or -not ($lineListing -join "`n").Contains('@unlike')){throw 'Debugger line filtering failed'}
     & $Runtime $binary
     if($LASTEXITCODE -ne 42){throw 'Runtime result mismatch'}
-    foreach($mode in @('--vm','--jit-only')){& $Runtime $mode $binary;if($LASTEXITCODE -ne 42){throw "Runtime mode failed: $mode"}}
+    foreach($mode in @('--vm','--jit-only','--just-jit')){
+        & $Runtime $mode $binary;if($LASTEXITCODE -ne 42){throw "Runtime prefix mode failed: $mode"}
+        & $Runtime $binary $mode;if($LASTEXITCODE -ne 42){throw "Runtime suffix mode failed: $mode"}
+    }
+    foreach($options in @(@('--vm','--jit-only'),@('--just-jitt'),@('--vm','--just-jit'))){
+        & $Runtime $binary @options 2>$null | Out-Null
+        if($LASTEXITCODE -eq 42){throw 'Runtime silently accepted conflicting or unknown flags'}
+    }
+    & $Runtime $binary -- --vm --just-jit
+    if($LASTEXITCODE -ne 42){throw 'Literal program arguments were not preserved'}
     [IO.File]::AppendAllText($source,"// changed`n")
     & $Debugger $binary --source $source 2>$null | Out-Null
     if($LASTEXITCODE -eq 0){throw 'Debugger accepted changed source'}

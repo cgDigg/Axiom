@@ -5,6 +5,7 @@ caller-qualifiers.fts
 classes.fts
 containers.fts
 control-flow.fts
+cpp-style.fts
 dynamic-library.fts
 entity-standard-library.fts
 enums.fts
@@ -22,6 +23,7 @@ null.fts
 operator-overloading.fts
 os-library.fts
 performance-adaptive-jit-20261014.fts
+performance-background-jit-20261016.fts
 performance-vm-aot-jit-20261011.fts
 performance.fts
 practical-standard-library.fts

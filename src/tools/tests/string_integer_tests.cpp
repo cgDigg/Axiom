@@ -18,18 +18,23 @@ namespace {
 std::filesystem::path directory;
 std::optional<axiom::AotToolchain> tools;
 unsigned test_index{};
-void require(bool condition, const std::string& message) {
-    if (!condition) throw std::runtime_error(message);
+
+void require(bool condition, const std::string &message) {
+    if (!condition)
+        throw std::runtime_error(message);
 }
-int execute(const std::filesystem::path& path) {
+
+int execute(const std::filesystem::path &path) {
 #ifdef _WIN32
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-        nullptr, nullptr, &startup, &process) != FALSE, "cannot start string integer AOT test");
+                           nullptr, nullptr, &startup, &process) != FALSE,
+            "cannot start string integer AOT test");
     auto waited = WaitForSingleObject(process.hProcess, 10000);
-    if (waited != WAIT_OBJECT_0) TerminateProcess(process.hProcess, 1);
+    if (waited != WAIT_OBJECT_0)
+        TerminateProcess(process.hProcess, 1);
     DWORD code{};
     GetExitCodeProcess(process.hProcess, &code);
     CloseHandle(process.hThread);
@@ -40,7 +45,7 @@ int execute(const std::filesystem::path& path) {
     const auto child = fork();
     require(child >= 0, "fork failed");
     if (child == 0) {
-        execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+        execl(path.c_str(), path.c_str(), static_cast<char *>(nullptr));
         _exit(127);
     }
     int status{};
@@ -48,18 +53,20 @@ int execute(const std::filesystem::path& path) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
 }
-void check(const std::string& source, int expected = 42) {
+
+void check(const std::string &source, int expected = 42) {
     auto program = axiom::compile_source(source);
     axiom::bytecode::verify(program);
     auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
     require(std::get<std::int64_t>(axiom::VirtualMachine(decoded).call("main")) == expected,
-        "string integer VM result mismatch\n" + source);
+            "string integer VM result mismatch\n" + source);
     (void)axiom::generate_aot(program);
     if (tools) {
         auto base = directory / ("case_" + std::to_string(test_index++));
         auto binary = base.string() + ".axbin";
         auto assembly = base;
-        assembly.replace_extension(axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
+        assembly.replace_extension(
+            axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
         auto object = base;
         object.replace_extension(axiom::object_file_extension());
         auto executable = base.string() + ".exe";
@@ -68,21 +75,25 @@ void check(const std::string& source, int expected = 42) {
         require(execute(executable) == expected, "string integer native result mismatch");
     }
 }
-void reject(const std::string& source, const std::string& message) {
-    try { (void)axiom::compile_source(source); }
-    catch (const axiom::SourceError& error) {
+
+void reject(const std::string &source, const std::string &message) {
+    try {
+        (void)axiom::compile_source(source);
+    } catch (const axiom::SourceError &error) {
         require(error.message().find(message) != std::string::npos, error.message());
         return;
     }
     throw std::runtime_error("expected string integer error: " + message);
 }
-}
+} // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     directory = std::filesystem::temp_directory_path() /
-        ("axiom_string_integer_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                ("axiom_string_integer_" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(directory);
-    if (argc == 3) tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
+    if (argc == 3)
+        tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
     try {
         check(R"(
 import std;
@@ -128,12 +139,14 @@ func main:int() {
     return 0;
 }
 )");
-        reject("import std; func main:int() { value a:string = string(true); return 0; }", "matching");
-        reject("import std; func main:int() { value a:string = string(1.5); return 0; }", "matching");
+        reject("import std; func main:int() { value a:string = string(true); return 0; }",
+               "matching");
+        reject("import std; func main:int() { value a:string = string(1.5); return 0; }",
+               "matching");
         std::filesystem::remove_all(directory);
         std::cout << "string integer constructor tests passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << "\nArtifacts kept in " << directory << '\n';
         return 1;
     }

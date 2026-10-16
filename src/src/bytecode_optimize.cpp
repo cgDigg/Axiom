@@ -14,9 +14,19 @@ namespace {
 struct Stack {
     std::size_t depth{};
     std::vector<bool> known;
-    std::size_t size() const { return depth; }
-    bool empty() const { return depth == 0; }
-    bool back() const { return !known.empty() && known.back(); }
+
+    std::size_t size() const {
+        return depth;
+    }
+
+    bool empty() const {
+        return depth == 0;
+    }
+
+    bool back() const {
+        return !known.empty() && known.back();
+    }
+
     void push_back(bool value) {
         if (known.size() == 64) {
             known.erase(known.begin());
@@ -24,11 +34,13 @@ struct Stack {
         known.push_back(value);
         ++depth;
     }
+
     void resize(std::size_t size) {
         const auto removed = depth - size;
         known.resize(removed >= known.size() ? 0 : known.size() - removed);
         depth = size;
     }
+
     void check_top() {
         if (known.empty()) {
             known.push_back(true);
@@ -36,52 +48,74 @@ struct Stack {
             known.back() = true;
         }
     }
-    bool operator==(const Stack&) const = default;
+
+    bool operator==(const Stack &) const = default;
 };
+
 struct State {
     std::vector<bool> locals;
     Stack stack;
-    bool operator==(const State&) const = default;
+    bool operator==(const State &) const = default;
 };
+
 struct Analysis {
     std::vector<std::optional<State>> states;
     std::vector<bool> leaders;
     std::uint32_t max_stack{};
 };
 
-[[noreturn]] void fail(const Function& function, std::uint32_t pc, const std::string& message) {
+[[noreturn]] void fail(const Function &function, std::uint32_t pc, const std::string &message) {
     throw FormatError("bytecode verification: function " + function.name + " (" + function.symbol +
-        "), instruction " + std::to_string(pc) + ": " + message);
+                      "), instruction " + std::to_string(pc) + ": " + message);
 }
 
 bool local_binary(OpCode op) {
     return (op >= OpCode::LADD && op <= OpCode::LOR && op != OpCode::LNEG) ||
-        (op >= OpCode::LBITAND && op <= OpCode::LBITXOR) || op==OpCode::LSHL || op==OpCode::LSHR;
+           (op >= OpCode::LBITAND && op <= OpCode::LBITXOR) || op == OpCode::LSHL ||
+           op == OpCode::LSHR;
 }
+
 bool stack_binary(OpCode op) {
-    return op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide || op == OpCode::modulo ||
-        (op >= OpCode::equal && op <= OpCode::greater_equal) || op == OpCode::floor_divide || (op >= OpCode::BITAND && op <= OpCode::BITXOR) || op==OpCode::SHL || op==OpCode::SHR;
+    return op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide ||
+           op == OpCode::modulo || (op >= OpCode::equal && op <= OpCode::greater_equal) ||
+           op == OpCode::floor_divide || (op >= OpCode::BITAND && op <= OpCode::BITXOR) ||
+           op == OpCode::SHL || op == OpCode::SHR;
 }
+
 std::optional<OpCode> local_operation(OpCode op) {
     switch (op) {
-    case OpCode::BITAND: return OpCode::LBITAND;
-    case OpCode::BITOR: return OpCode::LBITOR;
-    case OpCode::BITXOR: return OpCode::LBITXOR;
-    case OpCode::ADD: return OpCode::LADD;
-    case OpCode::multiply: return OpCode::LMUL;
-    case OpCode::divide: return OpCode::LDIV;
-    case OpCode::modulo: return OpCode::LMOD;
-    case OpCode::equal: return OpCode::LEQ;
-    case OpCode::not_equal: return OpCode::LNE;
-    case OpCode::less: return OpCode::LLT;
-    case OpCode::less_equal: return OpCode::LLE;
-    case OpCode::greater: return OpCode::LGT;
-    case OpCode::greater_equal: return OpCode::LGE;
-    default: return std::nullopt;
+    case OpCode::BITAND:
+        return OpCode::LBITAND;
+    case OpCode::BITOR:
+        return OpCode::LBITOR;
+    case OpCode::BITXOR:
+        return OpCode::LBITXOR;
+    case OpCode::ADD:
+        return OpCode::LADD;
+    case OpCode::multiply:
+        return OpCode::LMUL;
+    case OpCode::divide:
+        return OpCode::LDIV;
+    case OpCode::modulo:
+        return OpCode::LMOD;
+    case OpCode::equal:
+        return OpCode::LEQ;
+    case OpCode::not_equal:
+        return OpCode::LNE;
+    case OpCode::less:
+        return OpCode::LLT;
+    case OpCode::less_equal:
+        return OpCode::LLE;
+    case OpCode::greater:
+        return OpCode::LGT;
+    case OpCode::greater_equal:
+        return OpCode::LGE;
+    default:
+        return std::nullopt;
     }
 }
 
-Analysis analyze(const Program& program, const Function& function) {
+Analysis analyze(const Program &program, const Function &function) {
     Analysis result;
     if (function.code_count == 0) {
         return result;
@@ -106,16 +140,18 @@ Analysis analyze(const Program& program, const Function& function) {
         }
     };
     for (auto pc = begin; pc < end; ++pc) {
-        const auto& instruction = program.code[pc];
+        const auto &instruction = program.code[pc];
         const auto op = instruction.opcode;
         if (op == OpCode::LLCL || op == OpCode::SLCL || op == OpCode::free_local ||
-            op == OpCode::LNEG || op == OpCode::LBITNOT || op == OpCode::LIFJUMP || local_binary(op)) {
+            op == OpCode::LNEG || op == OpCode::LBITNOT || op == OpCode::LIFJUMP ||
+            local_binary(op)) {
             local(pc, instruction.a);
         }
         if (local_binary(op)) {
             local(pc, instruction.b);
         }
-        if (op == OpCode::LCALL || op == OpCode::LNEG || op == OpCode::LBITNOT || local_binary(op)) {
+        if (op == OpCode::LCALL || op == OpCode::LNEG || op == OpCode::LBITNOT ||
+            local_binary(op)) {
             local(pc, instruction.c);
         }
         if (op == OpCode::call || op == OpCode::LCALL) {
@@ -143,8 +179,8 @@ Analysis analyze(const Program& program, const Function& function) {
         }
     }
     std::deque<std::uint32_t> pending;
-    auto merge = [&](std::uint32_t pc, const State& incoming) {
-        auto& existing = result.states[pc - begin];
+    auto merge = [&](std::uint32_t pc, const State &incoming) {
+        auto &existing = result.states[pc - begin];
         if (!existing) {
             existing = incoming;
             pending.push_back(pc);
@@ -160,7 +196,8 @@ Analysis analyze(const Program& program, const Function& function) {
         const auto known = std::min(combined.stack.known.size(), incoming.stack.known.size());
         std::vector<bool> intersection(known);
         for (std::size_t index = 0; index < known; ++index) {
-            intersection[index] = combined.stack.known[combined.stack.known.size() - known + index] &&
+            intersection[index] =
+                combined.stack.known[combined.stack.known.size() - known + index] &&
                 incoming.stack.known[incoming.stack.known.size() - known + index];
         }
         combined.stack.known = std::move(intersection);
@@ -176,7 +213,7 @@ Analysis analyze(const Program& program, const Function& function) {
         const auto pc = pending.front();
         pending.pop_front();
         auto state = *result.states[pc - begin];
-        const auto& instruction = program.code[pc];
+        const auto &instruction = program.code[pc];
         const auto op = instruction.opcode;
         auto consume = [&](std::size_t count) {
             if (state.stack.size() < count) {
@@ -190,11 +227,12 @@ Analysis analyze(const Program& program, const Function& function) {
             state.stack.push_back(true);
             break;
         case OpCode::call_indirect:
-            consume(static_cast<std::size_t>(instruction.b)+1);
+            consume(static_cast<std::size_t>(instruction.b) + 1);
             state.stack.push_back(false);
             break;
         case OpCode::constant:
-            state.stack.push_back(!std::holds_alternative<std::monostate>(program.constants[instruction.a]));
+            state.stack.push_back(
+                !std::holds_alternative<std::monostate>(program.constants[instruction.a]));
             break;
         case OpCode::LLCL:
             state.locals[instruction.a] = true; // Successful load checks initialization.
@@ -319,7 +357,8 @@ Analysis analyze(const Program& program, const Function& function) {
             }
             break;
         }
-        result.max_stack = std::max(result.max_stack, static_cast<std::uint32_t>(state.stack.size()));
+        result.max_stack =
+            std::max(result.max_stack, static_cast<std::uint32_t>(state.stack.size()));
         if (!terminal) {
             if (pc + 1 == end) {
                 fail(function, pc, "reachable function end without RET or throw");
@@ -330,20 +369,22 @@ Analysis analyze(const Program& program, const Function& function) {
     return result;
 }
 
-bool plain(const Instruction& instruction) {
+bool plain(const Instruction &instruction) {
     return instruction.format == 0 && instruction.flags == 0;
 }
 
-bool optimize_pass(Program& program, OptimizationStats& stats) {
+bool optimize_pass(Program &program, OptimizationStats &stats) {
     std::vector<bool> removed(program.code.size());
     bool changed{};
-    for (auto& function : program.functions) {
+    for (auto &function : program.functions) {
         const auto analysis = analyze(program, function);
         function.max_stack = analysis.max_stack;
         const auto begin = function.code_offset;
         const auto end = begin + function.code_count;
-        const bool protected_function = std::any_of(program.code.begin() + begin, program.code.begin() + end,
-            [](const auto& instruction) { return instruction.opcode == OpCode::try_begin; });
+        const bool protected_function = std::any_of(
+            program.code.begin() + begin, program.code.begin() + end, [](const auto &instruction) {
+                return instruction.opcode == OpCode::try_begin;
+            });
         auto window = [&](std::uint32_t pc, std::uint32_t count) {
             if (count > end - pc) {
                 return false;
@@ -364,8 +405,8 @@ bool optimize_pass(Program& program, OptimizationStats& stats) {
             if (removed[pc]) {
                 continue;
             }
-            auto& first = program.code[pc];
-            const auto& incoming = analysis.states[pc - begin];
+            auto &first = program.code[pc];
+            const auto &incoming = analysis.states[pc - begin];
             if (!incoming || (first.opcode == OpCode::nop && plain(first))) {
                 erase(pc, 1);
                 continue;
@@ -375,7 +416,7 @@ bool optimize_pass(Program& program, OptimizationStats& stats) {
                     auto destination = first.a;
                     std::set<std::uint32_t> visited{pc};
                     while (program.code[destination].opcode == OpCode::jump &&
-                        plain(program.code[destination]) && visited.insert(destination).second) {
+                           plain(program.code[destination]) && visited.insert(destination).second) {
                         destination = program.code[destination].a;
                     }
                     if (!visited.contains(destination) && first.a != destination) {
@@ -392,48 +433,56 @@ bool optimize_pass(Program& program, OptimizationStats& stats) {
             if (!window(pc, 2)) {
                 continue;
             }
-            auto& second = program.code[pc + 1];
+            auto &second = program.code[pc + 1];
             if (first.opcode == OpCode::SLCL && plain(first) && second.opcode == OpCode::LLCL &&
                 plain(second) && first.a == second.a) {
                 first.flags = local_store_keep_flag;
                 program.minor = std::max<std::uint16_t>(program.minor, 3);
                 erase(pc + 1, 1);
-            } else if (first.opcode == OpCode::LLCL && plain(first) && second.opcode == OpCode::SLCL &&
-                plain(second) && first.a == second.a && incoming->locals[first.a]) {
+            } else if (first.opcode == OpCode::LLCL && plain(first) &&
+                       second.opcode == OpCode::SLCL && plain(second) && first.a == second.a &&
+                       incoming->locals[first.a]) {
                 erase(pc, 2);
             } else if (second.opcode == OpCode::pop && plain(second)) {
                 if ((first.opcode == OpCode::constant && plain(first)) ||
                     (first.opcode == OpCode::LLCL && plain(first) && incoming->locals[first.a])) {
                     erase(pc, 2);
                 } else if (first.opcode == OpCode::SLCL && first.flags == local_store_keep_flag &&
-                    !incoming->stack.empty() && incoming->stack.back()) {
+                           !incoming->stack.empty() && incoming->stack.back()) {
                     first.flags = 0;
                     erase(pc + 1, 1);
                 }
             } else if (first.opcode == OpCode::constant && plain(first) &&
-                second.opcode == OpCode::BR && plain(second) &&
-                std::holds_alternative<bool>(program.constants[first.a])) {
-                first = {OpCode::jump, 0, 0, std::get<bool>(program.constants[first.a]) ? second.a : second.b};
+                       second.opcode == OpCode::BR && plain(second) &&
+                       std::holds_alternative<bool>(program.constants[first.a])) {
+                first = {OpCode::jump, 0, 0,
+                         std::get<bool>(program.constants[first.a]) ? second.a : second.b};
                 erase(pc + 1, 1);
-            } else if (first.opcode == OpCode::call && plain(first) && second.opcode == OpCode::SLCL &&
-                plain(second) && second.a < 16) {
+            } else if (first.opcode == OpCode::call && plain(first) &&
+                       second.opcode == OpCode::SLCL && plain(second) && second.a < 16) {
                 first = {OpCode::LCALL, 0, 0, first.a, first.b, second.a};
                 erase(pc + 1, 1);
             } else if (first.opcode == OpCode::LLCL && plain(first) && first.a < 16 &&
-                second.opcode == OpCode::BR && plain(second)) {
+                       second.opcode == OpCode::BR && plain(second)) {
                 first = {OpCode::LIFJUMP, 0, 0, first.a, second.a, second.b};
                 erase(pc + 1, 1);
-            } else if (window(pc, 4) && first.opcode == OpCode::LLCL && plain(first) && first.a < 16 &&
-                second.opcode == OpCode::LLCL && plain(second) && second.a < 16 &&
-                plain(program.code[pc + 2]) && local_operation(program.code[pc + 2].opcode) &&
-                program.code[pc + 3].opcode == OpCode::SLCL && plain(program.code[pc + 3]) &&
-                program.code[pc + 3].a < 16) {
-                first = {*local_operation(program.code[pc + 2].opcode), 0, 0, first.a, second.a,
-                    program.code[pc + 3].a};
+            } else if (window(pc, 4) && first.opcode == OpCode::LLCL && plain(first) &&
+                       first.a < 16 && second.opcode == OpCode::LLCL && plain(second) &&
+                       second.a < 16 && plain(program.code[pc + 2]) &&
+                       local_operation(program.code[pc + 2].opcode) &&
+                       program.code[pc + 3].opcode == OpCode::SLCL && plain(program.code[pc + 3]) &&
+                       program.code[pc + 3].a < 16) {
+                first = {*local_operation(program.code[pc + 2].opcode),
+                         0,
+                         0,
+                         first.a,
+                         second.a,
+                         program.code[pc + 3].a};
                 erase(pc + 1, 3);
-            } else if (window(pc, 3) && first.opcode == OpCode::LLCL && plain(first) && first.a < 16 &&
-                second.opcode == OpCode::negate && plain(second) && program.code[pc + 2].opcode == OpCode::SLCL &&
-                plain(program.code[pc + 2]) && program.code[pc + 2].a < 16) {
+            } else if (window(pc, 3) && first.opcode == OpCode::LLCL && plain(first) &&
+                       first.a < 16 && second.opcode == OpCode::negate && plain(second) &&
+                       program.code[pc + 2].opcode == OpCode::SLCL && plain(program.code[pc + 2]) &&
+                       program.code[pc + 2].a < 16) {
                 first = {OpCode::LNEG, 0, 0, first.a, 0, program.code[pc + 2].a};
                 erase(pc + 1, 2);
             }
@@ -469,7 +518,7 @@ bool optimize_pass(Program& program, OptimizationStats& stats) {
         }
         compacted.push_back(instruction);
     }
-    for (auto& function : program.functions) {
+    for (auto &function : program.functions) {
         const auto end = function.code_offset + function.code_count;
         function.code_count = relocated[end] - relocated[function.code_offset];
         function.code_offset = relocated[function.code_offset];
@@ -477,13 +526,14 @@ bool optimize_pass(Program& program, OptimizationStats& stats) {
     program.code = std::move(compacted);
     return true;
 }
-}
+} // namespace
 
-void verify(const Program& program) {
+void verify(const Program &program) {
     validate(program);
     std::vector<bool> owned(program.code.size());
-    for (const auto& function : program.functions) {
-        for (auto pc = function.code_offset; pc < function.code_offset + function.code_count; ++pc) {
+    for (const auto &function : program.functions) {
+        for (auto pc = function.code_offset; pc < function.code_offset + function.code_count;
+             ++pc) {
             if (owned[pc]) {
                 fail(function, pc, "overlapping function code ranges");
             }
@@ -493,7 +543,7 @@ void verify(const Program& program) {
     }
 }
 
-OptimizationStats optimize(Program& program) {
+OptimizationStats optimize(Program &program) {
     verify(program);
     OptimizationStats stats;
     stats.instructions_before = program.code.size();
@@ -505,4 +555,4 @@ OptimizationStats optimize(Program& program) {
     stats.instructions_after = program.code.size();
     return stats;
 }
-}
+} // namespace axiom::bytecode

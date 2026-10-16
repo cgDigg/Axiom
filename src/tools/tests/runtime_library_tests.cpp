@@ -9,10 +9,11 @@
 #include <string>
 
 namespace {
-void require(bool condition, const std::string& message) {
-    if (!condition) throw std::runtime_error(message);
+void require(bool condition, const std::string &message) {
+    if (!condition)
+        throw std::runtime_error(message);
 }
-}
+} // namespace
 
 int main() {
     namespace fs = std::filesystem;
@@ -41,32 +42,32 @@ int main() {
 
         char error[1024]{};
         require(std::string(axiom_core_version()) == VERSION,
-            std::string("unexpected core version: ") + axiom_core_version());
-        require(axiom_core_compile(source.string().c_str(), binary.string().c_str(),
-                    error, sizeof(error)) == 0,
-            std::string("compile failed: ") + error);
+                std::string("unexpected core version: ") + axiom_core_version());
+        require(axiom_core_compile(source.string().c_str(), binary.string().c_str(), error,
+                                   sizeof(error)) == 0,
+                std::string("compile failed: ") + error);
 
-        const char* arguments[] = {"first", "second"};
+        const char *arguments[] = {"first", "second"};
         std::int64_t result = -1;
-        require(axiom_core_run(binary.string().c_str(), 2, arguments, &result,
-                    error, sizeof(error)) == 0,
-            std::string("run failed: ") + error);
+        require(axiom_core_run(binary.string().c_str(), 2, arguments, &result, error,
+                               sizeof(error)) == 0,
+                std::string("run failed: ") + error);
         require(result == 2, "the VM did not receive the supplied argument list");
 
         require(std::string(axiom_core_aot_assembly_syntax()) == "masm" ||
-                std::string(axiom_core_aot_assembly_syntax()) == "gas",
-            "AxiomCore returned an invalid assembly syntax");
+                    std::string(axiom_core_aot_assembly_syntax()) == "gas",
+                "AxiomCore returned an invalid assembly syntax");
         require(axiom_core_generate_aot(binary.string().c_str(), assembly_output.string().c_str(),
-                    object_output.string().c_str(), linked_output.string().c_str(),
-                    AXIOM_TEST_ASSEMBLER, AXIOM_TEST_LINKER, 0, 0,
-                    error, sizeof(error)) == 0,
-            std::string("native os generation failed: ") + error);
+                                        object_output.string().c_str(),
+                                        linked_output.string().c_str(), AXIOM_TEST_ASSEMBLER,
+                                        AXIOM_TEST_LINKER, 0, 0, error, sizeof(error)) == 0,
+                std::string("native os generation failed: ") + error);
         {
             std::ifstream assembly(assembly_output);
             const std::string code{std::istreambuf_iterator<char>(assembly), {}};
             require(code.find("axiom_native_builtin_62") != std::string::npos &&
-                code.find("axiom_aot_execute") == std::string::npos,
-                "os.argv must call the entity native library without a VM fallback");
+                        code.find("axiom_aot_execute") == std::string::npos,
+                    "os.argv must call the entity native library without a VM fallback");
         }
         {
             std::ofstream stream(source);
@@ -74,21 +75,22 @@ int main() {
                       "    return 42;\n"
                       "}\n";
         }
-        require(axiom_core_compile(source.string().c_str(), binary.string().c_str(),
-                    error, sizeof(error)) == 0,
-            std::string("scalar compile failed: ") + error);
+        require(axiom_core_compile(source.string().c_str(), binary.string().c_str(), error,
+                                   sizeof(error)) == 0,
+                std::string("scalar compile failed: ") + error);
         require(axiom_core_generate_aot(binary.string().c_str(), assembly_output.string().c_str(),
-                    object_output.string().c_str(), linked_output.string().c_str(),
-                    AXIOM_TEST_ASSEMBLER, AXIOM_TEST_LINKER, 0, 0,
-                    error, sizeof(error)) == 0,
-            std::string("AOT generation failed: ") + error);
-        require(fs::exists(assembly_output) && fs::exists(object_output) && fs::exists(linked_output),
-            "AOT assembly pipeline outputs were not created");
+                                        object_output.string().c_str(),
+                                        linked_output.string().c_str(), AXIOM_TEST_ASSEMBLER,
+                                        AXIOM_TEST_LINKER, 0, 0, error, sizeof(error)) == 0,
+                std::string("AOT generation failed: ") + error);
+        require(fs::exists(assembly_output) && fs::exists(object_output) &&
+                    fs::exists(linked_output),
+                "AOT assembly pipeline outputs were not created");
 
         require(axiom_core_compile("", binary.string().c_str(), error, sizeof(error)) != 0,
-            "an empty source path should fail");
+                "an empty source path should fail");
         require(error[0] != '\0', "a failed call should describe the error");
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         fs::remove_all(directory);
         std::cerr << "runtime library test: " << error.what() << '\n';
         return 1;

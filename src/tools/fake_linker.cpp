@@ -6,7 +6,7 @@
 
 namespace {
 
-std::string read_file(const std::filesystem::path& path) {
+std::string read_file(const std::filesystem::path &path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {
         throw std::runtime_error("cannot open object input: " + path.string());
@@ -14,10 +14,8 @@ std::string read_file(const std::filesystem::path& path) {
     return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
 }
 
-void write_linked_output(const std::filesystem::path& output,
-    const std::filesystem::path& input,
-    std::string_view kind,
-    std::string_view object) {
+void write_linked_output(const std::filesystem::path &output, const std::filesystem::path &input,
+                         std::string_view kind, std::string_view object) {
     if (!output.parent_path().empty()) {
         std::filesystem::create_directories(output.parent_path());
     }
@@ -36,7 +34,7 @@ void write_linked_output(const std::filesystem::path& output,
 
 } // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     try {
         std::filesystem::path input;
         std::filesystem::path output;
@@ -55,10 +53,9 @@ int main(int argc, char** argv) {
                 kind = argv[index];
             } else if (argument == "/NOLOGO" || argument == "/NOENTRY" ||
                        argument == "/NODEFAULTLIB" || argument == "/SUBSYSTEM:CONSOLE" ||
-                       argument == "/ENTRY:axiom_aot_entry" ||
-                       argument == "--export-all-symbols" || argument == "-lkernel32" ||
-                       argument.starts_with("-L") || argument.ends_with(".lib") ||
-                       argument.ends_with(".Lib") ||
+                       argument == "/ENTRY:axiom_aot_entry" || argument == "--export-all-symbols" ||
+                       argument == "-lkernel32" || argument.starts_with("-L") ||
+                       argument.ends_with(".lib") || argument.ends_with(".Lib") ||
                        argument.starts_with("/EXPORT:")) {
                 continue;
             } else if (argument == "--entry" || argument == "--subsystem" || argument == "-e" ||
@@ -69,7 +66,8 @@ int main(int argc, char** argv) {
             } else if (argument == "-platform_version") {
                 index += 3;
                 if (index >= argc) {
-                    throw std::runtime_error("-platform_version requires platform, minimum and SDK versions");
+                    throw std::runtime_error(
+                        "-platform_version requires platform, minimum and SDK versions");
                 }
             } else if (argument == "/DLL" || argument == "--dll" || argument == "-shared" ||
                        argument == "-dylib") {
@@ -83,7 +81,8 @@ int main(int argc, char** argv) {
             }
         }
         if (input.empty() || output.empty()) {
-            throw std::runtime_error("usage: axiom-ld <object> -o <output> --kind <executable|library>");
+            throw std::runtime_error(
+                "usage: axiom-ld <object> -o <output> --kind <executable|library>");
         }
         if (kind.empty()) {
             kind = "executable";
@@ -98,7 +97,7 @@ int main(int argc, char** argv) {
         write_linked_output(output, input, kind, object);
         std::cout << "placeholder linked " << input.string() << " -> " << output.string() << '\n';
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << "linker error: " << error.what() << '\n';
         return 1;
     }

@@ -19,21 +19,25 @@ namespace {
 std::filesystem::path directory;
 std::optional<axiom::AotToolchain> tools;
 unsigned test_index{};
-void require(bool condition, const std::string& message) {
-    if (!condition) throw std::runtime_error(message);
+
+void require(bool condition, const std::string &message) {
+    if (!condition)
+        throw std::runtime_error(message);
 }
-int execute(const std::filesystem::path& path) {
+
+int execute(const std::filesystem::path &path) {
 #ifdef _WIN32
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     const auto previous_mode = SetErrorMode(GetErrorMode() | SEM_NOGPFAULTERRORBOX);
-    const auto created = CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-        nullptr, nullptr, &startup, &process);
+    const auto created = CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE,
+                                        CREATE_NO_WINDOW, nullptr, nullptr, &startup, &process);
     SetErrorMode(previous_mode);
     require(created != FALSE, "cannot start bitwise not AOT test");
     auto waited = WaitForSingleObject(process.hProcess, 10000);
-    if (waited != WAIT_OBJECT_0) TerminateProcess(process.hProcess, 1);
+    if (waited != WAIT_OBJECT_0)
+        TerminateProcess(process.hProcess, 1);
     DWORD code{};
     GetExitCodeProcess(process.hProcess, &code);
     CloseHandle(process.hThread);
@@ -44,7 +48,7 @@ int execute(const std::filesystem::path& path) {
     const auto child = fork();
     require(child >= 0, "fork failed");
     if (child == 0) {
-        execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+        execl(path.c_str(), path.c_str(), static_cast<char *>(nullptr));
         _exit(127);
     }
     int status{};
@@ -52,18 +56,20 @@ int execute(const std::filesystem::path& path) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
 }
-void check(const std::string& source, int expected = 42) {
+
+void check(const std::string &source, int expected = 42) {
     auto program = axiom::compile_source(source);
     axiom::bytecode::verify(program);
     auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
     require(std::get<std::int64_t>(axiom::VirtualMachine(decoded).call("main")) == expected,
-        "bitwise not VM result mismatch\n" + source);
+            "bitwise not VM result mismatch\n" + source);
     (void)axiom::generate_aot(program);
     if (tools) {
         auto base = directory / ("case_" + std::to_string(test_index++));
         auto binary = base.string() + ".axbin";
         auto assembly = base;
-        assembly.replace_extension(axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
+        assembly.replace_extension(
+            axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
         auto object = base;
         object.replace_extension(axiom::object_file_extension());
         auto executable = base.string() + ".exe";
@@ -72,21 +78,25 @@ void check(const std::string& source, int expected = 42) {
         require(execute(executable) == expected, "bitwise not native result mismatch");
     }
 }
-void reject(const std::string& source, const std::string& message) {
-    try { (void)axiom::compile_source(source); }
-    catch (const axiom::SourceError& error) {
+
+void reject(const std::string &source, const std::string &message) {
+    try {
+        (void)axiom::compile_source(source);
+    } catch (const axiom::SourceError &error) {
         require(error.message().find(message) != std::string::npos, error.message());
         return;
     }
     throw std::runtime_error("expected bitwise not error: " + message);
 }
-}
+} // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     directory = std::filesystem::temp_directory_path() /
-        ("axiom_bitnot_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                ("axiom_bitnot_" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(directory);
-    if (argc == 3) tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
+    if (argc == 3)
+        tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
     try {
         check(R"(
 func main:int() {
@@ -186,12 +196,15 @@ func main:int() {
     return 0;
 }
 )");
-        reject("func main:int() { return !true; }","! operand");
-        reject("func main:int() { return !1.5; }","! operand");
-        reject("func !:int(n:int) { return n; } func main:int() { return 0; }","operator marker");
-        reject("class X { func init:void() { return; } func !:operator int(self,n:int) { return n; } } func main:int() { return 0; }","requires only self");
-        reject("func bad:const int() { return !4294967296; } func main:int() { return bad(); }","range");
-        auto runtime=axiom::compile_source(R"(
+        reject("func main:int() { return !true; }", "! operand");
+        reject("func main:int() { return !1.5; }", "! operand");
+        reject("func !:int(n:int) { return n; } func main:int() { return 0; }", "operator marker");
+        reject(
+            "class X { func init:void() { return; } func !:operator int(self,n:int) { return n; } } func main:int() { return 0; }",
+            "requires only self");
+        reject("func bad:const int() { return !4294967296; } func main:int() { return bad(); }",
+               "range");
+        auto runtime = axiom::compile_source(R"(
 func invert:int(n:int) {
     value ignored:int=n&255;
     value result:int=!n;
@@ -199,46 +212,61 @@ func invert:int(n:int) {
 }
 func main:int() { return invert(4294967296); }
 )");
-        require(runtime.minor==6,"bitnot must upgrade mixed binary/unary bytecode to 1.6");
-        require(std::any_of(runtime.code.begin(),runtime.code.end(),[](const auto& op){return op.opcode==axiom::bytecode::OpCode::LBITNOT;}),"local BITNOT was not generated");
+        require(runtime.minor == 6, "bitnot must upgrade mixed binary/unary bytecode to 1.6");
+        require(std::any_of(runtime.code.begin(), runtime.code.end(),
+                            [](const auto &op) {
+                                return op.opcode == axiom::bytecode::OpCode::LBITNOT;
+                            }),
+                "local BITNOT was not generated");
         bool failed{};
-        try { (void)axiom::VirtualMachine(runtime).call("main"); }
-        catch(const axiom::SourceError& error){failed=error.message().find("range")!=std::string::npos;}
-        require(failed,"integer complement must not escape int range");
-        auto old=runtime;
-        old.minor=5;
-        bool invalid_version{};
-        try{(void)axiom::bytecode::encode(old);}catch(const axiom::bytecode::FormatError&){invalid_version=true;}
-        require(invalid_version,"BITNOT accepted in AXBIN 1.5");
-        if(tools){
-            auto file=directory/"overflow.axbin";
-            axiom::bytecode::write_file(runtime,file);
-            auto assembly=directory/("overflow"+std::string(axiom::assembly_file_extension(axiom::configured_assembly_syntax())));
-            auto object=directory/("overflow"+std::string(axiom::object_file_extension()));
-            auto executable=directory/"overflow.exe";
-            axiom::build_aot(file,assembly,object,executable,*tools);
-            require(execute(executable)<0,"native bitnot overflow must trap");
+        try {
+            (void)axiom::VirtualMachine(runtime).call("main");
+        } catch (const axiom::SourceError &error) {
+            failed = error.message().find("range") != std::string::npos;
         }
-        auto library=directory/"unary.ax";
+        require(failed, "integer complement must not escape int range");
+        auto old = runtime;
+        old.minor = 5;
+        bool invalid_version{};
+        try {
+            (void)axiom::bytecode::encode(old);
+        } catch (const axiom::bytecode::FormatError &) {
+            invalid_version = true;
+        }
+        require(invalid_version, "BITNOT accepted in AXBIN 1.5");
+        if (tools) {
+            auto file = directory / "overflow.axbin";
+            axiom::bytecode::write_file(runtime, file);
+            auto assembly = directory / ("overflow" + std::string(axiom::assembly_file_extension(
+                                                          axiom::configured_assembly_syntax())));
+            auto object = directory / ("overflow" + std::string(axiom::object_file_extension()));
+            auto executable = directory / "overflow.exe";
+            axiom::build_aot(file, assembly, object, executable, *tools);
+            require(execute(executable) < 0, "native bitnot overflow must trap");
+        }
+        auto library = directory / "unary.ax";
         std::ofstream(library) << R"(
 export;
 func !:operator int(n:int) { return n+1; }
 )";
-        auto artifacts=axiom::compile_library_file(library);
-        require(artifacts.symbols.find("!|free_operator|")!=std::string::npos,"unary ! metadata is missing");
-        std::ofstream(directory/"unary.symbol") << artifacts.symbols;
-        axiom::bytecode::write_file(artifacts.program,directory/"unary.axbin");
-        auto source=directory/"main.ax";
+        auto artifacts = axiom::compile_library_file(library);
+        require(artifacts.symbols.find("!|free_operator|") != std::string::npos,
+                "unary ! metadata is missing");
+        std::ofstream(directory / "unary.symbol") << artifacts.symbols;
+        axiom::bytecode::write_file(artifacts.program, directory / "unary.axbin");
+        auto source = directory / "main.ax";
         std::ofstream(source) << R"(
 from local import unary;
 func main:int() { return !41; }
 )";
-        auto imported=axiom::compile_file(source);
-        require(std::get<std::int64_t>(axiom::VirtualMachine(imported,directory).call("main"))==42,"unary bitnot library import failed");
+        auto imported = axiom::compile_file(source);
+        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
+                    42,
+                "unary bitnot library import failed");
         std::filesystem::remove_all(directory);
         std::cout << "bitwise not tests passed\n";
         return 0;
-    }catch(const std::exception& error){
+    } catch (const std::exception &error) {
         std::cerr << error.what() << "\nArtifacts kept in " << directory << '\n';
         return 1;
     }

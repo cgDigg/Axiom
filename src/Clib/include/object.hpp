@@ -7,14 +7,14 @@ namespace Axiom {
 using Int = std::int64_t;
 using Float = double;
 using Bool = bool;
-using Str = const char*;
-using String = const char*;
+using Str = const char *;
+using String = const char *;
 using Void = void;
 using Byte = std::uint8_t;
-}
+} // namespace Axiom
 
 #if defined(_WIN32)
-#  define AXIOM_C_EXPORT extern "C" __declspec(dllexport)
+#define AXIOM_C_EXPORT extern "C" __declspec(dllexport)
 #else
-#  define AXIOM_C_EXPORT extern "C" __attribute__((visibility("default")))
+#define AXIOM_C_EXPORT extern "C" __attribute__((visibility("default")))
 #endif

@@ -7,7 +7,7 @@
 
 namespace {
 
-std::string read_file(const std::filesystem::path& path) {
+std::string read_file(const std::filesystem::path &path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {
         throw std::runtime_error("cannot open assembly input: " + path.string());
@@ -24,10 +24,8 @@ std::uint64_t fnv1a(std::string_view value) {
     return result;
 }
 
-void write_object(const std::filesystem::path& output,
-    const std::filesystem::path& input,
-    std::string_view syntax,
-    std::string_view source) {
+void write_object(const std::filesystem::path &output, const std::filesystem::path &input,
+                  std::string_view syntax, std::string_view source) {
     if (!output.parent_path().empty()) {
         std::filesystem::create_directories(output.parent_path());
     }
@@ -47,7 +45,7 @@ void write_object(const std::filesystem::path& output,
 
 } // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     try {
         std::filesystem::path input;
         std::filesystem::path output;
@@ -93,14 +91,16 @@ int main(int argc, char** argv) {
         if (syntax != "masm" && syntax != "gas") {
             throw std::runtime_error("unsupported placeholder assembly syntax: " + syntax);
         }
-        const auto marker = syntax == "masm" ? "; axiom-aot-syntax: masm" : "# axiom-aot-syntax: gas";
+        const auto marker =
+            syntax == "masm" ? "; axiom-aot-syntax: masm" : "# axiom-aot-syntax: gas";
         if (!source.starts_with(marker)) {
             throw std::runtime_error("assembly syntax marker does not match --syntax");
         }
         write_object(output, input, syntax, source);
-        std::cout << "placeholder assembled " << input.string() << " -> " << output.string() << '\n';
+        std::cout << "placeholder assembled " << input.string() << " -> " << output.string()
+                  << '\n';
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << "assembler error: " << error.what() << '\n';
         return 1;
     }

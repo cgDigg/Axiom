@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>17. 调用者限定符 &#8212; Axiom  documentation</title>
+    <title>18. 调用者限定符 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="18. 类、成员与继承" href="classes.html" />
-    <link rel="prev" title="16. 泛型与编译期分支" href="generics.html" />
+    <link rel="next" title="19. 类、成员与继承" href="classes.html" />
+    <link rel="prev" title="17. 泛型与编译期分支" href="generics.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">17. </span>调用者限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">18. </span>调用者限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
-<h2><span class="section-number">17.1. </span>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">18.1. </span>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>名称前可以使用 <code class="docutils literal notranslate"><span class="pre">限定符$名称</span></code> 明确指定查找范围。变量读取、赋值目标以及函数调用
 使用同一套写法：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>local$total
@@ -51,7 +51,7 @@ lib_math$add(20, 22)
 <code class="docutils literal notranslate"><span class="pre">enum$</span></code> 属于另一组语法，参见 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">17.2. </span>支持的限定符<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">18.2. </span>支持的限定符<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">local$</span></code></dt><dd><p>选择当前函数中声明的局部变量，不包括形参。Axiom 目前不支持局部函数，因此
 <code class="docutils literal notranslate"><span class="pre">local$name()</span></code> 会报错。</p>
@@ -72,7 +72,7 @@ lib_math$add(20, 22)
 </dl>
 </section>
 <section id="id4">
-<h2><span class="section-number">17.3. </span>示例<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">18.3. </span>示例<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value score:const int = 1;
 
 func helper:int() { return 2; }
@@ -106,7 +106,7 @@ class Box {
 </div>
 </section>
 <section id="id5">
-<h2><span class="section-number">17.4. </span>二义性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">18.4. </span>二义性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>不写 <code class="docutils literal notranslate"><span class="pre">$</span></code> 限定符时，编译器收集当前可见的同名候选。多个候选都匹配时会在编译期
 报告二义性，不会按照某个隐式优先级任选一个。例如局部变量与全局常量同名，或两个
 导入库都导出同签名函数时，必须加限定符：</p>
@@ -150,49 +150,51 @@ func main:int() {
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
-<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">11. inline 与 const 函数教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">12. 注解、调试映射与 AsmJit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">13. 自适应热点 JIT（1.7.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">14. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">15. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">16. 泛型与编译期分支</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">17. 调用者限定符</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">17.1. 用途</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">17.2. 支持的限定符</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">17.3. 示例</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">17.4. 二义性</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">2. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">3. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">4. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">5. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">6. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">7. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">8. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">9. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">10. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">11. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">12. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">13. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">14. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">15. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">16. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">17. 泛型与编译期分支</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">18. 调用者限定符</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">18.1. 用途</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">18.2. 支持的限定符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">18.3. 示例</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">18.4. 二义性</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">18. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">19. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">20. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">21. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">22. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">23. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">24. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">25. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">26. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">27. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">28. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">29. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">30. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">19. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">20. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">21. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">22. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">23. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">24. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">25. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">26. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">27. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">28. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">29. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">30. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">31. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">32. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="generics.html" title="previous chapter"><span class="section-number">16. </span>泛型与编译期分支</a></li>
-      <li>Next: <a href="classes.html" title="next chapter"><span class="section-number">18. </span>类、成员与继承</a></li>
+      <li>Previous: <a href="generics.html" title="previous chapter"><span class="section-number">17. </span>泛型与编译期分支</a></li>
+      <li>Next: <a href="classes.html" title="next chapter"><span class="section-number">19. </span>类、成员与继承</a></li>
   </ul></li>
 </ul>
 </div>

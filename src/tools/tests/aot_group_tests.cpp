@@ -22,15 +22,15 @@
 
 namespace {
 
-void require(bool condition, const std::string& message) {
+void require(bool condition, const std::string &message) {
     if (!condition) {
         throw std::runtime_error(message);
     }
 }
 
 class Library {
-public:
-    explicit Library(const std::filesystem::path& path) {
+  public:
+    explicit Library(const std::filesystem::path &path) {
 #ifdef _WIN32
         handle = LoadLibraryW(path.c_str());
 #else
@@ -38,6 +38,7 @@ public:
 #endif
         require(handle != nullptr, "cannot load native object library");
     }
+
     ~Library() {
 #ifdef _WIN32
         FreeLibrary(handle);
@@ -45,8 +46,9 @@ public:
         dlclose(handle);
 #endif
     }
-    template<class Result, class... Arguments>
-    Result call(const std::string& name, Arguments... arguments) {
+
+    template <class Result, class... Arguments>
+    Result call(const std::string &name, Arguments... arguments) {
 #ifdef _WIN32
         auto pointer = GetProcAddress(handle, name.c_str());
 #else
@@ -55,29 +57,31 @@ public:
         require(pointer != nullptr, "missing native object export " + name);
         return reinterpret_cast<Result (*)(Arguments...)>(pointer)(arguments...);
     }
-private:
+
+  private:
 #ifdef _WIN32
     HMODULE handle{};
 #else
-    void* handle{};
+    void *handle{};
 #endif
 };
 
-std::string text(const axiom_native_str* value) {
+std::string text(const axiom_native_str *value) {
     require(value != nullptr && value->size <= 512, "invalid native string");
-    return {reinterpret_cast<const char*>(value + 1), static_cast<std::size_t>(value->size)};
+    return {reinterpret_cast<const char *>(value + 1), static_cast<std::size_t>(value->size)};
 }
 
-bool trapped(const std::filesystem::path& self, const std::filesystem::path& library,
-    const std::string& fault) {
+bool trapped(const std::filesystem::path &self, const std::filesystem::path &library,
+             const std::string &fault) {
 #ifdef _WIN32
     auto command = L"\"" + self.wstring() + L"\" --fault \"" + library.wstring() + L"\" " +
-        std::wstring(fault.begin(), fault.end());
+                   std::wstring(fault.begin(), fault.end());
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     require(CreateProcessW(self.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-                nullptr, nullptr, &startup, &process) != FALSE, "cannot launch native fault test");
+                           nullptr, nullptr, &startup, &process) != FALSE,
+            "cannot launch native fault test");
     const auto wait = WaitForSingleObject(process.hProcess, 10000);
     if (wait != WAIT_OBJECT_0) {
         TerminateProcess(process.hProcess, 1);
@@ -94,7 +98,8 @@ bool trapped(const std::filesystem::path& self, const std::filesystem::path& lib
     const auto child = fork();
     require(child >= 0, "fork failed");
     if (child == 0) {
-        execl(self.c_str(), self.c_str(), "--fault", library.c_str(), fault.c_str(), static_cast<char*>(nullptr));
+        execl(self.c_str(), self.c_str(), "--fault", library.c_str(), fault.c_str(),
+              static_cast<char *>(nullptr));
         _exit(127);
     }
     int status{};
@@ -103,7 +108,7 @@ bool trapped(const std::filesystem::path& self, const std::filesystem::path& lib
 #endif
 }
 
-const char* group_source = R"(
+const char *group_source = R"(
 export
 import std;
 namespace Error {
@@ -180,14 +185,16 @@ struct StringBuffer {
     axiom_native_str header{};
     unsigned char bytes[512]{};
 };
+
 struct GroupObject {
     axiom_native_object header{2};
     axiom_native_member members[2]{};
 };
-const char* init_symbol = "_Cnsp_std_Group_____Finitstringlstringlv";
-const char* find_symbol = "_Cnsp_std_Group_____Ffindstringstring";
 
-void verify_host_abi(Library& library, const std::string& fault = {}) {
+const char *init_symbol = "_Cnsp_std_Group_____Finitstringlstringlv";
+const char *find_symbol = "_Cnsp_std_Group_____Ffindstringstring";
+
+void verify_host_abi(Library &library, const std::string &fault = {}) {
     StringBuffer key_text;
     key_text.header.size = 3;
     key_text.bytes[0] = 'a';
@@ -197,9 +204,10 @@ void verify_host_abi(Library& library, const std::string& fault = {}) {
     value_text.header.size = 6;
     std::memcpy(value_text.bytes, "answer", 6);
     axiom_native_string key{{1}, {reinterpret_cast<std::uint64_t>(&key_text), AXIOM_NATIVE_STR}};
-    axiom_native_string value{{1}, {reinterpret_cast<std::uint64_t>(&value_text), AXIOM_NATIVE_STR}};
-    axiom_native_string* key_data[]{&key};
-    axiom_native_string* value_data[]{&value};
+    axiom_native_string value{{1},
+                              {reinterpret_cast<std::uint64_t>(&value_text), AXIOM_NATIVE_STR}};
+    axiom_native_string *key_data[]{&key};
+    axiom_native_string *value_data[]{&value};
     axiom_native_string_list keys{1, 1, key_data};
     axiom_native_string_list values{fault == "mismatch" ? 0u : 1u, 1, value_data};
     if (fault == "capacity") {
@@ -207,13 +215,15 @@ void verify_host_abi(Library& library, const std::string& fault = {}) {
     }
     GroupObject group;
     library.call<void>(init_symbol, &group.header, &keys, &values);
-    auto* copied = library.call<axiom_native_string_list*>("_Cnsp_std_Group_____Fgetkeystringl", &group.header);
+    auto *copied = library.call<axiom_native_string_list *>("_Cnsp_std_Group_____Fgetkeystringl",
+                                                            &group.header);
     require(copied != &keys && copied->size == 1 && copied->data[0] == &key,
-        "Group must copy the list while sharing string elements");
+            "Group must copy the list while sharing string elements");
     keys.size = 0;
     require(copied->size == 1, "Group list must be independent of input list mutations");
     StringBuffer query_text = key_text;
-    axiom_native_string query{{1}, {reinterpret_cast<std::uint64_t>(&query_text), AXIOM_NATIVE_STR}};
+    axiom_native_string query{{1},
+                              {reinterpret_cast<std::uint64_t>(&query_text), AXIOM_NATIVE_STR}};
     if (fault == "empty") {
         query_text.header.size = 0;
     } else if (fault == "missing") {
@@ -221,15 +231,15 @@ void verify_host_abi(Library& library, const std::string& fault = {}) {
     } else if (fault == "uninitialized") {
         query.text.tag = AXIOM_NATIVE_UNINITIALIZED;
     }
-    auto* result = library.call<axiom_native_string*>(find_symbol, &group.header, &query);
+    auto *result = library.call<axiom_native_string *>(find_symbol, &group.header, &query);
     require(result == &value, "Group.find must compare contents, including embedded NUL");
-    require(text(reinterpret_cast<const axiom_native_str*>(result->text.value)) == "answer",
-        "unexpected Group.find result");
+    require(text(reinterpret_cast<const axiom_native_str *>(result->text.value)) == "answer",
+            "unexpected Group.find result");
 }
 
 } // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     if (argc == 4 && std::string(argv[1]) == "--fault") {
 #ifdef _WIN32
         SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
@@ -239,14 +249,17 @@ int main(int argc, char** argv) {
         return 0;
     }
     namespace fs = std::filesystem;
-    const auto directory = fs::temp_directory_path() /
-        ("axiom_group_test_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto directory =
+        fs::temp_directory_path() /
+        ("axiom_group_test_" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(directory);
     try {
         const auto source = directory / "group.ax";
         const auto binary = directory / "group.axbin";
         auto assembly = directory / "group";
-        assembly.replace_extension(axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
+        assembly.replace_extension(
+            axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
         auto object = directory / "group";
         object.replace_extension(axiom::object_file_extension());
 #ifdef _WIN32
@@ -267,11 +280,11 @@ int main(int argc, char** argv) {
         const std::string code{std::istreambuf_iterator<char>(input), {}};
         input.close();
         require(code.find("axiom_aot_execute") == std::string::npos &&
-            code.find("axiom_native_list_append") != std::string::npos,
-            "Group must generate native list operations without a VM fallback");
+                    code.find("axiom_native_list_append") != std::string::npos,
+                "Group must generate native list operations without a VM fallback");
         // A DLL function with a builtin-looking signature must still be rejected.
         auto external = compiled.program;
-        for (auto& function : external.functions) {
+        for (auto &function : external.functions) {
             if (function.symbol == "_Cstring_____Fsizei") {
                 function.flags = 0x20000000u;
             }
@@ -279,27 +292,29 @@ int main(int argc, char** argv) {
         bool rejected = false;
         try {
             (void)axiom::generate_aot(external, true, {find_symbol});
-        } catch (const axiom::SourceError& error) {
+        } catch (const axiom::SourceError &error) {
             rejected = error.message().find("native/external") != std::string::npos;
         }
         require(rejected, "external functions must not be mistaken for native builtins");
         if (argc >= 3) {
             axiom::build_aot(binary, assembly, object, linked,
-                {argv[1], argv[2], axiom::AotToolchainFlavor::system}, true);
+                             {argv[1], argv[2], axiom::AotToolchainFlavor::system}, true);
             {
                 Library library(linked);
-                require(library.call<std::int64_t>("_Fprobei") == 42, "native Group disagrees with VM");
+                require(library.call<std::int64_t>("_Fprobei") == 42,
+                        "native Group disagrees with VM");
                 verify_host_abi(library);
             }
-            for (const auto* fault : {"mismatch", "empty", "missing", "capacity", "uninitialized"}) {
+            for (const auto *fault :
+                 {"mismatch", "empty", "missing", "capacity", "uninitialized"}) {
                 require(trapped(fs::absolute(argv[0]), linked, fault),
-                    std::string("native Group must trap: ") + fault);
+                        std::string("native Group must trap: ") + fault);
             }
         }
         fs::remove_all(directory);
         std::cout << "native Group regression passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << "\nArtifacts kept in " << directory.string() << '\n';
         return 1;
     }

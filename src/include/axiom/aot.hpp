@@ -36,25 +36,20 @@ struct AotToolchain {
 [[nodiscard]] std::string_view assembly_file_extension(AssemblySyntax syntax) noexcept;
 [[nodiscard]] std::string_view object_file_extension() noexcept;
 
-[[nodiscard]] AotArtifacts generate_aot(const bytecode::Program& program,
-    bool library_mode = false,
-    const std::vector<std::string>& exported_symbols = {});
+[[nodiscard]] AotArtifacts generate_aot(const bytecode::Program &program, bool library_mode = false,
+                                        const std::vector<std::string> &exported_symbols = {});
 
-void generate_aot_file(const std::filesystem::path& input,
-    const std::filesystem::path& assembly_output,
-    bool library_mode = false);
+void generate_aot_file(const std::filesystem::path &input,
+                       const std::filesystem::path &assembly_output, bool library_mode = false);
 
-void run_aot_toolchain(const std::filesystem::path& assembly_input,
-    const std::filesystem::path& object_output,
-    const std::filesystem::path& linked_output,
-    const AotToolchain& toolchain,
-    bool library_mode = false);
+void run_aot_toolchain(const std::filesystem::path &assembly_input,
+                       const std::filesystem::path &object_output,
+                       const std::filesystem::path &linked_output, const AotToolchain &toolchain,
+                       bool library_mode = false);
 
-void build_aot(const std::filesystem::path& input,
-    const std::filesystem::path& assembly_output,
-    const std::filesystem::path& object_output,
-    const std::filesystem::path& linked_output,
-    const AotToolchain& toolchain,
-    bool library_mode = false);
+void build_aot(const std::filesystem::path &input, const std::filesystem::path &assembly_output,
+               const std::filesystem::path &object_output,
+               const std::filesystem::path &linked_output, const AotToolchain &toolchain,
+               bool library_mode = false);
 
 } // namespace axiom

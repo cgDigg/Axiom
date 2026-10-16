@@ -17,7 +17,8 @@ inline std::chrono::milliseconds os_sleep_duration(std::int64_t milliseconds) {
 
 inline void os_sleep(std::int64_t milliseconds) {
     const auto duration = os_sleep_duration(milliseconds);
-    if (duration.count() == 0) return;
+    if (duration.count() == 0)
+        return;
     // Blocks only the current thread; the OS may resume it later than requested.
     // A 64-bit duration avoids narrowing large values to a 32-bit OS timeout.
     std::this_thread::sleep_for(duration);

@@ -18,18 +18,23 @@ namespace {
 std::filesystem::path directory;
 std::optional<axiom::AotToolchain> tools;
 unsigned test_index{};
-void require(bool condition, const std::string& message) {
-    if (!condition) throw std::runtime_error(message);
+
+void require(bool condition, const std::string &message) {
+    if (!condition)
+        throw std::runtime_error(message);
 }
-int execute(const std::filesystem::path& path) {
+
+int execute(const std::filesystem::path &path) {
 #ifdef _WIN32
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-        nullptr, nullptr, &startup, &process) != FALSE, "cannot start logical AOT test");
+                           nullptr, nullptr, &startup, &process) != FALSE,
+            "cannot start logical AOT test");
     auto waited = WaitForSingleObject(process.hProcess, 10000);
-    if (waited != WAIT_OBJECT_0) TerminateProcess(process.hProcess, 1);
+    if (waited != WAIT_OBJECT_0)
+        TerminateProcess(process.hProcess, 1);
     DWORD code{};
     GetExitCodeProcess(process.hProcess, &code);
     CloseHandle(process.hThread);
@@ -40,7 +45,7 @@ int execute(const std::filesystem::path& path) {
     const auto child = fork();
     require(child >= 0, "fork failed");
     if (child == 0) {
-        execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+        execl(path.c_str(), path.c_str(), static_cast<char *>(nullptr));
         _exit(127);
     }
     int status{};
@@ -48,17 +53,20 @@ int execute(const std::filesystem::path& path) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
 }
-void check(const std::string& source, int expected = 42, bool native_supported = true) {
+
+void check(const std::string &source, int expected = 42, bool native_supported = true) {
     auto program = axiom::compile_source(source);
     axiom::bytecode::verify(program);
     auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
     require(std::get<std::int64_t>(axiom::VirtualMachine(decoded).call("main")) == expected,
-        "logical operator VM result mismatch\n" + source);
+            "logical operator VM result mismatch\n" + source);
     if (!native_supported) {
-        try { (void)axiom::generate_aot(program); }
-        catch (const axiom::SourceError& error) {
-            require(error.message().find("call argument type does not match native signature") != std::string::npos,
-                error.message());
+        try {
+            (void)axiom::generate_aot(program);
+        } catch (const axiom::SourceError &error) {
+            require(error.message().find("call argument type does not match native signature") !=
+                        std::string::npos,
+                    error.message());
             return;
         }
         throw std::runtime_error("unsupported inherited native receiver must not fall back to VM");
@@ -68,7 +76,8 @@ void check(const std::string& source, int expected = 42, bool native_supported =
         auto base = directory / ("case_" + std::to_string(test_index++));
         auto binary = base.string() + ".axbin";
         auto assembly = base;
-        assembly.replace_extension(axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
+        assembly.replace_extension(
+            axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
         auto object = base;
         object.replace_extension(axiom::object_file_extension());
         auto executable = base.string() + ".exe";
@@ -77,22 +86,26 @@ void check(const std::string& source, int expected = 42, bool native_supported =
         require(execute(executable) == expected, "logical operator native result mismatch");
     }
 }
-void reject(const std::string& source, const std::string& message) {
-    try { (void)axiom::compile_source(source); }
-    catch (const axiom::SourceError& error) {
+
+void reject(const std::string &source, const std::string &message) {
+    try {
+        (void)axiom::compile_source(source);
+    } catch (const axiom::SourceError &error) {
         require(error.message().find(message) != std::string::npos, error.message());
         return;
     }
     throw std::runtime_error("expected logical operator error: " + message);
 }
-}
+} // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     directory = std::filesystem::temp_directory_path() /
-        ("axiom_logical_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                ("axiom_logical_" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
         std::filesystem::create_directories(directory);
-        if (argc >= 3) tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
+        if (argc >= 3)
+            tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
         check(R"(
 func main:int() {
     value flag:bool = true;
@@ -239,7 +252,8 @@ func main:int() {
     }
     return 0;
 }
-)", 42, false);
+)",
+              42, false);
         check(R"(
 class Counter {
     value value:public int = 0;
@@ -295,28 +309,40 @@ func main:int() {
     return 0;
 }
 )");
-        reject("func not:int(x:int) { return x; } func main:int() { return 0; }", "operator marker");
-        reject("func not:operator bool(x:int,y:int) { return true; } func main:int() { return 0; }", "exactly one");
-        reject("func and:operator bool(x:int) { return true; } func main:int() { return 0; }", "exactly two");
+        reject("func not:int(x:int) { return x; } func main:int() { return 0; }",
+               "operator marker");
+        reject("func not:operator bool(x:int,y:int) { return true; } func main:int() { return 0; }",
+               "exactly one");
+        reject("func and:operator bool(x:int) { return true; } func main:int() { return 0; }",
+               "exactly two");
         reject("func main:int() { value x:bool = not 1; return 0; }", "matching overload");
-        reject("class X { func init:void() { return; } func not:operator bool(self, x:int) { return true; } } func main:int() { return 0; }", "only self");
-        reject("class X { func init:void() { return; } func not:private operator bool(self) { return true; } } func main:int() { value x:X = X(); if not x; { return 1; } return 0; }", "private operator");
-        reject("class X { func init:void() { return; } func not:operator bool(self) { return true; } } func not:operator bool(x:X) { return false; } func main:int() { value x:X = X(); if not x; { return 1; } return 0; }", "ambiguous not");
+        reject(
+            "class X { func init:void() { return; } func not:operator bool(self, x:int) { return true; } } func main:int() { return 0; }",
+            "only self");
+        reject(
+            "class X { func init:void() { return; } func not:private operator bool(self) { return true; } } func main:int() { value x:X = X(); if not x; { return 1; } return 0; }",
+            "private operator");
+        reject(
+            "class X { func init:void() { return; } func not:operator bool(self) { return true; } } func not:operator bool(x:X) { return false; } func main:int() { value x:X = X(); if not x; { return 1; } return 0; }",
+            "ambiguous not");
         // Binary library import must preserve unary arity and operator metadata.
         auto library = directory / "logic.ax";
         std::ofstream(library) << "export; func not:operator int(value:int) { return value + 1; }";
         auto artifacts = axiom::compile_library_file(library);
-        require(artifacts.symbols.find("not|free_operator|") != std::string::npos, "unary operator metadata lost");
+        require(artifacts.symbols.find("not|free_operator|") != std::string::npos,
+                "unary operator metadata lost");
         std::ofstream(directory / "logic.symbol") << artifacts.symbols;
         axiom::bytecode::write_file(artifacts.program, directory / "logic.axbin");
-        std::ofstream(directory / "main.ax") << "from local import logic; func main:int() { return not 41; }";
+        std::ofstream(directory / "main.ax")
+            << "from local import logic; func main:int() { return not 41; }";
         auto imported = axiom::compile_file(directory / "main.ax");
-        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) == 42,
-            "binary unary operator import failed");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
+                    42,
+                "binary unary operator import failed");
         std::filesystem::remove_all(directory);
         std::cout << "logical operator overload regression passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << "\nArtifacts kept in " << directory << '\n';
         return 1;
     }

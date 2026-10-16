@@ -16,10 +16,9 @@ int main() {
     auto program = axiom::compile_file(source, {root / "std"});
     auto encoded = axiom::bytecode::encode(program);
     auto decoded = axiom::bytecode::decode(encoded);
-    auto result = axiom::VirtualMachine(
-        std::move(decoded),
-        source.parent_path(),
-        std::vector<std::string>{"first", "second"}).call("main");
+    auto result = axiom::VirtualMachine(std::move(decoded), source.parent_path(),
+                                        std::vector<std::string>{"first", "second"})
+                      .call("main");
 
     assert(std::get<std::int64_t>(result) == 42);
     assert(std::filesystem::is_regular_file(output));

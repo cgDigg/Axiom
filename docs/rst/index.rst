@@ -11,6 +11,7 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
    :numbered:
 
    getting-started
+   cpp-style
    values-and-types
    containers
    handles
@@ -37,6 +38,7 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
    performance
    performance-vm-aot-jit-20261011
    performance-adaptive-jit-20261014
+   performance-background-jit-20261016
    bytecode-and-aot
    dynamic-library
    practical-standard-library

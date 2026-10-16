@@ -20,15 +20,16 @@ inline constexpr auto crc32_table = [] {
     return table;
 }();
 
-template<class ByteAt>
-inline std::uint32_t crc32_ieee(std::size_t length, ByteAt byte_at) {
-    if (length > 65536) throw std::length_error("crc32 List<byte> exceeds 65536 elements");
+template <class ByteAt> inline std::uint32_t crc32_ieee(std::size_t length, ByteAt byte_at) {
+    if (length > 65536)
+        throw std::length_error("crc32 List<byte> exceeds 65536 elements");
     std::uint32_t crc = UINT32_MAX;
     for (std::size_t index = 0; index < length; ++index) {
         // Validate before narrowing, including negative signed input supplied
         // by a VM host (which becomes a large unsigned value here).
         const auto byte = static_cast<std::uint64_t>(byte_at(index));
-        if (byte > 255) throw std::invalid_argument("crc32 requires byte values in 0..255");
+        if (byte > 255)
+            throw std::invalid_argument("crc32 requires byte values in 0..255");
         crc = crc32_table[(crc ^ static_cast<std::uint32_t>(byte)) & 255u] ^ (crc >> 8);
     }
     return crc ^ UINT32_MAX;

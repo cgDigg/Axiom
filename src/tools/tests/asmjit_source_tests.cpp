@@ -23,7 +23,7 @@ int main() {
             throw std::runtime_error("native JIT execution or release failed");
         std::cout << "Vendored AsmJit machine-code execution passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;
     }

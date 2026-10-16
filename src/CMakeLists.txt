@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.7.0 LANGUAGES CXX)
+project(axiom_native VERSION 1.8.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -379,6 +379,9 @@ install(DIRECTORY std/ DESTINATION bin/std FILES_MATCHING PATTERN "*.ax")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME cpp_format_policy COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cpp_format_test.ps1"
+        -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
     add_test(NAME annotation_debugger_cli COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/annotation_cli_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>" -Debugger "$<TARGET_FILE:axiom-debug>")

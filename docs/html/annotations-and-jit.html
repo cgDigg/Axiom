@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>12. 注解、调试映射与 AsmJit &#8212; Axiom  documentation</title>
+    <title>13. 注解、调试映射与 AsmJit &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="13. 自适应热点 JIT（1.7.0）" href="adaptive-jit.html" />
-    <link rel="prev" title="11. inline 与 const 函数教程" href="inline-and-const.html" />
+    <link rel="next" title="14. 自适应热点 JIT（1.8.0）" href="adaptive-jit.html" />
+    <link rel="prev" title="12. inline 与 const 函数教程" href="inline-and-const.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,13 +34,13 @@
           <div class="body" role="main">
             
   <section id="asmjit">
-<h1><span class="section-number">12. </span>注解、调试映射与 AsmJit<a class="headerlink" href="#asmjit" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">13. </span>注解、调试映射与 AsmJit<a class="headerlink" href="#asmjit" title="Link to this heading">¶</a></h1>
 <p>注解写在紧随其后的函数、<code class="docutils literal notranslate"><span class="pre">if</span></code>、<code class="docutils literal notranslate"><span class="pre">while</span></code> 或语句块之前。
 同一位置可组合多种注解；未知名称、重复名称、<code class="docutils literal notranslate"><span class="pre">&#64;like</span> <span class="pre">&#64;unlike</span></code> 和
 <code class="docutils literal notranslate"><span class="pre">&#64;hot</span> <span class="pre">&#64;unhot</span></code> 冲突会报告带行列位置的编译错误。
 不支持注解参数或将注解放在变量、表达式、类声明之前。</p>
 <section id="id1">
-<h2><span class="section-number">12.1. </span>分支和冷热提示<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.1. </span>分支和冷热提示<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">&#64;like</span></code> 表示条件更可能为真，<code class="docutils literal notranslate"><span class="pre">&#64;unlike</span></code> 表示更可能为假。
 它们只能用于 <code class="docutils literal notranslate"><span class="pre">if</span></code> 和 <code class="docutils literal notranslate"><span class="pre">while</span></code>，不改变条件求值或分支结果。
 <code class="docutils literal notranslate"><span class="pre">if</span></code> 默认真分支在前；<code class="docutils literal notranslate"><span class="pre">&#64;unlike</span> <span class="pre">if</span></code> 改为假分支在前，VM/AOT 保持相同语义，
@@ -62,7 +62,7 @@ func main:int() {
 </div>
 </section>
 <section id="id2">
-<h2><span class="section-number">12.2. </span>调试文件和源码对应关系<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.2. </span>调试文件和源码对应关系<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>编译含 <code class="docutils literal notranslate"><span class="pre">&#64;debug</span></code> 的程序时，<code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 在输出字节码旁生成同名 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 文件：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc example.ax -o example.axbin
 axiom-debug example.axbin --source example.ax
@@ -82,7 +82,7 @@ axiom-debug example.axbin --source example.ax --line 6
 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 与 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 是分离产物，运行程序不要求调试文件存在。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">12.3. </span>AsmJit 运行后端<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">13.3. </span>AsmJit 运行后端<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom</span></code> 默认使用新的混合执行器，直接静态链接 <code class="docutils literal notranslate"><span class="pre">src/libs/asmjit</span></code> 源码，
 不依赖已有的 AsmJit DLL。支持的函数生成并执行真实机器指令，不调用 VM 包装函数。</p>
 <p>首批 JIT 支持 x86-64 Windows/Linux ABI 上的无参数标量函数：
@@ -92,7 +92,7 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 函数必须返回 <code class="docutils literal notranslate"><span class="pre">int</span></code> 或 <code class="docutils literal notranslate"><span class="pre">bool</span></code>，局部槽最多 128 个。
 字节码中的运算类型、地址及初始化状态会先检查；整数运算保留 Axiom 的值域限制。
 <code class="docutils literal notranslate"><span class="pre">&#64;hot</span></code> 可提前生成整函数代码；没有控制流的普通函数仍在第一次调用时生成。
-普通循环和分支使用 <a class="reference internal" href="adaptive-jit.html"><span class="doc">自适应热点 JIT（1.7.0）</span></a> 的动态热点计数与区域缓存策略。</p>
+普通循环和分支使用 <a class="reference internal" href="adaptive-jit.html"><span class="doc">自适应热点 JIT（1.8.0）</span></a> 的动态热点计数与区域缓存策略。</p>
 <p>整函数后端不支持有参数函数、对象、字符串、动态列表、外部调用、异常和浮点。
 自适应区域后端可在有参数函数及 VM 内部调用的函数中编译整数/布尔区域；
 调用、对象等不支持的指令仍由 VM 执行，非 x86-64 平台也使用 VM。
@@ -102,7 +102,8 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 这个选项不扩大指令覆盖，也不把调用 VM 的包装函数算作原生 JIT。
 整函数后端只对不产生外部副作用的标量代码进行 JIT，安全检查失败可以交回 VM。
 自适应区域后端在检查失败时保留已经完成的操作，从失败指令恢复 VM，不从头执行函数。
-整函数后端保留一百万指令预算；标量原生循环最多连续执行一百万次，之后交回 VM。
+混合模式的整函数后端保留一百万指令预算；标量原生循环最多连续执行一百万次，之后交回 VM。
+严格 <code class="docutils literal notranslate"><span class="pre">--jit-only</span></code> / <code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 不使用这个混合调度上限，避免拒绝合法长循环。
 这不是内存沙盒，也不是所有程序都会更快。</p>
 <p>当前简单优化包括：无操作指令不生成实际操作；跳到下一条指令时直接直通；
 同一槽的 <code class="docutils literal notranslate"><span class="pre">LLCL/SLCL</span></code> 在无分支跳入中间且不保留栈值时合并；
@@ -141,48 +142,50 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
-<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">2. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="containers.html">3. container 动态值容器</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">4. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">5. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">6. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">7. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">8. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">9. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">10. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">11. inline 与 const 函数教程</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">12. 注解、调试映射与 AsmJit</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">12.1. 分支和冷热提示</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">12.2. 调试文件和源码对应关系</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">12.3. AsmJit 运行后端</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">2. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">3. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">4. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">5. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">6. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">7. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">8. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">9. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">10. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">11. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">12. inline 与 const 函数教程</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">13. 注解、调试映射与 AsmJit</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">13.1. 分支和冷热提示</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">13.2. 调试文件和源码对应关系</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">13.3. AsmJit 运行后端</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">13. 自适应热点 JIT（1.7.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">14. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">15. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">16. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">17. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">18. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">19. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">20. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">21. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">22. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">23. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">24. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">25. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">26. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">27. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">28. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">29. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">30. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">14. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">15. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">16. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">17. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">18. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">19. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">20. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">21. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">22. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">23. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">24. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">25. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">26. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">27. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">28. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">29. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">30. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">31. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">32. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="inline-and-const.html" title="previous chapter"><span class="section-number">11. </span>inline 与 const 函数教程</a></li>
-      <li>Next: <a href="adaptive-jit.html" title="next chapter"><span class="section-number">13. </span>自适应热点 JIT（1.7.0）</a></li>
+      <li>Previous: <a href="inline-and-const.html" title="previous chapter"><span class="section-number">12. </span>inline 与 const 函数教程</a></li>
+      <li>Next: <a href="adaptive-jit.html" title="next chapter"><span class="section-number">14. </span>自适应热点 JIT（1.8.0）</a></li>
   </ul></li>
 </ul>
 </div>

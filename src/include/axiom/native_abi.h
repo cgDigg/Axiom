@@ -45,7 +45,7 @@ typedef struct axiom_native_string {
 typedef struct axiom_native_string_list {
     uint64_t size;
     uint64_t capacity;
-    axiom_native_string** data;
+    axiom_native_string **data;
 } axiom_native_string_list;
 
 /* All typed native Lists use the same three-word layout. Element slots contain
@@ -54,7 +54,7 @@ typedef struct axiom_native_string_list {
 typedef struct axiom_native_list {
     uint64_t size;
     uint64_t capacity;
-    uint64_t* data;
+    uint64_t *data;
 } axiom_native_list;
 
 /* Arguments to the entity standard library, not bytecode/VM values. */

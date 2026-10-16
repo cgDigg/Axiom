@@ -22,28 +22,27 @@
 
 namespace {
 
-void require(bool condition, const std::string& message) {
+void require(bool condition, const std::string &message) {
     if (!condition) {
         throw std::runtime_error(message);
     }
 }
 
-template<class Operation>
-void expect_error(Operation operation, const std::string& expected) {
+template <class Operation> void expect_error(Operation operation, const std::string &expected) {
     try {
         operation();
-    } catch (const axiom::SourceError& error) {
+    } catch (const axiom::SourceError &error) {
         require(error.message().find(expected) != std::string::npos,
-            "unexpected error: " + error.message());
+                "unexpected error: " + error.message());
         require(error.message().find("function ") != std::string::npos &&
-                error.message().find("instruction ") != std::string::npos,
-            "native diagnostic must identify function and instruction");
+                    error.message().find("instruction ") != std::string::npos,
+                "native diagnostic must identify function and instruction");
         return;
     }
     throw std::runtime_error("expected native rejection: " + expected);
 }
 
-const char* source = R"(
+const char *source = R"(
     value base:const int = 2;
     func keep:int(a:int) {
         value saved:int = a;
@@ -171,8 +170,8 @@ const char* source = R"(
 )";
 
 class Library {
-public:
-    explicit Library(const std::filesystem::path& path) {
+  public:
+    explicit Library(const std::filesystem::path &path) {
 #ifdef _WIN32
         handle = LoadLibraryW(path.c_str());
 #else
@@ -180,6 +179,7 @@ public:
 #endif
         require(handle != nullptr, "cannot load generated native library");
     }
+
     ~Library() {
 #ifdef _WIN32
         FreeLibrary(handle);
@@ -187,8 +187,9 @@ public:
         dlclose(handle);
 #endif
     }
-    template<class Result, class... Arguments>
-    Result call(const std::string& symbol, Arguments... arguments) {
+
+    template <class Result, class... Arguments>
+    Result call(const std::string &symbol, Arguments... arguments) {
 #ifdef _WIN32
         const auto pointer = GetProcAddress(handle, symbol.c_str());
 #else
@@ -197,46 +198,61 @@ public:
         require(pointer != nullptr, "missing native export " + symbol);
         return reinterpret_cast<Result (*)(Arguments...)>(pointer)(arguments...);
     }
-private:
+
+  private:
 #ifdef _WIN32
     HMODULE handle{};
 #else
-    void* handle{};
+    void *handle{};
 #endif
 };
 
-std::uint32_t execute(const std::filesystem::path& path) {
+std::uint32_t execute(const std::filesystem::path &path) {
 #ifdef _WIN32
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW | DEBUG_ONLY_THIS_PROCESS,
-                nullptr, nullptr, &startup, &process) != FALSE,
-        "cannot launch generated native executable");
+    require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE,
+                           CREATE_NO_WINDOW | DEBUG_ONLY_THIS_PROCESS, nullptr, nullptr, &startup,
+                           &process) != FALSE,
+            "cannot launch generated native executable");
     // Observe intentional native traps instead of letting Windows Error Reporting
     // display a crash dialog. First-chance exceptions still reach application handlers.
-    const auto deadline=GetTickCount64()+10000;
-    bool completed=false,startup_breakpoint=false;DWORD result{};
-    while(GetTickCount64()<deadline){
-        DEBUG_EVENT event{};if(!WaitForDebugEvent(&event,100))continue;
-        DWORD continuation=DBG_CONTINUE;
-        if(event.dwDebugEventCode==CREATE_PROCESS_DEBUG_EVENT&&event.u.CreateProcessInfo.hFile)
+    const auto deadline = GetTickCount64() + 10000;
+    bool completed = false, startup_breakpoint = false;
+    DWORD result{};
+    while (GetTickCount64() < deadline) {
+        DEBUG_EVENT event{};
+        if (!WaitForDebugEvent(&event, 100))
+            continue;
+        DWORD continuation = DBG_CONTINUE;
+        if (event.dwDebugEventCode == CREATE_PROCESS_DEBUG_EVENT && event.u.CreateProcessInfo.hFile)
             CloseHandle(event.u.CreateProcessInfo.hFile);
-        if(event.dwDebugEventCode==LOAD_DLL_DEBUG_EVENT&&event.u.LoadDll.hFile)
+        if (event.dwDebugEventCode == LOAD_DLL_DEBUG_EVENT && event.u.LoadDll.hFile)
             CloseHandle(event.u.LoadDll.hFile);
-        if(event.dwDebugEventCode==EXCEPTION_DEBUG_EVENT){
-            const auto code=event.u.Exception.ExceptionRecord.ExceptionCode;
-            if(!startup_breakpoint&&event.u.Exception.dwFirstChance&&code==EXCEPTION_BREAKPOINT)startup_breakpoint=true;
+        if (event.dwDebugEventCode == EXCEPTION_DEBUG_EVENT) {
+            const auto code = event.u.Exception.ExceptionRecord.ExceptionCode;
+            if (!startup_breakpoint && event.u.Exception.dwFirstChance &&
+                code == EXCEPTION_BREAKPOINT)
+                startup_breakpoint = true;
             else {
-                continuation=DBG_EXCEPTION_NOT_HANDLED;
-                if(!event.u.Exception.dwFirstChance)TerminateProcess(process.hProcess,code);
+                continuation = DBG_EXCEPTION_NOT_HANDLED;
+                if (!event.u.Exception.dwFirstChance)
+                    TerminateProcess(process.hProcess, code);
             }
         }
-        if(event.dwDebugEventCode==EXIT_PROCESS_DEBUG_EVENT){result=event.u.ExitProcess.dwExitCode;completed=true;}
-        ContinueDebugEvent(event.dwProcessId,event.dwThreadId,continuation);
-        if(completed)break;
+        if (event.dwDebugEventCode == EXIT_PROCESS_DEBUG_EVENT) {
+            result = event.u.ExitProcess.dwExitCode;
+            completed = true;
+        }
+        ContinueDebugEvent(event.dwProcessId, event.dwThreadId, continuation);
+        if (completed)
+            break;
     }
-    if(!completed){TerminateProcess(process.hProcess,1);DebugActiveProcessStop(process.dwProcessId);}
+    if (!completed) {
+        TerminateProcess(process.hProcess, 1);
+        DebugActiveProcessStop(process.dwProcessId);
+    }
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     require(completed, "native executable timed out");
@@ -245,7 +261,7 @@ std::uint32_t execute(const std::filesystem::path& path) {
     const auto child = fork();
     require(child >= 0, "fork failed");
     if (child == 0) {
-        execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+        execl(path.c_str(), path.c_str(), static_cast<char *>(nullptr));
         _exit(127);
     }
     int status{};
@@ -256,33 +272,38 @@ std::uint32_t execute(const std::filesystem::path& path) {
 
 } // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     namespace fs = std::filesystem;
-    const auto directory = fs::temp_directory_path() /
-        ("axiom_native_test_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const auto directory =
+        fs::temp_directory_path() /
+        ("axiom_native_test_" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(directory);
     try {
         const auto program = axiom::compile_source(source);
-        const auto kept = std::find_if(program.functions.begin(), program.functions.end(), [](const auto& function) {
-            return function.name == "keep";
-        });
+        const auto kept = std::find_if(program.functions.begin(), program.functions.end(),
+                                       [](const auto &function) {
+                                           return function.name == "keep";
+                                       });
         require(kept != program.functions.end(), "keep fixture is missing");
         require(std::any_of(program.code.begin() + kept->code_offset,
-            program.code.begin() + kept->code_offset + kept->code_count, [](const auto& instruction) {
-                return instruction.opcode == axiom::bytecode::OpCode::SLCL &&
-                    instruction.flags == axiom::bytecode::local_store_keep_flag;
-            }), "compiler must fuse the native store/load fixture");
+                            program.code.begin() + kept->code_offset + kept->code_count,
+                            [](const auto &instruction) {
+                                return instruction.opcode == axiom::bytecode::OpCode::SLCL &&
+                                       instruction.flags == axiom::bytecode::local_store_keep_flag;
+                            }),
+                "compiler must fuse the native store/load fixture");
         axiom::VirtualMachine vm(program);
         const auto expected = std::get<std::int64_t>(vm.call("main"));
         require(expected == 44, "fixture calculation is incorrect");
         const auto artifacts = axiom::generate_aot(program);
         require(artifacts.assembly.find("call axiom_fn_") != std::string::npos &&
-                artifacts.assembly.find("jmp axiom_pc_") != std::string::npos &&
-                artifacts.assembly.find("jnz axiom_pc_") != std::string::npos,
-            "CALL/jump/BR must lower to real CPU control-flow instructions");
+                    artifacts.assembly.find("jmp axiom_pc_") != std::string::npos &&
+                    artifacts.assembly.find("jnz axiom_pc_") != std::string::npos,
+                "CALL/jump/BR must lower to real CPU control-flow instructions");
         require(artifacts.assembly.find("axiom_program:") == std::string::npos &&
-                artifacts.assembly.find("axiom_aot_execute") == std::string::npos,
-            "native assembly cannot contain a VM image or interpreter entry");
+                    artifacts.assembly.find("axiom_aot_execute") == std::string::npos,
+                "native assembly cannot contain a VM image or interpreter entry");
         {
             (void)axiom::generate_aot(axiom::compile_source(R"(
                 func main:int() {
@@ -291,11 +312,13 @@ int main(int argc, char** argv) {
                 }
             )"));
         }
-        expect_error([&] {
-            auto invalid = axiom::compile_source("func main:int() { return 1; }");
-            invalid.constants[0] = std::monostate{};
-            (void)axiom::generate_aot(invalid);
-        }, "unsupported constant");
+        expect_error(
+            [&] {
+                auto invalid = axiom::compile_source("func main:int() { return 1; }");
+                invalid.constants[0] = std::monostate{};
+                (void)axiom::generate_aot(invalid);
+            },
+            "unsupported constant");
         {
             (void)axiom::generate_aot(axiom::compile_source(R"(
                 import os;
@@ -314,30 +337,38 @@ int main(int argc, char** argv) {
                 return 42;
             }
         )"));
-        expect_error([&] {
-            auto invalid = axiom::compile_source("func main:int() { return 1; }");
-            invalid.functions[invalid.entry_function].parameter_count = 1;
-            (void)axiom::generate_aot(invalid);
-        }, "local slot count");
-        expect_error([&] {
-            auto invalid = axiom::compile_source("func main:int() { return 1; }");
-            invalid.code[0] = {axiom::bytecode::OpCode::LLCL, 0, 0, 500};
-            (void)axiom::generate_aot(invalid);
-        }, "local slot is outside");
-        expect_error([&] {
-            auto invalid = axiom::compile_source("func main:int() { return 1; }");
-            invalid.functions[invalid.entry_function].local_count = 512;
-            (void)axiom::generate_aot(invalid);
-        }, "stack frame exceeds");
-        expect_error([&] {
-            auto invalid = axiom::compile_source("func main:int() { return 1; }");
-            invalid.code[0] = {axiom::bytecode::OpCode::pop};
-            (void)axiom::generate_aot(invalid);
-        }, "stack underflow");
+        expect_error(
+            [&] {
+                auto invalid = axiom::compile_source("func main:int() { return 1; }");
+                invalid.functions[invalid.entry_function].parameter_count = 1;
+                (void)axiom::generate_aot(invalid);
+            },
+            "local slot count");
+        expect_error(
+            [&] {
+                auto invalid = axiom::compile_source("func main:int() { return 1; }");
+                invalid.code[0] = {axiom::bytecode::OpCode::LLCL, 0, 0, 500};
+                (void)axiom::generate_aot(invalid);
+            },
+            "local slot is outside");
+        expect_error(
+            [&] {
+                auto invalid = axiom::compile_source("func main:int() { return 1; }");
+                invalid.functions[invalid.entry_function].local_count = 512;
+                (void)axiom::generate_aot(invalid);
+            },
+            "stack frame exceeds");
+        expect_error(
+            [&] {
+                auto invalid = axiom::compile_source("func main:int() { return 1; }");
+                invalid.code[0] = {axiom::bytecode::OpCode::pop};
+                (void)axiom::generate_aot(invalid);
+            },
+            "stack underflow");
         if (argc >= 3) {
             const axiom::AotToolchain tools{argv[1], argv[2], axiom::AotToolchainFlavor::system};
             std::vector<std::string> symbols;
-            for (const auto& function : program.functions) {
+            for (const auto &function : program.functions) {
                 if (!function.symbol.starts_with("_C") && !function.symbol.starts_with("_NI")) {
                     symbols.push_back(function.symbol);
                 }
@@ -360,40 +391,59 @@ int main(int argc, char** argv) {
             axiom::run_aot_toolchain(assembly, object, linked, tools, true);
             {
                 Library library(linked);
-                require(library.call<std::int64_t>("_Fmaini") == expected, "native main disagrees with VM");
+                require(library.call<std::int64_t>("_Fmaini") == expected,
+                        "native main disagrees with VM");
                 using I = std::int64_t;
-                require(library.call<I>("_Fkeepii", I{42}) == 42, "native checked SLCL lost its stack value");
-                require(library.call<I>("_Fkeepii", I{-7}) == -7, "native checked SLCL changed its input");
+                require(library.call<I>("_Fkeepii", I{42}) == 42,
+                        "native checked SLCL lost its stack value");
+                require(library.call<I>("_Fkeepii", I{-7}) == -7,
+                        "native checked SLCL changed its input");
                 require(library.call<I>("_Faddiii", I{40}, I{2}) == 42, "native addition failed");
-                require(library.call<I>("_Fsubtractiii", I{50}, I{8}) == 42, "native subtraction failed");
-                require(library.call<I>("_Fproductiii", I{6}, I{7}) == 42, "native multiplication failed");
-                require(library.call<I>("_Fremainderiii", I{-44}, I{43}) == -1, "signed modulo failed");
-                require(library.call<I>("_Fflooriii", I{-7}, I{2}) == -4, "native negative floor division failed");
-                require(library.call<I>("_Fflooriii", I{7}, I{-2}) == -4, "native negative divisor failed");
-                require(library.call<I>("_Fflooriii", I{-7}, I{-2}) == 3, "native positive floor division failed");
-                require(library.call<I>("_Fflooriii", I{-8}, I{2}) == -4, "native exact division failed");
-                require(library.call<I>("_Fupdateii", I{5}) == 25, "native prefix/postfix/compound updates failed");
-                require(library.call<double>("_Fquotientiif", I{5}, I{2}) == 2.5, "integer division must yield float");
-                require(library.call<double>("_Ffloatdifffff", 4.5, 2.0) == 2.5, "native float subtraction failed");
-                require(library.call<double>("_Fnegateff", 2.5) == -2.5, "native float negation failed");
-                require(library.call<double>("_Fmixediff", I{40}, 2.5) == 42.5, "mixed numeric arithmetic failed");
-                require(library.call<double>("_Ffloatproductfff", 1.5, 2.) == 3., "float product failed");
-                require(library.call<double>("_Ffloatquotientfff", 5., 2.) == 2.5, "float quotient failed");
-                require(library.call<double>("_Fnegativeconstantf") == -2.5, "negative float constant failed");
+                require(library.call<I>("_Fsubtractiii", I{50}, I{8}) == 42,
+                        "native subtraction failed");
+                require(library.call<I>("_Fproductiii", I{6}, I{7}) == 42,
+                        "native multiplication failed");
+                require(library.call<I>("_Fremainderiii", I{-44}, I{43}) == -1,
+                        "signed modulo failed");
+                require(library.call<I>("_Fflooriii", I{-7}, I{2}) == -4,
+                        "native negative floor division failed");
+                require(library.call<I>("_Fflooriii", I{7}, I{-2}) == -4,
+                        "native negative divisor failed");
+                require(library.call<I>("_Fflooriii", I{-7}, I{-2}) == 3,
+                        "native positive floor division failed");
+                require(library.call<I>("_Fflooriii", I{-8}, I{2}) == -4,
+                        "native exact division failed");
+                require(library.call<I>("_Fupdateii", I{5}) == 25,
+                        "native prefix/postfix/compound updates failed");
+                require(library.call<double>("_Fquotientiif", I{5}, I{2}) == 2.5,
+                        "integer division must yield float");
+                require(library.call<double>("_Ffloatdifffff", 4.5, 2.0) == 2.5,
+                        "native float subtraction failed");
+                require(library.call<double>("_Fnegateff", 2.5) == -2.5,
+                        "native float negation failed");
+                require(library.call<double>("_Fmixediff", I{40}, 2.5) == 42.5,
+                        "mixed numeric arithmetic failed");
+                require(library.call<double>("_Ffloatproductfff", 1.5, 2.) == 3.,
+                        "float product failed");
+                require(library.call<double>("_Ffloatquotientfff", 5., 2.) == 2.5,
+                        "float quotient failed");
+                require(library.call<double>("_Fnegativeconstantf") == -2.5,
+                        "negative float constant failed");
                 require(library.call<bool>("_Fbothbbb", true, true), "native bool and failed");
                 require(library.call<bool>("_Feitherbbb", false, true), "native bool or failed");
                 require(library.call<std::uint8_t>("_Fidentityyy", std::uint8_t{255}) == 255,
-                    "native byte calling convention failed");
+                        "native byte calling convention failed");
                 require(library.call<I>("_Fsixiiiiiii", I{1}, I{2}, I{3}, I{4}, I{5}, I{6}) == 21,
-                    "stack-passed arguments failed");
+                        "stack-passed arguments failed");
                 require(library.call<double>("_Ffloatsfffffff", 1., 2., 3., 4., 5., 6.) == 21.,
-                    "floating argument registers/stack failed");
+                        "floating argument registers/stack failed");
                 require(library.call<I>("_Ffibii", I{12}) == 144, "recursive native calls failed");
-                require(library.call<I>("_Floopii", I{100}) == 4950, "native backward jumps failed");
+                require(library.call<I>("_Floopii", I{100}) == 4950,
+                        "native backward jumps failed");
                 const auto nan = std::numeric_limits<double>::quiet_NaN();
-                for (const auto* name : {"equal", "less", "atmost", "greater", "atleast"}) {
+                for (const auto *name : {"equal", "less", "atmost", "greater", "atleast"}) {
                     require(!library.call<bool>("_F" + std::string(name) + "ffb", nan, 1.),
-                        "unordered floating comparison must be false");
+                            "unordered floating comparison must be false");
                 }
                 require(library.call<bool>("_Funequalffb", nan, 1.), "NaN inequality must be true");
             }
@@ -407,12 +457,13 @@ int main(int argc, char** argv) {
                 axiom::bytecode::write_file(program, binary);
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
-                    "native executable exit result disagrees with VM");
-                for (const auto* failure_source : {
-                        "func main:int() { value x:int=4294967296; return x+1; }",
-                        "func main:int() { value x:int=0; value y:float=1/x; if y==1.; { return 1; } return 0; }",
-                        "func main:int() { value x:int=0; return 1%x; }",
-                        "func recurse:int(n:int) { return recurse(n+1); } func main:int() { return recurse(0); }"}) {
+                        "native executable exit result disagrees with VM");
+                for (
+                    const auto *failure_source :
+                    {"func main:int() { value x:int=4294967296; return x+1; }",
+                     "func main:int() { value x:int=0; value y:float=1/x; if y==1.; { return 1; } return 0; }",
+                     "func main:int() { value x:int=0; return 1%x; }",
+                     "func recurse:int(n:int) { return recurse(n+1); } func main:int() { return recurse(0); }"}) {
                     axiom::bytecode::write_file(axiom::compile_source(failure_source), binary);
                     axiom::build_aot(binary, assembly, object, executable, tools);
                     require(execute(executable) != 0, "native runtime guard failed to trap");
@@ -420,9 +471,10 @@ int main(int argc, char** argv) {
             }
         }
         fs::remove_all(directory);
-        std::cout << "native AOT lowering" << (argc >= 3 ? " and actual machine-code execution" : "") << " passed\n";
+        std::cout << "native AOT lowering"
+                  << (argc >= 3 ? " and actual machine-code execution" : "") << " passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << "\nArtifacts kept in " << directory.string() << '\n';
         return 1;
     }

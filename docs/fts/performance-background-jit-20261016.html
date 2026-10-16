@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>后台 JIT 与 xn 循环分析（2026-10-16）</h2>
+<p>本报告新增于 1.8.0，不覆盖之前的性能报告。<br>
+测试使用用户已有的 <code>src/dist/bin/xn.axbin</code>，不重新编译或修改它。<br>
+Windows x86-64 <em>Intel Core i7-13700KF</em> MSVC 19.51 Release。<br>
+字节码 SHA256：<br>
+<code>5E9C87E3515CDF5970D68D2EA4BEA1A758F30B14D75C5F9BBBF4BFF9E1D15D14</code>。</p>
+<h3>原测量为何不能区分 VM 和 JIT</h3>
+<p>1.7.0 只解析文件名前的 <code>--vm</code> 和 <code>--jit-only</code>。<br>
+<code>axiom xn.axbin --vm</code> 会把 <code>--vm</code> 传给程序，不会选择纯 VM。<br>
+<code>--just-jit</code> 原先也不是有效模式，放在文件后同样只会传给程序。<br>
+因此用户提供的 53.0418、52.7676、61.5991 秒实际上都是默认混合模式，<br>
+不能据此得出纯 JIT 更慢的结论；单次时差也没有排除调度和其他进程负载。</p>
+<p>另外，旧区域编译器不支持这个循环的 <code>while true / if break</code> 布局，<br>
+只生成短区域，频繁统计、同步局部变量并切回 VM，可能比纯 VM 更慢。<br>
+原严格 JIT 则会在一百万指令调度预算后报错，不能完成这个合法长循环。<br>
+<code>a</code> 在外层循环中没有清零，内层总共递增 99,999,999 次，并非每次外层都重新计数。</p>
+<h3>本次修复</h3>
+<ul>
+<li>模式可放在文件前后，新增 <code>--just-jit</code> 别名；未知和冲突模式报错。</li>
+<li>默认热点编译使用两个后台工作线程，VM 提交任务后继续执行；同类型入口去重，</li>
+</ul>
+<p>发布机器码后才切换，过期和命中率降低会取消旧结果。</p>
+<ul>
+<li>完整标量循环支持条件退出、前向跳转及回边，保持真实机器跳转和分支命中统计。</li>
+</ul>
+<p>嵌套循环的回边仍单独编译，以保留各循环自己的预算和计数。</p>
+<ul>
+<li>严格 JIT 不使用混合执行器的调度上限；仍保留溢出、类型、值域和栈检查。</li>
+</ul>
+<h3>同一字节码的复测</h3>
+<p>测量整个进程的墙钟时间，包括启动、编译和退出。<br>
+纯 VM 测量 1 次；两种 JIT 各启动 5 个独立进程，列中位数和范围。<br>
+没有将首次编译移出计时，也没有让 VM 与 JIT 同时运行。</p>
+<p>.. list-table:: 秒<br>
+:header-rows: 1</p>
+<p>* - 模式<br>
+- 次数<br>
+- 中位数或单次值<br>
+- 最小 / 最大<br>
+* - 纯 VM<br>
+- 1<br>
+- 9.9536<br>
+- 9.9536 / 9.9536<br>
+* - 严格 JIT<br>
+- 5<br>
+- 0.2463<br>
+- 0.2449 / 0.2490<br>
+* - 默认后台 JIT<br>
+- 5<br>
+- 0.2089<br>
+- 0.1897 / 0.2104</p>
+<p>三种模式都返回退出码 0。这里只证明该受支持整数循环的改进，<br>
+纯 VM 是单次值，不是稳定性能基线；不能推广到对象、I/O 或任意程序。<br>
+后台线程的作用是避免等待生成代码，主要速度收益来自完整循环机器码，<br>
+不是简单把原有 VM 运算分配给多个线程。</p>
+<h3>正确复现命令</h3>
+<pre><code>Measure-Command { ./axiom.exe xn.axbin --vm }
+Measure-Command { ./axiom.exe xn.axbin }
+Measure-Command { ./axiom.exe xn.axbin --just-jit }</code></pre>
+<p>每次同时检查 <code>$LASTEXITCODE</code>，不能只看 <code>Measure-Command</code> 时间：<br>
+快速报错不等于快速完成。程序自定义的模式同名参数放在 <code>--</code> 后：<br>
+<code>axiom xn.axbin -- --vm</code>。<br>
+SDK 构建的 <code>build.ps1 -Jobs N</code> 与运行时后台 JIT 是不同的多线程编译层。</p>
+</body>
+</html>

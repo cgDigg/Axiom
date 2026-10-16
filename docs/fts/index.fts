@@ -13,6 +13,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 
 :: numlist{
 [ 开始使用 & getting-started.html ]
+[ C++ 源码格式 & cpp-style.html ]
 [ 值、类型与数组 & values-and-types.html ]
 [ container 动态值容器 & containers.html ]
 [ 受控引用 ` handle ` & handles.html ]
@@ -24,7 +25,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 [ 函数 & functions.html ]
 [ inline 与 const 函数教程 & inline-and-const.html ]
 [ 注解、调试映射与 AsmJit & annotations-and-jit.html ]
-[ 自适应热点 JIT（1.7.0） & adaptive-jit.html ]
+[ 自适应热点 JIT（1.8.0） & adaptive-jit.html ]
 [ 操作符重载 & operator-overloading.html ]
 [ ` null ` 空值生成 & null.html ]
 [ 泛型与编译期分支 & generics.html ]
@@ -39,6 +40,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 [ Axiom 汇编 AOT 性能测试与分析 & performance.html ]
 [ VM、AOT 与 JIT 性能比较（2026-10-11） & performance-vm-aot-jit-20261011.html ]
 [ 自适应 JIT 性能分析（2026-10-14） & performance-adaptive-jit-20261014.html ]
+[ 后台 JIT 与 xn 循环分析（2026-10-16） & performance-background-jit-20261016.html ]
 [ 字节码、反汇编与 AOT & bytecode-and-aot.html ]
 [ AxiomCore 动态链接库 & dynamic-library.html ]
 [ 实用标准库与进程扩展 & practical-standard-library.html ]

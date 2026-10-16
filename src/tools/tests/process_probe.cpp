@@ -3,7 +3,7 @@
 #include <fstream>
 
 int main() {
-    if (const auto* marker = std::getenv("AXIOM_PROCESS_TEST_MARKER")) {
+    if (const auto *marker = std::getenv("AXIOM_PROCESS_TEST_MARKER")) {
         std::ofstream output{std::filesystem::path(marker)};
         output << "started";
         if (!output) {

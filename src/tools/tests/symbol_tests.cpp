@@ -15,7 +15,7 @@
 #include <utility>
 
 namespace {
-void require(bool condition, const std::string& message) {
+void require(bool condition, const std::string &message) {
     if (!condition) {
         throw std::runtime_error(message);
     }
@@ -26,8 +26,10 @@ struct TemporaryDirectory {
 
     TemporaryDirectory() {
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-        path = std::filesystem::temp_directory_path() / ("axiom_symbol_metadata_" + std::to_string(stamp));
-        require(std::filesystem::create_directory(path), "cannot create isolated symbol test directory");
+        path = std::filesystem::temp_directory_path() /
+               ("axiom_symbol_metadata_" + std::to_string(stamp));
+        require(std::filesystem::create_directory(path),
+                "cannot create isolated symbol test directory");
     }
 
     ~TemporaryDirectory() {
@@ -36,7 +38,7 @@ struct TemporaryDirectory {
     }
 };
 
-void write_text(const std::filesystem::path& path, std::string_view text) {
+void write_text(const std::filesystem::path &path, std::string_view text) {
     std::ofstream output(path, std::ios::binary | std::ios::trunc);
     require(static_cast<bool>(output), "cannot create test file: " + path.string());
     output << text;
@@ -175,37 +177,62 @@ func main:int() {
 }
 )";
 
-void expect_record(const std::string& symbols, const std::string& record) {
+void expect_record(const std::string &symbols, const std::string &record) {
     require(symbols.find(record + '\n') != std::string::npos, "missing symbol record: " + record);
 }
 
-void test_exported_tags(const std::string& symbols) {
-    require(std::all_of(symbols.begin(), symbols.end(), [](unsigned char value) {
-        return value < 128;
-    }), "symbol output must contain only ASCII, including encoded string constants");
+void test_exported_tags(const std::string &symbols) {
+    require(std::all_of(symbols.begin(), symbols.end(),
+                        [](unsigned char value) {
+                            return value < 128;
+                        }),
+            "symbol output must contain only ASCII, including encoded string constants");
 
-    const std::set<std::string> allowed{
-        "function", "global", "class", "enum", "member", "override_member", "method",
-        "static_method", "private_method", "private_static_method", "override_method",
-        "free_operator", "operator_left", "operator_right", "private_operator_left",
-        "private_operator_right", "friend_function", "friend_class", "friend_method"
-    };
+    const std::set<std::string> allowed{"function",
+                                        "global",
+                                        "class",
+                                        "enum",
+                                        "member",
+                                        "override_member",
+                                        "method",
+                                        "static_method",
+                                        "private_method",
+                                        "private_static_method",
+                                        "override_method",
+                                        "free_operator",
+                                        "operator_left",
+                                        "operator_right",
+                                        "private_operator_left",
+                                        "private_operator_right",
+                                        "friend_function",
+                                        "friend_class",
+                                        "friend_method"};
     std::istringstream lines(symbols);
     std::string line;
     while (std::getline(lines, line)) {
-        require(std::count(line.begin(), line.end(), '|') == 4, "symbol records must retain five fields");
+        require(std::count(line.begin(), line.end(), '|') == 4,
+                "symbol records must retain five fields");
         const auto begin = line.find('|') + 1;
         const auto end = line.find('|', begin);
-        require(allowed.contains(line.substr(begin, end - begin)), "unexpected symbol kind: " + line);
+        require(allowed.contains(line.substr(begin, end - begin)),
+                "unexpected symbol kind: " + line);
     }
 
     expect_record(symbols, "nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|");
-    expect_record(symbols, "nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<string>|private,0");
-    expect_record(symbols, "nsp_std_Group.value|member|_Cnsp_std_Group_____Vvalue|List<string>|private,0");
-    expect_record(symbols, "nsp_std_Group.init|method|_Cnsp_std_Group_____Finitstringlstringlv|void|List<string>,List<string>");
-    expect_record(symbols, "nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List<string>|");
-    expect_record(symbols, "nsp_std_Group.getvalue|method|_Cnsp_std_Group_____Fgetvaluestringl|List<string>|");
-    expect_record(symbols, "nsp_std_Group.find|method|_Cnsp_std_Group_____Ffindstringstring|string|string");
+    expect_record(symbols,
+                  "nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<string>|private,0");
+    expect_record(symbols,
+                  "nsp_std_Group.value|member|_Cnsp_std_Group_____Vvalue|List<string>|private,0");
+    expect_record(
+        symbols,
+        "nsp_std_Group.init|method|_Cnsp_std_Group_____Finitstringlstringlv|void|List<string>,List<string>");
+    expect_record(symbols,
+                  "nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List<string>|");
+    expect_record(
+        symbols,
+        "nsp_std_Group.getvalue|method|_Cnsp_std_Group_____Fgetvaluestringl|List<string>|");
+    expect_record(symbols,
+                  "nsp_std_Group.find|method|_Cnsp_std_Group_____Ffindstringstring|string|string");
     expect_record(symbols, "Box::offset|static_method|_CBox_____Foffseti|int|");
     expect_record(symbols, "Tools::answer|static_method|_NI_CTools_____Fansweri|int|");
     expect_record(symbols, "Mark|enum|_CMark|Mark|");
@@ -217,23 +244,24 @@ void test_exported_tags(const std::string& symbols) {
     expect_record(symbols, "Box|friend_function||void|inspect");
     expect_record(symbols, "Box|friend_class||void|Reader");
     expect_record(symbols, "Box|friend_method||void|Reader::only");
-    require(symbols.find("|operator_left|") != std::string::npos, "operator tags must be preserved");
-    require(symbols.find("text|global|_Gtext|str|,s:") != std::string::npos, "string constants must remain hex encoded");
+    require(symbols.find("|operator_left|") != std::string::npos,
+            "operator tags must be preserved");
+    require(symbols.find("text|global|_Gtext|str|,s:") != std::string::npos,
+            "string constants must remain hex encoded");
 }
 
 std::string legacy_symbols(std::string symbols) {
-    for (const auto& item : {
-        std::pair<std::string_view, std::string_view>{"class", "空间"},
-        {"enum", "枚举"},
-        {"member", "成员"},
-        {"method", "方法"},
-        {"static_method", "静态方法"},
-        {"function", "函数"}
-    }) {
+    for (const auto &item : {std::pair<std::string_view, std::string_view>{"class", "空间"},
+                             {"enum", "枚举"},
+                             {"member", "成员"},
+                             {"method", "方法"},
+                             {"static_method", "静态方法"},
+                             {"function", "函数"}}) {
         const auto from = '|' + std::string(item.first) + '|';
         const auto to = '|' + std::string(item.second) + '|';
         auto position = symbols.find(from);
-        require(position != std::string::npos, "legacy fixture did not exercise " + std::string(item.first));
+        require(position != std::string::npos,
+                "legacy fixture did not exercise " + std::string(item.first));
         while (position != std::string::npos) {
             symbols.replace(position, from.size(), to);
             position = symbols.find(from, position + to.size());
@@ -242,15 +270,17 @@ std::string legacy_symbols(std::string symbols) {
     return symbols;
 }
 
-void test_import(const std::filesystem::path& directory, const std::string& symbols) {
+void test_import(const std::filesystem::path &directory, const std::string &symbols) {
     write_text(directory / "fixture.symbol", symbols);
     auto program = axiom::compile_file(directory / "application.ax");
-    require(program.dependencies == std::vector<std::string>{"fixture.axbin"}, "binary library dependency was lost");
+    require(program.dependencies == std::vector<std::string>{"fixture.axbin"},
+            "binary library dependency was lost");
     auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
     auto result = axiom::VirtualMachine(std::move(decoded), directory).call("main");
-    require(std::get<std::int64_t>(result) == 42, "symbol import changed class, enum, friend or static method semantics");
+    require(std::get<std::int64_t>(result) == 42,
+            "symbol import changed class, enum, friend or static method semantics");
 }
-}
+} // namespace
 
 int main() {
     try {
@@ -260,13 +290,14 @@ int main() {
         auto artifacts = axiom::compile_library_file(source);
         test_exported_tags(artifacts.symbols);
         axiom::bytecode::write_file(artifacts.program, directory.path / "fixture.axbin");
-        require(std::filesystem::remove(source), "binary import test must not retain library source");
+        require(std::filesystem::remove(source),
+                "binary import test must not retain library source");
         write_text(directory.path / "application.ax", application_source);
         test_import(directory.path, artifacts.symbols);
         test_import(directory.path, legacy_symbols(artifacts.symbols));
         std::cout << "English symbol metadata and legacy import tests passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
         return 1;
     }

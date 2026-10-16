@@ -25,17 +25,16 @@ std::string library_suffix() {
 #endif
 }
 
-std::filesystem::path default_linked_output(const std::filesystem::path& input, bool library_mode) {
+std::filesystem::path default_linked_output(const std::filesystem::path &input, bool library_mode) {
     auto result = input;
     result.replace_extension(library_mode ? library_suffix() : executable_suffix());
     return result;
 }
 
-axiom::AotToolchain default_toolchain(const std::filesystem::path& executable) {
+axiom::AotToolchain default_toolchain(const std::filesystem::path &executable) {
 #if defined(_WIN32)
     const auto tools = std::filesystem::absolute(executable).parent_path() / "tools";
-    return {tools / "axiom-as.exe", tools / "axiom-ld.exe",
-        axiom::AotToolchainFlavor::system};
+    return {tools / "axiom-as.exe", tools / "axiom-ld.exe", axiom::AotToolchainFlavor::system};
 #else
     (void)executable;
     return {"as", "ld", axiom::AotToolchainFlavor::system};
@@ -44,7 +43,7 @@ axiom::AotToolchain default_toolchain(const std::filesystem::path& executable) {
 
 } // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
                      "[--assembly output.asm|output.s] [--object output.obj|output.o] "
@@ -118,13 +117,14 @@ int main(int argc, char** argv) {
             object_output.replace_extension(axiom::object_file_extension());
         }
 
-        axiom::build_aot(input, assembly_output, object_output, linked_output, toolchain, library_mode);
+        axiom::build_aot(input, assembly_output, object_output, linked_output, toolchain,
+                         library_mode);
         std::cout << "generated " << assembly_output.string() << ", " << object_output.string()
-                  << " and " << linked_output.string()
-                  << " using " << axiom::assembly_syntax_name(axiom::configured_assembly_syntax())
+                  << " and " << linked_output.string() << " using "
+                  << axiom::assembly_syntax_name(axiom::configured_assembly_syntax())
                   << (library_mode ? " (library)" : "") << '\n';
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << "AOT error: " << error.what() << '\n';
         return 1;
     }

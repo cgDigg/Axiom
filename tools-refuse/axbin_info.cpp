@@ -13,13 +13,20 @@ namespace {
 
 std::optional<std::string> scalar_name(char code) {
     switch (code) {
-        case 'i': return "int";
-        case 'f': return "float";
-        case 's': return "str";
-        case 'b': return "bool";
-        case 'y': return "byte";
-        case 'v': return "void";
-        default: return std::nullopt;
+    case 'i':
+        return "int";
+    case 'f':
+        return "float";
+    case 's':
+        return "str";
+    case 'b':
+        return "bool";
+    case 'y':
+        return "byte";
+    case 'v':
+        return "void";
+    default:
+        return std::nullopt;
     }
 }
 
@@ -29,9 +36,11 @@ std::string encoded(std::string_view value) {
 
 std::optional<std::pair<std::string, std::size_t>> builtin_at(std::string_view codes,
                                                               std::size_t offset) {
-    if (offset >= codes.size()) return std::nullopt;
+    if (offset >= codes.size())
+        return std::nullopt;
     const auto base = scalar_name(codes[offset]);
-    if (!base) return std::nullopt;
+    if (!base)
+        return std::nullopt;
     std::size_t used = 1;
     std::string type = *base;
     if (offset + used < codes.size() && codes[offset + used] == 'a') {
@@ -41,8 +50,8 @@ std::optional<std::pair<std::string, std::size_t>> builtin_at(std::string_view c
     return std::pair{type, used};
 }
 
-std::optional<std::pair<std::string, std::size_t>> return_type(
-    std::string_view signature, std::uint32_t kind) {
+std::optional<std::pair<std::string, std::size_t>> return_type(std::string_view signature,
+                                                               std::uint32_t kind) {
     // TypeKind order from axiom/language.hpp.
     const char expected[] = {'i', 'f', 'b', 's', 'y'};
     if (kind <= 4) {
@@ -54,7 +63,8 @@ std::optional<std::pair<std::string, std::size_t>> return_type(
         return std::pair{std::string{"void"}, std::size_t{1}};
     if (kind == 6 && signature.size() >= 2 && signature.back() == 'a') {
         const auto base = scalar_name(signature[signature.size() - 2]);
-        if (base && *base != "void") return std::pair{*base + "[]", std::size_t{2}};
+        if (base && *base != "void")
+            return std::pair{*base + "[]", std::size_t{2}};
     }
     return std::nullopt;
 }
@@ -64,11 +74,15 @@ struct Signature {
     std::string result;
 };
 
-std::string symbol_owner(const axiom::bytecode::Function& function) {
-    const auto function_marker = function.symbol.rfind("@_F");
-    if (function_marker == std::string::npos) return {};
+std::string symbol_owner(const axiom::bytecode::Function &function) {
+    auto function_marker = function.symbol.rfind("@_F");
+    if (function_marker == std::string::npos)
+        function_marker = function.symbol.rfind("_____F");
+    if (function_marker == std::string::npos)
+        return {};
     const auto class_marker = function.symbol.find("_C");
-    if (class_marker == std::string::npos || class_marker + 2 > function_marker) return {};
+    if (class_marker == std::string::npos || class_marker + 2 > function_marker)
+        return {};
     return function.symbol.substr(class_marker + 2, function_marker - class_marker - 2);
 }
 
@@ -77,8 +91,8 @@ std::string library_name(std::string value) {
     return stem.empty() ? value : stem;
 }
 
-std::string qualified_name(const axiom::bytecode::Program& program,
-                           const axiom::bytecode::Function& function) {
+std::string qualified_name(const axiom::bytecode::Program &program,
+                           const axiom::bytecode::Function &function) {
     constexpr std::uint32_t native_flag = 0x80000000u;
     constexpr std::uint32_t external_flag = 0x40000000u;
     constexpr std::uint32_t c_external_flag = 0x20000000u;
@@ -89,8 +103,8 @@ std::string qualified_name(const axiom::bytecode::Program& program,
     if ((function.flags & (external_flag | c_external_flag)) != 0) {
         const auto dependency = function.flags & payload_mask;
         source = dependency < program.dependencies.size()
-            ? library_name(program.dependencies[dependency])
-            : "unknown-library";
+                     ? library_name(program.dependencies[dependency])
+                     : "unknown-library";
     } else if ((function.flags & native_flag) != 0) {
         source = owner == "cpp" ? "cpp" : "std";
     } else {
@@ -100,11 +114,13 @@ std::string qualified_name(const axiom::bytecode::Program& program,
     return source + "::" + (owner.empty() ? std::string{} : owner + "::") + function.name;
 }
 
-Signature decode_signature(const axiom::bytecode::Function& function) {
+Signature decode_signature(const axiom::bytecode::Function &function) {
     const auto marker = function.symbol.rfind("_F");
-    if (marker == std::string::npos) return {{encoded("")}, encoded(function.symbol)};
+    if (marker == std::string::npos)
+        return {{encoded("")}, encoded(function.symbol)};
     const auto start = marker + 2 + function.name.size();
-    if (start > function.symbol.size()) return {{encoded("")}, encoded(function.symbol)};
+    if (start > function.symbol.size())
+        return {{encoded("")}, encoded(function.symbol)};
     const std::string_view codes(function.symbol.data() + start, function.symbol.size() - start);
     const auto result = return_type(codes, function.return_type);
     if (!result || result->second > codes.size()) {
@@ -125,16 +141,19 @@ Signature decode_signature(const axiom::bytecode::Function& function) {
         offset += type->second;
     }
     if (offset != parameter_codes.size()) {
-        if (signature.parameters.empty()) signature.parameters.push_back(encoded(parameter_codes));
-        else signature.parameters.back() = encoded(parameter_codes);
+        if (signature.parameters.empty())
+            signature.parameters.push_back(encoded(parameter_codes));
+        else
+            signature.parameters.back() = encoded(parameter_codes);
     }
     return signature;
 }
 
-std::string join(const std::vector<std::string>& values) {
+std::string join(const std::vector<std::string> &values) {
     std::ostringstream output;
     for (std::size_t index = 0; index < values.size(); ++index) {
-        if (index != 0) output << ',';
+        if (index != 0)
+            output << ',';
         output << values[index];
     }
     return output.str();
@@ -142,7 +161,7 @@ std::string join(const std::vector<std::string>& values) {
 
 } // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     if (argc != 2) {
         std::cerr << "usage: axbin-info <file.axbin>\n";
         return 2;
@@ -150,17 +169,16 @@ int main(int argc, char** argv) {
     try {
         const std::filesystem::path input = argv[1];
         const auto program = axiom::bytecode::read_file(input);
-        for (const auto& function : program.functions) {
+        for (const auto &function : program.functions) {
             const auto signature = decode_signature(function);
-            std::cout << "name=" << qualified_name(program, function)
-                      << " parameters=(" << join(signature.parameters) << ')'
-                      << " return=" << signature.result
+            std::cout << "name=" << qualified_name(program, function) << " parameters=("
+                      << join(signature.parameters) << ')' << " return=" << signature.result
                       << " address=" << function.code_offset
                       << " variables=" << function.local_count
                       << " instructions=" << function.code_count << '\n';
         }
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << "axbin-info: " << error.what() << '\n';
         return 1;
     }

@@ -18,18 +18,23 @@ namespace {
 std::filesystem::path directory;
 std::optional<axiom::AotToolchain> tools;
 unsigned test_index{};
-void require(bool condition, const std::string& message) {
-    if (!condition) throw std::runtime_error(message);
+
+void require(bool condition, const std::string &message) {
+    if (!condition)
+        throw std::runtime_error(message);
 }
-int execute(const std::filesystem::path& path) {
+
+int execute(const std::filesystem::path &path) {
 #ifdef _WIN32
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
     require(CreateProcessW(path.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
-        nullptr, nullptr, &startup, &process) != FALSE, "cannot start fhandle AOT test");
+                           nullptr, nullptr, &startup, &process) != FALSE,
+            "cannot start fhandle AOT test");
     auto waited = WaitForSingleObject(process.hProcess, 10000);
-    if (waited != WAIT_OBJECT_0) TerminateProcess(process.hProcess, 1);
+    if (waited != WAIT_OBJECT_0)
+        TerminateProcess(process.hProcess, 1);
     DWORD code{};
     GetExitCodeProcess(process.hProcess, &code);
     CloseHandle(process.hThread);
@@ -40,7 +45,7 @@ int execute(const std::filesystem::path& path) {
     const auto child = fork();
     require(child >= 0, "fork failed");
     if (child == 0) {
-        execl(path.c_str(), path.c_str(), static_cast<char*>(nullptr));
+        execl(path.c_str(), path.c_str(), static_cast<char *>(nullptr));
         _exit(127);
     }
     int status{};
@@ -48,19 +53,21 @@ int execute(const std::filesystem::path& path) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
 }
-void check(const std::string& source, int expected = 42) {
+
+void check(const std::string &source, int expected = 42) {
     auto program = axiom::compile_source(source);
-    require(program.minor==4,"fhandle bytecode version was downgraded by optimizer");
+    require(program.minor == 4, "fhandle bytecode version was downgraded by optimizer");
     axiom::bytecode::verify(program);
     auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
     require(std::get<std::int64_t>(axiom::VirtualMachine(decoded).call("main")) == expected,
-        "fhandle VM result mismatch\n" + source);
+            "fhandle VM result mismatch\n" + source);
     (void)axiom::generate_aot(program);
     if (tools) {
         auto base = directory / ("case_" + std::to_string(test_index++));
         auto binary = base.string() + ".axbin";
         auto assembly = base;
-        assembly.replace_extension(axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
+        assembly.replace_extension(
+            axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
         auto object = base;
         object.replace_extension(axiom::object_file_extension());
         auto executable = base.string() + ".exe";
@@ -69,21 +76,25 @@ void check(const std::string& source, int expected = 42) {
         require(execute(executable) == expected, "fhandle native result mismatch");
     }
 }
-void reject(const std::string& source, const std::string& message) {
-    try { (void)axiom::compile_source(source); }
-    catch (const axiom::SourceError& error) {
+
+void reject(const std::string &source, const std::string &message) {
+    try {
+        (void)axiom::compile_source(source);
+    } catch (const axiom::SourceError &error) {
         require(error.message().find(message) != std::string::npos, error.message());
         return;
     }
     throw std::runtime_error("expected fhandle error: " + message);
 }
-}
+} // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char **argv) {
     directory = std::filesystem::temp_directory_path() /
-        ("axiom_fhandle_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+                ("axiom_fhandle_" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directories(directory);
-    if (argc == 3) tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
+    if (argc == 3)
+        tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
     try {
         check(R"(
 func first:int(x:int) { return x + 1; }
@@ -153,11 +164,18 @@ func main:int() {
     return fn.call(1,2,3,4,5,6,7,14);
 }
 )");
-        reject("func f:int(x:int) { return x; } func main:int() { value p:fhandle<int> = ::f; return 0; }", "no matching function address");
-        reject("func f:int(x:int) { return x; } func main:int() { value p:fhandle<int,int> = ::f; return p.call(); }", "argument count mismatch");
-        reject("func f:int(x:int) { return x; } func main:int() { value p:fhandle<int,int> = ::f; return p.call(true); }", "argument type mismatch");
+        reject(
+            "func f:int(x:int) { return x; } func main:int() { value p:fhandle<int> = ::f; return 0; }",
+            "no matching function address");
+        reject(
+            "func f:int(x:int) { return x; } func main:int() { value p:fhandle<int,int> = ::f; return p.call(); }",
+            "argument count mismatch");
+        reject(
+            "func f:int(x:int) { return x; } func main:int() { value p:fhandle<int,int> = ::f; return p.call(true); }",
+            "argument type mismatch");
         reject("func main:int() { value p:fhandle<int>; return p.call(); }", "uninitialized");
-        reject("func main:int() { value p:fhandle<int> = ::missing; return 0; }", "no matching function address");
+        reject("func main:int() { value p:fhandle<int> = ::missing; return 0; }",
+               "no matching function address");
         reject("func main:int() { value p:fhandle<int,void>; return 0; }", "non-void");
         reject("func main:int() { value p:fhandle; return 0; }", "expected '<'");
         check(R"(
@@ -206,7 +224,9 @@ func main:int() {
     return pointer.call(answer_pointer);
 }
 )");
-        reject("func f:int() { return 42; } func main:int() { value p:const fhandle<int> = ::f; p = ::f; return 0; }", "cannot assign const");
+        reject(
+            "func f:int() { return 42; } func main:int() { value p:const fhandle<int> = ::f; p = ::f; return 0; }",
+            "cannot assign const");
         reject("func main:int() { value p:fhandle<int,List<auto>>; return 0; }", "concrete");
         check(R"(
 class qItem {
@@ -220,8 +240,12 @@ func main:int() {
     return fn.call(item);
 }
 )");
-        reject("func f:int() { return 42; } func g:bool() { return true; } func main:int() { value p:fhandle<int> = ::f; p = ::g; return 0; }", "no matching function address");
-        reject("func run:const int(fn:fhandle<int>) { return fn.call(); } func main:int() { return 0; }", "only call const");
+        reject(
+            "func f:int() { return 42; } func g:bool() { return true; } func main:int() { value p:fhandle<int> = ::f; p = ::g; return 0; }",
+            "no matching function address");
+        reject(
+            "func run:const int(fn:fhandle<int>) { return fn.call(); } func main:int() { return 0; }",
+            "only call const");
         auto malformed = axiom::compile_source(R"(
 func f:int() { return 42; }
 func main:int() {
@@ -232,10 +256,13 @@ func main:int() {
         auto old_version = malformed;
         old_version.minor = 3;
         bool rejected_version{};
-        try { (void)axiom::bytecode::encode(old_version); }
-        catch (const axiom::bytecode::FormatError&) { rejected_version = true; }
-        require(rejected_version,"fhandle incorrectly accepted in AXBIN 1.3");
-        for (auto& instruction : malformed.code) {
+        try {
+            (void)axiom::bytecode::encode(old_version);
+        } catch (const axiom::bytecode::FormatError &) {
+            rejected_version = true;
+        }
+        require(rejected_version, "fhandle incorrectly accepted in AXBIN 1.3");
+        for (auto &instruction : malformed.code) {
             if (instruction.opcode == axiom::bytecode::OpCode::function_ref) {
                 instruction.opcode = axiom::bytecode::OpCode::constant;
                 instruction.a = static_cast<std::uint32_t>(malformed.constants.size());
@@ -243,13 +270,19 @@ func main:int() {
             }
         }
         bool rejected_pointer{};
-        try { (void)axiom::VirtualMachine(malformed).call("main"); }
-        catch (const axiom::SourceError& error) { rejected_pointer=error.message().find("invalid fhandle")!=std::string::npos; }
-        require(rejected_pointer,"VM accepted integer as a function pointer");
+        try {
+            (void)axiom::VirtualMachine(malformed).call("main");
+        } catch (const axiom::SourceError &error) {
+            rejected_pointer = error.message().find("invalid fhandle") != std::string::npos;
+        }
+        require(rejected_pointer, "VM accepted integer as a function pointer");
         bool rejected_native{};
-        try { (void)axiom::generate_aot(malformed); }
-        catch (const axiom::SourceError& error) { rejected_native=error.message().find("requires fhandle")!=std::string::npos; }
-        require(rejected_native,"native backend accepted integer as a function pointer");
+        try {
+            (void)axiom::generate_aot(malformed);
+        } catch (const axiom::SourceError &error) {
+            rejected_native = error.message().find("requires fhandle") != std::string::npos;
+        }
+        require(rejected_native, "native backend accepted integer as a function pointer");
         auto library = directory / "callbacks.ax";
         std::ofstream(library) << R"(
 export;
@@ -268,21 +301,23 @@ func main:int() {
 }
 )";
         auto imported = axiom::compile_file(main_file);
-        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) == 42,
-            "binary library fhandle relocation failed");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
+                    42,
+                "binary library fhandle relocation failed");
         if (tools) {
             auto binary = directory / "import.axbin";
-            axiom::bytecode::write_file(imported,binary);
-            auto assembly = directory / ("import" + std::string(axiom::assembly_file_extension(axiom::configured_assembly_syntax())));
+            axiom::bytecode::write_file(imported, binary);
+            auto assembly = directory / ("import" + std::string(axiom::assembly_file_extension(
+                                                        axiom::configured_assembly_syntax())));
             auto object = directory / ("import" + std::string(axiom::object_file_extension()));
             auto executable = directory / "import.exe";
-            axiom::build_aot(binary,assembly,object,executable,*tools);
-            require(execute(executable)==42,"binary library native fhandle failed");
+            axiom::build_aot(binary, assembly, object, executable, *tools);
+            require(execute(executable) == 42, "binary library native fhandle failed");
         }
         std::filesystem::remove_all(directory);
         std::cout << "fhandle regression passed\n";
         return 0;
-    } catch (const std::exception& error) {
+    } catch (const std::exception &error) {
         std::cerr << error.what() << "\nArtifacts kept in " << directory << '\n';
         return 1;
     }

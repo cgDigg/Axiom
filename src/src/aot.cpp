@@ -19,7 +19,7 @@
 namespace axiom {
 namespace {
 
-std::string quote_argument(const std::filesystem::path& path) {
+std::string quote_argument(const std::filesystem::path &path) {
     const auto value = path.string();
     if (value.find('\0') != std::string::npos || value.find('"') != std::string::npos) {
         throw SourceError("tool path contains an unsupported character: " + value);
@@ -61,7 +61,7 @@ std::string quote_tool_argument(std::string_view value, std::string_view name) {
 #endif
 }
 
-void require_tool(const std::filesystem::path& path, std::string_view name) {
+void require_tool(const std::filesystem::path &path, std::string_view name) {
     if (path.empty()) {
         throw SourceError(std::string(name) + " path is empty");
     }
@@ -70,11 +70,10 @@ void require_tool(const std::filesystem::path& path, std::string_view name) {
     }
 }
 
-void run_tool(const std::filesystem::path& executable,
-    const std::vector<std::string>& arguments,
-    std::string_view name) {
+void run_tool(const std::filesystem::path &executable, const std::vector<std::string> &arguments,
+              std::string_view name) {
     std::string command = quote_argument(executable);
-    for (const auto& argument : arguments) {
+    for (const auto &argument : arguments) {
         command += ' ';
         command += quote_tool_argument(argument, name);
     }
@@ -86,7 +85,8 @@ void run_tool(const std::filesystem::path& executable,
     if (result != 0) {
 #if defined(_WIN32)
         if (static_cast<std::uint32_t>(result) == 0xc000007bu) {
-            throw SourceError(std::string(name) +
+            throw SourceError(
+                std::string(name) +
                 " could not start (Windows status 0xC000007B); use the x64 tool and keep "
                 "its required DLLs, including mspdbcore.dll, beside a copied MSVC linker");
         }
@@ -95,7 +95,7 @@ void run_tool(const std::filesystem::path& executable,
     }
 }
 
-std::vector<std::string> read_exported_symbols(const std::filesystem::path& path) {
+std::vector<std::string> read_exported_symbols(const std::filesystem::path &path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {
         throw SourceError("AOT library mode requires symbol file: " + path.string());
@@ -120,10 +120,9 @@ std::vector<std::string> read_exported_symbols(const std::filesystem::path& path
     return result;
 }
 
-
-void validate_output_paths(const std::filesystem::path& assembly_input,
-    const std::filesystem::path& object_output,
-    const std::filesystem::path& linked_output) {
+void validate_output_paths(const std::filesystem::path &assembly_input,
+                           const std::filesystem::path &object_output,
+                           const std::filesystem::path &linked_output) {
     const auto assembly = std::filesystem::absolute(assembly_input).lexically_normal();
     const auto object = std::filesystem::absolute(object_output).lexically_normal();
     const auto linked = std::filesystem::absolute(linked_output).lexically_normal();
@@ -137,13 +136,15 @@ struct NativeRuntime {
     std::filesystem::path link;
 };
 
-NativeRuntime find_native_runtime(const std::filesystem::path& assembly) {
-    std::vector<std::filesystem::path> directories{std::filesystem::absolute(assembly).parent_path()};
+NativeRuntime find_native_runtime(const std::filesystem::path &assembly) {
+    std::vector<std::filesystem::path> directories{
+        std::filesystem::absolute(assembly).parent_path()};
 #ifdef _WIN32
     std::vector<wchar_t> buffer(32768);
     const auto size = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
     if (size != 0 && size < buffer.size()) {
-        directories.push_back(std::filesystem::path(std::wstring(buffer.data(), size)).parent_path());
+        directories.push_back(
+            std::filesystem::path(std::wstring(buffer.data(), size)).parent_path());
     }
 #elif defined(__APPLE__)
     std::vector<char> buffer(4096);
@@ -161,18 +162,19 @@ NativeRuntime find_native_runtime(const std::filesystem::path& assembly) {
     const std::filesystem::path built_library{AXIOM_NATIVE_STDLIB_PATH};
     const std::filesystem::path built_link{AXIOM_NATIVE_STDLIB_LINK};
     directories.push_back(built_library.parent_path());
-    for (const auto& directory : directories) {
+    for (const auto &directory : directories) {
         auto library = directory / built_library.filename();
         auto link = directory / built_link.filename();
         if (std::filesystem::is_regular_file(library) && std::filesystem::is_regular_file(link)) {
             return {std::move(library), std::move(link)};
         }
     }
-    throw SourceError("native standard library is missing: deploy " + built_library.filename().string() +
-        " and " + built_link.filename().string() + " beside axiom-aot");
+    throw SourceError("native standard library is missing: deploy " +
+                      built_library.filename().string() + " and " + built_link.filename().string() +
+                      " beside axiom-aot");
 }
 
-bool needs_native_runtime(const std::filesystem::path& assembly) {
+bool needs_native_runtime(const std::filesystem::path &assembly) {
     std::ifstream input(assembly);
     for (std::string line; std::getline(input, line);) {
         if (line.find("axiom-native-runtime: required") != std::string::npos) {
@@ -210,15 +212,13 @@ std::string_view object_file_extension() noexcept {
 #endif
 }
 
-AotArtifacts generate_aot(const bytecode::Program& program,
-    bool library_mode,
-    const std::vector<std::string>& exported_symbols) {
+AotArtifacts generate_aot(const bytecode::Program &program, bool library_mode,
+                          const std::vector<std::string> &exported_symbols) {
     return lower_native_aot(program, library_mode, exported_symbols);
 }
 
-void generate_aot_file(const std::filesystem::path& input,
-    const std::filesystem::path& assembly_output,
-    bool library_mode) {
+void generate_aot_file(const std::filesystem::path &input,
+                       const std::filesystem::path &assembly_output, bool library_mode) {
     if (input.extension() != ".axbin") {
         throw SourceError("Axiom-AOT input must use the .axbin extension");
     }
@@ -230,11 +230,14 @@ void generate_aot_file(const std::filesystem::path& input,
     auto symbol_path = input;
     symbol_path.replace_extension(".symbol");
     if (!library_mode && std::filesystem::is_regular_file(symbol_path)) {
-        throw SourceError("symbol file found beside AXBIN; generate this library with --library or -LIB: " +
+        throw SourceError(
+            "symbol file found beside AXBIN; generate this library with --library or -LIB: " +
             symbol_path.string());
     }
-    auto exported_symbols = library_mode ? read_exported_symbols(symbol_path) : std::vector<std::string>{};
-    auto program = link_aot_dependencies(bytecode::read_file(input), std::filesystem::absolute(input).parent_path());
+    auto exported_symbols =
+        library_mode ? read_exported_symbols(symbol_path) : std::vector<std::string>{};
+    auto program = link_aot_dependencies(bytecode::read_file(input),
+                                         std::filesystem::absolute(input).parent_path());
     auto artifacts = generate_aot(program, library_mode, exported_symbols);
 
     if (!assembly_output.parent_path().empty()) {
@@ -250,11 +253,10 @@ void generate_aot_file(const std::filesystem::path& input,
     }
 }
 
-void run_aot_toolchain(const std::filesystem::path& assembly_input,
-    const std::filesystem::path& object_output,
-    const std::filesystem::path& linked_output,
-    const AotToolchain& toolchain,
-    bool library_mode) {
+void run_aot_toolchain(const std::filesystem::path &assembly_input,
+                       const std::filesystem::path &object_output,
+                       const std::filesystem::path &linked_output, const AotToolchain &toolchain,
+                       bool library_mode) {
     require_tool(toolchain.assembler, "AOT assembler");
     require_tool(toolchain.linker, "AOT linker");
     if (!std::filesystem::is_regular_file(assembly_input)) {
@@ -271,35 +273,37 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
         std::filesystem::create_directories(linked_output.parent_path());
     }
 
-    const auto native = toolchain.flavor == AotToolchainFlavor::system &&
-        needs_native_runtime(assembly_input) ? find_native_runtime(assembly_input) : NativeRuntime{};
+    const auto native =
+        toolchain.flavor == AotToolchainFlavor::system && needs_native_runtime(assembly_input)
+            ? find_native_runtime(assembly_input)
+            : NativeRuntime{};
     if (toolchain.flavor == AotToolchainFlavor::system) {
 #if defined(_WIN32)
         if (configured_assembly_syntax() == AssemblySyntax::masm) {
             run_tool(toolchain.assembler,
-                {"/nologo", "/c", "/Fo" + object_output.string(), assembly_input.string()},
-                "MASM assembler");
+                     {"/nologo", "/c", "/Fo" + object_output.string(), assembly_input.string()},
+                     "MASM assembler");
         } else {
             run_tool(toolchain.assembler,
-                {"--64", assembly_input.string(), "-o", object_output.string()},
-                "system assembler");
+                     {"--64", assembly_input.string(), "-o", object_output.string()},
+                     "system assembler");
         }
 #else
 #if defined(__APPLE__)
         run_tool(toolchain.assembler,
-            {"-arch", "x86_64", assembly_input.string(), "-o", object_output.string()},
-            "system assembler");
+                 {"-arch", "x86_64", assembly_input.string(), "-o", object_output.string()},
+                 "system assembler");
 #else
         run_tool(toolchain.assembler,
-            {"--64", assembly_input.string(), "-o", object_output.string()},
-            "system assembler");
+                 {"--64", assembly_input.string(), "-o", object_output.string()},
+                 "system assembler");
 #endif
 #endif
     } else {
         run_tool(toolchain.assembler,
-            {assembly_input.string(), "-o", object_output.string(), "--syntax",
-                std::string(assembly_syntax_name(configured_assembly_syntax()))},
-            "AOT assembler");
+                 {assembly_input.string(), "-o", object_output.string(), "--syntax",
+                  std::string(assembly_syntax_name(configured_assembly_syntax()))},
+                 "AOT assembler");
     }
     if (!std::filesystem::is_regular_file(object_output)) {
         throw SourceError("AOT assembler did not create object file: " + object_output.string());
@@ -334,20 +338,23 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
             }
             if (!library_mode) {
                 const auto import_library = toolchain.linker.parent_path() / "kernel32.lib";
-                arguments.push_back(std::filesystem::is_regular_file(import_library) ?
-                    import_library.string() : "kernel32.lib");
+                arguments.push_back(std::filesystem::is_regular_file(import_library)
+                                        ? import_library.string()
+                                        : "kernel32.lib");
             }
             run_tool(toolchain.linker, arguments, "MSVC linker");
         } else {
-            std::vector<std::string> arguments{object_output.string(), "-o", linked_output.string()};
+            std::vector<std::string> arguments{object_output.string(), "-o",
+                                               linked_output.string()};
             if (!native.link.empty()) {
                 arguments.push_back(native.link.string());
             }
             if (library_mode) {
                 arguments.insert(arguments.end(), {"--dll", "--export-all-symbols"});
             } else {
-                arguments.insert(arguments.end(), {"--entry", "axiom_aot_entry", "--subsystem", "console",
-                    "-L" + toolchain.linker.parent_path().string(), "-lkernel32"});
+                arguments.insert(arguments.end(),
+                                 {"--entry", "axiom_aot_entry", "--subsystem", "console",
+                                  "-L" + toolchain.linker.parent_path().string(), "-lkernel32"});
             }
             run_tool(toolchain.linker, arguments, "system linker");
         }
@@ -360,20 +367,24 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
 #else
             arguments.insert(arguments.end(), {"-rpath", "$ORIGIN"});
             if (!library_mode) {
-                const std::filesystem::path loaders[]{
-                    "/lib64/ld-linux-x86-64.so.2", "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
-                    "/lib/ld-musl-x86_64.so.1"};
-                const auto loader = std::find_if(std::begin(loaders), std::end(loaders),
-                    [](const auto& path) { return std::filesystem::is_regular_file(path); });
+                const std::filesystem::path loaders[]{"/lib64/ld-linux-x86-64.so.2",
+                                                      "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+                                                      "/lib/ld-musl-x86_64.so.1"};
+                const auto loader =
+                    std::find_if(std::begin(loaders), std::end(loaders), [](const auto &path) {
+                        return std::filesystem::is_regular_file(path);
+                    });
                 if (loader == std::end(loaders)) {
-                    throw SourceError("cannot find the x86-64 system ELF interpreter for native libraries");
+                    throw SourceError(
+                        "cannot find the x86-64 system ELF interpreter for native libraries");
                 }
                 arguments.insert(arguments.end(), {"-dynamic-linker", loader->string()});
             }
 #endif
         }
 #if defined(__APPLE__)
-        arguments.insert(arguments.end(), {"-arch", "x86_64", "-platform_version", "macos", "10.13", "10.13"});
+        arguments.insert(arguments.end(),
+                         {"-arch", "x86_64", "-platform_version", "macos", "10.13", "10.13"});
         if (library_mode) {
             arguments.emplace_back("-dylib");
         } else {
@@ -389,28 +400,29 @@ void run_aot_toolchain(const std::filesystem::path& assembly_input,
         run_tool(toolchain.linker, arguments, "system linker");
 #endif
         if (!native.library.empty()) {
-            const auto target = std::filesystem::absolute(linked_output).parent_path() / native.library.filename();
-            if (std::filesystem::weakly_canonical(target) != std::filesystem::weakly_canonical(native.library)) {
-                std::filesystem::copy_file(native.library, target, std::filesystem::copy_options::overwrite_existing);
+            const auto target =
+                std::filesystem::absolute(linked_output).parent_path() / native.library.filename();
+            if (std::filesystem::weakly_canonical(target) !=
+                std::filesystem::weakly_canonical(native.library)) {
+                std::filesystem::copy_file(native.library, target,
+                                           std::filesystem::copy_options::overwrite_existing);
             }
         }
     } else {
         run_tool(toolchain.linker,
-            {object_output.string(), "-o", linked_output.string(), "--kind",
-                library_mode ? "library" : "executable"},
-            "AOT linker");
+                 {object_output.string(), "-o", linked_output.string(), "--kind",
+                  library_mode ? "library" : "executable"},
+                 "AOT linker");
     }
     if (!std::filesystem::is_regular_file(linked_output)) {
         throw SourceError("AOT linker did not create output: " + linked_output.string());
     }
 }
 
-void build_aot(const std::filesystem::path& input,
-    const std::filesystem::path& assembly_output,
-    const std::filesystem::path& object_output,
-    const std::filesystem::path& linked_output,
-    const AotToolchain& toolchain,
-    bool library_mode) {
+void build_aot(const std::filesystem::path &input, const std::filesystem::path &assembly_output,
+               const std::filesystem::path &object_output,
+               const std::filesystem::path &linked_output, const AotToolchain &toolchain,
+               bool library_mode) {
     generate_aot_file(input, assembly_output, library_mode);
     run_aot_toolchain(assembly_output, object_output, linked_output, toolchain, library_mode);
 }
