@@ -25,6 +25,10 @@ try {
     $classesFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'classes.fts'))
     $jitTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'annotations-and-jit.html'))
     $adaptiveTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'adaptive-jit.html'))
+    $registerTutorial = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'register-allocation.html'))
+    foreach($required in @('rbx','r15','register_locals','4096','8192')) {
+        if(-not $registerTutorial.Contains($required)){throw "Register allocation tutorial is missing: $required"}
+    }
     foreach($required in @('31','40%','20%','30','collect_jit','VM','64','--just-jit','后台')) {
         if(-not $adaptiveTutorial.Contains($required)){throw "Adaptive JIT tutorial is missing: $required"}
     }

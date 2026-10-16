@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>23. 虚拟标准库 string &#8212; Axiom  documentation</title>
+    <title>24. 虚拟标准库 string &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="24. 实体标准库教程" href="entity-standard-library.html" />
-    <link rel="prev" title="22. 标准库与 C++ 包装" href="standard-library.html" />
+    <link rel="next" title="25. 实体标准库教程" href="entity-standard-library.html" />
+    <link rel="prev" title="23. 标准库与 C++ 包装" href="standard-library.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,12 +34,12 @@
           <div class="body" role="main">
             
   <section id="string">
-<h1><span class="section-number">23. </span>虚拟标准库 string<a class="headerlink" href="#string" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">24. </span>虚拟标准库 string<a class="headerlink" href="#string" title="Link to this heading">¶</a></h1>
 <p>本章介绍 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code> 提供的原生字符串对象 <code class="docutils literal notranslate"><span class="pre">string</span></code>，不是
 <code class="docutils literal notranslate"><span class="pre">src/std/string.ax</span></code> 中的实体包装。虚拟标准库无需查找该源码文件；
 VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomNative 动态库。</p>
 <section id="id1">
-<h2><span class="section-number">23.1. </span>创建与初始化<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">24.1. </span>创建与初始化<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
 func main:int() {
     value text:string = "hello"S;
@@ -61,7 +61,7 @@ func main:int() {
 <code class="docutils literal notranslate"><span class="pre">/n</span></code> 不是换行转义。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">23.2. </span>成员接口<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">24.2. </span>成员接口<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">size():int</span></code>：返回 UTF-8 字节数，不是 Unicode 字符数。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">index(index:int):str</span></code>：返回指定位置的单个字节，结果是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>。</p></li>
@@ -90,7 +90,7 @@ func main:int() {
 <p>这个程序返回 3，三个片段依次为 <code class="docutils literal notranslate"><span class="pre">&quot;a&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;b&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">23.3. </span>拼接、比较与静态方法<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">24.3. </span>拼接、比较与静态方法<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>两个 <code class="docutils literal notranslate"><span class="pre">string</span></code> 可以用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，结果仍是 <code class="docutils literal notranslate"><span class="pre">string</span></code>；也可以调用
 <code class="docutils literal notranslate"><span class="pre">string::paste(left:string,right:string):string</span></code>。
 <code class="docutils literal notranslate"><span class="pre">==</span></code> 和 <code class="docutils literal notranslate"><span class="pre">!=</span></code> 按内容比较，不按对象身份比较，不做 Unicode 归一化。
@@ -107,7 +107,7 @@ func main:int() {
 </div>
 </section>
 <section id="id4">
-<h2><span class="section-number">23.4. </span>转换和输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">24.4. </span>转换和输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">object</span></code> 提供显式转换，命名方式为 <code class="docutils literal notranslate"><span class="pre">源类型_目标类型</span></code>，例如
 <code class="docutils literal notranslate"><span class="pre">object::int_string</span></code>、<code class="docutils literal notranslate"><span class="pre">object::str_string</span></code>、<code class="docutils literal notranslate"><span class="pre">object::string_str</span></code> 和
 <code class="docutils literal notranslate"><span class="pre">object::string_int</span></code>。数值解析失败或超出目标范围会报告运行时错误。
@@ -167,38 +167,40 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">12. inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">13. 注解、调试映射与 AsmJit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">14. 自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">15. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">16. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">17. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">18. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">19. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">20. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">21. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">22. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">23. 虚拟标准库 string</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">23.1. 创建与初始化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">23.2. 成员接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">23.3. 拼接、比较与静态方法</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">23.4. 转换和输入输出</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">15. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">16. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">17. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">18. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">19. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">20. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">21. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">22. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">23. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">24. 虚拟标准库 string</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">24.1. 创建与初始化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">24.2. 成员接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">24.3. 拼接、比较与静态方法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">24.4. 转换和输入输出</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">24. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">25. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">26. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">27. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">28. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">29. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">30. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">31. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">32. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">25. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">26. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">27. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">28. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">29. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">30. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">31. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">32. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">33. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">34. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="standard-library.html" title="previous chapter"><span class="section-number">22. </span>标准库与 C++ 包装</a></li>
-      <li>Next: <a href="entity-standard-library.html" title="next chapter"><span class="section-number">24. </span>实体标准库教程</a></li>
+      <li>Previous: <a href="standard-library.html" title="previous chapter"><span class="section-number">23. </span>标准库与 C++ 包装</a></li>
+      <li>Next: <a href="entity-standard-library.html" title="next chapter"><span class="section-number">25. </span>实体标准库教程</a></li>
   </ul></li>
 </ul>
 </div>

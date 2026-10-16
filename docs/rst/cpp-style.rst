@@ -33,7 +33,7 @@ C++ 源码格式
    ./tools/format-cpp.ps1 -Formatter 'C:/path/to/clang-format.exe'
 
 脚本选择 Git 跟踪的 ``src``、``stdlib``、``tools-refuse`` 下的
-``.cpp``、``.hpp``、``.h``，当前共 93 个文件。
+``.cpp``、``.hpp``、``.h``，首轮整理覆盖 93 个文件，数量随新文件加入而增长。
 第三方 ``src/libs``、安装目录 ``dist``、构建目录和未跟踪的 ``src/tools/tools`` 不参与。
 不通过机械换行修改第三方源代码，也不直接修改已经生成的安装头文件副本。
 新增 C++ 文件应加入版本控制后再运行格式检查。

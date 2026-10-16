@@ -9,6 +9,7 @@ struct JitProfile {
     std::uint64_t executions{}, observations{}, compilations{}, native_entries{}, evictions{},
         failures{};
     std::size_t cached_regions{};
+    std::size_t register_locals{};
 };
 
 // A monotonic clock can be injected for deterministic expiration tests.

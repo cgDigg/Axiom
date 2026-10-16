@@ -44,6 +44,25 @@ template <class Operation> void expect_error(Operation operation, const std::str
 
 const char *source = R"(
     value base:const int = 2;
+    func reg_callee:int(n:int) {
+        value a:int=n+1;value b:int=n+2;
+        return a+b;
+    }
+    func reg_call:int(n:int) {
+        value a:int=n+10;value b:int=n+20;
+        value c:int=reg_callee(n);
+        return a+b+c;
+    }
+    func reg_pressure:int(n:int) {
+        value a:int=n+1;value b:int=n+2;value c:int=n+3;value d:int=n+4;
+        value e:int=n+5;value f:int=n+6;value g:int=n+7;value h:int=n+8;
+        return a+b+c+d+e+f+g+h;
+    }
+    func reg_branch:int(flag:bool,n:int) {
+        value a:int=n+1;value b:int=n+2;
+        if flag;{a=n+4;}else{b=n+8;}
+        return a+b;
+    }
     func keep:int(a:int) {
         value saved:int = a;
         return saved;
@@ -394,6 +413,14 @@ int main(int argc, char **argv) {
                 require(library.call<std::int64_t>("_Fmaini") == expected,
                         "native main disagrees with VM");
                 using I = std::int64_t;
+                require(library.call<I>("_Freg_callii", I{3}) == 45,
+                        "register locals were clobbered by a native call");
+                require(library.call<I>("_Freg_pressureii", I{1}) == 44,
+                        "native register spills lost live values");
+                require(library.call<I>("_Freg_branchbii", true, I{3}) == 12,
+                        "register allocation corrupted true branch merge");
+                require(library.call<I>("_Freg_branchbii", false, I{3}) == 15,
+                        "register allocation corrupted false branch merge");
                 require(library.call<I>("_Fkeepii", I{42}) == 42,
                         "native checked SLCL lost its stack value");
                 require(library.call<I>("_Fkeepii", I{-7}) == -7,

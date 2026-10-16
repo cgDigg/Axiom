@@ -24,6 +24,7 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
    inline-and-const
    annotations-and-jit
    adaptive-jit
+   register-allocation
    operator-overloading
    null
    generics
@@ -39,6 +40,7 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
    performance-vm-aot-jit-20261011
    performance-adaptive-jit-20261014
    performance-background-jit-20261016
+   performance-register-allocation-20261016
    bytecode-and-aot
    dynamic-library
    practical-standard-library

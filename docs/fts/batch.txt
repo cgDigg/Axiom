@@ -24,10 +24,12 @@ operator-overloading.fts
 os-library.fts
 performance-adaptive-jit-20261014.fts
 performance-background-jit-20261016.fts
+performance-register-allocation-20261016.fts
 performance-vm-aot-jit-20261011.fts
 performance.fts
 practical-standard-library.fts
 README.fts
+register-allocation.fts
 standard-library.fts
 string.fts
 type-qualifiers.fts

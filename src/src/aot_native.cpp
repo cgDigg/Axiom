@@ -1,5 +1,6 @@
 #include "aot_native.hpp"
 #include "axiom/language.hpp"
+#include "axiom/register_allocation.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -812,6 +813,7 @@ class Emitter {
   public:
     std::ostringstream text;
     bool masm{configured_assembly_syntax() == AssemblySyntax::masm};
+    std::vector<int> local_registers;
 
     void line(const std::string &value) {
         text << "    " << value << '\n';
@@ -822,6 +824,9 @@ class Emitter {
     }
 
     std::string memory(std::size_t slot) const {
+        constexpr const char *registers[] = {"rbx", "r12", "r13", "r14", "r15"};
+        if (slot < local_registers.size() && local_registers[slot] >= 0)
+            return registers[local_registers[slot]];
         return pointer("[rbp-" + std::to_string(8 * (slot + 1)) + "]");
     }
 
@@ -1083,6 +1088,18 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                    const MemberKinds &members, const ObjectKinds &objects) {
     const auto &function = program.functions[index];
     const auto &type = signatures[index];
+    std::vector<bool> eligible(function.local_count, true);
+    for (std::size_t n = 0; n < function.parameter_count; ++n)
+        eligible[n] = false; // Incoming arguments are normalized in canonical slots.
+    for (const auto &state : analysis.states)
+        if (state)
+            for (std::size_t n = 0; n < state->locals.size(); ++n)
+                if (state->locals[n] != Kind::unset && state->locals[n] != Kind::integer &&
+                    state->locals[n] != Kind::boolean)
+                    eligible[n] = false;
+    auto allocation = allocate_local_registers(program, function, eligible);
+    constexpr const char *saved[] = {"rbx", "r12", "r13", "r14", "r15"};
+    output.local_registers = allocation.slots;
     const auto depth_slot = static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
     std::size_t outgoing = shadow_space() + 32; // Two native entity argument records.
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count;
@@ -1105,7 +1122,14 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             }
         }
     }
-    const auto frame_size = ((depth_slot + 1) * 8 + outgoing + 15) & ~std::size_t{15};
+    if (((depth_slot + 1 + allocation.registers) * 8 + outgoing + 15) > 4096) {
+        allocation.slots.assign(function.local_count, -1);
+        allocation.registers = 0;
+        allocation.assigned = 0;
+        output.local_registers = allocation.slots;
+    }
+    const auto frame_size =
+        ((depth_slot + 1 + allocation.registers) * 8 + outgoing + 15) & ~std::size_t{15};
     if (frame_size > 4096) {
         fail(function, function.code_offset, "native stack frame exceeds 4096 bytes");
     }
@@ -1115,6 +1139,12 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
     output.line("push rbp");
     output.line("mov rbp, rsp");
     output.line("sub rsp, " + std::to_string(frame_size));
+    for (std::size_t n = 0; n < allocation.registers; ++n)
+        output.line("mov " + output.memory(depth_slot + 1 + n) + ", " + saved[n]);
+    for (std::size_t n = 0; n < allocation.slots.size(); ++n)
+        if (allocation.slots[n] >= 0)
+            output.comment("local[" + std::to_string(n) +
+                           "] register=" + saved[allocation.slots[n]]);
     output.line("cmp r10, 32");
     output.line("jae axiom_native_trap");
     output.line("mov " + output.memory(depth_slot) + ", r10");
@@ -1461,6 +1491,9 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 } else {
                     output.line("xor eax, eax");
                 }
+                for (std::size_t n = 0; n < allocation.registers; ++n)
+                    output.line("mov " + std::string(saved[n]) + ", " +
+                                output.memory(depth_slot + 1 + n));
                 output.line("mov rsp, rbp");
                 output.line("pop rbp");
                 output.line("ret");
@@ -1593,6 +1626,7 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
         }
     }
     output.end(fn_label(index));
+    output.local_registers.clear();
 }
 
 void emit_object_helpers(Emitter &output) {

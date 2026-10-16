@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>寄存器优化性能对照（2026-10-16）</h2>
+<p>新增报告，不覆盖既有报告。同一台 Windows x86-64 <em>i7-13700KF</em> MSVC 19.51 Release，<br>
+顺序测试已安装的 1.8.0 与本次 1.9.0 构建，没有同时运行两种版本。<br>
+使用相同的 <code>jit_speed.ax</code>，执行 20,000 次整数求和，并检查返回值。</p>
+<h3>预热进程内结果</h3>
+<p>执行器与原生库复用，先预热 3 次，再测量 101 次；表中单位为毫秒，中位数。<br>
+AOT 调用已装载 DLL，不包括首次生成/装载成本。</p>
+<p>.. list-table:: 预热调用<br>
+:header-rows: 1</p>
+<p>* - 模式<br>
+- 优化前<br>
+- 优化后<br>
+* - VM 对照<br>
+- 3.5019<br>
+- 3.4593<br>
+* - 整函数 JIT<br>
+- 0.0718<br>
+- 0.0718<br>
+* - 自适应区域 JIT<br>
+- 0.0706<br>
+- 0.0508<br>
+* - AOT DLL<br>
+- 0.0379<br>
+- 0.0377</p>
+<p>区域 JIT 在该负载的中位耗时下降约 28%，约为原来的 1.39 倍速度。<br>
+它的优化后最小<em>最大值为 0.0472</em> 0.1651 毫秒，仍存在调度波动。<br>
+整函数 JIT 没有可见改善，AOT 的微小差异不足以证明稳定加速。<br>
+表达式栈、边界检查和指令预算仍然占用时间，减少局部内存访问不必然减少最终耗时。</p>
+<h3>短进程结果与限制</h3>
+<p>每模式预热 3 个进程，再测 15 次，中位数包含启动、编译、装载和退出。</p>
+<p>.. list-table:: 进程墙钟毫秒<br>
+:header-rows: 1</p>
+<p>* - 模式<br>
+- 优化前<br>
+- 优化后<br>
+* - VM<br>
+- 21.1288<br>
+- 19.6745<br>
+* - 整函数 JIT<br>
+- 19.0876<br>
+- 16.5278<br>
+* - 自适应区域 JIT<br>
+- 17.7372<br>
+- 18.8143<br>
+* - AOT EXE<br>
+- 9.6338<br>
+- 12.1870</p>
+<p>短进程没有一致改善，区域 JIT 和 AOT 的本次进程级中位数反而增加。<br>
+启动、系统负载和规划/编译成本都计入，因此不将这些变化单独归因于寄存器分配。<br>
+本轮只证明受支持区域的实际寄存器缓存及部分预热收益，不承诺所有程序更快。<br>
+复现脚本为 <code>src/tools/tests/jit_speed.ps1</code>，分别传入两个版本的 <code>-Bin</code>，<br>
+使用同一 MASM/link.exe 和 Windows SDK <code>LIB</code>，保留脚本的结果校验。<br>
+功能边界及活跃区间算法见 <a href="register-allocation.html">register-allocation</a>。</p>
+</body>
+</html>

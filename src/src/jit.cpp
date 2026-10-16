@@ -1,4 +1,5 @@
 #include "axiom/jit.hpp"
+#include "axiom/register_allocation.hpp"
 #include <asmjit/x86.h>
 #include <algorithm>
 #include <unordered_map>
@@ -194,6 +195,20 @@ struct ExecutionEngine::Impl {
             return nullptr;
         code.set_error_handler(&errors);
         x86::Assembler a(&code);
+        std::vector<bool> eligible(f.local_count);
+        for (unsigned n = 0; n < f.local_count; ++n)
+            eligible[n] = locals[n] != 0;
+        const auto allocation = allocate_local_registers(program, f, eligible);
+        // This backend has no parameters or VM state at entry. Any old local
+        // value required by a CFG path would be an uninitialized read.
+        if (!allocation.analyzed || std::any_of(allocation.entry_reads.begin(),
+                                                allocation.entry_reads.end(), [](bool value) {
+                                                    return value;
+                                                }))
+            return nullptr;
+        const x86::Gp saved[] = {x86::rbx, x86::r12, x86::r13, x86::r14, x86::r15};
+        for (std::size_t n = 0; n < allocation.registers; ++n)
+            a.push(saved[n]);
         auto failed = a.new_label(), done = a.new_label();
         std::vector<Label> labels;
         for (auto pc = f.code_offset; pc < end; ++pc)
@@ -202,7 +217,9 @@ struct ExecutionEngine::Impl {
         a.sub(x86::rsp, frame);
         a.lea(x86::r10, x86::ptr(x86::rsp, f.local_count * 8));
         a.mov(x86::r11, jit_only ? INT64_MAX : 1000000);
-        auto slot = [&](unsigned n) {
+        auto slot = [&](unsigned n) -> Operand {
+            if (allocation.slots[n] >= 0)
+                return saved[allocation.slots[n]];
             return x86::qword_ptr(x86::rsp, n * 8);
         };
         auto push = [&]() {
@@ -277,7 +294,7 @@ struct ExecutionEngine::Impl {
                 break;
             }
             case O::LLCL:
-                a.mov(x86::rax, slot(i.a));
+                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
                 push();
                 break;
             case O::SLCL:
@@ -285,7 +302,7 @@ struct ExecutionEngine::Impl {
                     a.mov(x86::rax, x86::qword_ptr(x86::r10, -8));
                 else
                     load(x86::rax);
-                a.mov(slot(i.a), x86::rax);
+                a.emit(x86::Inst::kIdMov, slot(i.a), x86::rax);
                 break;
             case O::pop:
                 a.sub(x86::r10, 8);
@@ -321,8 +338,8 @@ struct ExecutionEngine::Impl {
             case O::LADD:
             case O::LSUB:
             case O::LMUL:
-                a.mov(x86::rax, slot(i.a));
-                a.mov(x86::r8, slot(i.b));
+                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
+                a.emit(x86::Inst::kIdMov, x86::r8, slot(i.b));
                 if (i.opcode == O::LADD)
                     a.add(x86::rax, x86::r8);
                 else if (i.opcode == O::LSUB)
@@ -330,7 +347,7 @@ struct ExecutionEngine::Impl {
                 else
                     a.imul(x86::rax, x86::r8);
                 bounds();
-                a.mov(slot(i.c), x86::rax);
+                a.emit(x86::Inst::kIdMov, slot(i.c), x86::rax);
                 break;
             case O::LEQ:
             case O::LNE:
@@ -338,10 +355,10 @@ struct ExecutionEngine::Impl {
             case O::LLE:
             case O::LGT:
             case O::LGE:
-                a.mov(x86::rax, slot(i.a));
-                a.mov(x86::r8, slot(i.b));
+                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
+                a.emit(x86::Inst::kIdMov, x86::r8, slot(i.b));
                 compare(i.opcode);
-                a.mov(slot(i.c), x86::rax);
+                a.emit(x86::Inst::kIdMov, slot(i.c), x86::rax);
                 break;
             case O::jump:
                 if (i.a != pc + 1)
@@ -359,7 +376,7 @@ struct ExecutionEngine::Impl {
                 }
                 break;
             case O::LIFJUMP:
-                a.cmp(slot(i.a), 0);
+                a.emit(x86::Inst::kIdCmp, slot(i.a), Imm(0));
                 if (i.b == pc + 1)
                     a.je(labels[i.c - f.code_offset]);
                 else {
@@ -386,6 +403,8 @@ struct ExecutionEngine::Impl {
         a.xor_(x86::eax, x86::eax);
         a.bind(done);
         a.add(x86::rsp, frame);
+        for (std::size_t n = allocation.registers; n-- > 0;)
+            a.pop(saved[n]);
         a.ret();
         if (errors.failed)
             return nullptr;
