@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.10.0 LANGUAGES CXX)
+project(axiom_native VERSION 1.11.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -24,7 +24,13 @@ set_target_properties(axiom_bytecode PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(axiom_bytecode PUBLIC include)
 target_link_libraries(axiom_bytecode PRIVATE Threads::Threads)
 target_link_libraries(axiom_bytecode PRIVATE axiom_asmjit)
-target_sources(axiom_bytecode PRIVATE src/debug.cpp src/jit.cpp src/jit_profile.cpp src/library_paths.cpp)
+target_sources(axiom_bytecode PRIVATE src/debug.cpp src/jit.cpp src/jit_profile.cpp src/library_paths.cpp src/assembler.cpp)
+add_executable(axbin-as tools/axbin_as.cpp)
+target_link_libraries(axbin-as PRIVATE axiom_bytecode)
+install(TARGETS axbin-as RUNTIME DESTINATION bin)
+add_executable(assembler_tests tools/tests/assembler_tests.cpp)
+target_link_libraries(assembler_tests PRIVATE axiom_bytecode)
+add_test(NAME bytecode_assembler_and_inline_asm COMMAND assembler_tests)
 add_executable(axiom-debug tools/axiom_debug.cpp)
 target_link_libraries(axiom-debug PRIVATE axiom_bytecode)
 install(TARGETS axiom-debug RUNTIME DESTINATION bin)
@@ -69,24 +75,22 @@ set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
 target_include_directories(sample PRIVATE Clib/include)
+find_program(AXIOM_STDLIB_PWSH NAMES pwsh REQUIRED)
 add_custom_target(axiom_system_library ALL
-    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/std"
-    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax" --library
-        -I "$<TARGET_FILE_DIR:AxiomStd>" -I "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include"
-        -o "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
-    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/string.ax" --library
-        -o "${CMAKE_CURRENT_BINARY_DIR}/std/string.axbin"
-    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax"
+    COMMAND "${AXIOM_STDLIB_PWSH}" -NoProfile -File "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1"
+        -Compiler $<TARGET_FILE:axiomc> -OutputDirectory "${CMAKE_CURRENT_BINARY_DIR}/std"
+        -IncludeDirectory "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include"
+    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1"
     VERBATIM)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
-    "${CMAKE_CURRENT_BINARY_DIR}/std/system.symbol"
-    "${CMAKE_CURRENT_BINARY_DIR}/std/string.axbin"
-    "${CMAKE_CURRENT_BINARY_DIR}/std/string.symbol" DESTINATION bin/std)
+install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std/" DESTINATION bin/std
+    FILES_MATCHING PATTERN "*.axbin" PATTERN "*.symbol" PATTERN "*.axdb")
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax")
 add_executable(system_language_tests tools/tests/system_language_tests.cpp)
 target_link_libraries(system_language_tests PRIVATE axiom_bytecode)
-add_dependencies(system_language_tests axiom_system_library)
 add_test(NAME system_language_wrapper COMMAND system_language_tests
     "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin")
+endif()
+
 if(UNIX)
     find_program(AXIOM_BASH bash REQUIRED)
     add_test(NAME bash_build_scripts COMMAND "${AXIOM_BASH}"
@@ -270,11 +274,13 @@ endif()
 if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
         ((WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM") OR
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
+    if(TARGET system_language_tests)
     add_test(NAME system_language_aot COMMAND system_language_tests
         "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
     if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
         set_tests_properties(system_language_aot PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     endif()
     add_test(NAME aot_object_execution COMMAND aot_object_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
@@ -403,6 +409,14 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME bytecode_assembler_cli COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/assembler_cli_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Assembler "$<TARGET_FILE:axbin-as>"
+        -Runtime "$<TARGET_FILE:axiom>" -Aot "$<TARGET_FILE:axiom-aot>"
+        -NativeAssembler "${AXIOM_NATIVE_ASSEMBLER}" -NativeLinker "${AXIOM_NATIVE_LINKER}")
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        set_tests_properties(bytecode_assembler_cli PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     add_test(NAME cpp_format_policy COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cpp_format_test.ps1"
         -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
@@ -424,3 +438,20 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/text.ax" OR
     endforeach()
     message(STATUS "Practical entity-library tests disabled: text/numbers/collections sources are absent")
 endif()
+
+# Compile Axiom wrappers only after every native SDK/tool/test target is ready.
+# Tests consume the wrappers at execution time, not while compiling their C++.
+function(axiom_stdlib_after_native_targets directory)
+    get_property(native_targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+    foreach(native_target IN LISTS native_targets)
+        get_target_property(native_type "${native_target}" TYPE)
+        if(native_type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY)$")
+            add_dependencies(axiom_system_library "${native_target}")
+        endif()
+    endforeach()
+    get_property(native_subdirectories DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+    foreach(native_subdirectory IN LISTS native_subdirectories)
+        axiom_stdlib_after_native_targets("${native_subdirectory}")
+    endforeach()
+endfunction()
+axiom_stdlib_after_native_targets("${CMAKE_CURRENT_SOURCE_DIR}")

@@ -1,0 +1,14 @@
+func main:int(){
+    value a:int=0;
+    value one:int=1;
+    value limit:int=42;
+    value more:bool=false;
+    asm {
+    loop:
+        LADD a one a;
+        LLT a limit more;
+        LIFJUMP more loop done;
+    done:
+    }
+    return a;
+}

@@ -66,4 +66,4 @@
 #define OPSHR 65
 #define OPLSHL 66
 #define OPLSHR 67
-#define VERSION "1.10.0"
+#define VERSION "1.11.0"

@@ -1,6 +1,7 @@
 adaptive-jit.fts
 annotations-and-jit.fts
 bytecode-and-aot.fts
+bytecode-assembly.fts
 caller-qualifiers.fts
 classes.fts
 containers.fts

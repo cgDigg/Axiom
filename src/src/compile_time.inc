@@ -686,7 +686,8 @@ private:
                 }
             } else if (auto* throw_stmt = dynamic_cast<ThrowStmt*>(statement.get())) {
                 lower_expression(throw_stmt->value, environment, &function);
-            } else if (dynamic_cast<FreeStmt*>(statement.get())) environment.clear();
+            } else if (dynamic_cast<FreeStmt*>(statement.get()) ||
+                       dynamic_cast<AsmStmt*>(statement.get())) environment.clear();
         }
     }
 };

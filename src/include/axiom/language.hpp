@@ -299,6 +299,12 @@ struct ExprStmt : Statement {
     ExprPtr value;
 };
 
+struct AsmStmt : Statement {
+    std::string source;
+    std::vector<std::string> referenced_locals;
+    std::vector<std::string> boolean_locals;
+};
+
 struct IfStmt : Statement {
     ExprPtr condition;
     std::vector<StmtPtr> then_body, else_body;

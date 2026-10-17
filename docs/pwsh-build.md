@@ -1,7 +1,10 @@
 # PowerShell 7 构建入口
 
 1.10.0 总构建也可从根目录运行 `pwsh -File build.ps1 -Jobs 8`，Linux/macOS 提供 `bash build.sh 8`。
-两者都自动构建单个 `AxiomStd` 共享库和 Axiom `std/system.ax`、`std/string.ax` 封装，再测试、安装、清理缓存。
+两者都自动构建单个 `AxiomStd` 共享库，再调用 `src/std/compile.ps1` 编译 Axiom 封装，然后测试、安装、清理缓存。Linux/macOS 也需要 PowerShell 7（`pwsh`）。
+封装源文件列表只由 `compile.ps1` 管理，CMake 不再硬编码 `system.ax` 或 `string.ax`。总构建传入本次生成的编译器、独立产物目录和 C++ 头文件目录；脚本失败会中止构建，不会静默跳过源码错误。安装收集产物目录中的 `.axbin`、`.symbol` 和 `.axdb` 文件。独立运行脚本仍默认输出到 `src/std`。
+`system.ax` 不存在时，不注册依赖它的 VM/AOT 专属测试；其他标准库测试继续运行。
+构建顺序为：全部原生 SDK、工具和测试程序编译链接完成，再调用标准库脚本，最后运行测试和安装。原生目标仍可并行构建，但标准库不会与它们交错执行；直接构建 `axiom_system_library` 目标也遵循此顺序。
 详细平台依赖与部署见 [系统标准库教程](rst/system-library.rst)。下面保留早期入口的背景说明。
 
 运行 `pwsh -NoProfile -File src/build.ps1` 构建语言工具，`-Jobs 8` 指定并行数，`-Check` 仅检查环境。

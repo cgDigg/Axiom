@@ -13,3 +13,4 @@ foreach ($relative in @('src/build.ps1','tools-refuse/build.ps1')) {
     if ($LASTEXITCODE -eq 0) { throw "$relative accepted negative jobs" }
 }
 Write-Host 'PowerShell build scripts passed syntax and non-destructive checks'
+& (Join-Path $PSScriptRoot 'stdlib_entry_test.ps1') -Root $Root

@@ -1,0 +1,9 @@
+constant 40;
+SLCL 0;
+constant 2;
+SLCL 1;
+jump sum;
+sum:
+    LADD 0 1 0;
+    LLCL 0;
+    RET;

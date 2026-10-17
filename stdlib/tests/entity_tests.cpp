@@ -1,3 +1,7 @@
+// Assertions are executable test checks in every build configuration.
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
 #include "axiom/entity.hpp"
 
 #include <cassert>

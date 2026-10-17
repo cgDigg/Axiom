@@ -1,5 +1,6 @@
 #include "axiom/language.hpp"
 #include "axiom/library_paths.hpp"
+#include "axiom/assembler.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -1484,6 +1485,23 @@ StmtPtr Parser::statement() {
         statement->annotations = attributes;
         return statement;
     };
+    if (accept("asm")) {
+        expect("{");
+        auto statement = std::make_unique<AsmStmt>();
+        auto line = start.line;
+        while (tokens_[current_].text != "}") {
+            const auto &token = tokens_[current_++];
+            if (token.kind == TokenKind::end || token.text == "{")
+                throw SourceError("expected closing brace for asm block", start.line, start.column);
+            while (line < token.line) {
+                statement->source += '\n';
+                ++line;
+            }
+            statement->source += token.text + " ";
+        }
+        expect("}");
+        return located(std::move(statement));
+    }
     if (start.text == "{") {
         auto statement = std::make_unique<IfStmt>();
         auto condition = std::make_unique<LiteralExpr>();
@@ -2091,6 +2109,12 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete) {
         node->type = substitute_generic(variable->type, concrete);
         node->constant = variable->constant;
         node->initializer = clone_expression(variable->initializer.get(), &concrete);
+        result = std::move(node);
+    } else if (auto *assembly = dynamic_cast<const AsmStmt *>(&source)) {
+        auto node = std::make_unique<AsmStmt>();
+        node->source = assembly->source;
+        node->referenced_locals = assembly->referenced_locals;
+        node->boolean_locals = assembly->boolean_locals;
         result = std::move(node);
     } else if (auto *free_statement = dynamic_cast<const FreeStmt *>(&source)) {
         auto node = std::make_unique<FreeStmt>();
@@ -4335,6 +4359,31 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (cast_21->type.is_array() && cast_21->type.length)
                             array_initialized[cast_21->name] = std::vector<bool>(
                                 *cast_21->type.length, cast_21->initializer != nullptr);
+                    } else if (auto *assembly = dynamic_cast<AsmStmt *>(s.get())) {
+                        if (f.const_function)
+                            throw SourceError("inline asm is not allowed in const functions");
+                        std::map<std::string, bytecode::AssemblyLocal> bindings;
+                        assembly->referenced_locals.clear();
+                        assembly->boolean_locals.clear();
+                        for (const auto &[name, declaration] : env) {
+                            if (declaration.first != Type::integer &&
+                                declaration.first != Type::boolean)
+                                continue;
+                            bindings.emplace(name,
+                                             bytecode::AssemblyLocal{
+                                                 static_cast<std::uint32_t>(bindings.size()),
+                                                 declaration.first == Type::boolean,
+                                                 !declaration.second, initialized.contains(name)});
+                            assembly->referenced_locals.push_back(name);
+                            if (declaration.first == Type::boolean)
+                                assembly->boolean_locals.push_back(name);
+                        }
+                        try {
+                            (void)bytecode::assemble_block(assembly->source, bindings);
+                        } catch (const bytecode::FormatError &error) {
+                            throw SourceError(error.what());
+                        }
+                        forget_shift_values();
                     } else if (auto *cast_22 = dynamic_cast<FreeStmt *>(s.get())) {
                         if (cast_22->qualifier == "member")
                             throw SourceError("cannot free a member variable: " + cast_22->name);
@@ -5145,7 +5194,9 @@ void collect_reads(const Expr *expression, std::unordered_set<std::string> &read
 
 void collect_reads(const std::vector<StmtPtr> &body, std::unordered_set<std::string> &reads) {
     for (const auto &statement : body) {
-        if (auto *cast_65 = dynamic_cast<const VariableStmt *>(statement.get()))
+        if (auto *assembly = dynamic_cast<const AsmStmt *>(statement.get()))
+            reads.insert(assembly->referenced_locals.begin(), assembly->referenced_locals.end());
+        else if (auto *cast_65 = dynamic_cast<const VariableStmt *>(statement.get()))
             collect_reads(cast_65->initializer.get(), reads);
         else if (auto *cast_66 = dynamic_cast<const FreeStmt *>(statement.get()))
             reads.insert(cast_66->name);
@@ -6337,6 +6388,43 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         out.code.push_back(typed_array(out, variable->type.element_type(),
                                                        *variable->type.length));
                         out.code.push_back({bytecode::OpCode::SLCL, 0, 0, slot});
+                    }
+                } else if (auto *assembly = dynamic_cast<AsmStmt *>(s.get())) {
+                    std::map<std::string, bytecode::AssemblyLocal> bindings;
+                    // Semantic checking has already rejected const writes and non-scalar access.
+                    // Obtain final slots here: inline expansion and temporaries can change them.
+                    for (const auto &name : assembly->referenced_locals) {
+                        const auto slot = locals.at(name);
+                        bindings.emplace(name, bytecode::AssemblyLocal{slot, false, true, true});
+                    }
+                    // Preserve each binding's declared int/bool type from semantic analysis.
+                    for (auto &[name, binding] : bindings)
+                        binding.boolean = std::find(assembly->boolean_locals.begin(),
+                                                    assembly->boolean_locals.end(),
+                                                    name) != assembly->boolean_locals.end();
+                    bytecode::AssemblyBlock block;
+                    try {
+                        block = bytecode::assemble_block(assembly->source, bindings);
+                    } catch (const bytecode::FormatError &error) {
+                        throw SourceError(error.what(), s->line, s->column);
+                    }
+                    const auto offset = static_cast<std::uint32_t>(out.code.size());
+                    const auto constant_offset = static_cast<std::uint32_t>(out.constants.size());
+                    out.constants.insert(out.constants.end(), block.constants.begin(),
+                                         block.constants.end());
+                    for (auto instruction : block.code) {
+                        if (instruction.opcode == bytecode::OpCode::constant)
+                            instruction.a += constant_offset;
+                        else if (instruction.opcode == bytecode::OpCode::jump)
+                            instruction.a += offset;
+                        else if (instruction.opcode == bytecode::OpCode::BR) {
+                            instruction.a += offset;
+                            instruction.b += offset;
+                        } else if (instruction.opcode == bytecode::OpCode::LIFJUMP) {
+                            instruction.b += offset;
+                            instruction.c += offset;
+                        }
+                        out.code.push_back(instruction);
                     }
                 } else if (auto *cast_119 = dynamic_cast<FreeStmt *>(s.get()))
                     out.code.push_back(
