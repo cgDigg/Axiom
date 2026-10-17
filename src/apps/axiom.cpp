@@ -10,6 +10,10 @@ int main(int argc, char **argv) {
         std::vector<std::string> arguments;
         for (int n = 1; n < argc; ++n) {
             const std::string arg = argv[n];
+            if (!path.empty()) {
+                arguments.push_back(arg);
+                continue;
+            }
             if (!literal && arg == "--") {
                 literal = true;
                 continue;
@@ -24,17 +28,14 @@ int main(int argc, char **argv) {
             }
             if (!literal && arg.starts_with("--"))
                 throw std::runtime_error("unknown runtime option: " + arg +
-                                         "; use -- before program arguments");
-            if (path.empty())
-                path = arg;
-            else
-                arguments.push_back(arg);
+                                         "; runtime options must precede the input file");
+            path = arg;
         }
         if (jit_only && vm_only)
             throw std::runtime_error("--vm and --jit-only are mutually exclusive");
         if (path.empty()) {
             std::cerr
-                << "usage: axiom [--vm|--jit-only|--just-jit] input.axbin [-- arguments...]\n";
+                << "usage: axiom [--vm|--jit-only|--just-jit] input.axbin [arguments...]\n";
             return 2;
         }
         if (path.extension() != ".axbin")

@@ -20,11 +20,31 @@ try {
         & $Runtime $binary $mode;if($LASTEXITCODE -ne 42){throw "Runtime suffix mode failed: $mode"}
     }
     foreach($options in @(@('--vm','--jit-only'),@('--just-jitt'),@('--vm','--just-jit'))){
-        & $Runtime $binary @options 2>$null | Out-Null
+        & $Runtime @options $binary 2>$null | Out-Null
         if($LASTEXITCODE -eq 42){throw 'Runtime silently accepted conflicting or unknown flags'}
     }
     & $Runtime $binary -- --vm --just-jit
     if($LASTEXITCODE -ne 42){throw 'Literal program arguments were not preserved'}
+    $argumentSource=Join-Path $directory 'arguments.ax'
+    $argumentBinary=Join-Path $directory 'arguments.axbin'
+    [IO.File]::WriteAllText($argumentSource,@'
+import os;
+func main:int(){
+    value args:List<str>=os::argv();
+    if args.size()!=6;{return 1;}
+    if args[0]!="--vm"s or args[1]!="--just-jit"s or args[2]!="--jit-only"s;{return 2;}
+    if args[3]!="--unknown"s or args[4]!="--"s or args[5]!="hello"s;{return 3;}
+    return 42;
+}
+'@)
+    & $Compiler $argumentSource -o $argumentBinary
+    if($LASTEXITCODE -ne 0){throw 'Argument fixture compilation failed'}
+    & $Runtime $argumentBinary --vm --just-jit --jit-only --unknown -- hello
+    if($LASTEXITCODE -ne 42){throw 'Default mode did not preserve suffix arguments'}
+    foreach($prefix in @('--vm','--')){
+        & $Runtime $prefix $argumentBinary --vm --just-jit --jit-only --unknown -- hello
+        if($LASTEXITCODE -ne 42){throw 'Suffix arguments were consumed or changed the runtime mode'}
+    }
     [IO.File]::AppendAllText($source,"// changed`n")
     & $Debugger $binary --source $source 2>$null | Out-Null
     if($LASTEXITCODE -eq 0){throw 'Debugger accepted changed source'}

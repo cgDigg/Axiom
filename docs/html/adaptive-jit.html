@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="15. 操作符重载" href="operator-overloading.html" />
+    <link rel="next" title="15. JIT 和 AOT 的局部寄存器优化（1.9.0）" href="register-allocation.html" />
     <link rel="prev" title="13. 注解、调试映射与 AsmJit" href="annotations-and-jit.html" />
 
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -97,15 +97,19 @@
 </section>
 <section id="id5">
 <h2><span class="section-number">14.6. </span>运行模式参数<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
-<p>模式选项可位于字节码文件名前或文件名后，<code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 等同 <code class="docutils literal notranslate"><span class="pre">--jit-only</span></code>：</p>
-<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-vm</span>
+<p>模式选项只能位于字节码文件名前，<code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 等同 <code class="docutils literal notranslate"><span class="pre">--jit-only</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-vm</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
 <span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
-<span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-just-jit</span>
+<span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-just-jit</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
 <span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-jit-only</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">--vm</span></code> 与严格 JIT 选项互斥，拼错的 <code class="docutils literal notranslate"><span class="pre">--</span></code> 选项会报错，不会再悄悄变成程序参数。
-若程序本身需要名为 <code class="docutils literal notranslate"><span class="pre">--vm</span></code> 的参数，使用 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">xn.axbin</span> <span class="pre">--</span> <span class="pre">--vm</span></code>。
+<p>文件名前的 <code class="docutils literal notranslate"><span class="pre">--vm</span></code> 与严格 JIT 选项互斥，未知选项会报错。
+文件名后的全部内容原样传给 <code class="docutils literal notranslate"><span class="pre">os::argv()</span></code>，不再识别运行模式或分隔符。
+例如 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">xn.axbin</span> <span class="pre">--vm</span></code> 使用默认运行模式，并向程序传入 <code class="docutils literal notranslate"><span class="pre">--vm</span></code>；
+<code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">--vm</span> <span class="pre">xn.axbin</span> <span class="pre">--just-jit</span> <span class="pre">--</span></code> 使用 VM，并传入 <code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--</span></code>。
+文件名前仍可使用 <code class="docutils literal notranslate"><span class="pre">--</span></code> 结束选项解析。
+旧速度报告中位于文件名后的运行模式参数，复测时应移到文件名前；历史数据保持不变。
 严格 JIT 不启动 VM 执行，也不采用混合模式的一百万指令调度上限；
 仍保留整数溢出、值域、栈和类型检查，不支持的函数仍报错。
 因此合法长循环可以完成，但无限循环不会因调度预算自动结束，需要外部终止。</p>
@@ -172,24 +176,26 @@
 <li class="toctree-l2"><a class="reference internal" href="#id6">14.7. 测试和观测</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">15. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">16. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">17. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">18. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">19. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">20. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">21. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">22. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">23. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">24. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">25. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">26. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">27. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">28. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">29. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">30. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">31. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">32. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">15. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">16. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">17. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">18. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">19. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">20. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">21. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">22. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">23. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">24. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">25. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">26. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">27. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">28. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">29. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">30. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">31. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">32. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">33. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">34. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
@@ -197,7 +203,7 @@
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="annotations-and-jit.html" title="previous chapter"><span class="section-number">13. </span>注解、调试映射与 AsmJit</a></li>
-      <li>Next: <a href="operator-overloading.html" title="next chapter"><span class="section-number">15. </span>操作符重载</a></li>
+      <li>Next: <a href="register-allocation.html" title="next chapter"><span class="section-number">15. </span>JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
   </ul></li>
 </ul>
 </div>

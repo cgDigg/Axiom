@@ -82,17 +82,21 @@ backcolor: 248,250,252
 ++++++
 
 
-模式选项可位于字节码文件名前或文件名后，` --just-jit ` 等同 ` --jit-only `：
+模式选项只能位于字节码文件名前，` --just-jit ` 等同 ` --jit-only `：
 
 :: codebox{
-./axiom.exe xn.axbin --vm
+./axiom.exe --vm xn.axbin
 ./axiom.exe xn.axbin
-./axiom.exe xn.axbin --just-jit
+./axiom.exe --just-jit xn.axbin
 ./axiom.exe --jit-only xn.axbin
 }
 
-` --vm ` 与严格 JIT 选项互斥，拼错的 ` -- ` 选项会报错，不会再悄悄变成程序参数。
-若程序本身需要名为 ` --vm ` 的参数，使用 ` axiom xn.axbin -- --vm `。
+文件名前的 ` --vm ` 与严格 JIT 选项互斥，未知选项会报错。
+文件名后的全部内容原样传给 ` os::argv() `，不再识别运行模式或分隔符。
+例如 ` axiom xn.axbin --vm ` 使用默认运行模式，并向程序传入 ` --vm `；
+` axiom --vm xn.axbin --just-jit -- ` 使用 VM，并传入 ` --just-jit ` 和 ` -- `。
+文件名前仍可使用 ` -- ` 结束选项解析。
+旧速度报告中位于文件名后的运行模式参数，复测时应移到文件名前；历史数据保持不变。
 严格 JIT 不启动 VM 执行，也不采用混合模式的一百万指令调度上限；
 仍保留整数溢出、值域、栈和类型检查，不支持的函数仍报错。
 因此合法长循环可以完成，但无限循环不会因调度预算自动结束，需要外部终止。
