@@ -1,5 +1,9 @@
 # PowerShell 7 构建入口
 
+1.10.0 总构建也可从根目录运行 `pwsh -File build.ps1 -Jobs 8`，Linux/macOS 提供 `bash build.sh 8`。
+两者都自动构建单个 `AxiomStd` 共享库和 Axiom `std/system.ax`、`std/string.ax` 封装，再测试、安装、清理缓存。
+详细平台依赖与部署见 [系统标准库教程](rst/system-library.rst)。下面保留早期入口的背景说明。
+
 运行 `pwsh -NoProfile -File src/build.ps1` 构建语言工具，`-Jobs 8` 指定并行数，`-Check` 仅检查环境。
 工具工程使用 `tools-refuse/build.ps1`；当前 `src/std/build.bat` 对应的新入口是 `src/std/compile.ps1`。
 文档使用 `pwsh -File docs/make/docs/make.ps1 html`，支持 `-SphinxOptions` 参数数组。

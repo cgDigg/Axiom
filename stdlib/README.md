@@ -23,4 +23,8 @@ cmake --build stdlib/build --config Release
 ctest --test-dir stdlib/build -C Release --output-on-failure
 ```
 
-生成的动态库名为 `AxiomStd`。原有 `Win` 动态扩展仍作为单独目标构建。
+1.10.0 将实体类型、MessageBox、INI 配置和 AOT 原生实现统一到动态库 `AxiomStd`，不再另建 `AxiomNative` 或 `AxiomSystem`，也不提供静态标准库。Windows `.lib` 仅为导入库。
+
+从仓库根目录执行 `pwsh -File build.ps1 -Jobs 8` 或 `bash build.sh 8`，会同时编译 C++ 库和 Axiom 的 `std` 封装、运行测试并安装。
+新 C++ 接口为 `include/axiom/system.hpp`，Axiom 使用 `from std import system;`。
+完整接口、平台依赖及部署方式见 [系统标准库教程](../docs/rst/system-library.rst) 和 [1.10.0 更新说明](../docs/version/1.10.0.md)。

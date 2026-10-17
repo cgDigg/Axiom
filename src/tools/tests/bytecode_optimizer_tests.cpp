@@ -261,7 +261,8 @@ void slots_and_calls() {
     require(arithmetic.code[0].opcode == OpCode::LADD, "stack arithmetic was not fused");
     std::mt19937 random(20261004);
     for (int index = 0; index < 200; ++index) {
-        compare(unfused_arithmetic, {std::int64_t{random() % 100}, std::int64_t{random() % 100}});
+        compare(unfused_arithmetic, {static_cast<std::int64_t>(random() % 100),
+                                     static_cast<std::int64_t>(random() % 100)});
     }
     auto call = program({{OpCode::call, 0, 0, 1, 0},
                          {OpCode::SLCL, 0, 0, 0},

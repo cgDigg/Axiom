@@ -32,5 +32,6 @@ README.fts
 register-allocation.fts
 standard-library.fts
 string.fts
+system-library.fts
 type-qualifiers.fts
 values-and-types.fts

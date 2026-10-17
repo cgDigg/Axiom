@@ -4,6 +4,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-    & $Compiler 'String.ax' --library
-    if ($LASTEXITCODE -ne 0) { throw "Standard library compilation failed: $LASTEXITCODE" }
+    foreach ($source in @('string.ax','system.ax')) {
+        & $Compiler $source --library -I (Split-Path -Parent $Compiler)
+        if ($LASTEXITCODE -ne 0) { throw "Standard library compilation failed: $source ($LASTEXITCODE)" }
+    }
 } finally { Pop-Location }

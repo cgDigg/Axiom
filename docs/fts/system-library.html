@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>跨平台系统标准库（1.10.0）</h2>
+<p>本版本将 C++ 实体类型、系统功能和 AOT 原生标准库实现统一为一个共享库：<br>
+Windows 为 <code>AxiomStd.dll</code>，Linux 为 <code>libAxiomStd.so</code>，macOS 为 <code>libAxiomStd.dylib</code>。<br>
+不再单独构建 <code>AxiomNative</code> 或 <code>AxiomSystem</code>，不提供静态标准库实现。<br>
+Windows 的 <code>AxiomStd.lib</code> 仅为 DLL 导入库，不包含标准库的静态实现。<br>
+SDK 的编译器、VM/JIT、AOT 编译过程继续使用现有 <code>AxiomCore</code> 结构。<br>
+Axiom 封装保留在 <code>std</code> 命名空间，系统实现通过 C ABI 调用共享库。</p>
+<h3>MessageBox</h3>
+<pre><code>from std import system;
+func main:int(){
+    value result:int=std::MessageBox("Axiom","是否继续？",3);
+    if result&lt;0;{return 1;}
+    return 0;
+}</code></pre>
+<p>签名为 <code>std::MessageBox(title:str,text:str,kind:int):int</code>。<br>
+<code>kind</code>：0 信息、1 警告、2 错误、3 是/否确认；图标和按钮外观由平台后端决定。<br>
+返回 1 表示确定<em>是，0 表示取消</em>否，-1 表示无图形会话或后端，<br>
+-2 表示后端执行失败，-3 表示参数无效。标题和内容各限制为 512 字节。<br>
+失败后立即调用 <code>std::system_error():str</code> 获取线程局部错误信息；<br>
+它本身不清除错误，下一次系统库操作会清除或替换错误。</p>
+<p>Windows 使用 UTF-8 转 UTF-16 后调用 <code>MessageBoxW</code>。<br>
+Linux 需要图形会话及 <code>zenity</code> 或 <code>kdialog</code>，依次查找；无后端时返回 -1，<br>
+不会安装软件，也不会偷偷改用终端提示。macOS 使用系统 <code>/usr/bin/osascript</code>。<br>
+外部程序通过独立参数启动，不将标题或内容拼接成 shell 命令或 AppleScript 源码。<br>
+弹窗是同步调用，用户关闭前会阻塞当前线程；Linux 桌面工具来自用户的 <code>PATH</code>。</p>
+<h3>配置文件</h3>
+<pre><code>from std import system;
+func main:int(){
+    value config:std::Config=std::Config("settings.ini");
+    if not config.set("app","title","Axiom");{return 1;}
+    if not config.set_int("app","width",800);{return 2;}
+    if not config.set_bool("app","enabled",true);{return 3;}
+    value title:str=config.get("app","title","Untitled");
+    value width:int=config.get_int("app","width",640);
+    value enabled:bool=config.get_bool("app","enabled",false);
+    if config.has("app","obsolete");{config.erase("app","obsolete");}
+    return 0;
+}</code></pre>
+<p><code>std::Config(path:str)</code> 保存配置路径，不持有外部资源。<br>
+各方法的前两个参数都是 <code>section:str,key:str</code>：</p>
+<ul>
+<li><code>get(section,key,fallback:str):str</code>：读取字符串，缺失时返回默认值；解析/IO 错误返回空串。</li>
+<li><code>get_int(section,key,fallback:int):int</code>：严格读取十进制整数，缺失或错误返回默认值。</li>
+<li><code>get_bool(section,key,fallback:bool):bool</code>：接受 <code>true/false/1/0</code>，缺失或错误返回默认值。</li>
+<li><code>set(section,key,value:str):bool</code>、<code>set_int(...,value:int):bool</code>、</li>
+</ul>
+<p><code>set_bool(...,value:bool):bool</code>：立即读取、更新并保存文件，成功返回 true。</p>
+<ul>
+<li><code>has(section,key):bool</code>：是否存在键；错误时为 false。</li>
+<li><code>erase(section,key):bool</code>：删除并保存，键不存在或失败返回 false。</li>
+</ul>
+<p>这些返回值需要配合 <code>std::system_error()</code> 区分默认值、缺失和错误。<br>
+每次方法调用重新读取文件，没有隐藏的待保存状态；路径相对当前工作目录，语言侧使用 UTF-8。<br>
+缺失文件视为空配置，第一次写入创建文件；不会自动创建父目录。</p>
+<h3>格式和安全边界</h3>
+<p>配置采用分节 INI，空节名代表文件开头的默认节，示例：</p>
+<pre><code>[app]
+title=Axiom
+width=800
+enabled=true</code></pre>
+<p>支持 UTF-8 BOM、LF/CRLF、整行 <code>#</code> 或 <code>;</code> 注释、重复键最后一项覆盖。<br>
+按第一个 <code>=</code> 分隔键值；键名和节名必须有效，值中的空格、等号和 Unicode 字节保留。<br>
+值支持 <code>\\</code>、<code>\n</code>、<code>\r</code>、<code>\t</code> 转义，未知转义及格式错误明确失败。<br>
+单文件最多 1 MiB，Axiom 字符串参数和返回值最多 512 字节，整数范围仍为 ±4294967296。<br>
+整数和布尔读取会忽略值两端的空格，字符串读取保留这些空格。<br>
+不支持 INI 变量展开、内联注释、加密或密码存储。</p>
+<p>保存使用同目录独占临时文件并替换目标；写入或替换失败不先截断原文件。<br>
+输出按节/键排序，注释、原始排版和文件元数据不保证保留；POSIX 临时文件权限为 0600。<br>
+同进程 C ABI 更新串行化，但多个进程的读改写没有事务锁，仍可能后写覆盖先写。<br>
+独立 C++ <code>Config</code> 对象需调用方自行同步；不保证断电后的目录项持久性。</p>
+<h3>C++ 接口</h3>
+<pre><code>#include &lt;axiom/system.hpp&gt;
+Axiom::Std::Config config;
+config.load("settings.ini");
+config.set("app", "width", "800");
+config.save("settings.ini");
+auto width = config.getInt("app", "width", 640);
+auto result = Axiom::Std::messageBox("Axiom", "Hello");</code></pre>
+<p>C++ 使用 <code>Config::load/save/get/getInt/getBool/set/has/erase</code>；错误抛出 <code>Axiom::Std::Error</code>。<br>
+<code>load</code> 失败保持对象原状态。链接 CMake 目标 <code>Axiom::Std</code>，运行时部署共享库，<br>
+不需要 .NET、Python 或 Java；C++ ABI 客户端需使用兼容的编译器和运行库。<br>
+独立构建 <code>stdlib</code> 也只生成同一个共享库；Axiom C ABI 头文件为 <code>AxiomStd.hpp</code>。</p>
+<h3>总构建与部署</h3>
+<pre><code>pwsh -File ./build.ps1 -Jobs 8</code></pre>
+<pre><code>bash ./build.sh 8
+# 或 bash src/build.sh 8</code></pre>
+<p>需要 CMake 3.22.1+、C++20 编译器和平台汇编/链接工具。<br>
+PowerShell 的缓存目录是 src<em>build-pwsh，Bash 的缓存目录是 src</em>build-bash。<br>
+构建使用指定并行数，自动构建共享库，编译 std<em>system.ax 和 std</em>string.ax，<br>
+执行测试并安装到 src/dist，成功后清理本入口的构建缓存。<br>
+Bash 的 --check 或 PowerShell 的 -Check 仅检查构建环境。<br>
+Bash 可通过环境变量 AXIOM_INSTALL_PREFIX 指定安装目录，默认仍为 src/dist。</p>
+<p>部署 Axiom 程序时，需要对应平台的 <code>AxiomStd</code> 共享库，以及使用到的<br>
+<code>std/system.axbin</code> 和 <code>std/system.symbol</code>；编译器头文件位于 <code>bin/include</code>。<br>
+运行器会在程序目录、其 <code>std</code> 子目录及 SDK 可执行程序目录查找裸依赖名。<br>
+AOT 输出通过原生桥调用同一个共享库，不嵌入 VM；第三方任意 C 扩展仍不因此获得 AOT 支持。<br>
+原生程序应把共享库放到可执行文件旁或配置系统动态库查找路径。<br>
+Linux 可使用 <code>LD_LIBRARY_PATH=./src/dist/bin</code>，macOS 使用对应的动态库查找设置。</p>
+<p>验证覆盖 Windows x64 和 Ubuntu 22.04 x86-64 的配置读写、VM 调用、真实原生 AOT 调用，<br>
+以及 Linux 无图形会话和模拟桌面后端参数/返回码。<br>
+自动测试不会打开真实弹窗；macOS 后端为跨平台实现，尚未在真实 macOS 上验证。</p>
+</body>
+</html>

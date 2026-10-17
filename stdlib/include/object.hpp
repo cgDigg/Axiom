@@ -13,8 +13,10 @@ using Void = void;
 using Byte = std::uint8_t;
 } // namespace Axiom
 
+#ifndef AXIOM_C_EXPORT
 #if defined(_WIN32)
 #define AXIOM_C_EXPORT extern "C" __declspec(dllexport)
 #else
 #define AXIOM_C_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
 #endif

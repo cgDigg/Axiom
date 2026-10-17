@@ -25,7 +25,7 @@ namespace std{
             return self.value.bytes();
         }
     }
-    func null:operator inline const std::String(){
+    func null:operator inline std::String(){
         return std::String(""S);
     }
 }

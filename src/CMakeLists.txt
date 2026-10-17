@@ -1,10 +1,13 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.9.0 LANGUAGES CXX)
+project(axiom_native VERSION 1.10.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Threads REQUIRED)
 include(cmake/AsmJit.cmake)
+enable_testing()
+set(BUILD_TESTING ON)
+add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../stdlib" "${CMAKE_CURRENT_BINARY_DIR}/entity-stdlib")
 set(AXIOM_AOT_ASSEMBLY_SYNTAX "" CACHE STRING "AOT assembly syntax: MASM or GAS")
 if(NOT AXIOM_AOT_ASSEMBLY_SYNTAX)
     if(MSVC)
@@ -21,7 +24,7 @@ set_target_properties(axiom_bytecode PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(axiom_bytecode PUBLIC include)
 target_link_libraries(axiom_bytecode PRIVATE Threads::Threads)
 target_link_libraries(axiom_bytecode PRIVATE axiom_asmjit)
-target_sources(axiom_bytecode PRIVATE src/debug.cpp src/jit.cpp src/jit_profile.cpp)
+target_sources(axiom_bytecode PRIVATE src/debug.cpp src/jit.cpp src/jit_profile.cpp src/library_paths.cpp)
 add_executable(axiom-debug tools/axiom_debug.cpp)
 target_link_libraries(axiom-debug PRIVATE axiom_bytecode)
 install(TARGETS axiom-debug RUNTIME DESTINATION bin)
@@ -37,17 +40,7 @@ if(UNIX AND NOT APPLE)
 endif()
 
 add_library(axiom_core SHARED src/runtime.cpp include/axiom/runtime.h)
-add_library(axiom_native_stdlib SHARED src/native_stdlib.cpp)
-set_target_properties(axiom_native_stdlib PROPERTIES OUTPUT_NAME AxiomNative)
-target_include_directories(axiom_native_stdlib PRIVATE include)
-target_link_libraries(axiom_native_stdlib PRIVATE Threads::Threads)
-if(MSVC)
-    set_property(TARGET axiom_native_stdlib PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    target_compile_options(axiom_native_stdlib PRIVATE /W4 /utf-8 /permissive-)
-    target_link_libraries(axiom_native_stdlib PRIVATE shell32)
-else()
-    target_compile_options(axiom_native_stdlib PRIVATE -Wall -Wextra -Wpedantic)
-endif()
+add_library(axiom_native_stdlib ALIAS AxiomStd)
 target_compile_definitions(axiom_bytecode PRIVATE
     AXIOM_NATIVE_STDLIB_PATH="$<TARGET_FILE:axiom_native_stdlib>"
     AXIOM_NATIVE_STDLIB_LINK="$<TARGET_LINKER_FILE:axiom_native_stdlib>")
@@ -76,7 +69,29 @@ set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
 target_include_directories(sample PRIVATE Clib/include)
-enable_testing()
+add_custom_target(axiom_system_library ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/std"
+    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax" --library
+        -I "$<TARGET_FILE_DIR:AxiomStd>" -I "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include"
+        -o "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
+    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/string.ax" --library
+        -o "${CMAKE_CURRENT_BINARY_DIR}/std/string.axbin"
+    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax"
+    VERBATIM)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
+    "${CMAKE_CURRENT_BINARY_DIR}/std/system.symbol"
+    "${CMAKE_CURRENT_BINARY_DIR}/std/string.axbin"
+    "${CMAKE_CURRENT_BINARY_DIR}/std/string.symbol" DESTINATION bin/std)
+add_executable(system_language_tests tools/tests/system_language_tests.cpp)
+target_link_libraries(system_language_tests PRIVATE axiom_bytecode)
+add_dependencies(system_language_tests axiom_system_library)
+add_test(NAME system_language_wrapper COMMAND system_language_tests
+    "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin")
+if(UNIX)
+    find_program(AXIOM_BASH bash REQUIRED)
+    add_test(NAME bash_build_scripts COMMAND "${AXIOM_BASH}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/bash_build_test.sh" "${CMAKE_CURRENT_SOURCE_DIR}/..")
+endif()
 add_executable(annotation_jit_tests tools/tests/annotation_jit_tests.cpp)
 target_link_libraries(annotation_jit_tests PRIVATE axiom_bytecode)
 add_test(NAME annotations_debug_and_jit COMMAND annotation_jit_tests)
@@ -255,6 +270,12 @@ endif()
 if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
         ((WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM") OR
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
+    add_test(NAME system_language_aot COMMAND system_language_tests
+        "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
+        "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        set_tests_properties(system_language_aot PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     add_test(NAME aot_object_execution COMMAND aot_object_tests
         "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
     add_test(NAME fhandle_aot_execution COMMAND fhandle_tests
@@ -373,12 +394,12 @@ if(MSVC)
 endif()
 install(TARGETS axiom_bytecode axiom_core axbin-dump axiomc axiom axiom-aot sample ARCHIVE DESTINATION lib RUNTIME DESTINATION bin LIBRARY DESTINATION bin)
 install(TARGETS axiom_asmjit ARCHIVE DESTINATION lib)
-install(TARGETS axiom_native_stdlib ARCHIVE DESTINATION bin RUNTIME DESTINATION bin LIBRARY DESTINATION bin)
 install(TARGETS axiom-as axiom-ld RUNTIME DESTINATION bin/tools)
 install(FILES Clib/include/object.hpp Clib/include/sample.hpp DESTINATION bin/include)
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY header/ DESTINATION include/axiom)
 install(DIRECTORY std/ DESTINATION bin/std FILES_MATCHING PATTERN "*.ax")
+install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)

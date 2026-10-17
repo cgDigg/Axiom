@@ -1,4 +1,5 @@
 #include "axiom/language.hpp"
+#include "axiom/library_paths.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -6855,7 +6856,7 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
                        [](unsigned char value) {
                            return static_cast<char>(std::tolower(value));
                        });
-        return extension == ".dll" || extension == ".so";
+        return extension == ".dll" || extension == ".so" || extension == ".dylib";
     };
     std::unordered_map<std::string, int> states;
     std::vector<BinaryLibrary> libraries;
@@ -6876,7 +6877,8 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
             auto library = bytecode::read_file(absolute);
             std::vector<std::uint32_t> native_dependencies(library.dependencies.size(), UINT32_MAX);
             for (std::size_t index = 0; index < library.dependencies.size(); ++index) {
-                const auto dependency = absolute.parent_path() / library.dependencies[index];
+                const auto dependency = detail::resolve_library_dependency(
+                    absolute.parent_path(), library.dependencies[index]);
                 if (is_native(dependency)) {
                     native_dependencies[index] = load_native(dependency);
                 } else {
@@ -6889,7 +6891,8 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
         };
     std::vector<std::uint32_t> native_dependencies(program_.dependencies.size(), UINT32_MAX);
     for (std::size_t index = 0; index < program_.dependencies.size(); ++index) {
-        const auto path = library_directory / program_.dependencies[index];
+        const auto path =
+            detail::resolve_library_dependency(library_directory, program_.dependencies[index]);
         if (is_native(path)) {
             native_dependencies[index] = load_native(path);
         } else {
@@ -8743,7 +8746,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
             for (const auto &directory : directories) {
                 std::filesystem::path binary;
                 for (const auto &candidate :
-                     std::array{directory / (name + ".dll"), directory / ("lib" + name + ".so"),
+                     std::array{directory / (name + ".dll"), directory / ("lib" + name + ".dylib"),
+                                directory / (name + ".dylib"), directory / ("lib" + name + ".so"),
                                 directory / (name + ".so"), directory / "bin" / (name + ".dll"),
                                 directory / "bin" / ("lib" + name + ".so")})
                     if (std::filesystem::is_regular_file(candidate)) {

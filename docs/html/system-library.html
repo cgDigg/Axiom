@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>26. 跨平台系统标准库（1.10.0） &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="27. os 操作系统库" href="os-library.html" />
+    <link rel="prev" title="25. 实体标准库教程" href="entity-standard-library.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1><span class="section-number">26. </span>跨平台系统标准库（1.10.0）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本版本将 C++ 实体类型、系统功能和 AOT 原生标准库实现统一为一个共享库：
+Windows 为 <code class="docutils literal notranslate"><span class="pre">AxiomStd.dll</span></code>，Linux 为 <code class="docutils literal notranslate"><span class="pre">libAxiomStd.so</span></code>，macOS 为 <code class="docutils literal notranslate"><span class="pre">libAxiomStd.dylib</span></code>。
+不再单独构建 <code class="docutils literal notranslate"><span class="pre">AxiomNative</span></code> 或 <code class="docutils literal notranslate"><span class="pre">AxiomSystem</span></code>，不提供静态标准库实现。
+Windows 的 <code class="docutils literal notranslate"><span class="pre">AxiomStd.lib</span></code> 仅为 DLL 导入库，不包含标准库的静态实现。
+SDK 的编译器、VM/JIT、AOT 编译过程继续使用现有 <code class="docutils literal notranslate"><span class="pre">AxiomCore</span></code> 结构。
+Axiom 封装保留在 <code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间，系统实现通过 C ABI 调用共享库。</p>
+<section id="messagebox">
+<h2><span class="section-number">26.1. </span>MessageBox<a class="headerlink" href="#messagebox" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import system;
+func main:int(){
+    value result:int=std::MessageBox("Axiom","是否继续？",3);
+    if result&lt;0;{return 1;}
+    return 0;
+}
+</pre></div>
+</div>
+<p>签名为 <code class="docutils literal notranslate"><span class="pre">std::MessageBox(title:str,text:str,kind:int):int</span></code>。
+<code class="docutils literal notranslate"><span class="pre">kind</span></code>：0 信息、1 警告、2 错误、3 是/否确认；图标和按钮外观由平台后端决定。
+返回 1 表示确定/是，0 表示取消/否，-1 表示无图形会话或后端，
+-2 表示后端执行失败，-3 表示参数无效。标题和内容各限制为 512 字节。
+失败后立即调用 <code class="docutils literal notranslate"><span class="pre">std::system_error():str</span></code> 获取线程局部错误信息；
+它本身不清除错误，下一次系统库操作会清除或替换错误。</p>
+<p>Windows 使用 UTF-8 转 UTF-16 后调用 <code class="docutils literal notranslate"><span class="pre">MessageBoxW</span></code>。
+Linux 需要图形会话及 <code class="docutils literal notranslate"><span class="pre">zenity</span></code> 或 <code class="docutils literal notranslate"><span class="pre">kdialog</span></code>，依次查找；无后端时返回 -1，
+不会安装软件，也不会偷偷改用终端提示。macOS 使用系统 <code class="docutils literal notranslate"><span class="pre">/usr/bin/osascript</span></code>。
+外部程序通过独立参数启动，不将标题或内容拼接成 shell 命令或 AppleScript 源码。
+弹窗是同步调用，用户关闭前会阻塞当前线程；Linux 桌面工具来自用户的 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>。</p>
+</section>
+<section id="id2">
+<h2><span class="section-number">26.2. </span>配置文件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import system;
+func main:int(){
+    value config:std::Config=std::Config("settings.ini");
+    if not config.set("app","title","Axiom");{return 1;}
+    if not config.set_int("app","width",800);{return 2;}
+    if not config.set_bool("app","enabled",true);{return 3;}
+    value title:str=config.get("app","title","Untitled");
+    value width:int=config.get_int("app","width",640);
+    value enabled:bool=config.get_bool("app","enabled",false);
+    if config.has("app","obsolete");{config.erase("app","obsolete");}
+    return 0;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">std::Config(path:str)</span></code> 保存配置路径，不持有外部资源。
+各方法的前两个参数都是 <code class="docutils literal notranslate"><span class="pre">section:str,key:str</span></code>：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">get(section,key,fallback:str):str</span></code>：读取字符串，缺失时返回默认值；解析/IO 错误返回空串。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_int(section,key,fallback:int):int</span></code>：严格读取十进制整数，缺失或错误返回默认值。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_bool(section,key,fallback:bool):bool</span></code>：接受 <code class="docutils literal notranslate"><span class="pre">true/false/1/0</span></code>，缺失或错误返回默认值。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">set(section,key,value:str):bool</span></code>、<code class="docutils literal notranslate"><span class="pre">set_int(...,value:int):bool</span></code>、
+<code class="docutils literal notranslate"><span class="pre">set_bool(...,value:bool):bool</span></code>：立即读取、更新并保存文件，成功返回 true。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">has(section,key):bool</span></code>：是否存在键；错误时为 false。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">erase(section,key):bool</span></code>：删除并保存，键不存在或失败返回 false。</p></li>
+</ul>
+<p>这些返回值需要配合 <code class="docutils literal notranslate"><span class="pre">std::system_error()</span></code> 区分默认值、缺失和错误。
+每次方法调用重新读取文件，没有隐藏的待保存状态；路径相对当前工作目录，语言侧使用 UTF-8。
+缺失文件视为空配置，第一次写入创建文件；不会自动创建父目录。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">26.3. </span>格式和安全边界<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>配置采用分节 INI，空节名代表文件开头的默认节，示例：</p>
+<div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span class="k">[app]</span>
+<span class="na">title</span><span class="o">=</span><span class="s">Axiom</span>
+<span class="na">width</span><span class="o">=</span><span class="s">800</span>
+<span class="na">enabled</span><span class="o">=</span><span class="s">true</span>
+</pre></div>
+</div>
+<p>支持 UTF-8 BOM、LF/CRLF、整行 <code class="docutils literal notranslate"><span class="pre">#</span></code> 或 <code class="docutils literal notranslate"><span class="pre">;</span></code> 注释、重复键最后一项覆盖。
+按第一个 <code class="docutils literal notranslate"><span class="pre">=</span></code> 分隔键值；键名和节名必须有效，值中的空格、等号和 Unicode 字节保留。
+值支持 <code class="docutils literal notranslate"><span class="pre">\\</span></code>、<code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code> 转义，未知转义及格式错误明确失败。
+单文件最多 1 MiB，Axiom 字符串参数和返回值最多 512 字节，整数范围仍为 ±4294967296。
+整数和布尔读取会忽略值两端的空格，字符串读取保留这些空格。
+不支持 INI 变量展开、内联注释、加密或密码存储。</p>
+<p>保存使用同目录独占临时文件并替换目标；写入或替换失败不先截断原文件。
+输出按节/键排序，注释、原始排版和文件元数据不保证保留；POSIX 临时文件权限为 0600。
+同进程 C ABI 更新串行化，但多个进程的读改写没有事务锁，仍可能后写覆盖先写。
+独立 C++ <code class="docutils literal notranslate"><span class="pre">Config</span></code> 对象需调用方自行同步；不保证断电后的目录项持久性。</p>
+</section>
+<section id="c">
+<h2><span class="section-number">26.4. </span>C++ 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
+<div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;axiom/system.hpp&gt;</span>
+<span class="n">Axiom</span><span class="o">::</span><span class="n">Std</span><span class="o">::</span><span class="n">Config</span><span class="w"> </span><span class="n">config</span><span class="p">;</span>
+<span class="n">config</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="s">"settings.ini"</span><span class="p">);</span>
+<span class="n">config</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="s">"app"</span><span class="p">,</span><span class="w"> </span><span class="s">"width"</span><span class="p">,</span><span class="w"> </span><span class="s">"800"</span><span class="p">);</span>
+<span class="n">config</span><span class="p">.</span><span class="n">save</span><span class="p">(</span><span class="s">"settings.ini"</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">config</span><span class="p">.</span><span class="n">getInt</span><span class="p">(</span><span class="s">"app"</span><span class="p">,</span><span class="w"> </span><span class="s">"width"</span><span class="p">,</span><span class="w"> </span><span class="mi">640</span><span class="p">);</span>
+<span class="k">auto</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Axiom</span><span class="o">::</span><span class="n">Std</span><span class="o">::</span><span class="n">messageBox</span><span class="p">(</span><span class="s">"Axiom"</span><span class="p">,</span><span class="w"> </span><span class="s">"Hello"</span><span class="p">);</span>
+</pre></div>
+</div>
+<p>C++ 使用 <code class="docutils literal notranslate"><span class="pre">Config::load/save/get/getInt/getBool/set/has/erase</span></code>；错误抛出 <code class="docutils literal notranslate"><span class="pre">Axiom::Std::Error</span></code>。
+<code class="docutils literal notranslate"><span class="pre">load</span></code> 失败保持对象原状态。链接 CMake 目标 <code class="docutils literal notranslate"><span class="pre">Axiom::Std</span></code>，运行时部署共享库，
+不需要 .NET、Python 或 Java；C++ ABI 客户端需使用兼容的编译器和运行库。
+独立构建 <code class="docutils literal notranslate"><span class="pre">stdlib</span></code> 也只生成同一个共享库；Axiom C ABI 头文件为 <code class="docutils literal notranslate"><span class="pre">AxiomStd.hpp</span></code>。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">26.5. </span>总构建与部署<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">pwsh</span> <span class="o">-File</span> <span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Jobs</span> <span class="n">8</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>./build.sh<span class="w"> </span><span class="m">8</span>
+<span class="c1"># 或 bash src/build.sh 8</span>
+</pre></div>
+</div>
+<p>需要 CMake 3.22.1+、C++20 编译器和平台汇编/链接工具。
+PowerShell 的缓存目录是 src/build-pwsh，Bash 的缓存目录是 src/build-bash。
+构建使用指定并行数，自动构建共享库，编译 std/system.ax 和 std/string.ax，
+执行测试并安装到 src/dist，成功后清理本入口的构建缓存。
+Bash 的 --check 或 PowerShell 的 -Check 仅检查构建环境。
+Bash 可通过环境变量 AXIOM_INSTALL_PREFIX 指定安装目录，默认仍为 src/dist。</p>
+<p>部署 Axiom 程序时，需要对应平台的 <code class="docutils literal notranslate"><span class="pre">AxiomStd</span></code> 共享库，以及使用到的
+<code class="docutils literal notranslate"><span class="pre">std/system.axbin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">std/system.symbol</span></code>；编译器头文件位于 <code class="docutils literal notranslate"><span class="pre">bin/include</span></code>。
+运行器会在程序目录、其 <code class="docutils literal notranslate"><span class="pre">std</span></code> 子目录及 SDK 可执行程序目录查找裸依赖名。
+AOT 输出通过原生桥调用同一个共享库，不嵌入 VM；第三方任意 C 扩展仍不因此获得 AOT 支持。
+原生程序应把共享库放到可执行文件旁或配置系统动态库查找路径。
+Linux 可使用 <code class="docutils literal notranslate"><span class="pre">LD_LIBRARY_PATH=./src/dist/bin</span></code>，macOS 使用对应的动态库查找设置。</p>
+<p>验证覆盖 Windows x64 和 Ubuntu 22.04 x86-64 的配置读写、VM 调用、真实原生 AOT 调用，
+以及 Linux 无图形会话和模拟桌面后端参数/返回码。
+自动测试不会打开真实弹窗；macOS 后端为跨平台实现，尚未在真实 macOS 上验证。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">2. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">3. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">4. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">5. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">6. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">7. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">8. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">9. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">10. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">11. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">12. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">13. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">14. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">15. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">16. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">17. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">18. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">19. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">20. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">21. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">22. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">23. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">24. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">25. 实体标准库教程</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">26. 跨平台系统标准库（1.10.0）</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#messagebox">26.1. MessageBox</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">26.2. 配置文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">26.3. 格式和安全边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c">26.4. C++ 接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">26.5. 总构建与部署</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">27. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">28. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">29. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">30. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">31. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">32. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">33. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">34. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">35. 实用标准库与进程扩展</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="entity-standard-library.html" title="previous chapter"><span class="section-number">25. </span>实体标准库教程</a></li>
+      <li>Next: <a href="os-library.html" title="next chapter"><span class="section-number">27. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/system-library.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

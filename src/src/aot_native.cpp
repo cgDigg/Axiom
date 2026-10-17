@@ -103,7 +103,26 @@ bool inline_builtin(const bytecode::Function &function) {
            (id == 58 && function.symbol == "_CError_____Finitsv");
 }
 
+std::optional<unsigned> system_builtin(const bytecode::Function &function) {
+    if ((function.flags & 0xe0000000u) != 0x20000000u)
+        return std::nullopt;
+    static constexpr const char *symbols[] = {
+        "message_boxssii",  "system_errors",   "config_getsssss",     "config_intsssii",
+        "config_boolsssbb", "config_setssssb", "config_set_intsssib", "config_set_boolsssbb",
+        "config_hassssb",   "config_erasesssb"};
+    for (unsigned index = 0; index < std::size(symbols); ++index)
+        if (function.symbol == std::string("_NI_CAxiomStd_____F") + symbols[index])
+            return 81 + index;
+    return std::nullopt;
+}
+
+unsigned runtime_builtin_id(const bytecode::Function &function) {
+    return system_builtin(function).value_or(function.flags & 0x7fffffffu);
+}
+
 bool supported_builtin(const bytecode::Function &function) {
+    if (system_builtin(function))
+        return true;
     if ((function.flags & 0xe0000000u) != 0x80000000u) {
         return false;
     }
@@ -1888,7 +1907,7 @@ void emit_builtin(Emitter &output, const bytecode::Function &function, std::size
             }
             arguments.push_back({output.memory(argument), signature.arguments[argument]});
         }
-        native_call(output, "axiom_native_builtin_" + std::to_string(function.flags & 0x7fffffffu),
+        native_call(output, "axiom_native_builtin_" + std::to_string(runtime_builtin_id(function)),
                     arguments);
         if (signature.result == Kind::floating) {
             output.line("movq xmm0, rax");
@@ -2138,7 +2157,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         if (supported_builtin(function)) {
             if (!inline_builtin(function)) {
                 runtime_imports.insert("axiom_native_builtin_" +
-                                       std::to_string(function.flags & 0x7fffffffu));
+                                       std::to_string(runtime_builtin_id(function)));
             }
             continue;
         }

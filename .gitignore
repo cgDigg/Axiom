@@ -37,3 +37,7 @@ native_std_test.txt
 docs/make/
 docs/language.fts
 docs/language.html
+
+# Bash total-build cache and exclusive lock
+**/build-bash/
+**/.build-bash.lock/

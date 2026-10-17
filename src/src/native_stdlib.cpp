@@ -1,4 +1,5 @@
 #include "axiom/native_abi.h"
+#include "AxiomStd.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -858,6 +859,75 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_78(const Argument *args) 
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_79(const Argument *args) noexcept {
     return binary_conversion<79>(args);
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_81(const Argument *args) noexcept {
+    return guarded([&] {
+        return integer_result(
+            message_box(str(args[0]).c_str(), str(args[1]).c_str(), integer(args[2])));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_82(const Argument *) noexcept {
+    return guarded([&] {
+        return pointer(make_str(system_error()));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_83(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(config_get(str(args[0]).c_str(), str(args[1]).c_str(),
+                                           str(args[2]).c_str(), str(args[3]).c_str())));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_84(const Argument *args) noexcept {
+    return guarded([&] {
+        return integer_result(config_int(str(args[0]).c_str(), str(args[1]).c_str(),
+                                         str(args[2]).c_str(), integer(args[3])));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_85(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        require(args[3].tag == AXIOM_NATIVE_BOOL, "bool argument required");
+        return config_bool(str(args[0]).c_str(), str(args[1]).c_str(), str(args[2]).c_str(),
+                           args[3].value != 0);
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_86(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return config_set(str(args[0]).c_str(), str(args[1]).c_str(), str(args[2]).c_str(),
+                          str(args[3]).c_str());
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_87(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return config_set_int(str(args[0]).c_str(), str(args[1]).c_str(), str(args[2]).c_str(),
+                              integer(args[3]));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_88(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        require(args[3].tag == AXIOM_NATIVE_BOOL, "bool argument required");
+        return config_set_bool(str(args[0]).c_str(), str(args[1]).c_str(), str(args[2]).c_str(),
+                               args[3].value != 0);
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_89(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return config_has(str(args[0]).c_str(), str(args[1]).c_str(), str(args[2]).c_str());
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_90(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return config_erase(str(args[0]).c_str(), str(args[1]).c_str(), str(args[2]).c_str());
+    });
 }
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_concat(const Argument *args) noexcept {

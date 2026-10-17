@@ -1,5 +1,6 @@
 #include "aot_link.hpp"
 #include "axiom/language.hpp"
+#include "axiom/library_paths.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -48,13 +49,13 @@ bytecode::Program link_aot_dependencies(bytecode::Program root,
         }
         auto program = bytecode::read_file(path);
         for (const auto &dependency : program.dependencies) {
-            load(path.parent_path() / dependency);
+            load(detail::resolve_library_dependency(path.parent_path(), dependency));
         }
         libraries.push_back({path, std::move(program)});
         visiting[path] = 2;
     };
     for (const auto &dependency : root.dependencies) {
-        load(directory / dependency);
+        load(detail::resolve_library_dependency(directory, dependency));
     }
     std::vector<std::string> origins(root.functions.size());
     std::vector<std::string> requested(root.functions.size());
