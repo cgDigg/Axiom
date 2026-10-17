@@ -309,7 +309,15 @@ bool is_binary_operator_name(std::string_view name) {
 
 bool is_unary_operator_name(std::string_view name) {
     auto op = binary_operator_spelling(name);
-    return op && (*op == "not" || *op == "!");
+    return op && (*op == "not" || *op == "!" || *op == "+" || *op == "-");
+}
+
+bool is_unary_expression(std::string_view op) {
+    return op == "not" || op == "!" || op == "u+" || op == "u-";
+}
+
+std::string unary_spelling(const std::string &op) {
+    return op == "u+" || op == "u-" ? op.substr(1) : op;
 }
 
 bool is_null_operator_name(std::string_view name) {
@@ -1676,14 +1684,16 @@ ExprPtr Parser::primary() {
         result->column = start.column;
         return result;
     }
-    if (accept("-")) {
+    if (accept("+") || accept("-")) {
         auto value = primary();
         auto zero = std::make_unique<LiteralExpr>();
         zero->value = std::int64_t{0};
         auto result = std::make_unique<BinaryExpr>();
-        result->op = "-";
-        result->left = std::move(zero);
-        result->right = std::move(value);
+        result->op = "u" + start.text;
+        result->left = std::move(value);
+        result->right = std::move(zero);
+        result->line = start.line;
+        result->column = start.column;
         return result;
     }
     if (accept("*")) {
@@ -2369,7 +2379,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                   member.column);
         }
         for (const auto &method : space.methods) {
-            if (is_unary_operator_name(method.name)) {
+            if (is_unary_operator_name(method.name) &&
+                (!is_binary_operator_name(method.name) || method.parameters.empty())) {
                 if (!method.operator_result)
                     throw SourceError("operator return type must include the operator marker: " +
                                           space.name + "." + method.name,
@@ -2393,7 +2404,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         "null operator method requires operator, no parameters and a value result; self is forbidden",
                         method.line, method.column);
             }
-            if (is_binary_operator_name(method.name)) {
+            if (is_binary_operator_name(method.name) &&
+                !(is_unary_operator_name(method.name) && method.parameters.empty())) {
                 if (!method.operator_result)
                     throw SourceError("operator return type must include the operator marker: " +
                                           space.name + "." + method.name,
@@ -2578,7 +2590,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 throw SourceError(
                     "null operator must be a zero-parameter function with a value result",
                     function.line, function.column);
-        } else if (is_binary_operator_name(function.name)) {
+        } else if (is_binary_operator_name(function.name) &&
+                   !(is_unary_operator_name(function.name) && function.parameters.size() == 1 &&
+                     !function.self_parameter_index)) {
             if (!function.operator_result && function.external_library.empty())
                 throw SourceError("operator return type must include the operator marker: " +
                                       function.name,
@@ -3770,12 +3784,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         }
                     context += ">";
                 }
-                throw SourceError("in function " + context + ", " +
-                                      std::string((cast_20->op == "not" || cast_20->op == "!")
-                                                      ? "unary"
-                                                      : "binary") +
-                                      " instruction '" + cast_20->op + "': " + std::move(message),
-                                  cast_20->line, cast_20->column);
+                throw SourceError(
+                    "in function " + context + ", " +
+                        std::string(is_unary_expression(cast_20->op) ? "unary" : "binary") +
+                        " instruction '" + unary_spelling(cast_20->op) + "': " + std::move(message),
+                    cast_20->line, cast_20->column);
             };
             if (cast_20->op == "//") {
                 if (l != Type::integer || r != Type::integer) {
@@ -3785,7 +3798,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             if (l == Type::void_type || r == Type::void_type)
                 return binary_error("void expression cannot be used as an operand");
-            if (cast_20->op == "not" || cast_20->op == "!") {
+            if (is_unary_expression(cast_20->op)) {
+                const auto spelling = unary_spelling(cast_20->op);
                 struct Match {
                     FunctionAst *function;
                     SpaceAst *owner;
@@ -3817,24 +3831,24 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     for (auto *owner = spaces.at(l.name); owner;
                          owner = owner->base_name.empty() ? nullptr : spaces.at(owner->base_name))
                         for (auto &method : owner->methods)
-                            if (method.name == cast_20->op &&
+                            if (method.name == spelling &&
                                 (owner->name == l.name ||
                                  method.visibility == Visibility::override_access))
                                 consider(method, owner);
                 }
                 for (auto &candidate : module.functions)
-                    if (binary_operator_spelling(candidate.name) == cast_20->op)
+                    if (binary_operator_spelling(candidate.name) == spelling)
                         consider(candidate, nullptr);
                 auto &matches = exact.empty() ? generic : exact;
                 if (matches.size() > 1)
-                    return binary_error("ambiguous " + cast_20->op + " operator overload");
+                    return binary_error("ambiguous " + spelling + " operator overload");
                 if (!matches.empty()) {
                     auto selected = matches.front();
                     if (selected.owner &&
                         selected.function->visibility == Visibility::private_access &&
                         !has_private_access(*selected.owner, f))
                         return binary_error("private operator access: " + selected.owner->name +
-                                            "." + cast_20->op);
+                                            "." + spelling);
                     cast_20->overloaded = true;
                     if (selected.function->generic_template) {
                         auto specialization = instantiate(*selected.function, selected.binding);
@@ -3843,6 +3857,12 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     }
                     cast_20->resolved_symbol = ast_function_symbol(*selected.function);
                     return e.inferred = selected.function->result;
+                }
+                if (cast_20->op == "u+" || cast_20->op == "u-") {
+                    if (l != Type::integer && l != Type::floating && l != Type::byte)
+                        return binary_error(
+                            "sign operand must be int, float or byte or have a matching overload");
+                    return e.inferred = l == Type::byte && cast_20->op == "u-" ? Type::integer : l;
                 }
                 if (cast_20->op == "!") {
                     if (l != Type::integer && l != Type::byte)
@@ -4228,8 +4248,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 auto left = compile_value(*binary->left), right = compile_value(*binary->right);
                 if (auto *l = std::get_if<bytecode::Constant>(&left))
                     if (auto *r = std::get_if<bytecode::Constant>(&right)) {
-                        if (binary->op == "not" || binary->op == "and" || binary->op == "or" ||
-                            detail::is_bitwise(binary->op) || is_shift(binary->op)) {
+                        if (is_unary_expression(binary->op) || binary->op == "and" ||
+                            binary->op == "or" || detail::is_bitwise(binary->op) ||
+                            is_shift(binary->op)) {
                             auto resolved = std::make_unique<BinaryExpr>();
                             resolved->op = binary->op;
                             resolved->line = binary->line;
@@ -4665,6 +4686,18 @@ using ConstantEnvironment = std::unordered_map<std::string, bytecode::Constant>;
 
 std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytecode::Constant &left,
                                               const bytecode::Constant &right, bool byte_operand) {
+    if (op == "u+" || op == "u-") {
+        if (const auto *integer = std::get_if<std::int64_t>(&left)) {
+            const auto result = op == "u-" ? -static_cast<long double>(*integer)
+                                           : static_cast<long double>(*integer);
+            if (result < axiom_int_min || result > axiom_int_max)
+                return std::nullopt;
+            return static_cast<std::int64_t>(result);
+        }
+        if (const auto *floating = std::get_if<double>(&left))
+            return op == "u-" ? -*floating : *floating;
+        return std::nullopt;
+    }
     if (is_shift(op)) {
         const auto *count = std::get_if<std::int64_t>(&right);
         if (!count || *count < 0)
@@ -5986,7 +6019,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             }
             auto *cast_114 = dynamic_cast<BinaryExpr *>(&e);
             if (cast_114->overloaded) {
-                if (cast_114->op == "not" || cast_114->op == "!") {
+                if (is_unary_expression(cast_114->op)) {
                     expr(*cast_114->left);
                     emit_call(fn_index.at(cast_114->resolved_symbol), 1);
                     return;
@@ -6004,6 +6037,12 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     expr(cast_114->receiver_right ? *cast_114->left : *cast_114->right);
                 }
                 emit_call(fn_index.at(cast_114->resolved_symbol), 2);
+                return;
+            }
+            if (cast_114->op == "u+" || cast_114->op == "u-") {
+                expr(*cast_114->left);
+                if (cast_114->op == "u-")
+                    out.code.push_back({bytecode::OpCode::negate});
                 return;
             }
             if (is_shift(cast_114->op)) {
@@ -6156,7 +6195,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     if (auto *x = dynamic_cast<BinaryExpr *>(&e)) {
                         if (x->overloaded) {
                             if (units.at(fn_index.at(x->resolved_symbol))->inline_function ||
-                                x->op == "not" || x->op == "and" || x->op == "or" ||
+                                is_unary_expression(x->op) || x->op == "and" || x->op == "or" ||
                                 detail::is_bitwise(x->op) || is_shift(x->op)) {
                                 expr(e);
                                 out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
@@ -6170,6 +6209,11 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         }
                         auto *left = dynamic_cast<NameExpr *>(x->left.get());
                         auto *right = dynamic_cast<NameExpr *>(x->right.get());
+                        if (x->op == "u-" && left && !left->global && locals.at(left->name) < 16) {
+                            out.code.push_back(
+                                {bytecode::OpCode::LNEG, 0, 0, locals.at(left->name), 0, target});
+                            return;
+                        }
                         if (x->op == "!" && left && !left->global && locals.at(left->name) < 16) {
                             const auto flags = x->left->inferred == Type::byte
                                                    ? bytecode::bitnot_byte_flag

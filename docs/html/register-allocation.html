@@ -65,8 +65,29 @@ AOT 形参仍在原来的槽中完成传参和校验；局部的整数/布尔候
 不把同一时刻的多个局部状态压到同一寄存器后丢失调试/回退值。
 <code class="docutils literal notranslate"><span class="pre">jit_profiles()</span></code> 的 <code class="docutils literal notranslate"><span class="pre">register_locals</span></code> 记录该热点已编译区域的最大驻留局部数量。</p>
 </section>
+<section id="aot">
+<h2><span class="section-number">15.3. </span>AOT 基本块内的表达式操作数转发<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
+<p>仅把局部变量分配到寄存器，还不能消除表达式栈的读写。
+原生 AOT 现在会在基本块内转发整数/布尔常量和已分配寄存器的局部值，
+避免 <code class="docutils literal notranslate"><span class="pre">LLCL</span></code>、<code class="docutils literal notranslate"><span class="pre">SLCL</span></code> 为这些值反复写入和读取临时栈槽。
+当加减乘的目标与左操作数使用同一寄存器时，直接在该寄存器上计算，
+并对该寄存器执行既有溢出和值域检查。
+整数比较紧接且独占下一条 <code class="docutils literal notranslate"><span class="pre">BR</span></code> 时，直接使用 <code class="docutils literal notranslate"><span class="pre">cmp</span></code> 和条件跳转，
+不再生成 <code class="docutils literal notranslate"><span class="pre">setcc</span></code>、布尔临时值的栈写回和重复 <code class="docutils literal notranslate"><span class="pre">test</span></code>。</p>
+<p>例如 <code class="docutils literal notranslate"><span class="pre">a++</span></code> 后立即 <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">a==limit</span></code> 的循环，可直接生成 <code class="docutils literal notranslate"><span class="pre">add</span> <span class="pre">rbx,r12</span></code>
+和 <code class="docutils literal notranslate"><span class="pre">cmp</span> <span class="pre">rbx,r10</span></code>，而不是把 <code class="docutils literal notranslate"><span class="pre">a</span></code> 反复搬运到表达式栈。
+这些优化仍受寄存器压力、类型及控制流限制，并不意味着所有表达式都不使用栈。</p>
+<p>寄存器被覆盖前会保存仍然需要的旧操作数快照；调用、不支持的操作、
+基本块边界和分支合流处恢复规范栈状态。
+分支融合只适用于无其他入口的相邻比较/跳转，浮点、字符串和对象比较保留原有实现。
+JIT 后端不受这项 AOT 表达式转发改动影响。</p>
+<p>复现源码为 <code class="docutils literal notranslate"><span class="pre">src/tools/tests/aot_register_loop.ax</span></code>，与计数至 2147483648 的示例一致。
+2026-10-17 在本机 Windows x64 使用同一字节码、同一 MASM/链接器各执行一次，
+优化前为 2373.4282 ms，优化后为 958.9095 ms，两个程序都正常返回 0。
+这是包含进程启动的单次验证，不是稳定性能保证，也不代表其他程序或 JIT 的表现。</p>
+</section>
 <section id="id2">
-<h2><span class="section-number">15.3. </span>安全边界和限制<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">15.4. </span>安全边界和限制<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>寄存器分配不移除初始化、类型、溢出和值域检查，也不重排有副作用的指令。
 完整 JIT 还检查入口活跃集合：若某条可达路径需要尚未定义的局部值，
 不生成机器码，交回 VM 报告未初始化错误，不能读取上一层调用遗留的寄存器值。
@@ -77,7 +98,7 @@ AOT 形参仍在原来的槽中完成传参和校验；局部的整数/布尔候
 新增保存区会越过 AOT 原有 4096 字节栈帧限制时，同样放弃该函数的寄存器优化。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">15.4. </span>测试<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">15.5. </span>测试<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">native_register_allocation</span></code> 检查不重叠局部复用一个寄存器、活跃值超额时溢出、
 不合资格类型和非法输入、JIT/VM 结果一致，以及区域 JIT 真正使用寄存器。
 <code class="docutils literal notranslate"><span class="pre">aot_native_execution</span></code> 用真实生成的原生库检查调用保护、寄存器压力、真假分支合流，
@@ -129,8 +150,9 @@ AOT 形参仍在原来的槽中完成传参和校验；局部的整数/布尔候
 <li class="toctree-l1 current"><a class="current reference internal" href="#">15. JIT 和 AOT 的局部寄存器优化（1.9.0）</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">15.1. 活跃性与复用</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#jit">15.2. 完整函数和区域 JIT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">15.3. 安全边界和限制</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">15.4. 测试</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot">15.3. AOT 基本块内的表达式操作数转发</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">15.4. 安全边界和限制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">15.5. 测试</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">16. 操作符重载</a></li>

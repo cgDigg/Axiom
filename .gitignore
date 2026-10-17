@@ -19,7 +19,7 @@ CTestTestfile.cmake
 *.pdb
 *.ilk
 *.exe
-
+*.dll
 # Generated language artifacts
 *.lbc
 *.mclbc

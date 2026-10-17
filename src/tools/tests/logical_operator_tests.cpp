@@ -1,6 +1,8 @@
 #include "axiom/language.hpp"
 #include "axiom/aot.hpp"
+#include "axiom/jit.hpp"
 #include <chrono>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -106,6 +108,78 @@ int main(int argc, char **argv) {
         std::filesystem::create_directories(directory);
         if (argc >= 3)
             tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
+        const std::string signs = R"(
+func positive:int(x:int){return +x;}
+func negative:int(x:int){return -x;}
+func floating:float(x:float){return -x;}
+func main:int(){
+    if floating(2.5)!=-2.5;{return 1;}
+    return positive(40)-negative(2);
+}
+)";
+        check(signs);
+        auto sign_program = axiom::compile_source(signs);
+        require(std::signbit(
+                    std::get<double>(axiom::VirtualMachine(sign_program).call("floating", {0.0}))),
+                "unary minus lost floating negative zero");
+        require(std::get<std::int64_t>(
+                    axiom::ExecutionEngine(axiom::compile_source(signs), directory).call("main")) ==
+                    42,
+                "unary signs JIT result mismatch");
+        check(R"(
+class Signed {
+    value number:private int;
+    func init:public void(x:int){member$number=x;}
+    func +:public operator int(self){return member$number;}
+    func -:public operator int(self){return 0-member$number;}
+    func +:public operator int(self,other:int){return member$number+other;}
+}
+func main:int(){
+    value x:Signed=Signed(20);
+    return +x - -x + (x+2) - 20;
+}
+)");
+        check(R"(
+func +:operator int(x:int){return x*2;}
+func -:operator int(x:int){return 0-x;}
+func +:operator int(a:int,b:int){return a-b;}
+func main:int(){return (+20)-(-2);}
+)");
+        check(R"(
+func +:const operator int(x:int){return x*2;}
+func signed:const int(x:int){return +x;}
+func main:int(){return signed(21);}
+)");
+        reject("func main:int(){return +true;}", "sign operand");
+        reject("func main:int(){return -\"text\";}", "sign operand");
+        check(R"(
+func -:operator auto(x:auto){return 0-x;}
+func main:int(){return 40-(-2);}
+)");
+        check(R"(
+func invert:int(x:byte){value result:int=-x;return result;}
+func main:int(){
+    value b:byte=2;
+    value p:byte=+b;
+    return 40-invert(p);
+}
+)");
+        check(R"(
+func +:inline operator int(x:int){return x*2;}
+func main:int(){return +21;}
+)");
+        check(R"(
+class Counter {
+    value calls:public int=0;
+    func init:public void(){return;}
+}
+func next:int(c:Counter){c.calls=c.calls+1;return 41;}
+func main:int(){
+    value c:Counter=Counter();
+    value n:int=+next(c);
+    return n+c.calls;
+}
+)");
         check(R"(
 func main:int() {
     value flag:bool = true;
@@ -339,6 +413,16 @@ func main:int() {
         require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
                     42,
                 "binary unary operator import failed");
+        std::ofstream(library) << "export; func +:operator int(value:int) { return value*2; }";
+        artifacts = axiom::compile_library_file(library);
+        std::ofstream(directory / "logic.symbol") << artifacts.symbols;
+        axiom::bytecode::write_file(artifacts.program, directory / "logic.axbin");
+        std::ofstream(directory / "main.ax")
+            << "from local import logic; func main:int() { return +21; }";
+        imported = axiom::compile_file(directory / "main.ax");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
+                    42,
+                "binary unary sign import failed");
         std::filesystem::remove_all(directory);
         std::cout << "logical operator overload regression passed\n";
         return 0;

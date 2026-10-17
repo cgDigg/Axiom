@@ -66,6 +66,28 @@ func *:operator int(int left, Number right) {
 成员的上下文中使用。</p>
 <p>当前支持的操作符名为：<code>+</code>、<code>-</code>、<code>*</code>、<code>/</code>、<code>%</code>、<code>==</code>、<code>!=</code>、<br>
 <code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code>、<code>&gt;=</code>、<code>=&lt;</code>、<code>=&gt;</code>、<code>[]</code>、<code>&amp;</code>、<code>|</code>、<code>^</code>、<code>&lt;&lt;</code>、<code>&gt;&gt;</code>、<code>and</code>、<code>or</code>、一元 <code>not</code> 和单目位取反 <code>!</code>。</p>
+<h3>一元正负号</h3>
+<p><code>+value</code> 返回数值本身，<code>-value</code> 取相反数，支持 <code>int</code>、<code>float</code> 和 <code>byte</code>。<br>
+一元正号保留类型；<code>byte</code> 的一元负号返回 <code>int</code>，以便表示负数。<br>
+负号保留整数溢出检查，并保留浮点负零语义。<br>
+正负号优先于乘除，支持嵌套；连续两个相同符号会被识别为 <code>++</code> 或 <code>--</code>，<br>
+需要嵌套时可写 <code>-(-value)</code> 或 <code>+(+value)</code>。</p>
+<p>一元与二元加减按参数数量区分，可以同时声明：<br>
+自由一元重载只接收一个带类型参数；成员一元重载只接收裸 <code>self</code>。<br>
+返回类型必须包含 <code>operator</code>，继续遵守可见性、泛型和二义性规则。<br>
+内置行为只在没有匹配重载时使用。操作数只求值一次。</p>
+<pre><code>class Number {
+    value value:private int;
+    func init:public void(x:int){member$value=x;}
+    func +:public operator int(self){return member$value;}
+    func -:public operator int(self){return 0-member$value;}
+}
+func main:int(){
+    value n:Number=Number(21);
+    return +n - -n;
+}</code></pre>
+<p>符合既有 <code>const</code> 限制的重载可以参与编译期求值，<code>inline</code> 重载可展开。<br>
+VM、JIT 和 AOT 复用现有取负和函数调用指令，无需新增字节码版本。</p>
 <h3>逻辑操作符重载</h3>
 <p><code>and</code> 和 <code>or</code> 是二元操作符，沿用两个普通参数或 <code>self</code> 加一个参数的声明规则。<br>
 <code>not</code> 是一元操作符：自由函数必须恰好有一个带类型参数；实例方法只写一个裸 <code>self</code>。<br>

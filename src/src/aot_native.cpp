@@ -946,13 +946,13 @@ void native_call(Emitter &output, const std::string &name,
     output.line("call " + runtime_symbol(name));
 }
 
-void check_integer(Emitter &output) {
+void check_integer(Emitter &output, const std::string &reg = "rax") {
     output.line("jo axiom_native_trap");
     output.line("mov r11, 4294967296");
-    output.line("cmp rax, r11");
+    output.line("cmp " + reg + ", r11");
     output.line("jg axiom_native_trap");
     output.line("neg r11");
-    output.line("cmp rax, r11");
+    output.line("cmp " + reg + ", r11");
     output.line("jl axiom_native_trap");
 }
 
@@ -1191,6 +1191,36 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             output.line("call axiom_native_check_list");
         }
     }
+    // Forward scalar expression operands within a basic block. Deferred values
+    // are constants or callee-saved local registers, never scratch registers.
+    // Materialize snapshots before register writes, calls and control-flow joins.
+    auto temporary = [&](std::size_t slot) {
+        return output.memory(function.local_count + slot);
+    };
+    std::map<std::size_t, std::string> forwarded;
+    auto materialize = [&](const std::string &overwritten = std::string{}) {
+        for (auto it = forwarded.begin(); it != forwarded.end();) {
+            if (!overwritten.empty() && it->second != overwritten) {
+                ++it;
+                continue;
+            }
+            output.line("mov rax, " + it->second);
+            output.line("mov " + temporary(it->first) + ", rax");
+            it = forwarded.erase(it);
+        }
+    };
+    std::set<std::uint32_t> block_entries;
+    for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count;
+         ++pc) {
+        const auto &instruction = program.code[pc];
+        if (instruction.opcode == OpCode::jump || instruction.opcode == OpCode::BR)
+            block_entries.insert(instruction.a);
+        if (instruction.opcode == OpCode::BR || instruction.opcode == OpCode::LIFJUMP)
+            block_entries.insert(instruction.b);
+        if (instruction.opcode == OpCode::LIFJUMP)
+            block_entries.insert(instruction.c);
+    }
+    std::optional<std::string> fused_condition;
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count;
          ++pc) {
         const auto &incoming = analysis.states[pc - function.code_offset];
@@ -1201,14 +1231,52 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
         const auto &instruction = program.code[pc];
         const auto op = instruction.opcode;
         const auto size = state.stack.size();
-        auto temporary = [&](std::size_t slot) {
-            return output.memory(function.local_count + slot);
+        std::erase_if(forwarded, [&](const auto &entry) {
+            return entry.first >= size;
+        });
+        if (block_entries.contains(pc))
+            materialize(); // Fallthrough stores precede the join label.
+        const bool scalar_constant =
+            op == OpCode::constant &&
+            (std::holds_alternative<std::int64_t>(program.constants[instruction.a]) ||
+             std::holds_alternative<bool>(program.constants[instruction.a]));
+        const bool scalar_load = op == OpCode::LLCL && output.local_registers[instruction.a] >= 0;
+        const bool scalar_store = op == OpCode::SLCL && (state.stack.back() == Kind::integer ||
+                                                         state.stack.back() == Kind::boolean);
+        const bool register_arithmetic =
+            (op == OpCode::LADD || op == OpCode::LSUB || op == OpCode::LMUL) &&
+            state.locals[instruction.a] == Kind::integer &&
+            state.locals[instruction.b] == Kind::integer;
+        const bool scalar_comparison =
+            (op == OpCode::equal || op == OpCode::not_equal || op == OpCode::less ||
+             op == OpCode::less_equal || op == OpCode::greater || op == OpCode::greater_equal) &&
+            size >= 2 && state.stack[size - 2] == state.stack[size - 1] &&
+            (state.stack.back() == Kind::integer ||
+             (state.stack.back() == Kind::boolean &&
+              (op == OpCode::equal || op == OpCode::not_equal)));
+        if (!(scalar_constant || scalar_load || scalar_store || register_arithmetic ||
+              scalar_comparison || op == OpCode::nop || op == OpCode::pop || op == OpCode::RET ||
+              op == OpCode::BR))
+            materialize();
+        if (register_arithmetic)
+            materialize(output.memory(instruction.c));
+        auto operand = [&](const std::string &address) {
+            for (const auto &[slot, source] : forwarded)
+                if (temporary(slot) == address)
+                    return source;
+            return address;
         };
         auto load = [&](const std::string &reg, const std::string &address) {
-            output.line("mov " + reg + ", " + address);
+            const auto source = operand(address);
+            if (reg != source)
+                output.line("mov " + reg + ", " + source);
         };
         auto store = [&](const std::string &address) {
-            output.line("mov " + address + ", rax");
+            std::erase_if(forwarded, [&](const auto &entry) {
+                return temporary(entry.first) == address;
+            });
+            if (address != "rax")
+                output.line("mov " + address + ", rax");
         };
         output.label(pc_label(pc));
         output.comment(std::to_string(pc) + " " + bytecode::opcode_name(op) + " " +
@@ -1230,7 +1298,8 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     if (*integer < -4294967296ll || *integer > 4294967296ll) {
                         throw SourceError("int constant is outside Axiom range");
                     }
-                    output.line("mov rax, " + std::to_string(*integer));
+                    forwarded[size] = std::to_string(*integer);
+                    break;
                 } else if (auto floating = std::get_if<double>(&constant)) {
                     output.line("mov rax, " +
                                 std::to_string(std::bit_cast<std::uint64_t>(*floating)));
@@ -1238,7 +1307,8 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     output.line("lea rax, [" + std::string(output.masm ? "" : "rip+") +
                                 "axiom_str_" + std::to_string(instruction.a) + "]");
                 } else {
-                    output.line(std::string("mov eax, ") + (std::get<bool>(constant) ? "1" : "0"));
+                    forwarded[size] = std::get<bool>(constant) ? "1" : "0";
+                    break;
                 }
                 store(temporary(size));
                 break;
@@ -1246,6 +1316,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             case OpCode::LLCL:
                 if (state.locals[instruction.a] == Kind::unset) {
                     throw SourceError("use of uninitialized local variable");
+                }
+                if (scalar_load) {
+                    forwarded[size] = output.memory(instruction.a);
+                    break;
                 }
                 load("rax", output.memory(instruction.a));
                 store(temporary(size));
@@ -1255,8 +1329,17 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     (state.stack.back() == Kind::unset || state.stack.back() == Kind::empty)) {
                     throw SourceError("use of uninitialized local variable");
                 }
-                load("rax", temporary(size - 1));
-                store(output.memory(instruction.a));
+                {
+                    const auto destination = output.memory(instruction.a);
+                    const auto source = operand(temporary(size - 1));
+                    if (destination != source) {
+                        materialize(destination);
+                        load("rax", temporary(size - 1));
+                        store(destination);
+                    }
+                    if (scalar_store && output.local_registers[instruction.a] >= 0)
+                        forwarded[size - 1] = destination;
+                }
                 break;
             case OpCode::new_object: {
                 const auto name = program.strings[instruction.a];
@@ -1437,7 +1520,21 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 break;
             case OpCode::BR:
             case OpCode::LIFJUMP:
+                if (op == OpCode::BR && fused_condition) {
+                    output.line("j" + *fused_condition + " " + pc_label(instruction.a));
+                    output.line("jmp " + pc_label(instruction.b));
+                    fused_condition.reset();
+                    break;
+                }
                 load("rax", op == OpCode::BR ? temporary(size - 1) : output.memory(instruction.a));
+                // rax holds the consumed condition; preserve only surviving operands.
+                if (op == OpCode::BR)
+                    forwarded.erase(size - 1);
+                if (!forwarded.empty()) {
+                    output.line("mov r10, rax");
+                    materialize();
+                    output.line("mov rax, r10");
+                }
                 output.line("test rax, rax");
                 output.line("jnz " + pc_label(op == OpCode::BR ? instruction.a : instruction.b));
                 output.line("jmp " + pc_label(op == OpCode::BR ? instruction.b : instruction.c));
@@ -1609,7 +1706,36 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     store(local_binary(op) ? output.memory(instruction.c) : temporary(size - 2));
                     break;
                 }
-                if (local_binary(op)) {
+                if (register_arithmetic && output.local_registers[instruction.c] >= 0 &&
+                    output.memory(instruction.c) == output.memory(instruction.a)) {
+                    const auto destination = output.memory(instruction.c);
+                    output.line(std::string(op == OpCode::LADD   ? "add "
+                                            : op == OpCode::LSUB ? "sub "
+                                                                 : "imul ") +
+                                destination + ", " + output.memory(instruction.b));
+                    check_integer(output, destination);
+                } else if (scalar_comparison &&
+                           pc + 1 < function.code_offset + function.code_count &&
+                           program.code[pc + 1].opcode == OpCode::BR &&
+                           !block_entries.contains(pc + 1)) {
+                    const auto left = operand(temporary(size - 2));
+                    const auto right = operand(temporary(size - 1));
+                    forwarded.erase(size - 2);
+                    forwarded.erase(size - 1);
+                    materialize();
+                    const bool left_register = left == "rbx" || left == "r12" || left == "r13" ||
+                                               left == "r14" || left == "r15";
+                    if (!left_register)
+                        output.line("mov rax, " + left);
+                    output.line("mov r10, " + right);
+                    output.line("cmp " + (left_register ? left : std::string("rax")) + ", r10");
+                    fused_condition = op == OpCode::equal        ? "e"
+                                      : op == OpCode::not_equal  ? "ne"
+                                      : op == OpCode::less       ? "l"
+                                      : op == OpCode::less_equal ? "le"
+                                      : op == OpCode::greater    ? "g"
+                                                                 : "ge";
+                } else if (local_binary(op)) {
                     load("rax", output.memory(instruction.a));
                     load("r10", output.memory(instruction.b));
                     binary(output, op, state.locals[instruction.a], state.locals[instruction.b]);

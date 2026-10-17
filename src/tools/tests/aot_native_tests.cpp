@@ -43,6 +43,15 @@ template <class Operation> void expect_error(Operation operation, const std::str
 }
 
 const char *source = R"(
+    func reg_loop:int(limit:int) {
+        value a:int=0;
+        while true;{a++;if a==limit;{break;}}
+        return a;
+    }
+    func reg_snapshot:int(n:int) {
+        value a:int=n;
+        return a+(++a);
+    }
     value base:const int = 2;
     func reg_callee:int(n:int) {
         value a:int=n+1;value b:int=n+2;
@@ -316,6 +325,30 @@ int main(int argc, char **argv) {
         const auto expected = std::get<std::int64_t>(vm.call("main"));
         require(expected == 44, "fixture calculation is incorrect");
         const auto artifacts = axiom::generate_aot(program);
+        {
+            const auto loop = axiom::generate_aot(axiom::compile_source(R"(
+                func main:int(){
+                    value a:int=0;
+                    while true;{a++;if a==2147483648;{break;}}
+                    return 0;
+                }
+            )"))
+                                  .assembly;
+            require(loop.find("add rbx, ") != std::string::npos,
+                    "hot loop must update its allocated register directly");
+            require(loop.find("cmp rbx, r10") != std::string::npos &&
+                        loop.find("sete al") == std::string::npos,
+                    "hot comparison/branch must use CPU flags directly");
+            const auto body_begin = loop.find("axiom_pc_0:");
+            const auto body =
+                loop.substr(body_begin, loop.find("    ret\n", body_begin) - body_begin);
+            require(body.find("mov QWORD PTR [rbp-") == std::string::npos &&
+                        body.find("mov qword ptr [rbp-") == std::string::npos,
+                    "scalar counter loop must not spill its expression stack");
+            require(loop.find("jo axiom_native_trap") != std::string::npos &&
+                        loop.find("4294967296") != std::string::npos,
+                    "direct register arithmetic must retain overflow/range guards");
+        }
         require(artifacts.assembly.find("call axiom_fn_") != std::string::npos &&
                     artifacts.assembly.find("jmp axiom_pc_") != std::string::npos &&
                     artifacts.assembly.find("jnz axiom_pc_") != std::string::npos,
@@ -413,6 +446,10 @@ int main(int argc, char **argv) {
                 require(library.call<std::int64_t>("_Fmaini") == expected,
                         "native main disagrees with VM");
                 using I = std::int64_t;
+                require(library.call<I>("_Freg_loopii", I{10000}) == 10000,
+                        "direct register loop disagrees with expected result");
+                require(library.call<I>("_Freg_snapshotii", I{40}) == 81,
+                        "deferred operand lost its value when a register was overwritten");
                 require(library.call<I>("_Freg_callii", I{3}) == 45,
                         "register locals were clobbered by a native call");
                 require(library.call<I>("_Freg_pressureii", I{1}) == 44,
@@ -488,6 +525,9 @@ int main(int argc, char **argv) {
                 for (
                     const auto *failure_source :
                     {"func main:int() { value x:int=4294967296; return x+1; }",
+                     "func main:int() { value x:int=4294967296; x++; return 0; }",
+                     "func main:int() { value x:int=-4294967296; x--; return 0; }",
+                     "func main:int() { value x:int=4294967296; x*=2; return 0; }",
                      "func main:int() { value x:int=0; value y:float=1/x; if y==1.; { return 1; } return 0; }",
                      "func main:int() { value x:int=0; return 1%x; }",
                      "func recurse:int(n:int) { return recurse(n+1); } func main:int() { return recurse(0); }"}) {

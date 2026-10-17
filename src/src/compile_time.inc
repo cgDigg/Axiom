@@ -400,8 +400,10 @@ private:
         }
         if (auto* binary_expr = dynamic_cast<BinaryExpr*>(&expression)) {
             auto left = eval(*binary_expr->left, environment, caller, constructing);
-            if (binary_expr->op == "not" || binary_expr->op == "!") {
+            if (is_unary_expression(binary_expr->op)) {
                 if (!binary_expr->overloaded) {
+                    if (binary_expr->op == "u+" || binary_expr->op == "u-")
+                        return binary(binary_expr->op, left, std::int64_t{0});
                     if (binary_expr->op == "not") return !boolean(left);
                     const auto* integer=std::get_if<std::int64_t>(&left);
                     if(!integer)throw SourceError("! operand must be int or byte");
