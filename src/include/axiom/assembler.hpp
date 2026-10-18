@@ -21,4 +21,7 @@ struct AssemblyBlock {
                                            const std::map<std::string, AssemblyLocal> &locals,
                                            bool inline_block = true);
 [[nodiscard]] Program assemble_program(std::string_view source, std::uint32_t local_count = 16);
+// Complete, lossless text representation for compiler output (all AXBIN opcodes).
+[[nodiscard]] std::string format_assembly(const Program &program);
+[[nodiscard]] Program parse_assembly(std::string_view source);
 } // namespace axiom::bytecode

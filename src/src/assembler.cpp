@@ -326,6 +326,9 @@ AssemblyBlock assemble_block(std::string_view source,
 }
 
 Program assemble_program(std::string_view source, std::uint32_t local_count) {
+    const auto first = source.find_first_not_of(" \t\r\n");
+    if (first != std::string_view::npos && source.substr(first).starts_with(".axasm"))
+        return parse_assembly(source.substr(first));
     if (local_count > 16)
         throw FormatError("assembly program supports 0..16 int slots");
     std::map<std::string, AssemblyLocal> locals;

@@ -13,6 +13,101 @@
 本功能不更改运行模式参数的位置要求。<br>
 JIT 保留既有指令支持范围：例如 LNEG 可回退 VM，严格 JIT 模式遇到不支持的指令仍报错，<br>
 不会因其来自 asm 就绕过原生执行检查。</p>
+<h3>编译时附加输出字节码文本</h3>
+<pre><code>axiomc main.ax /asm
+axiomc /asm main.ax -o out/program.axbin
+axiomc library.ax --library --asm -o out/library.axbin
+axbin-as out/program.axasm -o out/rebuilt.axbin</code></pre>
+<p><code>/asm</code> 和 <code>--asm</code> 等价，可以放在源码前或后；它们不改变运行器的参数规则。<br>
+原有 axbin、symbol 和 axdb 产物仍按原规则生成，另外在 axbin 同目录生成同名 axasm。<br>
+例如输出 out<em>program.axbin 时，文本路径就是 out</em>program.axasm。<br>
+多源码合并编译同样按最终输出名称生成一份文本；没有该选项时不生成或清理文本文件。<br>
+这是 Axiom 字节码，不是 MASM/GAS 原生汇编，不调用原生汇编器或链接器。</p>
+<p>编译器输出使用完整的 <code>.axasm 1</code> 格式，保留全部函数、字符串表、依赖、<br>
+常量、指令字段和调试记录，能够覆盖调用、类、异常等普通编译结果。<br>
+axbin-as 自动识别此格式，经过 AXBIN 校验后回编译，不进行改变指令布局的额外优化。<br>
+因此，未编辑的编译器文本回编译后与原 axbin 的内容相同。<br>
+调试记录也保留在文本中，但 axbin-as 不生成 axdb；需要调试时仍需原来的匹配 axdb 和源文件。</p>
+<pre><code>.axasm 1
+.program 1 7 0 0
+.constant int 42
+.function "main" "_Fmaini" 0 0 0 64 0 2 0
+.code
+func main:
+    entry:
+        constant const=0
+        RET returns=1</code></pre>
+<p>完整格式使用 <code>func 名称:</code> 分隔函数，块名单独占一行，指令缩进书写；<br>
+不再为每条指令生成 L1 一类地址标签。<br>
+操作数使用有含义的名称，例如 <code>constant const=0</code>、<code>LLCL local=0</code> 和 <code>call function=2 args=1</code>。<br>
+省略的字段默认为零；非零 format<em>flags 才会显示，特殊低层字段仍可使用 a</em>b/c 名称。<br>
+jump、BR、LIFJUMP 和 try_begin 都引用本函数内的块名，例如 <code>jump target=loop</code>、<br>
+<code>BR true=success false=failure</code>、<code>LIFJUMP local=2 true=loop false=exit</code>。<br>
+不同函数可以复用 entry、loop 等块名；函数显示名遇到同名重载时会附加编号，符号表仍保留真实符号。<br>
+<code>func</code> 声明函数体的块名作用域；签名和调用索引仍由 .function 元数据决定，改显示名不会改真实函数符号。<br>
+自动生成的 loop<em>true</em>false<em>catch 名称只是控制流提示，不是恢复出来的源码变量或 if</em>while 名称。<br>
+为兼容早期文本，读取器仍接受 a<em>b</em>c<em>format</em>flags 五字段位置语法，但编译器不再生成它。<br>
+常量和调用附有以 # 开头的说明注释，便于对应常量内容和函数符号。<br>
+字符串使用双引号，反斜线与双引号需要转义，控制字节写作十六进制转义，例如 <code>\x0a</code>。<br>
+浮点常量保存其 64 位位模式的无符号十进制数，避免小数格式化损失精度。</p>
+<p><code>.program</code> 保存版本、程序标志和入口函数编号；<code>.string</code>、<code>.dependency</code>、<br>
+<code>.constant</code> 按出现次序定义各表项，索引从零开始。<br>
+<code>.function</code> 保存名称、符号及返回类型、形参数量、局部槽数量、最大栈、<br>
+指令起点、指令数量、函数标志；<code>.debug</code> 保存路径、符号、注解、行列、范围和源码指纹。<br>
+手工增删指令时，函数范围及调试范围等元数据也需保持一致，否则可能校验失败。<br>
+此低层格式遵循现有 AXBIN 校验规则，不具备内联 asm 的源码变量权限信息；<br>
+不能用它绕过源码编译阶段的权限要求来声明“安全的内联汇编”。</p>
+<h3>从零读懂函数、栈和代码块</h3>
+<p>先读 <code>.code</code> 后面的函数体，表格元数据可以稍后查看。<br>
+<code>constant const=0</code> 的 0 是常量表索引，不是整数零；<br>
+<code>LLCL local=0</code> 的 0 是局部槽编号，不是常量索引。<br>
+源码变量名通常已经丢失，不能把槽号当成源码变量名称。</p>
+<ul>
+<li>constant 将常量压入计算栈；LLCL 将槽中的值压栈。</li>
+<li>SLCL 将栈顶写入槽；flags=1 表示写入后仍保留栈顶，未设置时取走栈顶。</li>
+<li>ADD 取走两个栈顶数值并压入它们的和；pop 丢弃一个栈顶值。</li>
+<li>RET returns=1 取走栈顶作为返回值，RET returns=0 返回 void。</li>
+<li>LADD left=0 right=1 dest=0 直接操作局部槽，不经过计算栈。</li>
+</ul>
+<p>BR 会取走栈顶 bool：true 时进入 true 指定的块，false 时进入 false 指定的块。<br>
+LIFJUMP 从 local 指定的 bool 槽读取条件，不取走栈顶；jump 无条件进入 target 块。<br>
+它们都不接受原生机器地址，完整格式也不使用指令编号作为跳转操作数。</p>
+<p>下面是可保存为 count.axasm 并交给 axbin-as 的完整示例。<br>
+仓库中对应的可运行文件是 <code>src/examples/count.axasm</code>，已纳入命令行回归测试。<br>
+槽 0 保存计数，槽 1 保存步长 1，槽 2 保存上限 42，最终返回 42。</p>
+<pre><code>.axasm 1
+.program 1 7 0 0
+.constant int 0
+.constant int 1
+.constant int 42
+.function "main" "_Fmaini" 0 0 3 64 0 13 0
+.code
+func main:
+    entry:
+        constant const=0
+        SLCL local=0
+        constant const=1
+        SLCL local=1
+        constant const=2
+        SLCL local=2
+
+    loop:
+        LADD left=0 right=1 dest=0
+        LLCL local=0
+        LLCL local=2
+        less
+        BR true=loop false=exit
+
+    exit:
+        LLCL local=0
+        RET returns=1</code></pre>
+<pre><code>axbin-as count.axasm -o count.axbin
+axiom --vm count.axbin</code></pre>
+<p>运行器将使用 main 的返回值作为进程退出码，因此这里得到退出码 42，不会自动打印 42。<br>
+函数调用的 function 字段是函数表索引，args 包含字节码调用约定要求的实参个数，<br>
+成员调用可能包含 self；优先查看行尾生成的函数名注释，不要仅凭数字猜测签名。<br>
+修改普通指令内容不需要计算跳转地址；增删指令仍需同步 .function 中的指令范围，<br>
+以及已有 .debug 记录的范围。本格式目前不会自动重算这些元数据。</p>
 <h3>独立汇编</h3>
 <pre><code>constant 40;
 SLCL 0;
@@ -28,10 +123,10 @@ sum:
 axiom --vm example.axbin
 axiom --just-jit example.axbin
 axiom-aot example.axbin -o example.exe</code></pre>
-<p>独立文件定义一个无参数、返回 int 的 main，提供编号 0 到 15 的 int 槽。<br>
+<p>上述简写格式定义一个无参数、返回 int 的 main，提供编号 0 到 15 的 int 槽。<br>
 槽最初未初始化，使用前必须在所有可达路径上写入。<br>
 RET 不带操作数，从栈顶取得一个 int 返回，返回前栈内必须恰有一个值。<br>
-不支持在文件中定义多个函数、对象布局或外部符号。</p>
+简写格式不支持定义多个函数、对象布局或外部符号；完整格式用于保留编译器的这些信息。</p>
 <h3>内联 asm</h3>
 <pre><code>func main:int(){
     value a:int=0;
@@ -58,7 +153,7 @@ Axiom 后续语句可读取的已初始化变量。<br>
 <h3>指令及语法</h3>
 <p>指令名称不区分大小写，标签与变量名称区分大小写。<br>
 每条指令以换行或分号分隔，操作数以空白或逗号分隔，可使用双斜线行注释。<br>
-独立文件和内联块使用相同的指令集：</p>
+简写文件和内联块使用相同的受限指令集：</p>
 <ul>
 <li>constant 后面是 int 或 true/false 字面量，不是常量池索引。</li>
 <li>LLCL 槽名将值压栈；SLCL 槽名取走栈顶并写入槽，不保留栈顶副本。</li>

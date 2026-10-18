@@ -1,0 +1,26 @@
+.axasm 1
+.program 1 7 0 0
+.constant int 0
+.constant int 1
+.constant int 42
+.function "main" "_Fmaini" 0 0 3 64 0 13 0
+.code
+func main:
+    entry:
+        constant const=0
+        SLCL local=0
+        constant const=1
+        SLCL local=1
+        constant const=2
+        SLCL local=2
+
+    loop:
+        LADD left=0 right=1 dest=0
+        LLCL local=0
+        LLCL local=2
+        less
+        BR true=loop false=exit
+
+    exit:
+        LLCL local=0
+        RET returns=1
