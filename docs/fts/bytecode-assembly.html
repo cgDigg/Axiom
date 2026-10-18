@@ -83,6 +83,59 @@ entry_function 是从零开始的函数表索引，不是代码地址、指令�
 把精力放在 .code 下的函数和代码块上。</p>
 <p>函数与指令的书写方式<br>
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~</p>
+<h4>.function 的九个字段</h4>
+<pre><code>.function "main" "_Fmaini" 0 0 0 64 0 2 0
+#         name   symbol   │ │ │  │ │ │ └─ flags
+#                        │ │ │  │ │ └─── code_count
+#                        │ │ │  │ └───── code_offset
+#                        │ │ │  └─────── max_stack
+#                        │ │ └────────── local_count
+#                        │ └──────────── parameter_count
+#                        └────────────── return_type</code></pre>
+<p>这是一条函数表记录，不是函数调用，也不会执行函数体。它的九个字段固定按下面顺序排列：</p>
+<p>.. list-table:: .function 字段对照<br>
+:header-rows: 1<br>
+:widths: 25 18 57</p>
+<p>* - 字段<br>
+- 示例值<br>
+- 含义<br>
+* - name<br>
+- "main"<br>
+- 函数名称，运行器可以按这个名称查找 main。<br>
+* - symbol<br>
+- "_Fmaini"<br>
+- 编译器生成的完整符号，用于区分和链接函数。此处 _F 表示自由函数符号前缀，main 是名称，末尾 i 表示返回 int；没有参数类型编码。<br>
+* - return_type<br>
+- 0<br>
+- 返回类型编号。当前 0 表示 int，不是 void；void 的编号是 7。<br>
+* - parameter_count<br>
+- 0<br>
+- 字节码形参数量，此例没有参数；成员函数可能包含隐含 self。<br>
+* - local_count<br>
+- 0<br>
+- 局部槽总数，此例不用局部槽。形参、self 和编译器临时槽也计入，不能只统计源码中的局部变量声明。<br>
+* - max_stack<br>
+- 64<br>
+- 计算栈容量信息，以值的个数计，不是 64 字节，也不是局部槽个数。VM 用它预留栈容量，不表示一定会使用 64 项，也不是当前 VM 的硬上限。<br>
+* - code_offset<br>
+- 0<br>
+- 函数第一条指令在整个程序指令流中的零起始索引，不是机器地址或文件字节偏移。<br>
+* - code_count<br>
+- 2<br>
+- 函数包含两条指令，即示例中的 constant 和 RET。标签、func、注释和元数据行都不计数。<br>
+* - flags<br>
+- 0<br>
+- 函数级标志为零：此例是普通自由函数字节码，没有隐含 self、内置或外部函数标记。不要与 .program 的程序级标志或指令 flags 混淆。</p>
+<p>因此，这条记录整体表示：“名为 main、符号为 _Fmaini 的无参数 int 函数，<br>
+不用局部槽，栈容量信息为 64，从全局第 0 条指令开始，共有 2 条指令，函数标志为零”。<br>
+其指令范围为 <code>[code_offset, code_offset + code_count)</code>，此例即 <code>[0, 2)</code>，<br>
+只包含索引 0 和 1，不包含索引 2。<br>
+64 是该示例采用的容量值，编译器优化后可能写出更小的实际栈深度，不必手工改回 64。</p>
+<p><code>.function</code> 负责签名、槽数量和指令范围；下面的 <code>func main:</code> 负责函数体的可读组织和块名作用域。<br>
+后者不替代前者，也不算作一条指令；增加一条真实指令时，必须同步 code_count，<br>
+必要时同步后续函数的 code_offset 和调试范围。它们不会因为缩进或块名而自动重算。<br>
+如果这个函数是第一条 .function 记录，那么它在函数表中的索引为 0；<br>
+该函数表索引与本行 code_offset 恰好同为 0 只是巧合，两者不是同一个字段。</p>
 <p>完整格式使用 <code>func 名称:</code> 分隔函数，块名单独占一行，指令缩进书写；<br>
 不再为每条指令生成 L1 一类地址标签。<br>
 操作数使用有含义的名称，例如 <code>constant const=0</code>、<code>LLCL local=0</code> 和 <code>call function=2 args=1</code>。<br>

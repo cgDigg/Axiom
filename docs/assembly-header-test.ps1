@@ -12,3 +12,11 @@ if ($format -notmatch '(?s)program\.major.*?program\.minor' -or
     throw 'Recheck documented .program field order against the serializer'
 }
 Write-Host 'Assembly header documentation checks passed'
+foreach ($required in @('name', 'symbol', '_Fmaini', 'return_type', 'parameter_count',
+    'local_count', 'max_stack', 'code_offset', 'code_count', '九个字段', '不是 void',
+    '不是 64 字节', '[0, 2)', '标签、func、注释和元数据行都不计数')) {
+    if (-not $text.Contains($required)) { throw "Missing function-record explanation: $required" }
+}
+$order = '(?s)fn\.name.*?fn\.symbol.*?fn\.return_type.*?fn\.parameter_count.*?fn\.local_count.*?fn\.max_stack.*?fn\.code_offset.*?fn\.code_count.*?fn\.flags'
+if ($format -notmatch $order) { throw 'Recheck documented .function field order against the serializer' }
+Write-Host 'Function metadata documentation checks passed'

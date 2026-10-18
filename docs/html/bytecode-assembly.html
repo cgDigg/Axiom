@@ -132,6 +132,81 @@ entry_function 是从零开始的函数表索引，不是代码地址、指令�
 </section>
 <section id="id2">
 <h3><span class="section-number">36.1.2. </span>函数与指令的书写方式<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<section id="function">
+<h4><span class="section-number">36.1.2.1. </span>.function 的九个字段<a class="headerlink" href="#function" title="Link to this heading">¶</a></h4>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>.function "main" "_Fmaini" 0 0 0 64 0 2 0
+#         name   symbol   │ │ │  │ │ │ └─ flags
+#                        │ │ │  │ │ └─── code_count
+#                        │ │ │  │ └───── code_offset
+#                        │ │ │  └─────── max_stack
+#                        │ │ └────────── local_count
+#                        │ └──────────── parameter_count
+#                        └────────────── return_type
+</pre></div>
+</div>
+<p>这是一条函数表记录，不是函数调用，也不会执行函数体。它的九个字段固定按下面顺序排列：</p>
+<table class="docutils align-default" id="id9">
+<caption><span class="caption-text">.function 字段对照</span><a class="headerlink" href="#id9" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 18.0%" />
+<col style="width: 57.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>字段</p></th>
+<th class="head"><p>示例值</p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>name</p></td>
+<td><p>&quot;main&quot;</p></td>
+<td><p>函数名称，运行器可以按这个名称查找 main。</p></td>
+</tr>
+<tr class="row-odd"><td><p>symbol</p></td>
+<td><p>&quot;_Fmaini&quot;</p></td>
+<td><p>编译器生成的完整符号，用于区分和链接函数。此处 _F 表示自由函数符号前缀，main 是名称，末尾 i 表示返回 int；没有参数类型编码。</p></td>
+</tr>
+<tr class="row-even"><td><p>return_type</p></td>
+<td><p>0</p></td>
+<td><p>返回类型编号。当前 0 表示 int，不是 void；void 的编号是 7。</p></td>
+</tr>
+<tr class="row-odd"><td><p>parameter_count</p></td>
+<td><p>0</p></td>
+<td><p>字节码形参数量，此例没有参数；成员函数可能包含隐含 self。</p></td>
+</tr>
+<tr class="row-even"><td><p>local_count</p></td>
+<td><p>0</p></td>
+<td><p>局部槽总数，此例不用局部槽。形参、self 和编译器临时槽也计入，不能只统计源码中的局部变量声明。</p></td>
+</tr>
+<tr class="row-odd"><td><p>max_stack</p></td>
+<td><p>64</p></td>
+<td><p>计算栈容量信息，以值的个数计，不是 64 字节，也不是局部槽个数。VM 用它预留栈容量，不表示一定会使用 64 项，也不是当前 VM 的硬上限。</p></td>
+</tr>
+<tr class="row-even"><td><p>code_offset</p></td>
+<td><p>0</p></td>
+<td><p>函数第一条指令在整个程序指令流中的零起始索引，不是机器地址或文件字节偏移。</p></td>
+</tr>
+<tr class="row-odd"><td><p>code_count</p></td>
+<td><p>2</p></td>
+<td><p>函数包含两条指令，即示例中的 constant 和 RET。标签、func、注释和元数据行都不计数。</p></td>
+</tr>
+<tr class="row-even"><td><p>flags</p></td>
+<td><p>0</p></td>
+<td><p>函数级标志为零：此例是普通自由函数字节码，没有隐含 self、内置或外部函数标记。不要与 .program 的程序级标志或指令 flags 混淆。</p></td>
+</tr>
+</tbody>
+</table>
+<p>因此，这条记录整体表示：“名为 main、符号为 _Fmaini 的无参数 int 函数，
+不用局部槽，栈容量信息为 64，从全局第 0 条指令开始，共有 2 条指令，函数标志为零”。
+其指令范围为 <code class="docutils literal notranslate"><span class="pre">[code_offset,</span> <span class="pre">code_offset</span> <span class="pre">+</span> <span class="pre">code_count)</span></code>，此例即 <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">2)</span></code>，
+只包含索引 0 和 1，不包含索引 2。
+64 是该示例采用的容量值，编译器优化后可能写出更小的实际栈深度，不必手工改回 64。</p>
+<p><code class="docutils literal notranslate"><span class="pre">.function</span></code> 负责签名、槽数量和指令范围；下面的 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">main:</span></code> 负责函数体的可读组织和块名作用域。
+后者不替代前者，也不算作一条指令；增加一条真实指令时，必须同步 code_count，
+必要时同步后续函数的 code_offset 和调试范围。它们不会因为缩进或块名而自动重算。
+如果这个函数是第一条 .function 记录，那么它在函数表中的索引为 0；
+该函数表索引与本行 code_offset 恰好同为 0 只是巧合，两者不是同一个字段。</p>
 <p>完整格式使用 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">名称:</span></code> 分隔函数，块名单独占一行，指令缩进书写；
 不再为每条指令生成 L1 一类地址标签。
 操作数使用有含义的名称，例如 <code class="docutils literal notranslate"><span class="pre">constant</span> <span class="pre">const=0</span></code>、<code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">local=0</span></code> 和 <code class="docutils literal notranslate"><span class="pre">call</span> <span class="pre">function=2</span> <span class="pre">args=1</span></code>。
@@ -152,6 +227,7 @@ jump、BR、LIFJUMP 和 try_begin 都引用本函数内的块名，例如 <code 
 手工增删指令时，函数范围及调试范围等元数据也需保持一致，否则可能校验失败。
 此低层格式遵循现有 AXBIN 校验规则，不具备内联 asm 的源码变量权限信息；
 不能用它绕过源码编译阶段的权限要求来声明“安全的内联汇编”。</p>
+</section>
 </section>
 </section>
 <section id="id3">
