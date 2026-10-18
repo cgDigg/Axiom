@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 const { execFile } = require('node:child_process');
+const { resolveTool, isLibrary } = require('./tools');
 
 function parseDiagnostics(output, file, text) {
   const lines = text.split(/\r?\n/);
@@ -23,13 +24,13 @@ async function check(file, text, settings = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-ide-'));
   try {
     const args = [file, '-o', path.join(directory, 'check.axbin')];
-    if (/^\s*(?:(?:#[^\n]*|\/\/[^\n]*)\s*)*export\b/.test(text)) args.push('--library');
+    if (isLibrary(text)) args.push('--library');
     for (const entry of settings.libraryPaths || []) args.push('-I', path.resolve(path.dirname(file), entry));
     const output = await new Promise(resolve => {
-      execFile(settings.compilerPath || process.env.AXIOM_COMPILER || 'axiomc', args,
+      execFile(resolveTool('compiler', settings.compilerPath), args,
         { cwd: path.dirname(file), timeout: 15000, maxBuffer: 2 * 1024 * 1024, windowsHide: true },
         (error, stdout, stderr) => resolve({ error, stderr }));
-    });
+    }).catch(error => ({ error, stderr: '' }));
     const diagnostics = parseDiagnostics(output.stderr || '', file, text);
     if (output.error && !diagnostics.length) diagnostics.push({
       range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },

@@ -23,6 +23,24 @@ VS Code
 
 在 VS Code 的扩展菜单选择从 VSIX 安装。未信任工作区不会启动检查。
 
+编译、运行和 AOT
+------------------------
+
+0.1.2 的 VS Code 插件增加三个命令：``Axiom: Compile File``、
+``Axiom: Run File``、``Axiom: Build AOT``，分别查找环境变量 ``PATH``
+中的 ``axiomc``、``axiom``、``axiom-aot``。将 SDK 的工具目录加入 PATH 后重启编辑器即可，
+不需要填写工具绝对路径。两种编辑器的自动诊断也使用相同的编译器查找规则。
+
+在 VS Code 中先打开项目文件夹，再使用命令面板或文件右键菜单。
+运行和 AOT 接受 ``.ax`` 或 ``.axbin``；源文件会先保存并编译，编译失败或取消时不会运行旧产物。
+输出显示在任务终端中，可输入内容或停止任务。字节码和本机产物写入源文件目录，覆盖同名产物。
+源码库支持编译及 AOT 共享库构建，不能直接运行；AOT 需要完整的原生工具链。
+Visual Studio 当前提供高亮和自动诊断，这三个任务命令是 VS Code 功能。
+
+如需覆盖默认查找，可设置 ``axiom.compilerPath``、``axiom.runtimePath``、``axiom.aotPath``，
+或设置 ``AXIOM_COMPILER``、``AXIOM_RUNTIME``、``AXIOM_AOT``。
+优先级为显式自定义设置、工具环境变量、PATH；保留默认工具名时仍允许环境变量覆盖。
+
 Visual Studio
 -------------
 

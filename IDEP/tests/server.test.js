@@ -50,7 +50,7 @@ test('real compiler checks valid, invalid and export sources without project art
     assert.deepEqual(await check(file, imported, { compilerPath, libraryPaths: ['shared'] }), []);
     assert.deepEqual(fs.readdirSync(libraries), ['answers.ax']);
     const diagnostics = await check(file, '', { compilerPath: path.join(root, 'missing.exe') });
-    assert.match(diagnostics[0].message, /ENOENT/);
+    assert.match(diagnostics[0].message, /does not exist/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

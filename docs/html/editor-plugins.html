@@ -52,8 +52,23 @@
 </div>
 <p>在 VS Code 的扩展菜单选择从 VSIX 安装。未信任工作区不会启动检查。</p>
 </section>
+<section id="aot">
+<h2><span class="section-number">2.2. </span>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
+<p>0.1.2 的 VS Code 插件增加三个命令：<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Compile</span> <span class="pre">File</span></code>、
+<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Run</span> <span class="pre">File</span></code>、<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Build</span> <span class="pre">AOT</span></code>，分别查找环境变量 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>
+中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code>。将 SDK 的工具目录加入 PATH 后重启编辑器即可，
+不需要填写工具绝对路径。两种编辑器的自动诊断也使用相同的编译器查找规则。</p>
+<p>在 VS Code 中先打开项目文件夹，再使用命令面板或文件右键菜单。
+运行和 AOT 接受 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 或 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>；源文件会先保存并编译，编译失败或取消时不会运行旧产物。
+输出显示在任务终端中，可输入内容或停止任务。字节码和本机产物写入源文件目录，覆盖同名产物。
+源码库支持编译及 AOT 共享库构建，不能直接运行；AOT 需要完整的原生工具链。
+Visual Studio 当前提供高亮和自动诊断，这三个任务命令是 VS Code 功能。</p>
+<p>如需覆盖默认查找，可设置 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom.runtimePath</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom.aotPath</span></code>，
+或设置 <code class="docutils literal notranslate"><span class="pre">AXIOM_COMPILER</span></code>、<code class="docutils literal notranslate"><span class="pre">AXIOM_RUNTIME</span></code>、<code class="docutils literal notranslate"><span class="pre">AXIOM_AOT</span></code>。
+优先级为显式自定义设置、工具环境变量、PATH；保留默认工具名时仍允许环境变量覆盖。</p>
+</section>
 <section id="visual-studio">
-<h2><span class="section-number">2.2. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.3. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
 <p>使用 Visual Studio 2022 扩展开发工具、.NET Framework 4.7.2
 targeting pack 和 NuGet 还原依赖后构建：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">node</span> <span class="n">IDEP</span><span class="p">/</span><span class="n">prepare</span><span class="p">.</span><span class="n">js</span>
@@ -67,7 +82,7 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 和 <code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code>。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">2.3. </span>检查边界<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.4. </span>检查边界<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>编辑后清除旧诊断，保存后重新检查；尚未保存的新文件不检查。
 导入文件使用磁盘内容，修改依赖后需要重新保存使用它的文件。
 检查结果与编译器一致，通常一次报告第一个错误。
@@ -114,8 +129,9 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">2. 编辑器插件</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#vs-code">2.1. VS Code</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.2. Visual Studio</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">2.3. 检查边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot">2.2. 编译、运行和 AOT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.3. Visual Studio</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">2.4. 检查边界</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>

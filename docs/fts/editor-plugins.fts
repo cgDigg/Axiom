@@ -6,6 +6,10 @@ IDEP/vscodep 提供 VS Code 插件，IDEP/visualstudio 提供 Visual Studio 2022
 0.1.1 增加变量、普通标识符、成员变量、函数声明和泛型调用、导入库名与命名空间高亮。
 分类按语法位置识别，普通标识符默认按变量处理，暂不做跨文件符号推断。颜色由编辑器主题决定。
 编辑时清除旧诊断，未保存新文件不检查，导入依赖使用磁盘内容。
+0.1.2 的 VS Code 增加 Compile File、Run File、Build AOT 命令。
+默认从 PATH 查找 axiomc、axiom、axiom-aot。SDK 工具目录加入 PATH 后重启编辑器即可。
+先打开项目文件夹；运行和 AOT 对 .ax 先保存并编译，成功后继续，编译失败时停止。
+任务终端支持输入和取消，产物写入源文件目录并覆盖同名文件。两种编辑器的诊断也从 PATH 查找 axiomc。
 
 VS Code：在 IDEP/vscodep 运行 npm install 和 npm run package，从 VSIX 安装。
 用户设置 axiom.compilerPath 指定编译器，axiom.libraryPaths 指定额外导入目录。
@@ -15,4 +19,4 @@ IDEP/visualstudio/Axiom.VisualStudio.csproj /restore /p:Configuration=Release。
 安装生成的 VSIX，运行需要 Node.js 22 和 Axiom SDK。
 AXIOM_NODE、AXIOM_COMPILER 可指定完整路径，设置后重启 IDE。
 
-插件不运行用户程序，临时产物自动删除。完整安装、配置和测试步骤见 IDEP/README.md。
+自动检查不运行用户程序，检查的临时产物自动删除；手动 Run File 会执行程序。完整安装、配置和测试步骤见 IDEP/README.md。

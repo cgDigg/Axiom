@@ -1,3 +1,9 @@
+# 0.1.2
+
+- Resolve axiomc, axiom and axiom-aot from PATH by default.
+- Add compile, run and AOT task commands with input, cancellation and compiler diagnostics.
+- Stop the command chain on compilation failure; preserve explicit tool overrides.
+
 # 0.1.1
 
 - Highlight variable declarations/references, members and other identifiers.

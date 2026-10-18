@@ -2,8 +2,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $taskRoot = Split-Path $PSScriptRoot -Parent
 $taskPackages = @(
-    @{ Path = 'vscodep/vscodep-0.1.1.vsix'; Files = @('extension/package.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/syntaxes/axiom.tmLanguage.json') },
-    @{ Path = 'visualstudio/Axiom.VisualStudio-0.1.1.vsix'; Files = @('Axiom.VisualStudio.dll', 'server/server.js', 'Grammars/axiom.tmLanguage.json', 'Axiom.pkgdef', 'settings.json') }
+    @{ Path = 'vscodep/vscodep-0.1.2.vsix'; Files = @('extension/package.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/server/tools.js', 'extension/syntaxes/axiom.tmLanguage.json') },
+    @{ Path = 'visualstudio/Axiom.VisualStudio-0.1.2.vsix'; Files = @('Axiom.VisualStudio.dll', 'server/server.js', 'server/tools.js', 'Grammars/axiom.tmLanguage.json', 'Axiom.pkgdef', 'settings.json') }
 )
 foreach ($taskPackage in $taskPackages) {
     $taskZip = [IO.Compression.ZipFile]::OpenRead((Join-Path $taskRoot $taskPackage.Path))

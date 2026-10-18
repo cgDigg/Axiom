@@ -12,7 +12,8 @@
 
 ## 使用
 
-安装 Axiom SDK，使 `axiomc` 位于 PATH。插件只编译检查，不执行用户程序。
+安装 Axiom SDK，将包含 `axiomc`、`axiom` 和 `axiom-aot` 的目录加入环境变量 `PATH`，然后重启编辑器。
+自动诊断只编译检查；VS Code 的手动运行命令会启动用户程序。
 打开、保存文件时调用真实编译器，提供语法、类型和其他编译期错误/警告，显示在编辑器和问题列表中。
 编辑时清除旧诊断，保存后重新检查。未保存的新文件不检查；导入依赖以磁盘版本为准，
 修改依赖后应保存并重新保存使用它的文件。当前没有补全、重命名、调试或项目级全量检查。
@@ -27,7 +28,7 @@
 开发/打包需要 Node.js 22 和 npm：
 
 ```powershell
-cd IDEP/vscode
+cd IDEP/vscodep
 npm install
 npm run package
 ```
@@ -44,6 +45,26 @@ npm run package
 
 编译器路径是机器级设置；扩展不会在未信任工作区启动。Node.js 运行时由 VS Code 提供。
 修改设置后会重新检查已打开且已保存的文件。
+
+### VS Code 编译、运行与 AOT（0.1.2）
+
+先打开项目文件夹，再从命令面板或文件右键菜单使用：
+
+| 命令 | 默认查找工具 | 行为 |
+| --- | --- | --- |
+| `Axiom: Compile File` | `PATH` 中的 `axiomc` | 编译当前 `.ax` 为同目录 `.axbin` |
+| `Axiom: Run File` | `PATH` 中的 `axiomc`、`axiom` | 先编译 `.ax`，成功后运行 `.axbin`；也可直接运行选中的 `.axbin` |
+| `Axiom: Build AOT` | `PATH` 中的 `axiomc`、`axiom-aot` | 先编译 `.ax`，成功后构建本机程序；也可直接构建选中的 `.axbin` |
+
+源文件未保存的改动会先保存；编译失败或取消时不会继续运行旧字节码。
+命令使用任务终端，支持程序输入和停止任务；参数直接传给进程，空格及 `&` 等字符无需手动转义。
+输出位于源文件目录，同名旧产物会被编译器覆盖。源码库可以编译和 AOT 构建共享库，不能直接运行。
+AOT 需要完整 SDK 以及其原生汇编、链接工具。Visual Studio 此版本继续提供高亮和自动诊断，以上任务命令是 VS Code 功能。
+
+默认无需配置工具绝对路径。查找优先级为显式自定义设置、对应工具环境变量、`PATH`：
+`axiom.compilerPath` / `AXIOM_COMPILER`、`axiom.runtimePath` / `AXIOM_RUNTIME`、
+`axiom.aotPath` / `AXIOM_AOT`。设置保留默认工具名时仍允许环境变量覆盖。
+两种编辑器的自动诊断也从 `PATH` 查找 `axiomc`。找不到工具时会提示添加 SDK 目录并重启编辑器。
 
 ### Visual Studio
 
@@ -85,4 +106,4 @@ IDE 手动验收：打开有效文件，制造类型错误并保存，检查波�
 两个包生成后，运行 powershell -File IDEP/tests/packages.test.ps1 验证打包内容。VS Code 工程支持 F5 调试；npm test 执行协议与编译器回归，npm run test:ide 可单独执行需要下载并启动 VS Code 的扩展宿主测试。
 
 
-如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.1.vsix。
+如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.2.vsix。

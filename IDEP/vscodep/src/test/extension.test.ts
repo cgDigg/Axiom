@@ -36,6 +36,37 @@ suite('Axiom extension', () => {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             assert.deepStrictEqual(vscode.languages.getDiagnostics(uri), []);
+            await vscode.window.showTextDocument(document);
+            const oldCompiler = process.env.AXIOM_COMPILER;
+            const pathKey = Object.keys(process.env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH';
+            const oldPath = process.env[pathKey];
+            process.env[pathKey] = path.dirname(oldCompiler!) + path.delimiter + (oldPath ?? '');
+            process.env.AXIOM_COMPILER = '';
+            await vscode.workspace.getConfiguration('axiom').update('compilerPath', 'axiomc', vscode.ConfigurationTarget.Global);
+            const executions: string[] = [];
+            const exitCodes: (number | undefined)[] = [];
+            const listener = vscode.tasks.onDidEndTaskProcess(event => {
+                if (event.execution.task.source === 'Axiom') {
+                    executions.push(path.basename((event.execution.task.execution as vscode.ProcessExecution).process));
+                    exitCodes.push(event.exitCode);
+                }
+            });
+            try {
+                await vscode.commands.executeCommand('axiom.run', uri);
+                assert.deepStrictEqual(executions.map(name => name.replace(/\.exe$/, '')), ['axiomc', 'axiom'], JSON.stringify(exitCodes));
+                assert.ok(fs.existsSync(path.join(root, 'editor.axbin')));
+                executions.length = 0;
+                const broken = new vscode.WorkspaceEdit();
+                broken.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int() { return missing; }');
+                await vscode.workspace.applyEdit(broken);
+                await document.save();
+                await vscode.commands.executeCommand('axiom.run', uri);
+                assert.deepStrictEqual(executions.map(name => name.replace(/\.exe$/, '')), ['axiomc']);
+            } finally {
+                listener.dispose();
+                process.env.AXIOM_COMPILER = oldCompiler;
+                process.env[pathKey] = oldPath;
+            }
         } finally {
             fs.rmSync(root, { recursive: true, force: true });
         }
