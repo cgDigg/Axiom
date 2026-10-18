@@ -72,7 +72,13 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 导入文件使用磁盘内容，修改依赖后需要重新保存使用它的文件。
 检查结果与编译器一致，通常一次报告第一个错误。
 当前不提供补全、重命名或调试功能。每次检查限制 15 秒和 2 MiB 输出。</p>
-<p>高亮支持关键字、类型、数字、单双引号字符串、转义、函数调用、运算符和注释。
+<p>高亮支持关键字、类型、数字、单双引号字符串、转义、运算符和注释。
+0.1.1 增加变量声明和引用、普通标识符、成员变量、函数声明和调用、泛型调用、
+导入库名与命名空间，以及类和枚举声明名的分类。
+例如 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">total:int</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">total</span></code> 是变量，<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">add:int</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">add</span></code> 是函数，
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">math</span></code> 和 <code class="docutils literal notranslate"><span class="pre">math::add()</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">math</span></code> 是库名或命名空间。
+分类根据语法位置确定，普通标识符默认按变量处理，暂不做跨文件符号类型推断。
+颜色由编辑器主题决定，某些主题可能为不同分类使用相同颜色。
 <code class="docutils literal notranslate"><span class="pre">//</span></code> 和 <code class="docutils literal notranslate"><span class="pre">#</span></code> 是行注释，<code class="docutils literal notranslate"><span class="pre">//=</span></code> 保持为运算符。
 完整安装、设置、测试和手动验收步骤见 <code class="docutils literal notranslate"><span class="pre">IDEP/README.md</span></code>。</p>
 </section>

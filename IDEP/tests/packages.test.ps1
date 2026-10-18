@@ -2,8 +2,8 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $taskRoot = Split-Path $PSScriptRoot -Parent
 $taskPackages = @(
-    @{ Path = 'vscodep/vscodep-0.1.0.vsix'; Files = @('extension/package.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/syntaxes/axiom.tmLanguage.json') },
-    @{ Path = 'visualstudio/Axiom.VisualStudio-0.1.0.vsix'; Files = @('Axiom.VisualStudio.dll', 'server/server.js', 'Grammars/axiom.tmLanguage.json', 'Axiom.pkgdef', 'settings.json') }
+    @{ Path = 'vscodep/vscodep-0.1.1.vsix'; Files = @('extension/package.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/syntaxes/axiom.tmLanguage.json') },
+    @{ Path = 'visualstudio/Axiom.VisualStudio-0.1.1.vsix'; Files = @('Axiom.VisualStudio.dll', 'server/server.js', 'Grammars/axiom.tmLanguage.json', 'Axiom.pkgdef', 'settings.json') }
 )
 foreach ($taskPackage in $taskPackages) {
     $taskZip = [IO.Compression.ZipFile]::OpenRead((Join-Path $taskRoot $taskPackage.Path))
@@ -20,6 +20,12 @@ foreach ($taskPackage in $taskPackages) {
         try { $taskServer = $taskReader.ReadToEnd() } finally { $taskReader.Dispose() }
         if ($taskServer -cne [IO.File]::ReadAllText((Join-Path $taskRoot 'server/server.js'))) {
             throw 'Packaged server differs from shared source'
+        }
+        $taskGrammarEntry = @($taskZip.Entries | Where-Object FullName -Like '*axiom.tmLanguage.json')[0]
+        $taskReader = [IO.StreamReader]::new($taskGrammarEntry.Open())
+        try { $taskGrammar = $taskReader.ReadToEnd() } finally { $taskReader.Dispose() }
+        if ($taskGrammar -cne [IO.File]::ReadAllText((Join-Path $taskRoot 'syntaxes/axiom.tmLanguage.json'))) {
+            throw 'Packaged grammar differs from shared source'
         }
     } finally { $taskZip.Dispose() }
     Write-Output "PASS $($taskPackage.Path)"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
   <Metadata>
-    <Identity Id="Axiom.Language.38c7d81d-8204-4b9d-bb63-ec346083a501" Version="0.1.0" Language="en-US" Publisher="Axiom" />
+    <Identity Id="Axiom.Language.38c7d81d-8204-4b9d-bb63-ec346083a501" Version="0.1.1" Language="en-US" Publisher="Axiom" />
     <DisplayName>Axiom Language</DisplayName>
     <Description xml:space="preserve">Axiom syntax highlighting and compiler diagnostics. Requires Node.js and the Axiom SDK.</Description>
   </Metadata>

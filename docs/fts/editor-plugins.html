@@ -11,6 +11,8 @@
 ----------</p>
 <p>IDEP<em>vscodep 提供 VS Code 插件，IDEP</em>visualstudio 提供 Visual Studio 2022 x64 插件。<br>
 共享 TextMate 高亮与 LSP 服务，打开或保存 .ax 文件时调用 axiomc 检查语法、类型和编译期警告。<br>
+0.1.1 增加变量、普通标识符、成员变量、函数声明和泛型调用、导入库名与命名空间高亮。<br>
+分类按语法位置识别，普通标识符默认按变量处理，暂不做跨文件符号推断。颜色由编辑器主题决定。<br>
 编辑时清除旧诊断，未保存新文件不检查，导入依赖使用磁盘内容。</p>
 <p>VS Code：在 IDEP/vscodep 运行 npm install 和 npm run package，从 VSIX 安装。<br>
 用户设置 axiom.compilerPath 指定编译器，axiom.libraryPaths 指定额外导入目录。</p>

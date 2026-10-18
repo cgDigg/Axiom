@@ -3,6 +3,11 @@
 `vscodep/` 是 VS Code 扩展，`visualstudio/` 是 Visual Studio 2022（17.x、x64）VSIX 项目。
 两个插件共享 `syntaxes/` 的 TextMate 语法和 `server/server.js` 的 LSP 服务。
 支持 `.ax` 文件关键字、类型、数字、字符串、转义、注释、运算符和函数调用高亮。
+0.1.1 增加变量声明/引用、普通标识符、成员变量、函数声明、泛型调用、导入库名与命名空间高亮。
+例如 `value total:int` 中的 `total` 使用变量作用域，`func add:int` 中的 `add` 使用函数作用域，
+`import math` 与 `math::add()` 中的 `math` 使用命名空间作用域；类和枚举声明名使用类型作用域。
+这些分类由语法位置识别，尚未做跨文件符号解析；普通标识符默认使用变量作用域。
+最终颜色取决于主题，不保证每种主题都为变量与库名提供不同颜色。
 注意 `//=` 是运算符，`//` 与 `#` 才是注释；不把 C 风格块注释当作 Axiom 语法。
 
 ## 使用
@@ -64,6 +69,8 @@ Visual Studio 接入遵循 Microsoft 的 [LSP 扩展说明](https://learn.micros
 ```powershell
 $env:AXIOM_COMPILER = (Resolve-Path src/build-pwsh/Release/axiomc.exe).Path
 node --test IDEP/tests/server.test.js
+node IDEP/prepare.js
+node --test IDEP/tests/grammar.test.js
 ```
 
 测试覆盖真实编译器的成功、错误、export 库、空格/中文路径、缺失编译器、产物清理，
@@ -78,4 +85,4 @@ IDE 手动验收：打开有效文件，制造类型错误并保存，检查波�
 两个包生成后，运行 powershell -File IDEP/tests/packages.test.ps1 验证打包内容。VS Code 工程支持 F5 调试；npm test 执行协议与编译器回归，npm run test:ide 可单独执行需要下载并启动 VS Code 的扩展宿主测试。
 
 
-如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.0.vsix。
+如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.1.vsix。
