@@ -85,8 +85,8 @@ func main:
 它不是程序入口，也不是 Axiom SDK 的发行版本。
 完整格式以这行开头，axbin-as 据此区别于旧的标量简写格式；目前只接受文本格式版本 1。</p>
 <p><code class="docutils literal notranslate"><span class="pre">.program</span></code> 后面固定有四个十进制整数，顺序不能交换：</p>
-<table class="docutils align-default" id="id8">
-<caption><span class="caption-text">.program 1 7 0 0 的字段含义</span><a class="headerlink" href="#id8" title="Link to this table">¶</a></caption>
+<table class="docutils align-default" id="id10">
+<caption><span class="caption-text">.program 1 7 0 0 的字段含义</span><a class="headerlink" href="#id10" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 12.0%" />
 <col style="width: 23.0%" />
@@ -145,8 +145,8 @@ entry_function 是从零开始的函数表索引，不是代码地址、指令�
 </pre></div>
 </div>
 <p>这是一条函数表记录，不是函数调用，也不会执行函数体。它的九个字段固定按下面顺序排列：</p>
-<table class="docutils align-default" id="id9">
-<caption><span class="caption-text">.function 字段对照</span><a class="headerlink" href="#id9" title="Link to this table">¶</a></caption>
+<table class="docutils align-default" id="id11">
+<caption><span class="caption-text">.function 字段对照</span><a class="headerlink" href="#id11" title="Link to this table">¶</a></caption>
 <colgroup>
 <col style="width: 25.0%" />
 <col style="width: 18.0%" />
@@ -207,6 +207,114 @@ entry_function 是从零开始的函数表索引，不是代码地址、指令�
 必要时同步后续函数的 code_offset 和调试范围。它们不会因为缩进或块名而自动重算。
 如果这个函数是第一条 .function 记录，那么它在函数表中的索引为 0；
 该函数表索引与本行 code_offset 恰好同为 0 只是巧合，两者不是同一个字段。</p>
+</section>
+<section id="id3">
+<h4><span class="section-number">36.1.2.2. </span>类型编号与符号类型编码<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h4>
+<p>汇编里有两套不同的类型表示：.function 的 return_type 使用数字编号，
+而 _Fmaini 等函数符号使用字符串编码。数字 0 和字母 i 都能表示 int，
+但位置和用途不同，不能互换。</p>
+<table class="docutils align-default" id="id12">
+<caption><span class="caption-text">当前 TypeKind 编号与类型编码</span><a class="headerlink" href="#id12" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 12.0%" />
+<col style="width: 28.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>数字编号</p></th>
+<th class="head"><p>类型</p></th>
+<th class="head"><p>函数符号中的编码</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>0</p></td>
+<td><p>int</p></td>
+<td><p>i</p></td>
+</tr>
+<tr class="row-odd"><td><p>1</p></td>
+<td><p>float</p></td>
+<td><p>f</p></td>
+</tr>
+<tr class="row-even"><td><p>2</p></td>
+<td><p>bool</p></td>
+<td><p>b</p></td>
+</tr>
+<tr class="row-odd"><td><p>3</p></td>
+<td><p>str</p></td>
+<td><p>s</p></td>
+</tr>
+<tr class="row-even"><td><p>4</p></td>
+<td><p>byte</p></td>
+<td><p>y</p></td>
+</tr>
+<tr class="row-odd"><td><p>5</p></td>
+<td><p>自定义类型</p></td>
+<td><p>类型的内部名称，例如 string、Box 或 nsp_std_String。</p></td>
+</tr>
+<tr class="row-even"><td><p>6</p></td>
+<td><p>数组</p></td>
+<td><p>元素类型编码后加 a。</p></td>
+</tr>
+<tr class="row-odd"><td><p>7</p></td>
+<td><p>void</p></td>
+<td><p>v</p></td>
+</tr>
+<tr class="row-even"><td><p>8</p></td>
+<td><p>List</p></td>
+<td><p>元素类型编码后加 l（小写字母 L）。</p></td>
+</tr>
+<tr class="row-odd"><td><p>9</p></td>
+<td><p>auto</p></td>
+<td><p>没有未绑定 auto 的符号编码；泛型实例化后使用具体类型编码。</p></td>
+</tr>
+<tr class="row-even"><td><p>10</p></td>
+<td><p>handle</p></td>
+<td><p>指向类型编码后加 h。</p></td>
+</tr>
+<tr class="row-odd"><td><p>11</p></td>
+<td><p>container</p></td>
+<td><p>c 开头、z 结尾，中间保存允许类型名称的长度和名称。</p></td>
+</tr>
+<tr class="row-even"><td><p>12</p></td>
+<td><p>fhandle</p></td>
+<td><p>q 开头、z 结尾，中间保存签名中各类型编码的长度和内容。</p></td>
+</tr>
+</tbody>
+</table>
+<p>数字编号只说明类型大类，不包含所有类型信息。
+例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，
+不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。
+编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。
+null 是操作符，不是类型，因此没有单独的类型编号或类型编码。</p>
+<p>尤其要区别 str 与 string：前者是内置 str，编号为 3、编码为 s；
+后者是虚拟标准库的类，编号为 5、编码为 string。
+std::String 等用户封装类还会带命名空间的内部名称，不自动变成编码 s。</p>
+<p>自由函数符号按这个顺序拼接：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>_F + 函数名 + 各显式参数的类型编码 + 返回类型编码
+</pre></div>
+</div>
+<p>例如 func add:int(a:int,b:int) 按 <code class="docutils literal notranslate"><span class="pre">_F</span> <span class="pre">+</span> <span class="pre">add</span> <span class="pre">+</span> <span class="pre">i</span> <span class="pre">+</span> <span class="pre">i</span> <span class="pre">+</span> <span class="pre">i</span></code> 拼成 <code class="docutils literal notranslate"><span class="pre">_Faddiii</span></code>：
+add 后面的前两个 i 是两个参数，最后一个 i 是返回类型。
+<code class="docutils literal notranslate"><span class="pre">_Fmaini</span></code> 没有参数编码，最后的 i 表示返回 int。
+<code class="docutils literal notranslate"><span class="pre">_Fprintsv</span></code> 则可以表示 print 接收一个 str 参数并返回 void。
+类方法还带所属类型的符号前缀；self 等成员调用规则应结合完整符号和 parameter_count 查看，
+不能把所有类方法都当作自由函数来拆解。</p>
+<p>复合类型编码的例子：</p>
+<ul class="simple">
+<li><p>List&lt;int&gt; 为 il；List&lt;str&gt; 为 sl；List&lt;string&gt; 为 stringl。</p></li>
+<li><p>int[4] 为 ia，int[] 也为 ia；数组符号编码本身不保存固定长度，不能从 ia 还原 4。</p></li>
+<li><p>handle&lt;int&gt; 为 ih。</p></li>
+<li><p>无限制 container 为 cz；container&lt;int,bool&gt; 为 c3_int4_boolz。</p></li>
+<li><p>fhandle&lt;int,int,bool&gt; 为 q1_i1_i1_bz：第一个类型是返回 int，后面是 int 和 bool 两个参数。</p></li>
+</ul>
+<p>fhandle 的每一段是“类型编码的字节长度、下划线、类型编码”。
+例如 List&lt;byte&gt; 编码为 yl，所以 fhandle&lt;int,List&lt;byte&gt;&gt; 编码为 q1_i2_ylz。
+container 的每一段使用允许类型名称的字节长度和名称；名称里的非字母数字字符会替换为下划线。
+长度不是类型编号，也不是形参数量；允许类型的顺序会反映在编码里。
+这些是当前工具链的内部符号规则，不表示任意组合都能绕过语言本身的类型限制。</p>
+</section>
+<section id="id4">
+<h4><span class="section-number">36.1.2.3. </span>阅读函数体<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h4>
 <p>完整格式使用 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">名称:</span></code> 分隔函数，块名单独占一行，指令缩进书写；
 不再为每条指令生成 L1 一类地址标签。
 操作数使用有含义的名称，例如 <code class="docutils literal notranslate"><span class="pre">constant</span> <span class="pre">const=0</span></code>、<code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">local=0</span></code> 和 <code class="docutils literal notranslate"><span class="pre">call</span> <span class="pre">function=2</span> <span class="pre">args=1</span></code>。
@@ -230,8 +338,8 @@ jump、BR、LIFJUMP 和 try_begin 都引用本函数内的块名，例如 <code 
 </section>
 </section>
 </section>
-<section id="id3">
-<h2><span class="section-number">36.2. </span>从零读懂函数、栈和代码块<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2><span class="section-number">36.2. </span>从零读懂函数、栈和代码块<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>先读 <code class="docutils literal notranslate"><span class="pre">.code</span></code> 后面的函数体，表格元数据可以稍后查看。
 <code class="docutils literal notranslate"><span class="pre">constant</span> <span class="pre">const=0</span></code> 的 0 是常量表索引，不是整数零；
 <code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">local=0</span></code> 的 0 是局部槽编号，不是常量索引。
@@ -287,8 +395,8 @@ axiom --vm count.axbin
 修改普通指令内容不需要计算跳转地址；增删指令仍需同步 .function 中的指令范围，
 以及已有 .debug 记录的范围。本格式目前不会自动重算这些元数据。</p>
 </section>
-<section id="id4">
-<h2><span class="section-number">36.3. </span>独立汇编<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2><span class="section-number">36.3. </span>独立汇编<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>constant 40;
 SLCL 0;
 constant 2;
@@ -312,8 +420,8 @@ axiom-aot example.axbin -o example.exe
 RET 不带操作数，从栈顶取得一个 int 返回，返回前栈内必须恰有一个值。
 简写格式不支持定义多个函数、对象布局或外部符号；完整格式用于保留编译器的这些信息。</p>
 </section>
-<section id="id5">
-<h2><span class="section-number">36.4. </span>内联 asm<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2><span class="section-number">36.4. </span>内联 asm<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int(){
     value a:int=0;
     value one:int=1;
@@ -339,8 +447,8 @@ Axiom 后续语句可读取的已初始化变量。
 普通函数、类方法和 inline 函数可以使用；const 函数不能使用。
 汇编写入会使后续编译期求值缓存失效，不会把运行时计算误当作常量。</p>
 </section>
-<section id="id6">
-<h2><span class="section-number">36.5. </span>指令及语法<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id8">
+<h2><span class="section-number">36.5. </span>指令及语法<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <p>指令名称不区分大小写，标签与变量名称区分大小写。
 每条指令以换行或分号分隔，操作数以空白或逗号分隔，可使用双斜线行注释。
 简写文件和内联块使用相同的受限指令集：</p>
@@ -361,8 +469,8 @@ Axiom 后续语句可读取的已初始化变量。
 实际槽号由编译器决定，inline 展开后会再次验证限制。
 未列出的指令明确报错，而不是自动猜测操作数含义。</p>
 </section>
-<section id="id7">
-<h2><span class="section-number">36.6. </span>检查与优化<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<section id="id9">
+<h2><span class="section-number">36.6. </span>检查与优化<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
 <p>汇编器自动把标签转换成指令索引，并在最终字节码优化后更新跳转目标。
 重复/未定义标签、错误操作数数量、非法槽、写 const、类型冲突、栈下溢、
 超过 64 项的栈、不同路径的栈形状不一致，以及可达的未初始化槽读取均拒绝编译。
@@ -440,11 +548,11 @@ Axiom 后续语句可读取的已初始化变量。
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">35. 字节码、反汇编与 AOT</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">36. 字节码汇编与内联 asm</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">36.1. 编译时附加输出字节码文本</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">36.2. 从零读懂函数、栈和代码块</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">36.3. 独立汇编</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">36.4. 内联 asm</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">36.5. 指令及语法</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">36.6. 检查与优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">36.2. 从零读懂函数、栈和代码块</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">36.3. 独立汇编</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">36.4. 内联 asm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">36.5. 指令及语法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id9">36.6. 检查与优化</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">37. AxiomCore 动态链接库</a></li>

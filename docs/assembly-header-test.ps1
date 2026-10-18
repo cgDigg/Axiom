@@ -20,3 +20,17 @@ foreach ($required in @('name', 'symbol', '_Fmaini', 'return_type', 'parameter_c
 $order = '(?s)fn\.name.*?fn\.symbol.*?fn\.return_type.*?fn\.parameter_count.*?fn\.local_count.*?fn\.max_stack.*?fn\.code_offset.*?fn\.code_count.*?fn\.flags'
 if ($format -notmatch $order) { throw 'Recheck documented .function field order against the serializer' }
 Write-Host 'Function metadata documentation checks passed'
+$types = @('integer','floating','boolean','string','byte','custom','array','void_type',
+    'list','generic','handle','container','fhandle')
+$header = Get-Content -Raw (Join-Path $PSScriptRoot '../src/include/axiom/language.hpp')
+$enum = [regex]::Match($header, '(?s)enum class TypeKind[^\{]*\{(.*?)\};').Groups[1].Value
+$actual = @($enum.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if (($actual -join ',') -ne ($types -join ',')) { throw 'TypeKind changed: update the type-number table' }
+foreach ($index in 0..12) {
+    if ($text -notmatch ('\* - ' + $index + '\r?\n')) { throw "Missing type number: $index" }
+}
+foreach ($example in @('_Faddiii', 'stringl', 'c3_int4_boolz', 'q1_i1_i1_bz', 'q1_i2_ylz',
+    'null 是操作符', 'str 与 string', '数组符号编码本身不保存固定长度')) {
+    if (-not $text.Contains($example)) { throw "Missing type-encoding explanation: $example" }
+}
+Write-Host 'Type number and symbol encoding documentation checks passed'

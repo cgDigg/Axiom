@@ -136,6 +136,85 @@ entry_function 是从零开始的函数表索引，不是代码地址、指令�
 必要时同步后续函数的 code_offset 和调试范围。它们不会因为缩进或块名而自动重算。<br>
 如果这个函数是第一条 .function 记录，那么它在函数表中的索引为 0；<br>
 该函数表索引与本行 code_offset 恰好同为 0 只是巧合，两者不是同一个字段。</p>
+<h4>类型编号与符号类型编码</h4>
+<p>汇编里有两套不同的类型表示：.function 的 return_type 使用数字编号，<br>
+而 _Fmaini 等函数符号使用字符串编码。数字 0 和字母 i 都能表示 int，<br>
+但位置和用途不同，不能互换。</p>
+<p>.. list-table:: 当前 TypeKind 编号与类型编码<br>
+:header-rows: 1<br>
+:widths: 12 28 60</p>
+<p>* - 数字编号<br>
+- 类型<br>
+- 函数符号中的编码<br>
+* - 0<br>
+- int<br>
+- i<br>
+* - 1<br>
+- float<br>
+- f<br>
+* - 2<br>
+- bool<br>
+- b<br>
+* - 3<br>
+- str<br>
+- s<br>
+* - 4<br>
+- byte<br>
+- y<br>
+* - 5<br>
+- 自定义类型<br>
+- 类型的内部名称，例如 string、Box 或 nsp_std_String。<br>
+* - 6<br>
+- 数组<br>
+- 元素类型编码后加 a。<br>
+* - 7<br>
+- void<br>
+- v<br>
+* - 8<br>
+- List<br>
+- 元素类型编码后加 l（小写字母 L）。<br>
+* - 9<br>
+- auto<br>
+- 没有未绑定 auto 的符号编码；泛型实例化后使用具体类型编码。<br>
+* - 10<br>
+- handle<br>
+- 指向类型编码后加 h。<br>
+* - 11<br>
+- container<br>
+- c 开头、z 结尾，中间保存允许类型名称的长度和名称。<br>
+* - 12<br>
+- fhandle<br>
+- q 开头、z 结尾，中间保存签名中各类型编码的长度和内容。</p>
+<p>数字编号只说明类型大类，不包含所有类型信息。<br>
+例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，<br>
+不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。<br>
+编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。<br>
+null 是操作符，不是类型，因此没有单独的类型编号或类型编码。</p>
+<p>尤其要区别 str 与 string：前者是内置 str，编号为 3、编码为 s；<br>
+后者是虚拟标准库的类，编号为 5、编码为 string。<br>
+std::String 等用户封装类还会带命名空间的内部名称，不自动变成编码 s。</p>
+<p>自由函数符号按这个顺序拼接：</p>
+<pre><code>_F + 函数名 + 各显式参数的类型编码 + 返回类型编码</code></pre>
+<p>例如 func add:int(a:int,b:int) 按 <code>_F + add + i + i + i</code> 拼成 <code>_Faddiii</code>：<br>
+add 后面的前两个 i 是两个参数，最后一个 i 是返回类型。<br>
+<code>_Fmaini</code> 没有参数编码，最后的 i 表示返回 int。<br>
+<code>_Fprintsv</code> 则可以表示 print 接收一个 str 参数并返回 void。<br>
+类方法还带所属类型的符号前缀；self 等成员调用规则应结合完整符号和 parameter_count 查看，<br>
+不能把所有类方法都当作自由函数来拆解。</p>
+<p>复合类型编码的例子：</p>
+<ul>
+<li>List&lt;int&gt; 为 il；List&lt;str&gt; 为 sl；List&lt;string&gt; 为 stringl。</li>
+<li>int[4] 为 ia，int[] 也为 ia；数组符号编码本身不保存固定长度，不能从 ia 还原 4。</li>
+<li>handle&lt;int&gt; 为 ih。</li>
+<li>无限制 container 为 cz；container&lt;int,bool&gt; 为 c3_int4_boolz。</li>
+<li>fhandle&lt;int,int,bool&gt; 为 q1_i1_i1_bz：第一个类型是返回 int，后面是 int 和 bool 两个参数。</li>
+</ul>
+<p>fhandle 的每一段是“类型编码的字节长度、下划线、类型编码”。<br>
+例如 List&lt;byte&gt; 编码为 yl，所以 fhandle&lt;int,List&lt;byte&gt;&gt; 编码为 q1_i2_ylz。<br>
+container 的每一段使用允许类型名称的字节长度和名称；名称里的非字母数字字符会替换为下划线。<br>
+长度不是类型编号，也不是形参数量；允许类型的顺序会反映在编码里。<br>
+这些是当前工具链的内部符号规则，不表示任意组合都能绕过语言本身的类型限制。</p>
+<h4>阅读函数体</h4>
 <p>完整格式使用 <code>func 名称:</code> 分隔函数，块名单独占一行，指令缩进书写；<br>
 不再为每条指令生成 L1 一类地址标签。<br>
 操作数使用有含义的名称，例如 <code>constant const=0</code>、<code>LLCL local=0</code> 和 <code>call function=2 args=1</code>。<br>
