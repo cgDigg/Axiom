@@ -69,6 +69,69 @@ func main:
         RET returns=1
 </pre></div>
 </div>
+<section id="axasm-program">
+<h3><span class="section-number">36.1.1. </span>文件头：.axasm 与 .program<a class="headerlink" href="#axasm-program" title="Link to this heading">¶</a></h3>
+<p>这两行是文件头元数据，不是运行时执行的指令：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>.axasm 1
+.program 1 7 0 0
+#        │ │ │ └─ entry_function：入口函数表索引
+#        │ │ └─── flags：整个程序的标志位
+#        │ └───── minor：AXBIN 次版本
+#        └─────── major：AXBIN 主版本
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">.axasm</span> <span class="pre">1</span></code> 表示“这是第 1 版 Axiom 汇编文本格式”。
+这里的 1 只决定文本该怎样解析，例如元数据、func、命名操作数和代码块的语法；
+它不是程序入口，也不是 Axiom SDK 的发行版本。
+完整格式以这行开头，axbin-as 据此区别于旧的标量简写格式；目前只接受文本格式版本 1。</p>
+<p><code class="docutils literal notranslate"><span class="pre">.program</span></code> 后面固定有四个十进制整数，顺序不能交换：</p>
+<table class="docutils align-default" id="id8">
+<caption><span class="caption-text">.program 1 7 0 0 的字段含义</span><a class="headerlink" href="#id8" title="Link to this table">¶</a></caption>
+<colgroup>
+<col style="width: 12.0%" />
+<col style="width: 23.0%" />
+<col style="width: 65.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>位置与值</p></th>
+<th class="head"><p>字段</p></th>
+<th class="head"><p>含义</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>第 1 个：1</p></td>
+<td><p>major</p></td>
+<td><p>AXBIN 指令集主版本。</p></td>
+</tr>
+<tr class="row-odd"><td><p>第 2 个：7</p></td>
+<td><p>minor</p></td>
+<td><p>AXBIN 指令集次版本，与前一个字段组合成 AXBIN 1.7。</p></td>
+</tr>
+<tr class="row-even"><td><p>第 3 个：0</p></td>
+<td><p>flags</p></td>
+<td><p>程序级标志位为零，即没有设置任何程序级标志。通常保留编译器生成的值，不要自行猜测位含义。</p></td>
+</tr>
+<tr class="row-odd"><td><p>第 4 个：0</p></td>
+<td><p>entry_function</p></td>
+<td><p>入口函数是函数表中的第 0 项，即第一条 .function 元数据定义的函数。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">.axasm</span> <span class="pre">1</span></code> 的文本格式版本与 <code class="docutils literal notranslate"><span class="pre">.program</span> <span class="pre">1</span> <span class="pre">7</span></code> 的 AXBIN 版本是两件事，
+它们也都不等于 SDK 的 1.11.0 等发行版本。
+当前 AXBIN 校验支持 1.2 到 1.7，实际指令必须满足对应版本要求；
+例如移位指令需要 1.7，不能只把 7 改成较小数字来“降级”程序。</p>
+<p>flags 不是函数的 flags，也不是指令的 flags；<code class="docutils literal notranslate"><span class="pre">--library</span></code> 也不表示这里必须填 1。
+entry_function 是从零开始的函数表索引，不是代码地址、指令编号、局部槽编号或代码块名。
+例如入口元数据为 1 时，指向第二条 .function；只有一条 .function 却填 1 会校验失败。
+编译器会为可执行程序填写 main 所在的函数表索引，不保证 main 总排在第一项；
+当前命令行运行器仍按 main 名称调用，不应把修改此字段当成重命名 main 的方式。</p>
+<p>这两条文件头在完整文本中都只能声明一次；.program 必须出现在表项和 .code 之前。
+手写时可使用示例中的值作为兼容 1.7 的起点；查看编译器输出时应保留它们，
+把精力放在 .code 下的函数和代码块上。</p>
+</section>
+<section id="id2">
+<h3><span class="section-number">36.1.2. </span>函数与指令的书写方式<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
 <p>完整格式使用 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">名称:</span></code> 分隔函数，块名单独占一行，指令缩进书写；
 不再为每条指令生成 L1 一类地址标签。
 操作数使用有含义的名称，例如 <code class="docutils literal notranslate"><span class="pre">constant</span> <span class="pre">const=0</span></code>、<code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">local=0</span></code> 和 <code class="docutils literal notranslate"><span class="pre">call</span> <span class="pre">function=2</span> <span class="pre">args=1</span></code>。
@@ -90,8 +153,9 @@ jump、BR、LIFJUMP 和 try_begin 都引用本函数内的块名，例如 <code 
 此低层格式遵循现有 AXBIN 校验规则，不具备内联 asm 的源码变量权限信息；
 不能用它绕过源码编译阶段的权限要求来声明“安全的内联汇编”。</p>
 </section>
-<section id="id2">
-<h2><span class="section-number">36.2. </span>从零读懂函数、栈和代码块<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+</section>
+<section id="id3">
+<h2><span class="section-number">36.2. </span>从零读懂函数、栈和代码块<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>先读 <code class="docutils literal notranslate"><span class="pre">.code</span></code> 后面的函数体，表格元数据可以稍后查看。
 <code class="docutils literal notranslate"><span class="pre">constant</span> <span class="pre">const=0</span></code> 的 0 是常量表索引，不是整数零；
 <code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">local=0</span></code> 的 0 是局部槽编号，不是常量索引。
@@ -147,8 +211,8 @@ axiom --vm count.axbin
 修改普通指令内容不需要计算跳转地址；增删指令仍需同步 .function 中的指令范围，
 以及已有 .debug 记录的范围。本格式目前不会自动重算这些元数据。</p>
 </section>
-<section id="id3">
-<h2><span class="section-number">36.3. </span>独立汇编<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id4">
+<h2><span class="section-number">36.3. </span>独立汇编<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>constant 40;
 SLCL 0;
 constant 2;
@@ -172,8 +236,8 @@ axiom-aot example.axbin -o example.exe
 RET 不带操作数，从栈顶取得一个 int 返回，返回前栈内必须恰有一个值。
 简写格式不支持定义多个函数、对象布局或外部符号；完整格式用于保留编译器的这些信息。</p>
 </section>
-<section id="id4">
-<h2><span class="section-number">36.4. </span>内联 asm<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2><span class="section-number">36.4. </span>内联 asm<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int(){
     value a:int=0;
     value one:int=1;
@@ -199,8 +263,8 @@ Axiom 后续语句可读取的已初始化变量。
 普通函数、类方法和 inline 函数可以使用；const 函数不能使用。
 汇编写入会使后续编译期求值缓存失效，不会把运行时计算误当作常量。</p>
 </section>
-<section id="id5">
-<h2><span class="section-number">36.5. </span>指令及语法<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2><span class="section-number">36.5. </span>指令及语法<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>指令名称不区分大小写，标签与变量名称区分大小写。
 每条指令以换行或分号分隔，操作数以空白或逗号分隔，可使用双斜线行注释。
 简写文件和内联块使用相同的受限指令集：</p>
@@ -221,8 +285,8 @@ Axiom 后续语句可读取的已初始化变量。
 实际槽号由编译器决定，inline 展开后会再次验证限制。
 未列出的指令明确报错，而不是自动猜测操作数含义。</p>
 </section>
-<section id="id6">
-<h2><span class="section-number">36.6. </span>检查与优化<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2><span class="section-number">36.6. </span>检查与优化<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>汇编器自动把标签转换成指令索引，并在最终字节码优化后更新跳转目标。
 重复/未定义标签、错误操作数数量、非法槽、写 const、类型冲突、栈下溢、
 超过 64 项的栈、不同路径的栈形状不一致，以及可达的未初始化槽读取均拒绝编译。
@@ -300,11 +364,11 @@ Axiom 后续语句可读取的已初始化变量。
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">35. 字节码、反汇编与 AOT</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">36. 字节码汇编与内联 asm</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">36.1. 编译时附加输出字节码文本</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">36.2. 从零读懂函数、栈和代码块</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">36.3. 独立汇编</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">36.4. 内联 asm</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">36.5. 指令及语法</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">36.6. 检查与优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">36.2. 从零读懂函数、栈和代码块</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">36.3. 独立汇编</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">36.4. 内联 asm</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">36.5. 指令及语法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">36.6. 检查与优化</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">37. AxiomCore 动态链接库</a></li>
