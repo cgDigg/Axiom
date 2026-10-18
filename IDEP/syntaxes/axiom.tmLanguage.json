@@ -1,0 +1,18 @@
+{
+  "name": "Axiom",
+  "scopeName": "source.axiom",
+  "fileTypes": ["ax"],
+  "patterns": [
+    { "name": "keyword.operator.assignment.axiom", "match": "//=" },
+    { "name": "comment.line.axiom", "match": "#.*$|//(?!=).*$" },
+    { "name": "string.quoted.double.axiom", "begin": "\"", "end": "\"[sS]?", "patterns": [{ "name": "constant.character.escape.axiom", "match": "\\\\." }] },
+    { "name": "string.quoted.single.axiom", "begin": "'", "end": "'[sS]?", "patterns": [{ "name": "constant.character.escape.axiom", "match": "\\\\." }] },
+    { "name": "constant.numeric.axiom", "match": "(?<![\\w.])(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?!\\w)" },
+    { "name": "constant.language.axiom", "match": "\\b(?:true|false|null|self)\\b" },
+    { "name": "storage.type.axiom", "match": "\\b(?:int|float|bool|byte|str|void|auto|List|handle|fhandle|container)\\b" },
+    { "name": "keyword.control.axiom", "match": "\\b(?:func|function|value|const|static|inline|class|enum|namespace|space|import|export|from|file|public|private|protected|friend|extends|return|if|elif|else|compif|switch|default|loop|while|for|break|continue|try|catch|throw|asm|init|method|override|free|operator|and|or|not)\\b" },
+    { "name": "entity.name.function.axiom", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*\\()" },
+    { "name": "keyword.operator.axiom", "match": "::|<<|>>|[-+*/%=!<>&|^~]+" },
+    { "name": "punctuation.axiom", "match": "[{}()\\[\\],;:.]" }
+  ]
+}

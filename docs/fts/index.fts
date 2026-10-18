@@ -13,6 +13,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 
 :: numlist{
 [ 开始使用 & getting-started.html ]
+[ 编辑器插件 & editor-plugins.html ]
 [ C++ 源码格式 & cpp-style.html ]
 [ 值、类型与数组 & values-and-types.html ]
 [ container 动态值容器 & containers.html ]

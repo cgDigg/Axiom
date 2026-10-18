@@ -1,0 +1,5 @@
+[$RootKey$\TextMate\Repositories]
+"Axiom"="$PackageFolder$\Grammars"
+
+[$RootKey$\OpenFolder\Settings\VSWorkspaceSettings\Axiom]
+@="$PackageFolder$\settings.json"

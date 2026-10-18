@@ -11,6 +11,7 @@ dynamic-library.fts
 entity-standard-library.fts
 enums.fts
 errors.fts
+editor-plugins.fts
 functions.fts
 generics.fts
 getting-started.fts

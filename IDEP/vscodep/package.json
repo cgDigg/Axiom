@@ -1,0 +1,91 @@
+{
+  "name": "vscodep",
+  "displayName": "Axiom Language",
+  "description": "Axiom syntax highlighting and compiler diagnostics",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "activationEvents": [
+    "onLanguage:axiom"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "axiom",
+        "aliases": [
+          "Axiom",
+          "axiom"
+        ],
+        "extensions": [
+          ".ax"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "axiom",
+        "scopeName": "source.axiom",
+        "path": "./syntaxes/axiom.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "Axiom",
+      "properties": {
+        "axiom.compilerPath": {
+          "type": "string",
+          "default": "axiomc",
+          "scope": "machine",
+          "description": "Path to axiomc executable. Checks run when opening or saving a file."
+        },
+        "axiom.libraryPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Import paths, relative to the checked source directory."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile && npm run prepare-package",
+    "compile": "tsc -p ./ && esbuild src/extension.ts --bundle --platform=node --external:vscode --outfile=out/extension.js",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile && npm run lint",
+    "lint": "eslint src",
+    "test": "node --test ../tests/server.test.js",
+    "prepare-package": "node ../prepare.js",
+    "package": "npm run prepare-package && vsce package --allow-missing-repository --skip-license",
+    "test:ide": "vscode-test",
+    "build": "npm run prepare-package && npm run compile"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "22.x",
+    "@types/vscode": "1.82.0",
+    "@vscode/test-cli": "^0.0.12",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "3.6.2",
+    "esbuild": "0.28.2",
+    "eslint": "^9.39.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.56.1"
+  },
+  "publisher": "axiom-lang",
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  }
+}

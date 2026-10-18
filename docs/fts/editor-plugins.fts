@@ -1,0 +1,16 @@
+编辑器插件
+----------
+
+IDEP/vscodep 提供 VS Code 插件，IDEP/visualstudio 提供 Visual Studio 2022 x64 插件。
+共享 TextMate 高亮与 LSP 服务，打开或保存 .ax 文件时调用 axiomc 检查语法、类型和编译期警告。
+编辑时清除旧诊断，未保存新文件不检查，导入依赖使用磁盘内容。
+
+VS Code：在 IDEP/vscodep 运行 npm install 和 npm run package，从 VSIX 安装。
+用户设置 axiom.compilerPath 指定编译器，axiom.libraryPaths 指定额外导入目录。
+
+Visual Studio：先运行 node IDEP/prepare.js，再用 msbuild 构建
+IDEP/visualstudio/Axiom.VisualStudio.csproj /restore /p:Configuration=Release。
+安装生成的 VSIX，运行需要 Node.js 22 和 Axiom SDK。
+AXIOM_NODE、AXIOM_COMPILER 可指定完整路径，设置后重启 IDE。
+
+插件不运行用户程序，临时产物自动删除。完整安装、配置和测试步骤见 IDEP/README.md。

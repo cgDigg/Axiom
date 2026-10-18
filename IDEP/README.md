@@ -1,0 +1,81 @@
+# Axiom 编辑器插件
+
+`vscodep/` 是 VS Code 扩展，`visualstudio/` 是 Visual Studio 2022（17.x、x64）VSIX 项目。
+两个插件共享 `syntaxes/` 的 TextMate 语法和 `server/server.js` 的 LSP 服务。
+支持 `.ax` 文件关键字、类型、数字、字符串、转义、注释、运算符和函数调用高亮。
+注意 `//=` 是运算符，`//` 与 `#` 才是注释；不把 C 风格块注释当作 Axiom 语法。
+
+## 使用
+
+安装 Axiom SDK，使 `axiomc` 位于 PATH。插件只编译检查，不执行用户程序。
+打开、保存文件时调用真实编译器，提供语法、类型和其他编译期错误/警告，显示在编辑器和问题列表中。
+编辑时清除旧诊断，保存后重新检查。未保存的新文件不检查；导入依赖以磁盘版本为准，
+修改依赖后应保存并重新保存使用它的文件。当前没有补全、重命名、调试或项目级全量检查。
+编译器当前通常报告第一个错误，插件不会凭空补充其余错误。
+
+检查使用源文件目录作为工作目录，保持相对导入规则；字节码、符号与调试产物全部放在系统临时目录，
+检查完成（包括失败）后删除。每次编译最多 15 秒，输出限制 2 MiB。
+编译器不可用或检查超时会显示诊断；路径含空格无需手动加引号。
+
+### VS Code
+
+开发/打包需要 Node.js 22 和 npm：
+
+```powershell
+cd IDEP/vscode
+npm install
+npm run package
+```
+
+在 VS Code 中执行 `Extensions: Install from VSIX...` 安装生成的 `.vsix`。
+配置用户设置：
+
+```json
+{
+  "axiom.compilerPath": "D:/Axiom/bin/axiomc.exe",
+  "axiom.libraryPaths": ["D:/Axiom/lib", "../shared"]
+}
+```
+
+编译器路径是机器级设置；扩展不会在未信任工作区启动。Node.js 运行时由 VS Code 提供。
+修改设置后会重新检查已打开且已保存的文件。
+
+### Visual Studio
+
+构建需要 Visual Studio 2022、.NET Framework 4.7.2 targeting pack、
+Visual Studio 扩展开发工具及 NuGet 网络连接。运行插件另需 Node.js 22 位于 PATH。
+
+```powershell
+node IDEP/prepare.js
+msbuild IDEP/visualstudio/Axiom.VisualStudio.csproj /restore /p:Configuration=Release
+```
+
+安装 `IDEP/visualstudio/bin/Release/` 中生成的 VSIX，重启 Visual Studio，
+通过“打开文件夹”或“打开文件”打开 `.ax`。
+`AXIOM_COMPILER` 环境变量可设置编译器完整路径；`AXIOM_NODE` 可设置 Node.js 完整路径，设置后重启 IDE。
+打开文件夹时也可在 `.vs/VSWorkspaceSettings.json` 中设置
+`axiom.compilerPath` 与 `axiom.libraryPaths`（格式同上）。库路径相对当前检查文件的目录解析。
+
+Visual Studio 接入遵循 Microsoft 的 [LSP 扩展说明](https://learn.microsoft.com/en-us/visualstudio/extensibility/adding-an-lsp-extension?view=vs-2022)。
+插件自身的 .NET/Node 依赖只用于编辑器，不改变 Axiom SDK 和生成程序的运行要求。
+
+## 验证
+
+```powershell
+$env:AXIOM_COMPILER = (Resolve-Path src/build-pwsh/Release/axiomc.exe).Path
+node --test IDEP/tests/server.test.js
+```
+
+测试覆盖真实编译器的成功、错误、export 库、空格/中文路径、缺失编译器、产物清理，
+以及 LSP 分帧、打开/修改/保存/关闭、未知请求和退出。高亮规则另有优先级回归。
+`node IDEP/prepare.js` 把共享文件复制到插件打包目录；这些复制件和依赖/构建缓存不纳入 Git。
+IDE 手动验收：打开有效文件，制造类型错误并保存，检查波浪线/问题列表，修复后保存确认消失；
+分别检查字符串中的 `//`、`#` 注释和 `//=` 运算符颜色。
+
+本地验证：共享服务回归、TypeScript 编译/lint 与两个 VSIX 打包均执行；VS Code 已通过扩展宿主内真实文件诊断与修复测试；Visual Studio IDE 内安装和交互仍需按上述步骤验收。
+
+
+两个包生成后，运行 powershell -File IDEP/tests/packages.test.ps1 验证打包内容。VS Code 工程支持 F5 调试；npm test 执行协议与编译器回归，npm run test:ide 可单独执行需要下载并启动 VS Code 的扩展宿主测试。
+
+
+如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.0.vsix。

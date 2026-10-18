@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>10. 条件与控制流 &#8212; Axiom  documentation</title>
+    <title>11. 条件与控制流 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="11. 函数" href="functions.html" />
-    <link rel="prev" title="9. 枚举" href="enums.html" />
+    <link rel="next" title="12. 函数" href="functions.html" />
+    <link rel="prev" title="10. 枚举" href="enums.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">10. </span>条件与控制流<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">11. </span>条件与控制流<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
-<h2><span class="section-number">10.1. </span>条件表达式<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.1. </span>条件表达式<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>比较运算符包括 <code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">&lt;=</span></code> 和 <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>。
 逻辑运算使用 <code class="docutils literal notranslate"><span class="pre">and</span></code>、<code class="docutils literal notranslate"><span class="pre">or</span></code> 和 <code class="docutils literal notranslate"><span class="pre">not</span></code>；内置 <code class="docutils literal notranslate"><span class="pre">and</span></code> 与 <code class="docutils literal notranslate"><span class="pre">or</span></code> 仍短路，但两者同级，
 从左到右结合。算术强于位运算，位运算强于比较，比较强于 <code class="docutils literal notranslate"><span class="pre">not</span></code>，最后是 <code class="docutils literal notranslate"><span class="pre">and/or</span></code>。<code class="docutils literal notranslate"><span class="pre">!</span></code> 是单目位取反，不是逻辑 <code class="docutils literal notranslate"><span class="pre">not</span></code> 的别名。
@@ -45,7 +45,7 @@
 <code class="docutils literal notranslate"><span class="pre">&amp;</span></code> / <code class="docutils literal notranslate"><span class="pre">|</span></code> 已不再是逻辑别名，<code class="docutils literal notranslate"><span class="pre">&amp;</span></code> / <code class="docutils literal notranslate"><span class="pre">|</span></code> / <code class="docutils literal notranslate"><span class="pre">^</span></code> / <code class="docutils literal notranslate"><span class="pre">&lt;&lt;</span></code> / <code class="docutils literal notranslate"><span class="pre">&gt;&gt;</span></code> 为同级的二元位运算。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">10.2. </span>条件分支<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.2. </span>条件分支<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>注意 <code class="docutils literal notranslate"><span class="pre">if</span></code> 和 <code class="docutils literal notranslate"><span class="pre">elif</span></code> 的条件后需要分号：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>if score &gt;= 90; {
     grade = 3;
@@ -58,7 +58,7 @@
 </div>
 </section>
 <section id="id4">
-<h2><span class="section-number">10.3. </span>循环<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.3. </span>循环<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">while</span></code> 在每次迭代前检查条件，<code class="docutils literal notranslate"><span class="pre">loop</span></code> 创建无限循环：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value index:int = 0;
 while index &lt; 10; {
@@ -75,7 +75,7 @@ while index &lt; 10; {
 <p><code class="docutils literal notranslate"><span class="pre">break</span></code> 可结束最近的循环或 <code class="docutils literal notranslate"><span class="pre">switch</span></code>，<code class="docutils literal notranslate"><span class="pre">continue</span></code> 进入最近循环的下一次迭代。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">10.4. </span>选择语句<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.4. </span>选择语句<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>switch(value) {
     case 1 { return 10; }
     case 2 { return 20; }
@@ -86,7 +86,7 @@ while index &lt; 10; {
 <p>每个 <code class="docutils literal notranslate"><span class="pre">case</span></code> 的类型必须与 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 值一致。</p>
 </section>
 <section id="id6">
-<h2><span class="section-number">10.5. </span>自增、自减与复合赋值<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">11.5. </span>自增、自减与复合赋值<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">++</span></code>、<code class="docutils literal notranslate"><span class="pre">--</span></code> 支持可写的 <code class="docutils literal notranslate"><span class="pre">int</span></code> 和 <code class="docutils literal notranslate"><span class="pre">float</span></code> 目标。前置形式返回更新后的值，
 后置形式返回更新前的值；二者都可以作为表达式使用。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value count:int = 1;
@@ -147,57 +147,58 @@ VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍�
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
-<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">2. C++ 源码格式</a></li>
-<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">3. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="containers.html">4. container 动态值容器</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">5. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">6. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">7. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">8. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">9. 枚举</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">10. 条件与控制流</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">10.1. 条件表达式</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">10.2. 条件分支</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">10.3. 循环</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">10.4. 选择语句</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">10.5. 自增、自减与复合赋值</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">2. 编辑器插件</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">4. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">5. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">6. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">7. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">8. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">9. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">10. 枚举</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">11. 条件与控制流</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">11.1. 条件表达式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">11.2. 条件分支</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">11.3. 循环</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">11.4. 选择语句</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">11.5. 自增、自减与复合赋值</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">11. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">12. inline 与 const 函数教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">13. 注解、调试映射与 AsmJit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">14. 自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">15. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">16. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">17. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">18. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">19. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">20. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">21. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">22. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">23. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">24. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">25. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">26. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">27. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">28. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">29. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">30. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">31. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">32. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">33. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">34. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">35. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">36. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">37. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">12. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">13. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">14. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">15. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">16. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">17. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">18. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">19. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">20. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">21. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">22. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">23. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">24. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">25. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">26. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">27. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">28. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">29. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">30. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">31. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">32. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">33. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">34. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">35. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">36. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">37. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">38. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="enums.html" title="previous chapter"><span class="section-number">9. </span>枚举</a></li>
-      <li>Next: <a href="functions.html" title="next chapter"><span class="section-number">11. </span>函数</a></li>
+      <li>Previous: <a href="enums.html" title="previous chapter"><span class="section-number">10. </span>枚举</a></li>
+      <li>Next: <a href="functions.html" title="next chapter"><span class="section-number">12. </span>函数</a></li>
   </ul></li>
 </ul>
 </div>

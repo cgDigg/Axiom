@@ -1,0 +1,120 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const { check, parseDiagnostics } = require('../server/server');
+
+test('diagnostic parsing handles Windows paths, warnings and UTF-8 columns', () => {
+  const diagnostics = parseDiagnostics('C:\\项目\\a.ax:2:4: warning: shift\r\n  | ^\r\nC:\\项目\\a.ax:1:1: error: bad\n', '', 'abc\n中+x');
+  assert.equal(diagnostics.length, 2);
+  assert.equal(diagnostics[0].range.start.character, 1);
+  assert.equal(diagnostics[0].severity, 2);
+  assert.equal(diagnostics[1].severity, 1);
+});
+
+test('grammar matches language comment and operator rules', () => {
+  const grammar = require('../syntaxes/axiom.tmLanguage.json');
+  const firstMatch = text => grammar.patterns.find(p => p.match && new RegExp(p.match).test(text))?.name;
+  assert.equal(firstMatch('// comment'), 'comment.line.axiom');
+  assert.equal(firstMatch('# comment'), 'comment.line.axiom');
+  assert.equal(firstMatch('//='), 'keyword.operator.assignment.axiom');
+  assert.equal(firstMatch('fhandle'), 'storage.type.axiom');
+});
+
+test('real compiler checks valid, invalid and export sources without project artifacts', async () => {
+  const compilerPath = process.env.AXIOM_COMPILER;
+  assert.ok(compilerPath, 'Set AXIOM_COMPILER to the built compiler');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-ide-test-'));
+  try {
+    const file = path.join(root, 'space 中文.ax');
+    for (const [text, valid] of [
+      ['func main:int() { return 0; }', true],
+      ['func main:int() { return missing; }', false],
+      ['export\nfunc answer:int() { return 42; }', true]
+    ]) {
+      fs.writeFileSync(file, text);
+      const diagnostics = await check(file, text, { compilerPath });
+      assert.equal(diagnostics.length === 0, valid, JSON.stringify(diagnostics));
+      if (!valid) assert.equal(diagnostics[0].severity, 1);
+    }
+    assert.deepEqual(fs.readdirSync(root), ['space 中文.ax']);
+    const libraries = path.join(root, 'shared');
+    fs.mkdirSync(libraries);
+    fs.writeFileSync(path.join(libraries, 'answers.ax'), 'export\nfunc answer:int() { return 42; }');
+    const imported = 'import answers;\nfunc main:int() { return answer(); }';
+    fs.writeFileSync(file, imported);
+    assert.deepEqual(await check(file, imported, { compilerPath, libraryPaths: ['shared'] }), []);
+    assert.deepEqual(fs.readdirSync(libraries), ['answers.ax']);
+    const diagnostics = await check(file, '', { compilerPath: path.join(root, 'missing.exe') });
+    assert.match(diagnostics[0].message, /ENOENT/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('stdio framing, open/save diagnostics, change/close clearing and shutdown', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-lsp-test-'));
+  const file = path.join(root, 'bad.ax');
+  const text = 'func main:int() { return missing; }';
+  fs.writeFileSync(file, text);
+  const uri = pathToFileURL(file).href;
+  const child = spawn(process.execPath, [path.join(__dirname, '../server/server.js')]);
+  let buffer = Buffer.alloc(0);
+  const messages = [], waiters = [];
+  child.stdout.on('data', chunk => {
+    buffer = Buffer.concat([buffer, chunk]);
+    while (buffer.includes('\r\n\r\n')) {
+      const end = buffer.indexOf('\r\n\r\n');
+      const length = Number(/Content-Length: (\d+)/.exec(buffer.subarray(0, end).toString())[1]);
+      if (buffer.length < end + 4 + length) break;
+      messages.push(JSON.parse(buffer.subarray(end + 4, end + 4 + length)));
+      buffer = buffer.subarray(end + 4 + length);
+      for (const wake of waiters.splice(0)) wake();
+    }
+  });
+  async function next(predicate) {
+    const deadline = Date.now() + 20000;
+    while (true) {
+      const index = messages.findIndex(predicate);
+      if (index >= 0) return messages.splice(index, 1)[0];
+      assert.ok(Date.now() < deadline, 'LSP response timeout');
+      await new Promise(resolve => { const timer = setTimeout(resolve, 100); waiters.push(() => { clearTimeout(timer); resolve(); }); });
+    }
+  }
+  function send(message, fragmented = false) {
+    const body = Buffer.from(JSON.stringify({ jsonrpc: '2.0', ...message }));
+    const frame = Buffer.concat([Buffer.from(`Content-Length: ${body.length}\r\n\r\n`), body]);
+    if (fragmented) { child.stdin.write(frame.subarray(0, 7)); child.stdin.write(frame.subarray(7)); }
+    else child.stdin.write(frame);
+  }
+  try {
+    send({ id: 1, method: 'initialize', params: { initializationOptions: { compilerPath: process.env.AXIOM_COMPILER } } }, true);
+    assert.equal((await next(m => m.id === 1)).result.capabilities.textDocumentSync.change, 1);
+    send({ method: 'textDocument/didOpen', params: { textDocument: { uri, version: 1, text } } });
+    assert.equal((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics[0].severity, 1);
+    const fixed = 'func main:int() { return 0; }';
+    send({ method: 'textDocument/didChange', params: { textDocument: { uri, version: 2 }, contentChanges: [{ text: fixed }] } });
+    assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    fs.writeFileSync(file, fixed);
+    send({ method: 'textDocument/didSave', params: { textDocument: { uri } } });
+    assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
+    assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    // A compile started immediately before close must never republish stale errors.
+    fs.writeFileSync(file, text);
+    send({ method: 'textDocument/didOpen', params: { textDocument: { uri, version: 3, text } } });
+    send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
+    assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    assert.equal(messages.some(m => m.method === 'textDocument/publishDiagnostics' && m.params.diagnostics.length), false);
+    send({ id: 2, method: 'unknown' });
+    assert.equal((await next(m => m.id === 2)).error.code, -32601);
+    send({ id: 3, method: 'shutdown' });
+    await next(m => m.id === 3);
+    const exited = new Promise(resolve => child.on('exit', resolve));
+    send({ method: 'exit' });
+    assert.equal(await exited, 0);
+  } finally { child.kill(); fs.rmSync(root, { recursive: true, force: true }); }
+});
