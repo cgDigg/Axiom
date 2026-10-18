@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>29. VM、AOT 与 JIT 性能比较（2026-10-11） &#8212; Axiom  documentation</title>
+    <title>30. VM、AOT 与 JIT 性能比较（2026-10-11） &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="30. 自适应 JIT 性能分析（2026-10-14）" href="performance-adaptive-jit-20261014.html" />
-    <link rel="prev" title="28. Axiom 汇编 AOT 性能测试与分析" href="performance.html" />
+    <link rel="next" title="31. 自适应 JIT 性能分析（2026-10-14）" href="performance-adaptive-jit-20261014.html" />
+    <link rel="prev" title="29. Axiom 汇编 AOT 性能测试与分析" href="performance.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,10 +34,10 @@
           <div class="body" role="main">
             
   <section id="vmaot-jit-2026-10-11">
-<h1><span class="section-number">29. </span>VM、AOT 与 JIT 性能比较（2026-10-11）<a class="headerlink" href="#vmaot-jit-2026-10-11" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">30. </span>VM、AOT 与 JIT 性能比较（2026-10-11）<a class="headerlink" href="#vmaot-jit-2026-10-11" title="Link to this heading">¶</a></h1>
 <p>这是独立报告，不覆盖原有 <a class="reference internal" href="performance.html"><span class="doc">Axiom 汇编 AOT 性能测试与分析</span></a>。</p>
 <section id="id1">
-<h2><span class="section-number">29.1. </span>环境与方法<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.1. </span>环境与方法<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>Windows x64，Intel Core i7-13700KF，MSVC 19.51.36260.0，Release 构建。
 AOT 使用 MASM 14.51 和 MSVC 链接器，不使用假的汇编器或 VM 模拟。
 同一份 <code class="docutils literal notranslate"><span class="pre">src/tools/tests/jit_speed.ax</span></code> 编译为同一个字节码输入。
@@ -49,7 +49,7 @@ AOT 使用 MASM 14.51 和 MSVC 链接器，不使用假的汇编器或 VM 模拟
 AOT 运行实际生成的 EXE。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">29.2. </span>结果<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.2. </span>结果<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <table class="docutils align-default" id="id7">
 <caption><span class="caption-text">独立进程运行时间（毫秒）</span><a class="headerlink" href="#id7" title="Link to this table">¶</a></caption>
 <thead>
@@ -81,7 +81,7 @@ AOT 运行实际生成的 EXE。</p>
 额外用时 95.6015 ms。以上编译时间分别只测量一次，不是统计中位数。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">29.3. </span>简单优化后的复测<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.3. </span>简单优化后的复测<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>增加下一条跳转直通、无操作/安全同槽复制消除及基本块预算检查后，
 相同计算工作负载的进程级中位数为 VM 14.1142 ms、JIT 10.9192 ms、
 AOT 4.3047 ms（各 15 次）。JIT 最小/最大 10.2251/11.5782 ms，
@@ -92,7 +92,7 @@ VM 为 13.6175/16.0604 ms，AOT 为 4.0722/4.7073 ms。
 为生成 AOT DLL，源码新增 <code class="docutils literal notranslate"><span class="pre">export</span></code> 声明，计算逻辑不变。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">29.4. </span>预热后同进程执行<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.4. </span>预热后同进程执行<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>另用 <code class="docutils literal notranslate"><span class="pre">jit_warm_bench</span></code> 一次加载字节码，分别复用 VM、JIT 缓存及真实 AOT DLL。
 每种模式先调用 3 次，再调用 101 次；每次校验返回值，JIT 强制检查实际原生执行。
 计时不含字节码编译、JIT 首次生成、DLL 加载或进程启动。</p>
@@ -128,7 +128,7 @@ VM 为 13.6175/16.0604 ms，AOT 为 4.0722/4.7073 ms。
 没有测量优化前的预热 JIT，因而不能将 47.0 倍归因于本次局部优化。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">29.5. </span>分析与限制<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.5. </span>分析与限制<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>按运行中位数，JIT 比 VM 约快 1.31 倍，AOT 比 VM 约快 3.26 倍。
 这是端到端运行时间，含 PowerShell 调用、进程启动、加载和运行器初始化。
 JIT 每个进程还会重新生成机器码，因此并未测量缓存 JIT 后的纯循环速度。
@@ -138,7 +138,7 @@ JIT 每个进程还会重新生成机器码，因此并未测量缓存 JIT 后�
 Linux x86-64 的原生 JIT 回归已在 Ubuntu 22.04 实测通过，但本表只报告 Windows 时间。</p>
 </section>
 <section id="id6">
-<h2><span class="section-number">29.6. </span>复现<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.6. </span>复现<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>使用 <code class="docutils literal notranslate"><span class="pre">src/tools/tests/jit_speed.ps1</span></code>，指定包含新工具的 <code class="docutils literal notranslate"><span class="pre">-Bin</span></code>，
 通过 <code class="docutils literal notranslate"><span class="pre">-Assembler</span></code>、<code class="docutils literal notranslate"><span class="pre">-Linker</span></code> 传入真实 MSVC 工具，<code class="docutils literal notranslate"><span class="pre">-Runs</span></code> 指定次数。
 在包含 Windows SDK 库路径的开发环境中运行，<code class="docutils literal notranslate"><span class="pre">-Bin</span></code> 还需包含 <code class="docutils literal notranslate"><span class="pre">jit_warm_bench.exe</span></code>。
@@ -200,32 +200,33 @@ Linux x86-64 的原生 JIT 回归已在 Ubuntu 22.04 实测通过，但本表只
 <li class="toctree-l1"><a class="reference internal" href="string.html">24. 虚拟标准库 string</a></li>
 <li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">25. 实体标准库教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">26. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">27. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">28. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">29. VM、AOT 与 JIT 性能比较（2026-10-11）</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">29.1. 环境与方法</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">29.2. 结果</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">29.3. 简单优化后的复测</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">29.4. 预热后同进程执行</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">29.5. 分析与限制</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">29.6. 复现</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">27. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">28. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">29. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">30. VM、AOT 与 JIT 性能比较（2026-10-11）</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">30.1. 环境与方法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">30.2. 结果</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">30.3. 简单优化后的复测</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">30.4. 预热后同进程执行</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">30.5. 分析与限制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">30.6. 复现</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">30. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">31. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">32. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">33. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">34. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">35. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">36. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">31. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">32. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">33. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">34. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">35. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">36. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">37. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="performance.html" title="previous chapter"><span class="section-number">28. </span>Axiom 汇编 AOT 性能测试与分析</a></li>
-      <li>Next: <a href="performance-adaptive-jit-20261014.html" title="next chapter"><span class="section-number">30. </span>自适应 JIT 性能分析（2026-10-14）</a></li>
+      <li>Previous: <a href="performance.html" title="previous chapter"><span class="section-number">29. </span>Axiom 汇编 AOT 性能测试与分析</a></li>
+      <li>Next: <a href="performance-adaptive-jit-20261014.html" title="next chapter"><span class="section-number">31. </span>自适应 JIT 性能分析（2026-10-14）</a></li>
   </ul></li>
 </ul>
 </div>

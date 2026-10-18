@@ -409,6 +409,13 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/ini.ax")
+        add_test(NAME ini_standard_library COMMAND "${AXIOM_PWSH}" -NoProfile -File
+            "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/ini_library_test.ps1"
+            -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
+            -LibrarySource "${CMAKE_CURRENT_SOURCE_DIR}/std/ini.ax")
+        set_tests_properties(ini_standard_library PROPERTIES TIMEOUT 120)
+    endif()
     add_test(NAME bytecode_assembler_cli COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/assembler_cli_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Assembler "$<TARGET_FILE:axbin-as>"
