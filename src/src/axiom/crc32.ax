@@ -1,0 +1,17 @@
+export;
+
+// CRC-32/IEEE update for one byte. Host validates crc/byte before this call.
+func axiom_vm_crc32_step:public int(crc:int, input:int) {
+    value state:int = crc ^ input;
+    value bit:int = 0;
+    while bit < 8; {
+        if (state & 1) == 1; {
+            state = state >> 1;
+            state = state ^ 3988292384;
+        } else {
+            state = state >> 1;
+        }
+        bit++;
+    }
+    return state;
+}

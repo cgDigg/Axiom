@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(axiom-symbol symbol_gen.cpp)
 
-add_library(axiom-bytecode-reader STATIC ../src/src/bytecode.cpp)
+add_library(axiom-bytecode-reader STATIC ../src/src/cpp/bytecode.cpp)
 target_include_directories(axiom-bytecode-reader PUBLIC ../src/include)
 add_executable(axbin-info axbin_info.cpp)
 target_link_libraries(axbin-info PRIVATE axiom-bytecode-reader)

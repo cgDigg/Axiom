@@ -2,6 +2,13 @@
 param([string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path)
 $ErrorActionPreference = 'Stop'
 $cmake = Get-Content -Raw (Join-Path $Root 'src/CMakeLists.txt')
+if (-not (Test-Path (Join-Path $Root 'src/std/compile.ps1'))) {
+    if (-not $cmake.Contains('if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1")')) {
+        throw 'Missing optional standard-library packaging guard'
+    }
+    Write-Host 'Standard library packaging absent: guarded skip verified'
+    return
+}
 $script = Get-Content -Raw (Join-Path $Root 'src/std/compile.ps1')
 if ($cmake -notmatch '-File "\$\{CMAKE_CURRENT_SOURCE_DIR\}/std/compile.ps1"') {
     throw 'The standard library target must call compile.ps1'

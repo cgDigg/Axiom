@@ -522,6 +522,19 @@ int main(int argc, char **argv) {
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "native executable exit result disagrees with VM");
+                axiom::build_aot(binary, assembly, object, executable, tools, false, true);
+                require(execute(executable) == static_cast<std::uint32_t>(expected),
+                        "-O changed valid native arithmetic");
+                axiom::bytecode::write_file(
+                    axiom::compile_source(
+                        "func main:int(){value x:int=4294967296; x++; return x-4294967296;}"),
+                    binary);
+                axiom::build_aot(binary, assembly, object, executable, tools, false, true);
+                require(execute(executable) == 1, "-O still trapped on integer range overflow");
+                axiom::bytecode::write_file(
+                    axiom::compile_source("func main:int(){value x:int=0; return 1%x;}"), binary);
+                axiom::build_aot(binary, assembly, object, executable, tools, false, true);
+                require(execute(executable) != 0, "-O removed the divide-by-zero guard");
                 for (
                     const auto *failure_source :
                     {"func main:int() { value x:int=4294967296; return x+1; }",

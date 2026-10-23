@@ -17,12 +17,15 @@ try {
 .signature "int" "int"
 .code
 public func answer:
+entry:
     constant const=0
     RET count=1
 func hidden:
+entry:
     constant const=0
     RET count=1
 public func identity:
+entry:
     LLCL local=0
     RET count=1
 '@

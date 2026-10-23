@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>30. Axiom 汇编 AOT 性能测试与分析 &#8212; Axiom  documentation</title>
+    <title>31. Axiom 汇编 AOT 性能测试与分析 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="31. VM、AOT 与 JIT 性能比较（2026-10-11）" href="performance-vm-aot-jit-20261011.html" />
-    <link rel="prev" title="29. os 操作系统库" href="os-library.html" />
+    <link rel="next" title="32. VM、AOT 与 JIT 性能比较（2026-10-11）" href="performance-vm-aot-jit-20261011.html" />
+    <link rel="prev" title="30. os 操作系统库" href="os-library.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,11 +34,11 @@
           <div class="body" role="main">
             
   <section id="axiom-aot">
-<h1><span class="section-number">30. </span>Axiom 汇编 AOT 性能测试与分析<a class="headerlink" href="#axiom-aot" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">31. </span>Axiom 汇编 AOT 性能测试与分析<a class="headerlink" href="#axiom-aot" title="Link to this heading">¶</a></h1>
 <p>本报告以 2026-10-03 的 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code> 二进制快照重新测试，覆盖旧版性能报告。测量对象是真实 x86-64 汇编 AOT：原生函数使用 CPU 的 call/ret，控制流使用 jmp/jnz，不是嵌入 AXBIN 后再调用 VM。全部负载的 VM 和原生程序均通过退出码 0 的结果校验。</p>
 <p>核心结果：1000 万轮整数循环 VM 为 1397.431 ms，原生 AOT 为 34.136 ms，端到端运行加速比 40.94 倍；200 万轮函数调用为 27.64 倍，1000 万轮交替分支为 40.89 倍。10000 函数压力源码编译为 2675.015 ms，完整 AOT 为 1409.597 ms。这些是本机中位数，不是跨平台保证。</p>
 <section id="id1">
-<h2><span class="section-number">30.1. </span>测试环境与版本锁定<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.1. </span>测试环境与版本锁定<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p>Windows NT 10.0.26300.0，x64；Intel64 Family 6 Model 183 Stepping 1，24 个逻辑处理器；PowerShell 7.6.5。</p></li>
 <li><p>工具来自 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code>，先复制到本轮输出目录的 <code class="docutils literal notranslate"><span class="pre">tools/</span></code>，整个测量过程使用该固定副本；不使用开发构建中的工具。</p></li>
@@ -79,7 +79,7 @@
 <p>原始结果：<code class="docutils literal notranslate"><span class="pre">md/performance-aot-results.json</span></code> 为最终轮；<code class="docutils literal notranslate"><span class="pre">md/performance-aot-repeat-results.json</span></code> 为首轮复测参考。二者的发布程序、汇编器、链接器及各负载源码哈希一致。最终轮之前还执行了一次小规模端到端冒烟测试。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">30.2. </span>复现命令与计时口径<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.2. </span>复现命令与计时口径<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="c"># 在仓库根目录使用 PowerShell 7 执行</span>
 <span class="n">pwsh</span> <span class="o">-File</span> <span class="n">src</span><span class="p">/</span><span class="n">examples</span><span class="p">/</span><span class="n">speed</span><span class="p">/</span><span class="n">test_benchmark</span><span class="p">.</span><span class="n">ps1</span>
 <span class="n">pwsh</span> <span class="o">-File</span> <span class="n">src</span><span class="p">/</span><span class="n">examples</span><span class="p">/</span><span class="n">speed</span><span class="p">/</span><span class="n">test_report</span><span class="p">.</span><span class="n">ps1</span>
@@ -101,7 +101,7 @@
 </ul>
 </section>
 <section id="id3">
-<h2><span class="section-number">30.3. </span>高开销负载与正确性校验<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.3. </span>高开销负载与正确性校验<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>负载标识</p></th>
@@ -144,7 +144,7 @@
 <p>整数循环的字节码 PC 4–18 在每次成功迭代执行 15 条指令；加上初始化、最后一次条件判断、返回和 main，整个程序路径为 150000017 条字节码指令。该计数来自本轮 dump，不能与硬件指令数直接等同。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">30.4. </span>构建耗时<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.4. </span>构建耗时<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>以下单位均为 ms，每格为“中位数 / P95”。完整 AOT 已包含汇编与链接，不能再将独立汇编、独立链接耗时累计到完整 AOT。</p>
 <table class="docutils align-default">
 <thead>
@@ -202,7 +202,7 @@
 </table>
 </section>
 <section id="id5">
-<h2><span class="section-number">30.5. </span>运行与反汇编耗时<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.5. </span>运行与反汇编耗时<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>以下单位均为 ms，每个计时格为“中位数 / P95”。加速比 = VM 中位数 / 原生中位数，仅比较构建完成后的进程运行；不是逐样本配对比，也不含一次性 AOT 构建成本。</p>
 <table class="docutils align-default">
 <thead>
@@ -260,7 +260,7 @@
 </table>
 </section>
 <section id="id6">
-<h2><span class="section-number">30.6. </span>产物规模与真实原生验证<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.6. </span>产物规模与真实原生验证<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>下表大小均为字节，源码采用 UTF-8 无 BOM。ASM 包含可读标签和字节码注释，文本大小不等于机器码大小。</p>
 <p>原始 JSON 的 native_function_calls 和 native_jumps 是静态调用点/跳转指令数量，不是运行次数；例如 call_loop 中的 step 实际执行 200 万次。</p>
 <table class="docutils align-default">
@@ -333,7 +333,7 @@
 </ul>
 </section>
 <section id="id7">
-<h2><span class="section-number">30.7. </span>复测与性能分析<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.7. </span>复测与性能分析<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>两轮均使用相同工具和源码。以下为首轮 → 最终轮中位数，单位 ms；首轮保存用于解释测量抖动，不与旧版不同源码的报告作版本加速比较。</p>
 <table class="docutils align-default">
 <thead>
@@ -390,14 +390,14 @@
 <li><p>运行优势：三种热循环直接执行机器码，省去 VM 指令分派和动态值处理。在本机长循环中优势明显；不能据此推断 string、List、文件操作、泛型或异常具有相同比率，这些不在本轮性能负载中。</p></li>
 <li><p>短进程噪声：空原生进程中位数已达 12.980 ms，而 10000 函数原生运行只有 19.651 ms；后者两轮变化约 -14.59%。因此不应把几十毫秒结果解释成单条 call 的固有延迟，也不应宣称所有指标都稳定在 5% 内。</p></li>
 <li><p>编译扩展性：函数数由 5000 增至 10000 时，源码编译耗时约 3.74 倍，完整 AOT 约 2.70 倍，独立汇编约 3.05 倍；链接只由 43.345 增至 47.541 ms。该负载表现超线性，值得剖析；仅这三个规模不能证明整体编译器的渐近复杂度。</p></li>
-<li><p>源码线索：<code class="docutils literal notranslate"><span class="pre">src/src/bytecode.cpp</span></code> 的 encode 用 std::find 线性查找函数名/符号的字符串索引；<code class="docutils literal notranslate"><span class="pre">src/src/aot_native.cpp</span></code> 在生成前也调用 encode 校验。大量唯一函数名可能产生二次增长的工作量。这是待 profiler 验证的候选瓶颈，不是已测出的耗时占比。</p></li>
+<li><p>源码线索：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/bytecode.cpp</span></code> 的 encode 用 std::find 线性查找函数名/符号的字符串索引；<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp</span></code> 在生成前也调用 encode 校验。大量唯一函数名可能产生二次增长的工作量。这是待 profiler 验证的候选瓶颈，不是已测出的耗时占比。</p></li>
 <li><p>体积增长：10000 函数产生 17.02 MiB ASM 文本、2.37 MiB EXE，保留真实调用，没有观察到跨函数内联；本负载的函数全部被调用，不能单独评价死代码消除能力。</p></li>
 <li><p>构建成本：将独立阶段中位数相加仅作预算估计，整数循环首次源码→构建→运行约 149.980 ms，对应 VM 编译→运行约 1415.436 ms；10000 函数则约 4104.263 ms 对 2727.279 ms，首次原生路径更慢。复用已生成 EXE 时，后者按 AOT额外成本 / 每次运行节省时间粗估，需要约 44 次运行才能抵消构建开销；这不是实测的连续运行盈亏点。</p></li>
 <li><p>后续优化方向：先对大模块字符串索引、类型/符号查找及 AOT 校验进行采样剖析；再考虑保持格式不变的哈希索引、减少重复验证与汇编文本生成开销。原生热路径可评估跨指令寄存器分配、常量取模优化和安全的小函数内联，必须保留现有范围检查与语义。此任务只建立基线，没有实施这些优化。</p></li>
 </ul>
 </section>
 <section id="id8">
-<h2><span class="section-number">30.8. </span>局限与验证<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">31.8. </span>局限与验证<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p>只有本机 Windows x64/MASM 数据，没有 Linux/macOS、GAS/NASM、其他 CPU 或 C++/Rust 对照；也没有内存峰值、线程并发、磁盘冷缓存或硬件计数器测量。</p></li>
 <li><p>每阶段先预热，文件可能命中系统缓存；按固定顺序完成 VM 样本后再测原生，没有随机交替或固定 CPU 频率/亲和性。后台负载和调度可能影响结果；小进程采样阶段曾有短暂测试运行，不能视为隔离实验。</p></li>
@@ -438,59 +438,60 @@
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">2. 编辑器插件</a></li>
 <li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
-<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">4. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="containers.html">5. container 动态值容器</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">6. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">7. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">8. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">9. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">10. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">11. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">12. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">13. inline 与 const 函数教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">14. 注解、调试映射与 AsmJit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">15. 自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">16. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">17. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">18. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">19. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">20. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">21. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">22. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">23. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">24. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">25. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">26. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">27. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">28. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">29. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">30. Axiom 汇编 AOT 性能测试与分析</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">30.1. 测试环境与版本锁定</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">30.2. 复现命令与计时口径</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">30.3. 高开销负载与正确性校验</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">30.4. 构建耗时</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">30.5. 运行与反汇编耗时</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">30.6. 产物规模与真实原生验证</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">30.7. 复测与性能分析</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id8">30.8. 局限与验证</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">4. 运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">5. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">6. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">7. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">8. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">9. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">10. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">11. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">12. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">13. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">14. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">15. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">16. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">20. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">21. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">22. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">23. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">24. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">25. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">26. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">27. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">29. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">30. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">31. Axiom 汇编 AOT 性能测试与分析</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">31.1. 测试环境与版本锁定</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">31.2. 复现命令与计时口径</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">31.3. 高开销负载与正确性校验</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">31.4. 构建耗时</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">31.5. 运行与反汇编耗时</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">31.6. 产物规模与真实原生验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">31.7. 复测与性能分析</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">31.8. 局限与验证</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">31. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">32. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">33. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">34. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">35. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">36. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">37. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">38. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">32. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">33. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">34. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">35. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">36. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">37. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">38. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">39. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="os-library.html" title="previous chapter"><span class="section-number">29. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-      <li>Next: <a href="performance-vm-aot-jit-20261011.html" title="next chapter"><span class="section-number">31. </span>VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+      <li>Previous: <a href="os-library.html" title="previous chapter"><span class="section-number">30. </span><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+      <li>Next: <a href="performance-vm-aot-jit-20261011.html" title="next chapter"><span class="section-number">32. </span>VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
   </ul></li>
 </ul>
 </div>

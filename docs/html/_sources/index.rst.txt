@@ -2,7 +2,7 @@ Axiom 教程
 ==========
 
 Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译器生成
-``.axbin`` 字节码，再由虚拟机运行。工具链使用 C++20 实现。
+``.axbin`` 字节码，再由虚拟机运行。工具链以 C++20 实现，部分 Release 运行时内核由 Axiom AOT 编译。
 
 这套教程以可以直接编译的短程序为主，建议按目录顺序阅读。
 
@@ -13,6 +13,7 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
    getting-started
    editor-plugins
    cpp-style
+   runtime-build
    values-and-types
    containers
    handles

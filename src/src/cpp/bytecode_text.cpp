@@ -176,19 +176,20 @@ std::string format_assembly(const Program &program) {
             << quote(record.annotations) << ' ' << record.line << ' ' << record.column << ' '
             << record.begin << ' ' << record.end << ' ' << record.source_hash << '\n';
     std::map<std::uint32_t, std::string> labels;
-    std::map<std::uint32_t, std::string> scopes;
-    std::map<std::string, unsigned> name_counts;
-    for (const auto &fn : program.functions)
-        if (fn.code_count)
-            ++name_counts[readable_name(fn.name)];
+    std::map<std::uint32_t, std::string> function_names;
+    std::map<std::string, unsigned> counts;
+    for (const auto &function : program.functions)
+        if (function.code_count)
+            ++counts[readable_name(function.name)];
     for (std::size_t fi = 0; fi < program.functions.size(); ++fi) {
         const auto &fn = program.functions[fi];
         if (!fn.code_count)
             continue;
+        const auto prefix = "fn_" + std::to_string(fi) + "_" + readable_name(fn.name);
         const auto base = readable_name(fn.name);
-        scopes[fn.code_offset] =
-            name_counts[base] == 1 ? base : base + "_overload_" + std::to_string(fi);
-        labels[fn.code_offset] = "entry";
+        function_names[fn.code_offset] =
+            counts[base] == 1 ? base : base + "_overload_" + std::to_string(fi);
+        labels[fn.code_offset] = prefix + "_entry";
         std::map<std::uint32_t, std::string> blocks;
         for (auto pc = fn.code_offset; pc < fn.code_offset + fn.code_count; ++pc) {
             const auto &ins = program.code[pc];
@@ -209,16 +210,17 @@ std::string format_assembly(const Program &program) {
         unsigned block{};
         for (const auto &[pc, kind] : blocks)
             if (!labels.contains(pc))
-                labels[pc] = kind + "_" + std::to_string(++block);
+                labels[pc] = prefix + "_" + kind + "_" + std::to_string(++block);
     }
     out << "\n.code\n# Operands are named; unspecified fields default to zero.\n";
     for (std::size_t pc = 0; pc < program.code.size(); ++pc) {
         const auto &ins = program.code[pc];
-        if (const auto scope = scopes.find(static_cast<std::uint32_t>(pc)); scope != scopes.end())
-            out << "\nfunc " << scope->second << ":\n";
+        if (const auto function = function_names.find(static_cast<std::uint32_t>(pc));
+            function != function_names.end())
+            out << "\nfunc " << function->second << ":\n";
         if (const auto label = labels.find(static_cast<std::uint32_t>(pc)); label != labels.end())
-            out << "\n    " << label->second << ":\n";
-        out << "        " << opcode_name(ins.opcode);
+            out << '\n' << label->second << ":\n";
+        out << "    " << opcode_name(ins.opcode);
         const auto names = fields(ins.opcode);
         constexpr std::array<std::string_view, 3> raw_names{"a", "b", "c"};
         const std::uint32_t operands[]{ins.a, ins.b, ins.c};
@@ -349,13 +351,11 @@ Program parse_assembly(std::string_view source) {
                 if (!(row >> function) || !function.ends_with(':'))
                     error(line, "expected func name:");
                 function.pop_back();
-                if (function.empty() || function.find('.') != std::string::npos ||
-                    !function_scopes.insert(function).second)
-                    error(line, "empty or duplicate function scope: " + function);
+                if (function.empty() || !function_scopes.insert(function).second)
+                    error(line, "empty or duplicate function scope");
                 if (std::none_of(program.functions.begin(), program.functions.end(),
                                  [&](const Function &fn) {
-                                     return fn.code_count != 0 &&
-                                            fn.code_offset == program.code.size();
+                                     return fn.code_count && fn.code_offset == program.code.size();
                                  }))
                     error(line, "func must begin at a declared function entry");
                 scope = function + ".";

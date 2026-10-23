@@ -21,6 +21,18 @@ try {
     $extension = if ($IsWindows) { '.obj' } else { '.o' }
     $defaultObject = Join-Path $directory ('main' + $extension)
     if (Test-Path $defaultObject) { throw '--asm produced an object' }
+    $numeric = Join-Path $directory 'numeric.ax'
+    [IO.File]::WriteAllText($numeric, 'func add:int(a:int,b:int){return a+b;} func main:int(){return add(20,22);}')
+    $numericBinary = Join-Path $directory 'numeric.axbin'
+    & $Compiler $numeric -o $numericBinary
+    if ($LASTEXITCODE -ne 0) { throw 'Numeric fixture failed' }
+    $safe = Join-Path $directory ('safe' + $assembly.Extension)
+    $fast = Join-Path $directory ('fast' + $assembly.Extension)
+    & $Aot $numericBinary --asm -o $safe
+    if ($LASTEXITCODE -ne 0 -or (Get-Content -Raw $safe) -notmatch '\bjo axiom_native_trap') { throw 'Default guards missing' }
+    & $Aot -O $numericBinary --asm -o $fast
+    if ($LASTEXITCODE -ne 0 -or (Get-Content -Raw $fast) -match '\bjo axiom_native_trap' -or
+        -not (Get-Content -Raw $fast).Contains('unchecked integer arithmetic')) { throw '-O did not remove arithmetic guards' }
     & $Aot --object $binary --assembler $Assembler --linker $missing --placeholder-tools
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $defaultObject)) { throw 'Default object output failed' }
     $customAssembly = Join-Path $directory ('custom' + $assembly.Extension)
@@ -32,6 +44,9 @@ try {
         if ($LASTEXITCODE -ne 0 -or -not (Test-Path $output)) { throw "$flag failed without a linker" }
         if (Test-Path ([IO.Path]::ChangeExtension($output,$assembly.Extension))) { throw 'Temporary assembly leaked' }
     }
+    $optimizedObject = Join-Path $directory ('optimized' + $extension)
+    & $Aot -O $numericBinary --object -o $optimizedObject --assembler $Assembler --placeholder-tools --linker $missing
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $optimizedObject)) { throw 'Optimized object pipeline failed' }
     $kept = Join-Path $directory ('kept' + $assembly.Extension)
     & $Aot $binary --object $defaultObject --assembly $kept --assembler $Assembler --linker $missing --placeholder-tools
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $kept)) { throw 'Explicit intermediate assembly was not retained' }

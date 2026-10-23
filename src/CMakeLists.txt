@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.11.0 LANGUAGES CXX)
+project(axiom_native VERSION 1.12.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -19,12 +19,29 @@ endif()
 string(TOUPPER "${AXIOM_AOT_ASSEMBLY_SYNTAX}" AXIOM_AOT_ASSEMBLY_SYNTAX)
 set_property(CACHE AXIOM_AOT_ASSEMBLY_SYNTAX PROPERTY STRINGS MASM GAS)
 
-add_library(axiom_bytecode STATIC src/bytecode.cpp src/bytecode_optimize.cpp src/language.cpp src/aot.cpp src/aot_native.cpp src/aot_link.cpp)
+add_library(axiom_bytecode STATIC src/cpp/bytecode.cpp src/cpp/bytecode_optimize.cpp src/cpp/language.cpp src/cpp/aot.cpp src/cpp/aot_native.cpp src/cpp/aot_link.cpp)
 set_target_properties(axiom_bytecode PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(axiom_bytecode PUBLIC include)
 target_link_libraries(axiom_bytecode PRIVATE Threads::Threads)
 target_link_libraries(axiom_bytecode PRIVATE axiom_asmjit)
-target_sources(axiom_bytecode PRIVATE src/debug.cpp src/jit.cpp src/jit_profile.cpp src/library_paths.cpp src/assembler.cpp src/bytecode_text.cpp)
+target_sources(axiom_bytecode PRIVATE src/cpp/debug.cpp src/cpp/jit.cpp src/cpp/jit_profile.cpp src/cpp/library_paths.cpp src/cpp/assembler.cpp src/cpp/bytecode_text.cpp)
+target_sources(axiom_bytecode PRIVATE src/cpp/runtime_primitives.cpp)
+option(AXIOM_RUNTIME_REWRITE "Link AOT-compiled Axiom runtime primitives in Release" OFF)
+set(AXIOM_RUNTIME_REWRITE_OBJECT "" CACHE FILEPATH "Axiom runtime object produced by bootstrap tools")
+if(AXIOM_RUNTIME_REWRITE)
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|x64)$")
+        message(FATAL_ERROR "Axiom runtime rewriting currently requires an x86-64 target")
+    endif()
+    if(NOT EXISTS "${AXIOM_RUNTIME_REWRITE_OBJECT}")
+        message(FATAL_ERROR "Release runtime object is missing; use build.ps1 --release or build.sh --release")
+    endif()
+    set_source_files_properties("${AXIOM_RUNTIME_REWRITE_OBJECT}" PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+    target_sources(axiom_bytecode PRIVATE "$<$<CONFIG:Release>:${AXIOM_RUNTIME_REWRITE_OBJECT}>")
+    target_compile_definitions(axiom_bytecode PUBLIC "$<$<CONFIG:Release>:AXIOM_RUNTIME_REWRITE=1>")
+endif()
+add_executable(runtime_rewrite_tests tools/tests/runtime_rewrite_tests.cpp)
+target_link_libraries(runtime_rewrite_tests PRIVATE axiom_bytecode)
+add_test(NAME runtime_rewrite_backend COMMAND runtime_rewrite_tests)
 add_executable(axbin-as tools/axbin_as.cpp)
 target_link_libraries(axbin-as PRIVATE axiom_bytecode)
 install(TARGETS axbin-as RUNTIME DESTINATION bin)
@@ -48,7 +65,7 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(axiom_bytecode PUBLIC dl)
 endif()
 
-add_library(axiom_core SHARED src/runtime.cpp include/axiom/runtime.h)
+add_library(axiom_core SHARED src/cpp/runtime.cpp include/axiom/runtime.h)
 add_library(axiom_native_stdlib ALIAS AxiomStd)
 target_compile_definitions(axiom_bytecode PRIVATE
     AXIOM_NATIVE_STDLIB_PATH="$<TARGET_FILE:axiom_native_stdlib>"
@@ -78,6 +95,7 @@ set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
 target_include_directories(sample PRIVATE Clib/include)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1")
 find_program(AXIOM_STDLIB_PWSH NAMES pwsh REQUIRED)
 add_custom_target(axiom_system_library ALL
     COMMAND "${AXIOM_STDLIB_PWSH}" -NoProfile -File "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1"
@@ -85,8 +103,12 @@ add_custom_target(axiom_system_library ALL
         -IncludeDirectory "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include"
     DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1"
     VERBATIM)
+else()
+    add_custom_target(axiom_system_library)
+    message(STATUS "Axiom standard-library packaging skipped: std/compile.ps1 is absent")
+endif()
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std/" DESTINATION bin/std
-    FILES_MATCHING PATTERN "*.axbin" PATTERN "*.symbol" PATTERN "*.axdb")
+    OPTIONAL FILES_MATCHING PATTERN "*.axbin" PATTERN "*.symbol" PATTERN "*.axdb")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax")
 add_executable(system_language_tests tools/tests/system_language_tests.cpp)
 target_link_libraries(system_language_tests PRIVATE axiom_bytecode)
@@ -412,6 +434,9 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME runtime_build_modes COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/runtime_build_test.ps1"
+        -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
     add_test(NAME bytecode_assembler_library COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/assembler_library_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Assembler "$<TARGET_FILE:axbin-as>"
@@ -474,3 +499,32 @@ function(axiom_stdlib_after_native_targets directory)
     endforeach()
 endfunction()
 axiom_stdlib_after_native_targets("${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Explicit bootstrap target: never depends on the final, Axiom-backed SDK.
+option(AXIOM_BUILD_RUNTIME_OBJECT "Build runtime object with this C++ bootstrap SDK" OFF)
+if(AXIOM_BUILD_RUNTIME_OBJECT)
+    if(AXIOM_RUNTIME_REWRITE)
+        message(FATAL_ERROR "Bootstrap must use the C++ runtime")
+    endif()
+    if(NOT AXIOM_NATIVE_ASSEMBLER)
+        message(FATAL_ERROR "A real native assembler is required for the Release runtime")
+    endif()
+    if(WIN32)
+        set(runtime_extension obj)
+    else()
+        set(runtime_extension o)
+    endif()
+    set(runtime_directory "${CMAKE_CURRENT_BINARY_DIR}/runtime")
+    set(runtime_object "${runtime_directory}/crc32.${runtime_extension}")
+    add_custom_command(OUTPUT "${runtime_object}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${runtime_directory}"
+        COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
+            --library -o "${runtime_directory}/crc32.axbin"
+        COMMAND $<TARGET_FILE:axiom-aot> "${runtime_directory}/crc32.axbin"
+            --library --object -o "${runtime_object}" --system-tools
+            --assembler "${AXIOM_NATIVE_ASSEMBLER}"
+        DEPENDS axiomc axiom-aot "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
+        BYPRODUCTS "${runtime_directory}/crc32.axbin" "${runtime_directory}/crc32.symbol"
+        VERBATIM)
+    add_custom_target(axiom_runtime_object DEPENDS "${runtime_object}")
+endif()

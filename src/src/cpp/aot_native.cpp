@@ -832,6 +832,7 @@ class Emitter {
   public:
     std::ostringstream text;
     bool masm{configured_assembly_syntax() == AssemblySyntax::masm};
+    bool unchecked_integer{};
     std::vector<int> local_registers;
 
     void line(const std::string &value) {
@@ -966,6 +967,8 @@ void native_call(Emitter &output, const std::string &name,
 }
 
 void check_integer(Emitter &output, const std::string &reg = "rax") {
+    if (output.unchecked_integer)
+        return;
     output.line("jo axiom_native_trap");
     output.line("mov r11, 4294967296");
     output.line("cmp " + reg + ", r11");
@@ -1993,7 +1996,8 @@ void emit_builtin(Emitter &output, const bytecode::Function &function, std::size
 } // namespace
 
 AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mode,
-                              const std::vector<std::string> &exported_symbols) {
+                              const std::vector<std::string> &exported_symbols,
+                              bool unchecked_integer) {
 #if !defined(__x86_64__) && !defined(_M_X64)
     throw SourceError("native AOT currently requires an x86-64 compiler target");
 #endif
@@ -2197,7 +2201,10 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         }
     }
     Emitter output;
+    output.unchecked_integer = unchecked_integer;
     output.comment(std::string("axiom-aot-syntax: ") + (output.masm ? "masm" : "gas"));
+    if (unchecked_integer)
+        output.comment("-O: unchecked integer arithmetic; overflow/range guards omitted");
     output.comment("native x86-64 lowering; no AXBIN payload or VM interpreter");
     if (!runtime_imports.empty()) {
         output.comment("axiom-native-runtime: required");

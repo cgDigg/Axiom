@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_entity_stdlib VERSION 1.11.0 LANGUAGES CXX)
+project(axiom_entity_stdlib VERSION 1.12.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,7 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Threads REQUIRED)
 add_library(AxiomStd SHARED src/entity.cpp src/system.cpp src/system_abi.cpp
-    "${CMAKE_CURRENT_SOURCE_DIR}/../src/src/native_stdlib.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/../src/src/cpp/native_stdlib.cpp")
 target_include_directories(AxiomStd PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../src/include")
 target_link_libraries(AxiomStd PRIVATE Threads::Threads)
 target_include_directories(AxiomStd PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)

@@ -6,6 +6,7 @@
 #include <iterator>
 #include <set>
 #include <sstream>
+#include <cctype>
 
 namespace {
 struct AssemblySource {
@@ -66,9 +67,15 @@ AssemblySource prepare_source(const std::string &source, bool library) {
                 throw std::runtime_error("expected func name: on its own line");
             name.pop_back();
             std::vector<std::size_t> matches;
-            for (std::size_t index = 0; index < functions.size(); ++index)
-                if (functions[index].first == name || functions[index].second == name)
+            for (std::size_t index = 0; index < functions.size(); ++index) {
+                auto readable = functions[index].first;
+                for (auto &character : readable)
+                    if (!std::isalnum(static_cast<unsigned char>(character)) && character != '_')
+                        character = '_';
+                if (functions[index].first == name || functions[index].second == name ||
+                    readable + "_overload_" + std::to_string(index) == name)
                     matches.push_back(index);
+            }
             if (matches.size() != 1 || !bodies.insert(matches.front()).second)
                 throw std::runtime_error("unknown, ambiguous or duplicate function body: " + name);
             if (pc != offsets.at(matches.front()))
@@ -79,7 +86,7 @@ AssemblySource prepare_source(const std::string &source, bool library) {
                     throw std::runtime_error("public func requires --lib");
                 result.exports.insert(matches.front());
             }
-            result.text += '\n';
+            result.text += "func " + name + ":\n";
             continue;
         }
         if (code && !token.empty() && token != ".code" && !token.starts_with('#')) {

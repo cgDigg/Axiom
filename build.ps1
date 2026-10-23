@@ -1,4 +1,6 @@
 #requires -Version 7.0
-param([switch]$Check, [int]$Jobs = 0)
-& (Join-Path $PSScriptRoot 'src/build.ps1') -Check:$Check -Jobs $Jobs
+[CmdletBinding(PositionalBinding=$false)]
+param([switch]$Check, [int]$Jobs = 0, [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
+      [Parameter(ValueFromRemainingArguments=$true)][string[]]$ModeArguments = @())
+& (Join-Path $PSScriptRoot 'src/build.ps1') @PSBoundParameters
 exit $LASTEXITCODE

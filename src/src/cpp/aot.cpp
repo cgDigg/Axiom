@@ -215,12 +215,14 @@ std::string_view object_file_extension() noexcept {
 }
 
 AotArtifacts generate_aot(const bytecode::Program &program, bool library_mode,
-                          const std::vector<std::string> &exported_symbols) {
-    return lower_native_aot(program, library_mode, exported_symbols);
+                          const std::vector<std::string> &exported_symbols,
+                          bool unchecked_integer) {
+    return lower_native_aot(program, library_mode, exported_symbols, unchecked_integer);
 }
 
 void generate_aot_file(const std::filesystem::path &input,
-                       const std::filesystem::path &assembly_output, bool library_mode) {
+                       const std::filesystem::path &assembly_output, bool library_mode,
+                       bool unchecked_integer) {
     if (input.extension() != ".axbin") {
         throw SourceError("Axiom-AOT input must use the .axbin extension");
     }
@@ -240,7 +242,7 @@ void generate_aot_file(const std::filesystem::path &input,
         library_mode ? read_exported_symbols(symbol_path) : std::vector<std::string>{};
     auto program = link_aot_dependencies(bytecode::read_file(input),
                                          std::filesystem::absolute(input).parent_path());
-    auto artifacts = generate_aot(program, library_mode, exported_symbols);
+    auto artifacts = generate_aot(program, library_mode, exported_symbols, unchecked_integer);
 
     if (!assembly_output.parent_path().empty()) {
         std::filesystem::create_directories(assembly_output.parent_path());
@@ -428,8 +430,8 @@ void run_aot_toolchain(const std::filesystem::path &assembly_input,
 void build_aot(const std::filesystem::path &input, const std::filesystem::path &assembly_output,
                const std::filesystem::path &object_output,
                const std::filesystem::path &linked_output, const AotToolchain &toolchain,
-               bool library_mode) {
-    generate_aot_file(input, assembly_output, library_mode);
+               bool library_mode, bool unchecked_integer) {
+    generate_aot_file(input, assembly_output, library_mode, unchecked_integer);
     run_aot_toolchain(assembly_output, object_output, linked_output, toolchain, library_mode);
 }
 

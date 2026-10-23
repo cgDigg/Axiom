@@ -70,7 +70,7 @@ axiom::AotToolchain default_toolchain(const std::filesystem::path &executable) {
 int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
-                     "[--asm|--object|-obj] [--assembly path] [--object-output path] "
+                     "[-O] [--asm|--object|-obj] [--assembly path] [--object-output path] "
                      "[--assembler path] [--linker path] [--system-tools|--placeholder-tools]\n";
         return 2;
     }
@@ -81,6 +81,7 @@ int main(int argc, char **argv) {
         std::filesystem::path object_output;
         auto toolchain = default_toolchain(argv[0]);
         bool library_mode = false;
+        bool unchecked_integer = false;
         enum class Stage {
             linked,
             assembly,
@@ -94,7 +95,9 @@ int main(int argc, char **argv) {
         };
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
-            if (argument == "--library" || argument == "-LIB") {
+            if (argument == "-O") {
+                unchecked_integer = true;
+            } else if (argument == "--library" || argument == "-LIB") {
                 library_mode = true;
             } else if (argument == "-o") {
                 if (++index >= argc) {
@@ -187,7 +190,7 @@ int main(int argc, char **argv) {
         if (stage == Stage::linked)
             protects_input(linked_output);
         if (stage == Stage::assembly) {
-            axiom::generate_aot_file(input, assembly_output, library_mode);
+            axiom::generate_aot_file(input, assembly_output, library_mode, unchecked_integer);
             std::cout << "generated " << assembly_output.string() << " (assembly only)\n";
             return 0;
         }
@@ -202,7 +205,7 @@ int main(int argc, char **argv) {
             if (std::filesystem::absolute(assembly_output).lexically_normal() ==
                 std::filesystem::absolute(object_output).lexically_normal())
                 throw axiom::SourceError("AOT assembly and object output paths must be different");
-            axiom::generate_aot_file(input, assembly_output, library_mode);
+            axiom::generate_aot_file(input, assembly_output, library_mode, unchecked_integer);
             axiom::assemble_aot_file(assembly_output, object_output, toolchain);
             std::cout << "generated " << object_output.string() << " (object only)";
             if (keep_assembly)
@@ -212,7 +215,7 @@ int main(int argc, char **argv) {
         }
 
         axiom::build_aot(input, assembly_output, object_output, linked_output, toolchain,
-                         library_mode);
+                         library_mode, unchecked_integer);
         std::cout << "generated " << assembly_output.string() << ", " << object_output.string()
                   << " and " << linked_output.string() << " using "
                   << axiom::assembly_syntax_name(axiom::configured_assembly_syntax())

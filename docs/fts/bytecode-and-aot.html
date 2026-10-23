@@ -88,6 +88,17 @@ LLCL 0 0 0          ; 检查槽并压栈
 指令，因此 16 槽窗口不会限制函数可拥有的局部变量总数。</p>
 <p>每条指令固定为 16 字节。文件包含 CRC32 校验；运行器在执行前验证版本、节边界、<br>
 索引、函数范围和控制流目标。</p>
+<h3>可选的未检查整数优化</h3>
+<p><code>axiom-aot -O input.axbin</code> 在现有寄存器与指令优化之外，省略原生整数运算的<br>
+<code>jo axiom_native_trap</code> 和整数范围比较，也可与 <code>--asm</code>、<code>--object</code> 或库模式组合。<br>
+不指定 -O 时保持原有检查；VM 和 JIT 不受此选项影响。<br>
+这不是证明溢出不会发生，而是用户明确选择不检查整数溢出。<br>
+溢出后的结果不保证符合 Axiom 的整数范围；机器指令可能截断或产生原生异常，<br>
+调用方必须保证输入和中间结果处于有效范围。<br>
+类型、对象访问、下标、调用深度和除零等独立检查不会因此关闭。<br>
+对不可信输入或依赖溢出错误的程序不要使用 -O。</p>
+<pre><code>axiom-aot -O input.axbin --asm -o input.asm
+axiom-aot -O input.axbin --object -o input.obj</code></pre>
 <h3>生成原生汇编并调用工具链</h3>
 <p><code>axiom-aot</code> 接受已经编译并验证的 <code>.axbin</code>，将可达函数逐条降低为 x86-64<br>
 机器指令。输出不再嵌入 AXBIN 数据，不调用 <code>axiom_aot_execute</code>，也没有解释器循环。</p>
