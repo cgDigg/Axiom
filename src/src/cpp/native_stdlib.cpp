@@ -936,6 +936,42 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_concat(const Argument *args) 
     });
 }
 
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_91(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return path_exists(str(args[0]).c_str());
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_92(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return path_is_file(str(args[0]).c_str());
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_93(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return path_is_dir(str(args[0]).c_str());
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_94(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(path_filename(str(args[0]).c_str())));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_95(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(path_parent(str(args[0]).c_str())));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_96(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(path_join(str(args[0]).c_str(), str(args[1]).c_str())));
+    });
+}
+
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_compare(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
         const auto left = str(args[0]);

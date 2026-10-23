@@ -1,0 +1,21 @@
+if(NOT DEFINED BUILD_DIR OR NOT DEFINED CONFIG OR NOT DEFINED TEST_EXE OR NOT DEFINED STDLIB_NAME)
+    message(FATAL_ERROR "Missing package test parameters")
+endif()
+set(package "${BUILD_DIR}/pathlib-package-test")
+execute_process(COMMAND "${CMAKE_COMMAND}" --install "${BUILD_DIR}" --config "${CONFIG}"
+    --prefix "${package}" RESULT_VARIABLE result OUTPUT_QUIET)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "SDK installation failed")
+endif()
+foreach(required std/pathlib.ax std/pathlib.axbin std/pathlib.symbol include/AxiomStd.hpp "${STDLIB_NAME}")
+    if(NOT EXISTS "${package}/bin/${required}")
+        message(FATAL_ERROR "Package missing: ${required}")
+    endif()
+endforeach()
+execute_process(COMMAND "${TEST_EXE}" "${package}/bin/${STDLIB_NAME}"
+    "${package}/bin/std/pathlib.axbin" RESULT_VARIABLE result)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "Installed pathlib failed")
+endif()
+# This exact task-owned directory is inside the build cache.
+file(REMOVE_RECURSE "${package}")

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>路径标准库 pathlib</h2>
+<p><code>pathlib</code> 是随 SDK 构建、安装的实体标准库，所有函数位于 <code>std::pathlib</code>。<br>
+实现位于现有 AxiomStd 动态库，不增加独立 DLL，也不静态链接标准库。</p>
+<pre><code>from std import pathlib;
+func main:int(){
+    value path:str=std::pathlib::join("assets","config.ini");
+    if std::pathlib::is_file(path);{return 0;}
+    if std::pathlib::error()!="";{return 2;}
+    return 1;
+}</code></pre>
+<h3>接口</h3>
+<ul>
+<li><code>exists(path:str):bool</code>：目标存在，包含文件、目录和其他文件系统对象。</li>
+<li><code>is_file(path:str):bool</code>：目标是普通文件。</li>
+<li><code>is_dir(path:str):bool</code>：目标是目录。</li>
+<li><code>filename(path:str):str</code>：取最后一个路径分量，不查询磁盘。</li>
+<li><code>parent(path:str):str</code>：取父路径，不查询磁盘；单个文件名返回空串。</li>
+<li><code>join(left:str,right:str):str</code>：按宿主系统路径规则连接；右侧绝对路径可以替换左侧，</li>
+</ul>
+<p>不适合直接拼接未经验证的沙盒路径，不消除 <code>..</code>。</p>
+<ul>
+<li><code>error():str</code>：最近一次系统库操作的线程局部错误；与 <code>std::system_error</code> 共用。</li>
+</ul>
+<p>查询跟随符号链接；断开的链接、目标不存在或中间分量不是目录返回 false，错误为空。<br>
+权限不足、IO 故障等返回 false 并设置错误。字符串操作失败返回空串并设置错误。<br>
+每次操作清除上一次错误，<code>error()</code> 本身不清除；请立即读取它以区分不存在和失败。<br>
+查询是瞬时状态，不保证后续打开文件仍然成功，也不能用于替代访问控制。</p>
+<p>路径使用 UTF-8，单个输入或输出最多 512 字节，遵循 <code>str</code> 的 C ABI 约束；<br>
+不支持内嵌 NUL。相对路径基于进程当前工作目录。Windows 支持系统的反斜杠与正斜杠，<br>
+Linux/macOS 的反斜杠是普通字符。大小写、符号链接和权限规则由文件系统决定。<br>
+此库不创建、删除、移动文件，也不执行 shell 命令。</p>
+<h3>构建和部署</h3>
+<p>PowerShell 总构建 <code>./build.ps1 --debug</code> 或 <code>--release</code>，Bash 使用<br>
+<code>./build.sh --debug</code> 或 <code>--release</code>。全部原生 SDK<em>工具</em>测试程序构建完成后，<br>
+<code>axiom_pathlib_library</code> 自动使用本次 axiomc 编译 <code>src/std/pathlib.ax</code>。<br>
+标准库不再是需要用户另行复制的可选附件。</p>
+<p>安装包含 <code>bin/std/pathlib.ax</code>、<code>pathlib.axbin</code>、<code>pathlib.symbol</code>、<br>
+<code>bin/include/AxiomStd.hpp</code> 及平台对应的 AxiomStd.dll<em>libAxiomStd.so</em>libAxiomStd.dylib。<br>
+Windows 的导入库也按现有 SDK 安装规则分发。VM/混合 JIT 和原生 AOT 使用同一个动态库；<br>
+不支持系统调用的严格纯 JIT 模式仍遵循原有拒绝规则。</p>
+<p>C++ 可包含 <code>AxiomStd.hpp</code> 并动态链接 AxiomStd，调用 <code>path_exists</code>、<br>
+<code>path_is_file</code>、<code>path_is_dir</code>、<code>path_filename</code>、<code>path_parent</code>、<code>path_join</code>，<br>
+用 <code>system_error()</code> 查询错误。返回文本在同线程下一次返回文本的系统库调用前有效。<br>
+部署程序时必须同时携带 AxiomStd 和 pathlib 的 AXBIN/符号文件。</p>
+<p>测试覆盖普通文件、目录、缺失路径、中间分量错误、UTF-8 文件名、链接（权限允许时）、<br>
+输入和结果容量、错误重置、VM/混合 JIT 封装、AOT 汇编生成和原生执行，<br>
+以及真实安装后导入运行。Windows 和 Linux 均有回归；macOS 使用同一 C++ 路径实现，<br>
+本次未在 macOS 机器上验证。</p>
+</body>
+</html>

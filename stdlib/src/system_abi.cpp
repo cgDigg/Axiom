@@ -82,6 +82,88 @@ Axiom::Str system_error() {
     return error_text.c_str();
 }
 
+namespace {
+template <class Predicate> bool path_query(Axiom::Str path, Predicate predicate) {
+    return guard(false, [&] {
+        std::error_code error;
+        const auto status = std::filesystem::status(utf8Path(path), error);
+        if (error == std::errc::no_such_file_or_directory || error == std::errc::not_a_directory)
+            return false;
+        if (error)
+            throw Axiom::Std::Error(error.message());
+        return predicate(status);
+    });
+}
+
+Axiom::Str path_result(const std::filesystem::path &path) {
+    const auto encoded = path.u8string();
+    if (encoded.size() > 512)
+        throw Axiom::Std::Error("path exceeds 512-byte str capacity");
+    returned_text.assign(encoded.begin(), encoded.end());
+    return returned_text.c_str();
+}
+} // namespace
+
+Axiom::Bool path_exists(Axiom::Str path) {
+    return path_query(path, [](auto status) {
+        return std::filesystem::exists(status);
+    });
+}
+
+Axiom::Bool path_is_file(Axiom::Str path) {
+    return path_query(path, [](auto status) {
+        return std::filesystem::is_regular_file(status);
+    });
+}
+
+Axiom::Bool path_is_dir(Axiom::Str path) {
+    return path_query(path, [](auto status) {
+        return std::filesystem::is_directory(status);
+    });
+}
+
+Axiom::Str path_filename(Axiom::Str path) {
+    return guard<Axiom::Str>("", [&] {
+        return path_result(utf8Path(path).filename());
+    });
+}
+
+Axiom::Str path_parent(Axiom::Str path) {
+    return guard<Axiom::Str>("", [&] {
+        return path_result(utf8Path(path).parent_path());
+    });
+}
+
+Axiom::Str path_join(Axiom::Str left, Axiom::Str right) {
+    return guard<Axiom::Str>("", [&] {
+        return path_result(utf8Path(left) / utf8Path(right));
+    });
+}
+
+Axiom::Bool _Fpath_existssb(Axiom::Str path) {
+    return path_exists(path);
+}
+
+Axiom::Bool _Fpath_is_filesb(Axiom::Str path) {
+    return path_is_file(path);
+}
+
+Axiom::Bool _Fpath_is_dirsb(Axiom::Str path) {
+    return path_is_dir(path);
+}
+
+Axiom::Str _Fpath_filenamess(Axiom::Str path) {
+    return path_filename(path);
+}
+
+Axiom::Str _Fpath_parentss(Axiom::Str path) {
+    return path_parent(path);
+}
+
+Axiom::Str _Fpath_joinsss(Axiom::Str left, Axiom::Str right) {
+    return path_join(left, right);
+}
+
 Axiom::Str config_get(Axiom::Str path, Axiom::Str section, Axiom::Str key, Axiom::Str fallback) {
     return guard<Axiom::Str>("", [&]() -> Axiom::Str {
         returned_text = readConfig(path, [&](const Axiom::Std::Config &config) {

@@ -17,6 +17,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 新增 std::pathlib：文件/目录存在检查和路径 filename/parent/join，统一使用 AxiomStd 动态库及线程局部错误；在全部原生目标完成后编译封装，默认总构建、安装包包含源码、AXBIN、符号表和 ABI 头文件，增加跨平台边界、VM/AOT 生成及安装包回归。
+
 - Release VM 的字符查找、字符串比较和 cut 切分位置计算迁移至 text.ax：宿主按四字节打包为 uint32 标量，不跨 ABI 传递指针或 std::string；匹配支持跨块的 1～4 字节分隔符，保留 UTF-8 验证、NUL、首尾/连续空项和无符号字节顺序，Debug 保留 C++，新增全字节比较、跨块查找、非法分隔符及 VM 集成回归。
 
 - 扩展 Axiom 运行时重写：Release VM 的整数 cpp::min/max、byte 取反和 byte 左右移使用 numeric.ax，保留 C++ 输入验证与原有错误语义；CRC32 与数值源码合并为 primitives.obj/o，使用依照完整符号生成的稳定标量入口替代导出序号，Debug 保留 C++，新增全字节、移位边界、极值、非法输入及导出顺序回归。

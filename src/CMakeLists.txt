@@ -112,6 +112,29 @@ else()
 endif()
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std/" DESTINATION bin/std
     OPTIONAL FILES_MATCHING PATTERN "*.axbin" PATTERN "*.symbol" PATTERN "*.axdb")
+add_custom_target(axiom_pathlib_library ALL
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/std"
+    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/pathlib.ax"
+        --library -I "$<TARGET_FILE_DIR:AxiomStd>"
+        -o "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin"
+    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/pathlib.ax"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include/AxiomStd.hpp"
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin"
+        "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.symbol"
+    VERBATIM)
+add_executable(pathlib_tests tools/tests/pathlib_tests.cpp)
+target_link_libraries(pathlib_tests PRIVATE axiom_bytecode AxiomStd)
+if(MSVC)
+    target_compile_options(pathlib_tests PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(pathlib_tests PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_test(NAME pathlib_standard_library COMMAND pathlib_tests
+    "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin")
+add_test(NAME pathlib_installed_package COMMAND "${CMAKE_COMMAND}"
+    "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
+    "-DTEST_EXE=$<TARGET_FILE:pathlib_tests>" "-DSTDLIB_NAME=$<TARGET_FILE_NAME:AxiomStd>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/pathlib_package_test.cmake")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax")
 add_executable(system_language_tests tools/tests/system_language_tests.cpp)
 target_link_libraries(system_language_tests PRIVATE axiom_bytecode)
@@ -302,6 +325,12 @@ endif()
 if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
         ((WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM") OR
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
+    add_test(NAME pathlib_aot_execution COMMAND pathlib_tests
+        "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin"
+        "${AXIOM_NATIVE_ASSEMBLER}" "${AXIOM_NATIVE_LINKER}")
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        set_tests_properties(pathlib_aot_execution PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     if(TARGET system_language_tests)
     add_test(NAME system_language_aot COMMAND system_language_tests
         "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin"
@@ -494,6 +523,7 @@ function(axiom_stdlib_after_native_targets directory)
         get_target_property(native_type "${native_target}" TYPE)
         if(native_type MATCHES "^(EXECUTABLE|STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY)$")
             add_dependencies(axiom_system_library "${native_target}")
+            add_dependencies(axiom_pathlib_library "${native_target}")
         endif()
     endforeach()
     get_property(native_subdirectories DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)

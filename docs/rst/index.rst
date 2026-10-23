@@ -38,6 +38,7 @@ Axiom 是一门静态类型语言。源文件使用 ``.ax`` 扩展名，编译�
    string
    entity-standard-library
    system-library
+   pathlib
    ini-library
    os-library
    performance

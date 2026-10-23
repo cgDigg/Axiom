@@ -12,6 +12,18 @@
 
 AXIOM_C_EXPORT Axiom::Int message_box(Axiom::Str title, Axiom::Str text, Axiom::Int kind);
 AXIOM_C_EXPORT Axiom::Str system_error();
+AXIOM_C_EXPORT Axiom::Bool path_exists(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Bool path_is_file(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Bool path_is_dir(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Str path_filename(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Str path_parent(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Str path_join(Axiom::Str left, Axiom::Str right);
+AXIOM_C_EXPORT Axiom::Bool _Fpath_existssb(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Bool _Fpath_is_filesb(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Bool _Fpath_is_dirsb(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Str _Fpath_filenamess(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Str _Fpath_parentss(Axiom::Str path);
+AXIOM_C_EXPORT Axiom::Str _Fpath_joinsss(Axiom::Str left, Axiom::Str right);
 AXIOM_C_EXPORT Axiom::Str config_get(Axiom::Str path, Axiom::Str section, Axiom::Str key,
                                      Axiom::Str fallback);
 AXIOM_C_EXPORT Axiom::Int config_int(Axiom::Str path, Axiom::Str section, Axiom::Str key,
