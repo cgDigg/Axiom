@@ -1,0 +1,8 @@
+Axiom 1.10.1
+============
+Source:[ Axiom & http://http://127.0.0.1/weareroots/axiom ]
+Release:
+::list{
+[ windows & windows.zip ]
+[ liunx & liunx.zip ]
+}

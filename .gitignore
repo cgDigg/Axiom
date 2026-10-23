@@ -6,6 +6,7 @@ tool/
 test/
 # CMake and compiler output
 **/build/
+**/build-pwsh/
 src/build-native-stdlib/
 src/build-gas-stdlib/
 **/dist/
@@ -25,6 +26,12 @@ CTestTestfile.cmake
 *.mclbc
 *.symbol
 src/examples/speed/compile_stress.generated.ax
+# Generated build artifacts
+*.filters
+*.sln
+*.tlog
+*.vcxproj
+*recipe
 
 # Test output written by the native standard-library tests
 native_std_test.txt
@@ -41,3 +48,6 @@ docs/language.html
 # Bash total-build cache and exclusive lock
 **/build-bash/
 **/.build-bash.lock/
+# AI files
+.workbuddy/
+AGENTS.md
