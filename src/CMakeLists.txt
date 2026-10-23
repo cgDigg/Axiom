@@ -42,6 +42,9 @@ endif()
 add_executable(runtime_rewrite_tests tools/tests/runtime_rewrite_tests.cpp)
 target_link_libraries(runtime_rewrite_tests PRIVATE axiom_bytecode)
 add_test(NAME runtime_rewrite_backend COMMAND runtime_rewrite_tests)
+add_executable(runtime_text_tests tools/tests/runtime_text_tests.cpp)
+target_link_libraries(runtime_text_tests PRIVATE axiom_bytecode)
+add_test(NAME runtime_text_backend COMMAND runtime_text_tests)
 add_executable(axbin-as tools/axbin_as.cpp)
 target_link_libraries(axbin-as PRIVATE axiom_bytecode)
 install(TARGETS axbin-as RUNTIME DESTINATION bin)
@@ -520,12 +523,14 @@ if(AXIOM_BUILD_RUNTIME_OBJECT)
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${runtime_directory}"
         COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/numeric.ax"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/text.ax"
             --library -o "${runtime_directory}/primitives.axbin"
         COMMAND $<TARGET_FILE:axiom-aot> "${runtime_directory}/primitives.axbin"
             --library --object -o "${runtime_object}" --system-tools
             --assembler "${AXIOM_NATIVE_ASSEMBLER}"
         DEPENDS axiomc axiom-aot "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/numeric.ax"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/text.ax"
         BYPRODUCTS "${runtime_directory}/primitives.ax" "${runtime_directory}/primitives.axbin"
             "${runtime_directory}/primitives.symbol"
         VERBATIM)

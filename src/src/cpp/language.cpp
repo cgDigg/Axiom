@@ -7230,9 +7230,9 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
     if (name == "string.paste")
         return make_string(text(args.at(0)) + text(args.at(1)));
     if (name == "string.equal")
-        return text(args.at(0)) == text(args.at(1));
+        return detail::runtime_compare_strings(text(args.at(0)), text(args.at(1))) == 0;
     if (name == "string.not_equal")
-        return text(args.at(0)) != text(args.at(1));
+        return detail::runtime_compare_strings(text(args.at(0)), text(args.at(1))) != 0;
     if (name == "string.int_str")
         return make_string(std::to_string(std::get<std::int64_t>(args.at(0))));
     if (name.starts_with("object.binary.")) {
@@ -7353,7 +7353,8 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
     if (name == "file.binary") {
         std::ifstream stream(file_path(args.at(0)), std::ios::binary);
         std::string value(std::istreambuf_iterator<char>(stream), {});
-        return value.find('\0') != std::string::npos;
+        return detail::runtime_find_character(value, std::string_view("\0", 1)).position !=
+               std::string_view::npos;
     }
     if (name == "file.bread") {
         std::ifstream stream(file_path(args.at(0)), std::ios::binary);
@@ -7428,12 +7429,13 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         auto result = std::make_shared<ArrayValue>();
         std::size_t begin{};
         for (;;) {
-            const auto end = value.find(separator, begin);
+            const auto match = detail::runtime_find_character(value, separator, begin);
+            const auto end = match.position;
             result->elements.push_back(
                 make_string(value.substr(begin, end == std::string::npos ? end : end - begin)));
             if (end == std::string::npos)
                 break;
-            begin = end + separator.size();
+            begin = match.next;
         }
         return result;
     }
@@ -7961,22 +7963,22 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                         break;
                     }
                     case bytecode::OpCode::LEQ:
-                        result = *string_left == *string_right;
+                        result = detail::runtime_compare_strings(*string_left, *string_right) == 0;
                         break;
                     case bytecode::OpCode::LNE:
-                        result = *string_left != *string_right;
+                        result = detail::runtime_compare_strings(*string_left, *string_right) != 0;
                         break;
                     case bytecode::OpCode::LLT:
-                        result = *string_left < *string_right;
+                        result = detail::runtime_compare_strings(*string_left, *string_right) < 0;
                         break;
                     case bytecode::OpCode::LLE:
-                        result = *string_left <= *string_right;
+                        result = detail::runtime_compare_strings(*string_left, *string_right) <= 0;
                         break;
                     case bytecode::OpCode::LGT:
-                        result = *string_left > *string_right;
+                        result = detail::runtime_compare_strings(*string_left, *string_right) > 0;
                         break;
                     case bytecode::OpCode::LGE:
-                        result = *string_left >= *string_right;
+                        result = detail::runtime_compare_strings(*string_left, *string_right) >= 0;
                         break;
                     default:
                         throw SourceError("unsupported string operation");
@@ -8122,24 +8124,25 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     auto *r = std::get_if<std::string>(&right);
                     if (!r)
                         throw SourceError("string operands must have the same type");
+                    const auto order = detail::runtime_compare_strings(*l, *r);
                     switch (i.opcode) {
                     case bytecode::OpCode::equal:
-                        stack.push_back(*l == *r);
+                        stack.push_back(order == 0);
                         break;
                     case bytecode::OpCode::not_equal:
-                        stack.push_back(*l != *r);
+                        stack.push_back(order != 0);
                         break;
                     case bytecode::OpCode::less:
-                        stack.push_back(*l < *r);
+                        stack.push_back(order < 0);
                         break;
                     case bytecode::OpCode::less_equal:
-                        stack.push_back(*l <= *r);
+                        stack.push_back(order <= 0);
                         break;
                     case bytecode::OpCode::greater:
-                        stack.push_back(*l > *r);
+                        stack.push_back(order > 0);
                         break;
                     case bytecode::OpCode::greater_equal:
-                        stack.push_back(*l >= *r);
+                        stack.push_back(order >= 0);
                         break;
                     default:
                         throw SourceError("unsupported string operation");

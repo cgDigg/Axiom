@@ -13,6 +13,7 @@
 
 * crc32.ax：CRC-32/IEEE 单字节更新，供 Release VM 的 cpp::crc32 和 AXBIN 校验使用。
 * numeric.ax：整数 cpp::min/max、8 位 byte 取反，以及 byte 左右移。
+* text.ax：字符字节序列查找、按字节比较，以及匹配后的下一段起点计算。
 
 Debug 继续使用 C++ 算法。输入验证、列表访问、内存管理和异常仍由 C++ 负责。
 min/max 保留有符号比较、相等输入及整数上下界的行为，不增加 float 重载。
@@ -49,7 +50,7 @@ Jobs 和 Bash 的数字参数仍控制并行编译数。
 Release 的执行顺序固定如下：
 
 #. 在总构建缓存的 bootstrap 子目录中配置 C++ 后端，构建引导版 axiomc、axiom-aot 及其必要依赖。
-#. 引导编译器将 crc32.ax 和 numeric.ax 合并为 primitives.ax，再生成库 AXBIN 和 .symbol；引导 AOT 用真实汇编器生成 primitives.obj（Windows）或 primitives.o（Linux/macOS），不链接可执行程序。
+#. 引导编译器将 crc32.ax、numeric.ax 和 text.ax 合并为 primitives.ax，再生成库 AXBIN 和 .symbol；引导 AOT 用真实汇编器生成 primitives.obj（Windows）或 primitives.o（Linux/macOS），不链接可执行程序。
 #. 配置最终 Release 构建，把 object 纳入 axiom_bytecode，再链接完整 SDK、工具和测试；SDK 的共享库仍为 AxiomCore。
 #. 运行测试，成功后安装并清理本次构建缓存。失败时保留缓存用于诊断，不自动改用 C++ 掩盖失败。
 
@@ -58,6 +59,7 @@ Release 的执行顺序固定如下：
 这一模式会编译两次 C++ 支撑代码，因此不保证缩短 SDK 构建耗时。
 当前 Axiom CRC 内核按位更新，不宣称快于 Debug 的 C++ 查表实现。
 min/max 和 byte 位运算原本很短，跨函数调用也可能增加开销，重写不等于提速。
+文本内核逐块调用也可能慢于 C++ 优化过的 memcmp/find；此次迁移不宣称性能提升。
 
 桥接与限制
 ----------
@@ -72,8 +74,32 @@ min/max 和 byte 位运算原本很短，跨函数调用也可能增加开销，
 重载通过完整类型编码区分。只为 int、float、bool、byte、void 等标量签名生成，
 不把类、str、List、操作符符号或外部声明作为通用 C ABI 导出。
 原有 axiom_export_序号 入口和动态库导出规则保持兼容；Windows DLL 的导出表不自动添加这些内部具名入口。
-旧的单函数 crc32.obj 不再满足桥接接口，需重新运行 Release 总构建，不能混用旧 object。
+旧的单函数 crc32.obj、或未包含当前全部内核入口的 primitives.obj 不满足桥接接口，
+需重新运行 Release 总构建，不能混用旧 object。
 不把 C++ 对象、List 内部布局、异常或 VM 调用栈跨过此边界。
+
+文本内核与切分语义
+^^^^^^^^^^^^^^^^^^
+
+Release VM 的内置 str 栈/槽比较、string 的 ==/!=、string.cut，以及 file.binary 的零字节查找
+使用文本辅助路径；编译期常量字符串比较、JIT 直接降级和普通程序 AOT 的实体标准库路径不变。
+没有新增 string.find 成员，也没有改变现有公开函数签名。
+
+C++ 保留字符串所有权、长度检查和小块读取，把至多四字节按小端顺序打包成 uint32，
+零扩展为 int64 传给 Axiom，最大值为 4294967295，不超出语言 int 范围。
+查找每次检查四个候选起点，并附带下一块的至多三字节，以覆盖跨块的多字节分隔符。
+Axiom 返回首次匹配位置和下一段起点的紧凑编码；C++ 检查解码范围后映射回绝对字节偏移。
+长度不限于一个块，也不受 str 的 512 字节上限影响；宿主不会把缓冲区地址当作整数传入。
+
+查找内核处理 1～4 字节模式，空模式或更长模式的内部兼容调用仍使用 C++ find。
+string.cut 原本就只允许一个有效 UTF-8 字符，因此它的有效分隔符都走 Axiom 路径。
+UTF-8 合法性检查仍在 C++ 中完成，空分隔符、多字符及非法编码保持原错误。
+结果仍为 List<string>，由 C++ 构造；空输入返回一个空字符串，首尾及连续分隔符保留空项，
+分隔符本身不会进入结果。内嵌零字节按普通内容或单字符分隔符处理。
+
+比较使用无符号字节的字典顺序，并非 Unicode 排序、大小写折叠或规范化。
+Axiom 判断每块中第一个不同字节；共同前缀相等时由宿主按完整长度判定先后。
+比较结果在内部规范为 -1、0、1，再映射到原有六种比较操作。
 
 原始 CMake 默认使用 C++ 后端，适合引导及独立开发。
 手工构建 Axiom 后端时须提供本次工具链生成的目标文件：

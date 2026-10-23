@@ -33,7 +33,8 @@ foreach ($file in Get-ChildItem (Join-Path $Root 'src/src') -File) {
 }
 if (-not (Test-Path (Join-Path $Root 'src/src/cpp/language.cpp')) -or
     -not (Test-Path (Join-Path $Root 'src/src/axiom/crc32.ax')) -or
-    -not (Test-Path (Join-Path $Root 'src/src/axiom/numeric.ax'))) { throw 'Missing runtime source files' }
+    -not (Test-Path (Join-Path $Root 'src/src/axiom/numeric.ax')) -or
+    -not (Test-Path (Join-Path $Root 'src/src/axiom/text.ax'))) { throw 'Missing runtime source files' }
 foreach ($script in @($common,$bash)) {
     if (-not $script.Contains('runtime/primitives.')) { throw 'Runtime object path is stale' }
 }
