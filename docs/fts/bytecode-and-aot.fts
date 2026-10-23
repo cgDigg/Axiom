@@ -167,8 +167,38 @@ axiom-aot program.axbin -o program.exe
 }
 
 生成结果包含汇编源文件、目标文件和 ` -o ` 指定的链接产物。可以使用
-` --assembly `、` --object `、` --assembler ` 和 ` --linker ` 覆盖路径；
+` --assembly `、` --object-output `、` --assembler ` 和 ` --linker ` 覆盖路径；
 三种输出必须互不相同。语法、类型、访问控制、重载和泛型实例化仍由前端检查。
+
+只执行到指定阶段
+^^^^^^^^
+
+
+:: codebox{
+axiom-aot program.axbin --asm
+axiom-aot program.axbin --asm -o program.asm
+axiom-aot program.axbin --object
+axiom-aot program.axbin -obj -o program.obj
+}
+
+` --asm ` 只生成原生汇编，不调用汇编器或链接器；Windows/MASM 默认输出同名 .asm，
+GAS 默认输出 .s。它与 axiomc 的 /asm 不同：后者输出 AXASM 字节码文本。
+` --object ` 和 ` -obj ` 等价，生成目标文件后停止，不验证或调用链接器，
+也不查找仅链接阶段需要的原生运行库；Windows 默认 .obj，其他平台默认 .o。
+目标文件模式的临时汇编会清理，除非通过 ` --assembly 路径 ` 显式要求保留它。
+` -o ` 指定当前阶段的最终输出，不能覆盖输入 axbin；不同停止阶段不能同时指定。
+这些模式也支持 ` --library ` 或 ` -LIB `，但不会实际链接共享库。
+
+兼容旧拼写 ` --object 路径 `，但现在它也表示目标文件生成后停止，不再继续链接。
+若要保留完整流水线并仅修改中间目标文件路径，改用 ` --object-output 路径 `：
+
+:: codebox{
+axiom-aot program.axbin --object-output intermediate.obj -o program.exe
+}
+
+没有阶段选项时仍执行完整的生成、汇编和链接。停止阶段不会删除以前已存在的其他产物。
+汇编器仍由 ` --assembler ` 或平台默认位置选择；目标文件模式需要可用的汇编器，
+但不需要链接器。使用系统 as、ld 的 Linux/macOS 规则保持不变。
 
 构建目标与支持范围
 ^^^^^^^^^

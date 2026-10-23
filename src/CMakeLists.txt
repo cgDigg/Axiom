@@ -412,6 +412,15 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME bytecode_assembler_library COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/assembler_library_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Assembler "$<TARGET_FILE:axbin-as>"
+        -Runtime "$<TARGET_FILE:axiom>")
+    add_test(NAME aot_output_stages COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/aot_stages_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Aot "$<TARGET_FILE:axiom-aot>"
+        -Assembler "$<TARGET_FILE:axiom-as>" -Linker "$<TARGET_FILE:axiom-ld>"
+        -NativeAssembler "${AXIOM_NATIVE_ASSEMBLER}")
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/ini.ax")
         add_test(NAME ini_standard_library COMMAND "${AXIOM_PWSH}" -NoProfile -File
             "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/ini_library_test.ps1"

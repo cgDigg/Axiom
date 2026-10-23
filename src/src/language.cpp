@@ -9039,4 +9039,33 @@ ModuleAst load_aot_module_file(const std::filesystem::path &source,
     Optimizer{}.optimize(loaded.module);
     return std::move(loaded.module);
 }
+
+std::string assembly_function_symbol(const bytecode::Function &function,
+                                     const std::vector<std::string> &signature) {
+    if (signature.size() != static_cast<std::size_t>(function.parameter_count) + 1)
+        throw SourceError("assembly signature parameter count mismatch: " + function.name);
+    std::string declaration =
+        "export; func " + function.name + ":public " + signature.front() + "(";
+    for (std::size_t index = 1; index < signature.size(); ++index) {
+        if (index > 1)
+            declaration += ',';
+        declaration += signature[index] + " arg" + std::to_string(index);
+    }
+    declaration += "){}";
+    auto module = Parser(Lexer(declaration).scan()).parse();
+    if (module.functions.size() != 1 || !module.spaces.empty() || !module.globals.empty() ||
+        !module.imports.empty())
+        throw SourceError("invalid assembly function signature");
+    const auto &parsed = module.functions.front();
+    if (parsed.parameters.size() != function.parameter_count ||
+        static_cast<std::uint32_t>(parsed.result.kind) != function.return_type ||
+        ast_function_symbol(parsed) != function.symbol)
+        throw SourceError("assembly signature does not match .function: " + function.name);
+    for (const auto &parameter : parsed.parameters)
+        if (parameter.type == Type::void_type || parameter.type.is_generic())
+            throw SourceError("assembly export requires concrete non-void parameters");
+    if (parsed.result.is_generic())
+        throw SourceError("assembly export requires a concrete return type");
+    return symbol_text(module);
+}
 } // namespace axiom

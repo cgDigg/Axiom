@@ -576,4 +576,7 @@ compile_library_file(const std::filesystem::path &source,
 [[nodiscard]] ModuleAst
 load_aot_module_file(const std::filesystem::path &source,
                      const std::vector<std::filesystem::path> &library_paths = {});
+// Validate an assembly export against the language signature and emit one .symbol record.
+[[nodiscard]] std::string assembly_function_symbol(const bytecode::Function &function,
+                                                   const std::vector<std::string> &signature);
 } // namespace axiom

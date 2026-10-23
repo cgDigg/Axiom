@@ -125,8 +125,10 @@ void validate_output_paths(const std::filesystem::path &assembly_input,
                            const std::filesystem::path &linked_output) {
     const auto assembly = std::filesystem::absolute(assembly_input).lexically_normal();
     const auto object = std::filesystem::absolute(object_output).lexically_normal();
-    const auto linked = std::filesystem::absolute(linked_output).lexically_normal();
-    if (assembly == object || assembly == linked || object == linked) {
+    const auto linked = linked_output.empty()
+                            ? std::filesystem::path{}
+                            : std::filesystem::absolute(linked_output).lexically_normal();
+    if (assembly == object || (!linked.empty() && (assembly == linked || object == linked))) {
         throw SourceError("AOT assembly, object, and linked output paths must be different");
     }
 }
@@ -253,30 +255,19 @@ void generate_aot_file(const std::filesystem::path &input,
     }
 }
 
-void run_aot_toolchain(const std::filesystem::path &assembly_input,
-                       const std::filesystem::path &object_output,
-                       const std::filesystem::path &linked_output, const AotToolchain &toolchain,
-                       bool library_mode) {
+void assemble_aot_file(const std::filesystem::path &assembly_input,
+                       const std::filesystem::path &object_output, const AotToolchain &toolchain) {
     require_tool(toolchain.assembler, "AOT assembler");
-    require_tool(toolchain.linker, "AOT linker");
     if (!std::filesystem::is_regular_file(assembly_input)) {
         throw SourceError("AOT assembly input does not exist: " + assembly_input.string());
     }
     if (object_output.extension() != object_file_extension()) {
         throw SourceError("AOT object output must use " + std::string(object_file_extension()));
     }
-    validate_output_paths(assembly_input, object_output, linked_output);
+    validate_output_paths(assembly_input, object_output, {});
     if (!object_output.parent_path().empty()) {
         std::filesystem::create_directories(object_output.parent_path());
     }
-    if (!linked_output.parent_path().empty()) {
-        std::filesystem::create_directories(linked_output.parent_path());
-    }
-
-    const auto native =
-        toolchain.flavor == AotToolchainFlavor::system && needs_native_runtime(assembly_input)
-            ? find_native_runtime(assembly_input)
-            : NativeRuntime{};
     if (toolchain.flavor == AotToolchainFlavor::system) {
 #if defined(_WIN32)
         if (configured_assembly_syntax() == AssemblySyntax::masm) {
@@ -308,6 +299,21 @@ void run_aot_toolchain(const std::filesystem::path &assembly_input,
     if (!std::filesystem::is_regular_file(object_output)) {
         throw SourceError("AOT assembler did not create object file: " + object_output.string());
     }
+}
+
+void run_aot_toolchain(const std::filesystem::path &assembly_input,
+                       const std::filesystem::path &object_output,
+                       const std::filesystem::path &linked_output, const AotToolchain &toolchain,
+                       bool library_mode) {
+    require_tool(toolchain.linker, "AOT linker");
+    validate_output_paths(assembly_input, object_output, linked_output);
+    if (!linked_output.parent_path().empty())
+        std::filesystem::create_directories(linked_output.parent_path());
+    const auto native =
+        toolchain.flavor == AotToolchainFlavor::system && needs_native_runtime(assembly_input)
+            ? find_native_runtime(assembly_input)
+            : NativeRuntime{};
+    assemble_aot_file(assembly_input, object_output, toolchain);
 
     if (toolchain.flavor == AotToolchainFlavor::system) {
 #if defined(_WIN32)

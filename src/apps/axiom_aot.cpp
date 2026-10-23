@@ -4,8 +4,32 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <chrono>
+#include <memory>
 
 namespace {
+struct TemporaryAssembly {
+    std::filesystem::path directory;
+
+    TemporaryAssembly() {
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        for (unsigned attempt = 0; attempt < 100; ++attempt) {
+            auto candidate =
+                std::filesystem::temp_directory_path() /
+                ("axiom-aot-object-" + std::to_string(stamp) + "-" + std::to_string(attempt));
+            if (std::filesystem::create_directory(candidate)) {
+                directory = std::move(candidate);
+                return;
+            }
+        }
+        throw axiom::SourceError("cannot create temporary AOT assembly directory");
+    }
+
+    ~TemporaryAssembly() {
+        std::error_code error;
+        std::filesystem::remove_all(directory, error);
+    }
+};
 
 std::string executable_suffix() {
 #if defined(_WIN32)
@@ -46,7 +70,7 @@ axiom::AotToolchain default_toolchain(const std::filesystem::path &executable) {
 int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
-                     "[--assembly output.asm|output.s] [--object output.obj|output.o] "
+                     "[--asm|--object|-obj] [--assembly path] [--object-output path] "
                      "[--assembler path] [--linker path] [--system-tools|--placeholder-tools]\n";
         return 2;
     }
@@ -57,13 +81,24 @@ int main(int argc, char **argv) {
         std::filesystem::path object_output;
         auto toolchain = default_toolchain(argv[0]);
         bool library_mode = false;
+        enum class Stage {
+            linked,
+            assembly,
+            object
+        };
+        auto stage = Stage::linked;
+        const auto select_stage = [&](Stage requested) {
+            if (stage != Stage::linked && stage != requested)
+                throw axiom::SourceError("--asm and --object/-obj cannot be combined");
+            stage = requested;
+        };
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
             if (argument == "--library" || argument == "-LIB") {
                 library_mode = true;
             } else if (argument == "-o") {
                 if (++index >= argc) {
-                    throw axiom::SourceError("-o requires a linked output path");
+                    throw axiom::SourceError("-o requires an output path");
                 }
                 linked_output = argv[index];
             } else if (argument == "--assembly") {
@@ -71,9 +106,19 @@ int main(int argc, char **argv) {
                     throw axiom::SourceError("--assembly requires a path");
                 }
                 assembly_output = argv[index];
-            } else if (argument == "--object") {
+            } else if (argument == "--asm") {
+                select_stage(Stage::assembly);
+            } else if (argument == "--object" || argument == "-obj") {
+                select_stage(Stage::object);
+                // Accept the former --object <path> spelling as an object-only request.
+                if (index + 1 < argc) {
+                    const auto extension = std::filesystem::path(argv[index + 1]).extension();
+                    if (extension == ".obj" || extension == ".o")
+                        object_output = argv[++index];
+                }
+            } else if (argument == "--object-output") {
                 if (++index >= argc) {
-                    throw axiom::SourceError("--object requires a path");
+                    throw axiom::SourceError("--object-output requires a path");
                 }
                 object_output = argv[index];
             } else if (argument == "--assembler") {
@@ -104,17 +149,66 @@ int main(int argc, char **argv) {
             throw axiom::SourceError(
                 "Axiom-AOT accepts precompiled .axbin files; compile source with axiomc first");
         }
+        if (stage == Stage::assembly && !linked_output.empty()) {
+            if (!assembly_output.empty())
+                throw axiom::SourceError("use either -o or --assembly for assembly-only output");
+            assembly_output = linked_output;
+        }
+        if (stage == Stage::object && !linked_output.empty()) {
+            if (!object_output.empty())
+                throw axiom::SourceError("use either -o or an explicit object output path");
+            object_output = linked_output;
+        }
+        if (stage == Stage::assembly && !object_output.empty())
+            throw axiom::SourceError("object output is not used with --asm");
         if (linked_output.empty()) {
             linked_output = default_linked_output(input, library_mode);
         }
+        const bool keep_assembly = !assembly_output.empty();
         if (assembly_output.empty()) {
-            assembly_output = input;
+            assembly_output =
+                stage == Stage::object && !object_output.empty() ? object_output : input;
             assembly_output.replace_extension(
                 axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
         }
         if (object_output.empty()) {
             object_output = input;
             object_output.replace_extension(axiom::object_file_extension());
+        }
+
+        const auto source_path = std::filesystem::absolute(input).lexically_normal();
+        const auto protects_input = [&](const std::filesystem::path &path) {
+            if (std::filesystem::absolute(path).lexically_normal() == source_path)
+                throw axiom::SourceError("AOT output must not overwrite input bytecode");
+        };
+        protects_input(assembly_output);
+        if (stage != Stage::assembly)
+            protects_input(object_output);
+        if (stage == Stage::linked)
+            protects_input(linked_output);
+        if (stage == Stage::assembly) {
+            axiom::generate_aot_file(input, assembly_output, library_mode);
+            std::cout << "generated " << assembly_output.string() << " (assembly only)\n";
+            return 0;
+        }
+        if (stage == Stage::object) {
+            std::unique_ptr<TemporaryAssembly> temporary;
+            if (!keep_assembly) {
+                temporary = std::make_unique<TemporaryAssembly>();
+                assembly_output = temporary->directory / "program";
+                assembly_output.replace_extension(
+                    axiom::assembly_file_extension(axiom::configured_assembly_syntax()));
+            }
+            if (std::filesystem::absolute(assembly_output).lexically_normal() ==
+                std::filesystem::absolute(object_output).lexically_normal())
+                throw axiom::SourceError("AOT assembly and object output paths must be different");
+            axiom::generate_aot_file(input, assembly_output, library_mode);
+            axiom::assemble_aot_file(assembly_output, object_output, toolchain);
+            std::cout << "generated " << object_output.string() << " (object only)";
+            if (keep_assembly)
+                std::cout << "; assembly retained at " << assembly_output.string();
+            std::cout << '\n';
+            return 0;
         }
 
         axiom::build_aot(input, assembly_output, object_output, linked_output, toolchain,

@@ -1,0 +1,68 @@
+#requires -Version 7.0
+param([string]$Compiler, [string]$Aot, [string]$Assembler, [string]$Linker,
+      [string]$NativeAssembler)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$directory = Join-Path ([IO.Path]::GetTempPath()) ('axiom-aot-stages-' + [guid]::NewGuid())
+[void][IO.Directory]::CreateDirectory($directory)
+try {
+    $source = Join-Path $directory 'main.ax'
+    $binary = Join-Path $directory 'main.axbin'
+    [IO.File]::WriteAllText($source, 'func main:int(){return 42;}')
+    & $Compiler $source -o $binary
+    if ($LASTEXITCODE -ne 0) { throw 'Fixture compilation failed' }
+    $before = (Get-FileHash $binary).Hash
+    $missing = Join-Path $directory 'missing-tool'
+    & $Aot --asm $binary --assembler $missing --linker $missing
+    if ($LASTEXITCODE -ne 0) { throw 'Assembly-only must not need tools' }
+    $assembly = @(Get-ChildItem $directory -File | Where-Object Extension -In @('.asm','.s'))[0]
+    if (-not (Get-Content -Raw $assembly.FullName).Contains('axiom_fn_')) { throw 'Missing native assembly' }
+    $extension = if ($IsWindows) { '.obj' } else { '.o' }
+    $defaultObject = Join-Path $directory ('main' + $extension)
+    if (Test-Path $defaultObject) { throw '--asm produced an object' }
+    & $Aot --object $binary --assembler $Assembler --linker $missing --placeholder-tools
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $defaultObject)) { throw 'Default object output failed' }
+    $customAssembly = Join-Path $directory ('custom' + $assembly.Extension)
+    & $Aot $binary --asm -o $customAssembly --assembler $missing --linker $missing
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $customAssembly)) { throw 'Custom assembly output failed' }
+    foreach ($flag in @('--object', '-obj')) {
+        $output = Join-Path $directory ($flag.TrimStart('-') + $extension)
+        & $Aot $binary $flag -o $output --assembler $Assembler --linker $missing --placeholder-tools
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $output)) { throw "$flag failed without a linker" }
+        if (Test-Path ([IO.Path]::ChangeExtension($output,$assembly.Extension))) { throw 'Temporary assembly leaked' }
+    }
+    $kept = Join-Path $directory ('kept' + $assembly.Extension)
+    & $Aot $binary --object $defaultObject --assembly $kept --assembler $Assembler --linker $missing --placeholder-tools
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $kept)) { throw 'Explicit intermediate assembly was not retained' }
+    $linked = Join-Path $directory 'linked-output'
+    $fullObject = Join-Path $directory ('full' + $extension)
+    & $Aot $binary -o $linked --object-output $fullObject --assembler $Assembler --linker $Linker --placeholder-tools
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $linked)) { throw 'Default full pipeline regressed' }
+    & $Aot $binary --asm --object
+    if ($LASTEXITCODE -eq 0) { throw 'Conflicting stages were accepted' }
+    & $Aot $binary --asm -o $binary
+    if ($LASTEXITCODE -eq 0 -or (Get-FileHash $binary).Hash -ne $before) { throw 'Input overwrite protection failed' }
+    $failed = Join-Path $directory ('failed' + $extension)
+    & $Aot $binary -obj -o $failed --assembler $missing --linker $Linker
+    if ($LASTEXITCODE -eq 0 -or (Test-Path $failed)) { throw 'Assembler failure was not propagated' }
+    if ($NativeAssembler -and (Test-Path -LiteralPath $NativeAssembler)) {
+        $native = Join-Path $directory ('native' + $extension)
+        & $Aot $binary -obj -o $native --assembler $NativeAssembler --linker $missing --system-tools
+        if ($LASTEXITCODE -ne 0 -or (Get-Item $native).Length -eq 0) { throw 'Native object-only failed' }
+    }
+    $library = Join-Path $directory 'library.ax'
+    [IO.File]::WriteAllText($library, 'export; func answer:public int(){return 42;}')
+    $libraryBinary = Join-Path $directory 'library.axbin'
+    & $Compiler $library --library -o $libraryBinary
+    if ($LASTEXITCODE -ne 0) { throw 'Library fixture failed' }
+    & $Aot $libraryBinary --asm --library --assembler $missing --linker $missing
+    if ($LASTEXITCODE -ne 0) { throw 'Library assembly-only failed' }
+    & $Aot $libraryBinary --object --library --assembler $Assembler --linker $missing --placeholder-tools
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path ([IO.Path]::ChangeExtension($libraryBinary,$extension)))) {
+        throw 'Library object-only failed'
+    }
+    Write-Host 'AOT output-stage tests passed'
+} finally {
+    Remove-Item -LiteralPath $directory -Recurse -Force
+}

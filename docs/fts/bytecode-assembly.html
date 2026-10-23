@@ -83,6 +83,34 @@ entry_function 是从零开始的函数表索引，不是代码地址、指令�
 把精力放在 .code 下的函数和代码块上。</p>
 <p>函数与指令的书写方式<br>
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~</p>
+<h4>生成可导入的字节码库</h4>
+<p><code>axbin-as --lib</code> 同时生成 AXBIN 和同名的 .symbol 文件。<br>
+这里只处理 Axiom 字节码，不是原生汇编占位工具 axiom-as。<br>
+只有以 <code>public func 名称:</code> 声明函数体的自由函数会进入符号表；<br>
+普通 <code>func 名称:</code> 仍留在字节码中供内部调用，但不会导出。</p>
+<pre><code>.axasm 1
+.program 1 7 0 0
+.function "identity" "_Fidentityii" 0 1 1 64 0 2 0
+.signature "int" "int"
+.code
+public func identity:
+    LLCL local=0
+    RET a=1</code></pre>
+<pre><code>axbin-as --lib identity.axasm -o identity.axbin</code></pre>
+<p>生成 identity.symbol，其中一行为 <code>identity|function|_Fidentityii|int|int</code>。<br>
+把这两个文件放在一起即可通过 <code>from local import identity;</code> 导入。<br>
+<code>--lib</code> 可放在输入文件前后；没有这个选项时使用 public func 会报错。</p>
+<p><code>.signature</code> 放在对应 .function 后、下一个 .function 前，且必须位于 .code 前。<br>
+第一个带引号的类型是返回类型，随后每个类型按顺序对应一个参数。<br>
+例如 <code>.signature "List&lt;byte&gt;" "str"</code> 表示接收 str 并返回 List&lt;byte&gt;。<br>
+类型使用语言本身的写法，支持内置类型、类名、数组、List、handle、container、fhandle 等；<br>
+类和枚举的定义仍须由相应库提供，签名不会自动生成类型定义。<br>
+声明的参数数目、返回类型大类和完整符号编码必须与 .function 一致，否则报错。</p>
+<p>无参数且返回内置类型（int、float、bool、str、byte、void）的导出函数可省略 .signature；<br>
+其余导出函数必须提供，避免从有歧义的符号文本推测签名。<br>
+此功能导出已定义的自由函数，不支持导出外部函数占位声明或类方法。<br>
+函数名有重载时，func 后可使用完整符号来唯一指定函数。<br>
+函数体声明必须与 .function 的 code_offset 一致；元数据的指令范围仍需准确填写。</p>
 <h4>.function 的九个字段</h4>
 <pre><code>.function "main" "_Fmaini" 0 0 0 64 0 2 0
 #         name   symbol   │ │ │  │ │ │ └─ flags
