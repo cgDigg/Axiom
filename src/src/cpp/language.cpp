@@ -32,6 +32,7 @@
 #include "axiom/os_radom.hpp"
 #include "axiom/os_sleep.hpp"
 #include "axiom/crc32.hpp"
+#include "axiom/runtime_primitives.hpp"
 #include "axiom/binary_bytes.hpp"
 #include "axiom/bitwise.hpp"
 #include "axiom/shifts.hpp"
@@ -403,8 +404,8 @@ bytecode::Constant shift_scalar(const bytecode::Constant &value, std::int64_t co
         const auto input = std::get<std::int64_t>(value);
         if (input < 0 || input > 255)
             throw SourceError("byte value outside 0..255");
-        return static_cast<std::int64_t>(
-            detail::shifted_bits(static_cast<std::uint64_t>(input), count, left, 8));
+        return static_cast<std::int64_t>(detail::runtime_byte_shift(
+            static_cast<std::uint8_t>(input), static_cast<std::uint64_t>(count), left));
     }
     case K::floating:
         return std::bit_cast<double>(detail::shifted_bits(
@@ -7393,9 +7394,11 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
     if (name == "cpp.pow")
         return std::pow(number(args.at(0)), number(args.at(1)));
     if (name == "cpp.min")
-        return std::min(std::get<std::int64_t>(args.at(0)), std::get<std::int64_t>(args.at(1)));
+        return detail::runtime_min(std::get<std::int64_t>(args.at(0)),
+                                   std::get<std::int64_t>(args.at(1)));
     if (name == "cpp.max")
-        return std::max(std::get<std::int64_t>(args.at(0)), std::get<std::int64_t>(args.at(1)));
+        return detail::runtime_max(std::get<std::int64_t>(args.at(0)),
+                                   std::get<std::int64_t>(args.at(1)));
     if (name == "cpp.to_string")
         return std::to_string(std::get<std::int64_t>(args.at(0)));
     if (name == "cpp.stoi")
@@ -8072,8 +8075,9 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 const bool byte = (i.flags & bytecode::bitnot_byte_flag) != 0;
                 if (byte && (*integer < 0 || *integer > 255))
                     throw SourceError("byte value outside 0..255");
-                Value result = checked_axiom_int(
-                    static_cast<long double>(detail::bitnot_value(*integer, byte)));
+                Value result = checked_axiom_int(static_cast<long double>(
+                    byte ? detail::runtime_byte_not(static_cast<std::uint8_t>(*integer))
+                         : detail::bitnot_value(*integer)));
                 if (i.opcode == bytecode::OpCode::BITNOT)
                     stack.push_back(std::move(result));
                 else

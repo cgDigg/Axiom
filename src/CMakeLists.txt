@@ -515,16 +515,19 @@ if(AXIOM_BUILD_RUNTIME_OBJECT)
         set(runtime_extension o)
     endif()
     set(runtime_directory "${CMAKE_CURRENT_BINARY_DIR}/runtime")
-    set(runtime_object "${runtime_directory}/crc32.${runtime_extension}")
+    set(runtime_object "${runtime_directory}/primitives.${runtime_extension}")
     add_custom_command(OUTPUT "${runtime_object}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${runtime_directory}"
         COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
-            --library -o "${runtime_directory}/crc32.axbin"
-        COMMAND $<TARGET_FILE:axiom-aot> "${runtime_directory}/crc32.axbin"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/numeric.ax"
+            --library -o "${runtime_directory}/primitives.axbin"
+        COMMAND $<TARGET_FILE:axiom-aot> "${runtime_directory}/primitives.axbin"
             --library --object -o "${runtime_object}" --system-tools
             --assembler "${AXIOM_NATIVE_ASSEMBLER}"
         DEPENDS axiomc axiom-aot "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
-        BYPRODUCTS "${runtime_directory}/crc32.axbin" "${runtime_directory}/crc32.symbol"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/numeric.ax"
+        BYPRODUCTS "${runtime_directory}/primitives.ax" "${runtime_directory}/primitives.axbin"
+            "${runtime_directory}/primitives.symbol"
         VERBATIM)
     add_custom_target(axiom_runtime_object DEPENDS "${runtime_object}")
 endif()

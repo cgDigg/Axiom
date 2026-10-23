@@ -32,6 +32,10 @@ foreach ($file in Get-ChildItem (Join-Path $Root 'src/src') -File) {
     throw "Unclassified source file: $($file.Name)"
 }
 if (-not (Test-Path (Join-Path $Root 'src/src/cpp/language.cpp')) -or
-    -not (Test-Path (Join-Path $Root 'src/src/axiom/crc32.ax'))) { throw 'Missing language source directories' }
+    -not (Test-Path (Join-Path $Root 'src/src/axiom/crc32.ax')) -or
+    -not (Test-Path (Join-Path $Root 'src/src/axiom/numeric.ax'))) { throw 'Missing runtime source files' }
+foreach ($script in @($common,$bash)) {
+    if (-not $script.Contains('runtime/primitives.')) { throw 'Runtime object path is stale' }
+}
 Write-Host 'Runtime build mode and source layout checks passed'
 exit 0

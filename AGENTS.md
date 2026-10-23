@@ -17,6 +17,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 扩展 Axiom 运行时重写：Release VM 的整数 cpp::min/max、byte 取反和 byte 左右移使用 numeric.ax，保留 C++ 输入验证与原有错误语义；CRC32 与数值源码合并为 primitives.obj/o，使用依照完整符号生成的稳定标量入口替代导出序号，Debug 保留 C++，新增全字节、移位边界、极值、非法输入及导出顺序回归。
+
 - AOT 新增显式 -O，省略整数运算 jo/范围检查但保留对象、下标及除零检查；修复 PowerShell 双横线模式被绑定到 Jobs 的问题，支持 --config；经用户确认修复可读函数头/作用域回归并保留原有唯一块名，补充 CLI 与双后端测试。
 
 - 1.12.0：运行时源码分为 src/src/cpp 和 src/src/axiom；--debug 保留 C++，--release 先构建独立 C++ 引导工具，再 AOT 编译 CRC32 纯整数内核为真实 object 后构建完整 SDK，VM CRC32 与 AXBIN 校验使用重写内核；更新 PowerShell/Bash 互斥模式、可选封装脚本处理、桥接与构建教程及双后端回归。

@@ -2300,6 +2300,25 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         output.line("xor r10d, r10d");
         output.line("jmp " + fn_label(index));
         output.end(alias);
+        const auto scalar = [](Kind kind) {
+            return kind == Kind::integer || kind == Kind::floating || kind == Kind::boolean ||
+                   kind == Kind::empty;
+        };
+        if (program.functions[index].flags == 0 && symbol.starts_with("_Faxiom_vm_") &&
+            symbol.size() <= 200 &&
+            std::all_of(symbol.begin(), symbol.end(),
+                        [](unsigned char ch) {
+                            return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                                   (ch >= '0' && ch <= '9') || ch == '_';
+                        }) &&
+            scalar(signatures[index].result) &&
+            std::all_of(signatures[index].arguments.begin(), signatures[index].arguments.end(),
+                        scalar)) {
+            const auto named = "axiom_cabi" + symbol;
+            output.begin(named, true);
+            output.line("jmp " + alias);
+            output.end(named);
+        }
         if (!output.masm) {
 #if defined(__APPLE__)
             output.text << ".globl \"_" << symbol << "\"\n\"_" << symbol << "\":\n";

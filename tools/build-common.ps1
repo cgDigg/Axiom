@@ -55,7 +55,7 @@ try {
                 & cmake --build $bootstrap --config Release --target axiom_runtime_object --parallel $Jobs
                 if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compiler/AOT or runtime object build failed' }
                 $objectExtension = if ($IsWindows) { 'obj' } else { 'o' }
-                $runtimeObject = Join-Path $bootstrap "runtime/crc32.$objectExtension"
+                $runtimeObject = Join-Path $bootstrap "runtime/primitives.$objectExtension"
                 $configure += @('-DAXIOM_RUNTIME_REWRITE=ON',"-DAXIOM_RUNTIME_REWRITE_OBJECT=$runtimeObject")
             } else {
                 $configure += '-DAXIOM_RUNTIME_REWRITE=OFF'

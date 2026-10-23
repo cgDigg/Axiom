@@ -38,7 +38,7 @@ if [[ "$configuration" == Release ]]; then
     cmake -S "$source_dir" -B "$bootstrap" -DCMAKE_BUILD_TYPE=Release \
         -DAXIOM_RUNTIME_REWRITE=OFF -DAXIOM_BUILD_RUNTIME_OBJECT=ON
     cmake --build "$bootstrap" --config Release --target axiom_runtime_object --parallel "$jobs"
-    runtime_arguments=(-DAXIOM_RUNTIME_REWRITE=ON "-DAXIOM_RUNTIME_REWRITE_OBJECT=$bootstrap/runtime/crc32.o")
+    runtime_arguments=(-DAXIOM_RUNTIME_REWRITE=ON "-DAXIOM_RUNTIME_REWRITE_OBJECT=$bootstrap/runtime/primitives.o")
 fi
 cmake -S "$source_dir" -B "$build_dir" "-DCMAKE_BUILD_TYPE=$configuration" "${runtime_arguments[@]}"
 cmake --build "$build_dir" --config "$configuration" --parallel "$jobs"
