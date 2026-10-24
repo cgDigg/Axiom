@@ -28,6 +28,12 @@ AXIOM_CORE_API int axiom_core_compile(const char *source_path, const char *outpu
 AXIOM_CORE_API int axiom_core_run(const char *binary_path, int argc, const char *const *argv,
                                   int64_t *exit_value, char *error_message, size_t error_capacity);
 
+/* Run serialized AXBIN bytes (int elements in 0..255) without a temporary file.
+   NULL library_directory uses the current directory. Inputs are borrowed. */
+AXIOM_CORE_API int axiom_core_run_list(const int *data, size_t count,
+    const char *library_directory, int argc, const char *const *argv,
+    int64_t *exit_value, char *error_message, size_t error_capacity);
+
 /* Generate a standalone C++20 source/header pair from an .axbin file. */
 AXIOM_CORE_API int axiom_core_generate_aot(const char *binary_path, const char *cpp_output_path,
                                            const char *header_output_path, char *error_message,

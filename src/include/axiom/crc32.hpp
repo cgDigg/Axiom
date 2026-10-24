@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
-#ifdef AXIOM_RUNTIME_REWRITE
+#if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
 #include "axiom/runtime_primitives.hpp"
 #endif
 
@@ -33,7 +33,7 @@ template <class ByteAt> inline std::uint32_t crc32_ieee(std::size_t length, Byte
         const auto byte = static_cast<std::uint64_t>(byte_at(index));
         if (byte > 255)
             throw std::invalid_argument("crc32 requires byte values in 0..255");
-#ifdef AXIOM_RUNTIME_REWRITE
+#if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
         crc = runtime_crc32_step(crc, static_cast<std::uint8_t>(byte));
 #else
         crc = crc32_table[(crc ^ static_cast<std::uint32_t>(byte)) & 255u] ^ (crc >> 8);

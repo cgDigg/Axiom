@@ -1,4 +1,5 @@
 #include "axiom/runtime_primitives.hpp"
+#include "axiom/crc32.hpp"
 #include <algorithm>
 #include <stdexcept>
 
@@ -21,19 +22,19 @@ extern "C" std::int64_t axiom_cabi_Faxiom_vm_find_characteriiiiii(std::int64_t f
 #endif
 
 namespace axiom::detail {
+#if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
+#define AXIOM_SELECT_KERNELS 1
+#endif
 std::uint32_t runtime_crc32_step(std::uint32_t crc, std::uint8_t byte) noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     return static_cast<std::uint32_t>(axiom_cabi_Faxiom_vm_crc32_stepiii(crc, byte));
 #else
-    crc ^= byte;
-    for (unsigned bit = 0; bit < 8; ++bit)
-        crc = (crc >> 1) ^ ((crc & 1u) ? UINT32_C(0xedb88320) : 0u);
-    return crc;
+    return crc32_table[(crc ^ byte) & 255u] ^ (crc >> 8);
 #endif
 }
 
 std::int64_t runtime_min(std::int64_t a, std::int64_t b) noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     return axiom_cabi_Faxiom_vm_miniii(a, b);
 #else
     return std::min(a, b);
@@ -41,7 +42,7 @@ std::int64_t runtime_min(std::int64_t a, std::int64_t b) noexcept {
 }
 
 std::int64_t runtime_max(std::int64_t a, std::int64_t b) noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     return axiom_cabi_Faxiom_vm_maxiii(a, b);
 #else
     return std::max(a, b);
@@ -49,7 +50,7 @@ std::int64_t runtime_max(std::int64_t a, std::int64_t b) noexcept {
 }
 
 std::uint8_t runtime_byte_not(std::uint8_t byte) noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     return static_cast<std::uint8_t>(axiom_cabi_Faxiom_vm_byte_notii(byte));
 #else
     return static_cast<std::uint8_t>(byte ^ 255u);
@@ -57,7 +58,7 @@ std::uint8_t runtime_byte_not(std::uint8_t byte) noexcept {
 }
 
 std::uint8_t runtime_byte_shift(std::uint8_t byte, std::uint64_t count, bool left) noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     // Saturation preserves the >=8 rule without passing non-Axiom integers over the ABI.
     const auto bounded = static_cast<std::int64_t>(count < 8 ? count : 8);
     return static_cast<std::uint8_t>(axiom_cabi_Faxiom_vm_byte_shiftiibi(byte, bounded, left));
@@ -68,7 +69,7 @@ std::uint8_t runtime_byte_shift(std::uint8_t byte, std::uint64_t count, bool lef
 #endif
 }
 
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
 namespace {
 std::uint32_t pack_text(std::string_view text, std::size_t start, std::size_t count) noexcept {
     std::uint32_t word{};
@@ -82,7 +83,7 @@ std::uint32_t pack_text(std::string_view text, std::size_t start, std::size_t co
 #endif
 
 int runtime_compare_text(std::string_view a, std::string_view b) noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     const auto common = std::min(a.size(), b.size());
     for (std::size_t offset = 0; offset < common;) {
         const auto count = std::min<std::size_t>(4, common - offset);
@@ -106,7 +107,7 @@ int runtime_compare_strings(const std::string &a, const std::string &b) noexcept
 
 RuntimeTextMatch runtime_find_character(std::string_view text, std::string_view pattern,
                                         std::size_t start) {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     if (!pattern.empty() && pattern.size() <= 4) {
         if (pattern.size() > text.size() || start > text.size() - pattern.size())
             return {};
@@ -140,7 +141,7 @@ RuntimeTextMatch runtime_find_character(std::string_view text, std::string_view 
 }
 
 bool runtime_uses_axiom() noexcept {
-#ifdef AXIOM_RUNTIME_REWRITE
+#ifdef AXIOM_SELECT_KERNELS
     return true;
 #else
     return false;

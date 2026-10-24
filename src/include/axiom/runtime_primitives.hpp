@@ -24,5 +24,6 @@ struct RuntimeTextMatch {
 // The Axiom backend handles 1..4-byte patterns. Other lengths retain C++ find semantics.
 RuntimeTextMatch runtime_find_character(std::string_view text, std::string_view pattern,
                                         std::size_t start = 0);
+// Reports the selected execution backend, not merely whether candidate objects are linked.
 bool runtime_uses_axiom() noexcept;
 } // namespace axiom::detail

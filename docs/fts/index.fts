@@ -41,6 +41,8 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 [ 实体标准库教程 & entity-standard-library.html ]
 [ 跨平台系统标准库（1.10.0） & system-library.html ]
 [ 路径标准库 pathlib & pathlib.html ]
+[ 实用标准库（1.13.0） & utility-libraries.html ]
+[ 运行时内核筛选（2026-10-24） & performance-runtime-kernels-20261024.html ]
 [ 轻量 INI 配置封装 & ini-library.html ]
 [ ` os ` 操作系统库 & os-library.html ]
 [ Axiom 汇编 AOT 性能测试与分析 & performance.html ]

@@ -25,6 +25,13 @@
 * ``join(left:str,right:str):str``：按宿主系统路径规则连接；右侧绝对路径可以替换左侧，
   不适合直接拼接未经验证的沙盒路径，不消除 ``..``。
 * ``error():str``：最近一次系统库操作的线程局部错误；与 ``std::system_error`` 共用。
+* ``extension(path:str):str``：最后一个扩展名（含点），archive.tar.gz 返回 .gz。
+* ``stem(path:str):str``：移除最后扩展名的文件名，archive.tar.gz 返回 archive.tar。
+* ``absolute(path:str):str``：返回基于当前目录的绝对路径并做词法规范化，不检查存在性。
+* ``is_absolute(path:str):bool``：按当前平台判断是否为绝对路径，不查询磁盘。
+
+extension/stem 遵循 std::filesystem 规则，隐藏文件 .profile 的扩展名为空。
+absolute 的词法消除 .. 不解析符号链接，不等价于 realpath，也不能用作沙盒安全检查。
 
 查询跟随符号链接；断开的链接、目标不存在或中间分量不是目录返回 false，错误为空。
 权限不足、IO 故障等返回 false 并设置错误。字符串操作失败返回空串并设置错误。

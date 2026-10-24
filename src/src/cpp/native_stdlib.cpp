@@ -972,6 +972,30 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_96(const Argument *args) 
     });
 }
 
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_97(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(path_extension(str(args[0]).c_str())));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_98(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(path_stem(str(args[0]).c_str())));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_99(const Argument *args) noexcept {
+    return guarded([&] {
+        return pointer(make_str(path_absolute(str(args[0]).c_str())));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_100(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return path_is_absolute(str(args[0]).c_str());
+    });
+}
+
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_compare(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
         const auto left = str(args[0]);

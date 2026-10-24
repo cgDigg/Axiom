@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.12.0 LANGUAGES CXX)
+project(axiom_native VERSION 1.13.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -27,6 +27,13 @@ target_link_libraries(axiom_bytecode PRIVATE axiom_asmjit)
 target_sources(axiom_bytecode PRIVATE src/cpp/debug.cpp src/cpp/jit.cpp src/cpp/jit_profile.cpp src/cpp/library_paths.cpp src/cpp/assembler.cpp src/cpp/bytecode_text.cpp)
 target_sources(axiom_bytecode PRIVATE src/cpp/runtime_primitives.cpp)
 option(AXIOM_RUNTIME_REWRITE "Link AOT-compiled Axiom runtime primitives in Release" OFF)
+option(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS "Use slower fine-grained Axiom kernels for experiments" OFF)
+if(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
+    if(NOT AXIOM_RUNTIME_REWRITE)
+        message(FATAL_ERROR "Experimental kernels require AXIOM_RUNTIME_REWRITE")
+    endif()
+    target_compile_definitions(axiom_bytecode PUBLIC "$<$<CONFIG:Release>:AXIOM_RUNTIME_EXPERIMENTAL_KERNELS=1>")
+endif()
 set(AXIOM_RUNTIME_REWRITE_OBJECT "" CACHE FILEPATH "Axiom runtime object produced by bootstrap tools")
 if(AXIOM_RUNTIME_REWRITE)
     if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR NOT CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64|x64)$")
@@ -45,6 +52,9 @@ add_test(NAME runtime_rewrite_backend COMMAND runtime_rewrite_tests)
 add_executable(runtime_text_tests tools/tests/runtime_text_tests.cpp)
 target_link_libraries(runtime_text_tests PRIVATE axiom_bytecode)
 add_test(NAME runtime_text_backend COMMAND runtime_text_tests)
+add_executable(runtime_kernel_bench tools/tests/runtime_kernel_bench.cpp)
+target_link_libraries(runtime_kernel_bench PRIVATE axiom_bytecode)
+add_test(NAME runtime_kernel_equivalence COMMAND runtime_kernel_bench --check)
 add_executable(axbin-as tools/axbin_as.cpp)
 target_link_libraries(axbin-as PRIVATE axiom_bytecode)
 install(TARGETS axbin-as RUNTIME DESTINATION bin)
@@ -78,6 +88,24 @@ set_target_properties(axiom_core PROPERTIES OUTPUT_NAME AxiomCore)
 target_compile_definitions(axiom_core PRIVATE AXIOM_CORE_BUILD)
 target_include_directories(axiom_core PUBLIC include)
 target_link_libraries(axiom_core PRIVATE axiom_bytecode)
+add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h"
+    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/dump_program.ax"
+        -o "${CMAKE_CURRENT_BINARY_DIR}/dump_program.axbin"
+    COMMAND $<TARGET_FILE:axbin-dump> --list "${CMAKE_CURRENT_BINARY_DIR}/dump_program.axbin"
+        -o "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h"
+    DEPENDS axiomc axbin-dump "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/dump_program.ax"
+    VERBATIM)
+add_executable(run_list_c_test tools/tests/run_list_c_test.c "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h")
+target_include_directories(run_list_c_test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" include)
+target_link_libraries(run_list_c_test PRIVATE axiom_core)
+add_test(NAME core_run_list_and_c_dump COMMAND run_list_c_test)
+add_test(NAME dump_list_cli COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+    "-DDUMP=$<TARGET_FILE:axbin-dump>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/dump_list_test.cmake")
+if(MSVC)
+    target_compile_options(run_list_c_test PRIVATE /W4 /utf-8)
+else()
+    target_compile_options(run_list_c_test PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 if(MSVC)
     target_compile_options(axiom_bytecode PRIVATE /W4 /utf-8 /permissive- /MP)
 else()
@@ -122,6 +150,12 @@ add_custom_target(axiom_pathlib_library ALL
     BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin"
         "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.symbol"
     VERBATIM)
+foreach(module text numbers encoding hash)
+    add_custom_command(TARGET axiom_pathlib_library POST_BUILD
+        COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/${module}.ax"
+            --library -o "${CMAKE_CURRENT_BINARY_DIR}/std/${module}.axbin"
+        VERBATIM)
+endforeach()
 add_executable(pathlib_tests tools/tests/pathlib_tests.cpp)
 target_link_libraries(pathlib_tests PRIVATE axiom_bytecode AxiomStd)
 if(MSVC)
@@ -554,6 +588,7 @@ if(AXIOM_BUILD_RUNTIME_OBJECT)
         COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/numeric.ax"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/text.ax"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/classify.ax"
             --library -o "${runtime_directory}/primitives.axbin"
         COMMAND $<TARGET_FILE:axiom-aot> "${runtime_directory}/primitives.axbin"
             --library --object -o "${runtime_object}" --system-tools
@@ -561,6 +596,7 @@ if(AXIOM_BUILD_RUNTIME_OBJECT)
         DEPENDS axiomc axiom-aot "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/crc32.ax"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/numeric.ax"
             "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/text.ax"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/axiom/classify.ax"
         BYPRODUCTS "${runtime_directory}/primitives.ax" "${runtime_directory}/primitives.axbin"
             "${runtime_directory}/primitives.symbol"
         VERBATIM)

@@ -10,5 +10,9 @@ namespace std {
         func parent:public str(path:str){return AxiomStd::path_parent(path);}
         func join:public str(left:str,right:str){return AxiomStd::path_join(left,right);}
         func error:public str(){return AxiomStd::system_error();}
+        func extension:public str(path:str){return AxiomStd::path_extension(path);}
+        func stem:public str(path:str){return AxiomStd::path_stem(path);}
+        func absolute:public str(path:str){return AxiomStd::path_absolute(path);}
+        func is_absolute:public bool(path:str){return AxiomStd::path_is_absolute(path);}
     }
 }

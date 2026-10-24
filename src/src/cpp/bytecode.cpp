@@ -1,5 +1,6 @@
 #include "axiom/bytecode.hpp"
-#ifdef AXIOM_RUNTIME_REWRITE
+#include "axiom/crc32.hpp"
+#if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
 #include "axiom/runtime_primitives.hpp"
 #endif
 #include <algorithm>
@@ -74,13 +75,10 @@ std::uint32_t crc32(const std::vector<std::uint8_t> &value, std::size_t offset =
     size = std::min(size, value.size() - offset);
     std::uint32_t crc = 0xffffffffu;
     for (std::size_t i = offset; i < offset + size; ++i) {
-#ifdef AXIOM_RUNTIME_REWRITE
+#if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
         crc = axiom::detail::runtime_crc32_step(crc, value[i]);
 #else
-        crc ^= value[i];
-        for (int bit = 0; bit < 8; ++bit)
-            crc = (crc >> 1) ^
-                  (0xedb88320u & static_cast<std::uint32_t>(-(static_cast<int>(crc & 1))));
+        crc = axiom::detail::crc32_table[(crc ^ value[i]) & 255u] ^ (crc >> 8);
 #endif
     }
     return ~crc;

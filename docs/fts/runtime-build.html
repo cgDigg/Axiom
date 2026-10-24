@@ -13,13 +13,20 @@
 同目录的内部头文件和 compile_time.inc 随实现一起移动。<br>
 <code>src/src/axiom/</code> 保存可独立 AOT 编译的运行时算法。<br>
 对外 C++ 头文件仍位于 <code>src/include/axiom/</code>。</p>
-<p>已迁移的纯标量内核包括：</p>
+<p>已实现的 Axiom 候选纯标量内核包括：</p>
+<p>1.13.0 性能策略覆盖以下历史默认选择：Release 仍编译并验证 Axiom 候选 object，<br>
+但默认使用更快的 C++ 数值<em>字节</em>扫描实现和 CRC 查表。仅显式配置<br>
+<code>-DAXIOM_RUNTIME_EXPERIMENTAL_KERNELS=ON</code> 才选择细粒度 Axiom 桥接；<br>
+该选项要求 AXIOM_RUNTIME_REWRITE=ON，且只作用于 Release。<br>
+候选新增 classify.ax（十六进制数字和 UTF-8 首字节宽度，不是完整 UTF-8 校验器）。<br>
+完整输入域、微基准方法和结果见 <a href="performance-runtime-kernels-20261024.html">performance-runtime-kernels-20261024</a>。</p>
 <ul>
-<li>crc32.ax：CRC-32/IEEE 单字节更新，供 Release VM 的 cpp::crc32 和 AXBIN 校验使用。</li>
+<li>crc32.ax：CRC-32/IEEE 单字节更新，供实验选项下的 Release VM 与 AXBIN 校验使用。</li>
 <li>numeric.ax：整数 cpp::min/max、8 位 byte 取反，以及 byte 左右移。</li>
 <li>text.ax：字符字节序列查找、按字节比较，以及匹配后的下一段起点计算。</li>
 </ul>
-<p>Debug 继续使用 C++ 算法。输入验证、列表访问、内存管理和异常仍由 C++ 负责。<br>
+<p>Debug 和默认 Release 使用 C++ 算法；仅实验选项使用候选 Axiom 内核。<br>
+输入验证、列表访问、内存管理和异常仍由 C++ 负责。<br>
 min/max 保留有符号比较、相等输入及整数上下界的行为，不增加 float 重载。<br>
 byte 取反只翻转低 8 位；左移丢弃移出位，右移补零，非负移位计数达到 8 即返回 0。<br>
 负计数和不在 0 到 255 内的 byte 输入仍由宿主拒绝，不改变错误信息。<br>
@@ -44,7 +51,7 @@ Jobs 和 Bash 的数字参数仍控制并行编译数。<br>
 <p>Release 的执行顺序固定如下：</p>
 <ol>
 <li>在总构建缓存的 bootstrap 子目录中配置 C++ 后端，构建引导版 axiomc、axiom-aot 及其必要依赖。</li>
-<li>引导编译器将 crc32.ax、numeric.ax 和 text.ax 合并为 primitives.ax，再生成库 AXBIN 和 .symbol；引导 AOT 用真实汇编器生成 primitives.obj（Windows）或 primitives.o（Linux/macOS），不链接可执行程序。</li>
+<li>引导编译器将 crc32.ax、numeric.ax、text.ax 和 classify.ax 合并为 primitives.ax，再生成库 AXBIN 和 .symbol；引导 AOT 用真实汇编器生成 primitives.obj（Windows）或 primitives.o（Linux/macOS），不链接可执行程序。</li>
 <li>配置最终 Release 构建，把 object 纳入 axiom_bytecode，再链接完整 SDK、工具和测试；SDK 的共享库仍为 AxiomCore。</li>
 <li>运行测试，成功后安装并清理本次构建缓存。失败时保留缓存用于诊断，不自动改用 C++ 掩盖失败。</li>
 </ol>

@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>40. 实用标准库与进程扩展 &#8212; Axiom  documentation</title>
+    <title>42. 实用标准库与进程扩展 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="prev" title="39. AxiomCore 动态链接库" href="dynamic-library.html" />
+    <link rel="prev" title="41. AxiomCore 动态链接库" href="dynamic-library.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -33,13 +33,13 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">40. </span>实用标准库与进程扩展<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">42. </span>实用标准库与进程扩展<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章介绍 <code class="docutils literal notranslate"><span class="pre">src/std/</span></code> 中新增的 <code class="docutils literal notranslate"><span class="pre">text.ax</span></code>、<code class="docutils literal notranslate"><span class="pre">numbers.ax</span></code>、
 <code class="docutils literal notranslate"><span class="pre">collections.ax</span></code> 和 <code class="docutils literal notranslate"><span class="pre">process.ax</span></code>。所有公开包装都位于
 <code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间。前三个模块用 Axiom 编写，可以由 VM 或原生汇编 AOT
 执行；进程模块使用独立的 C++ 动态库，不把命令执行实现放进 VM。</p>
 <section id="id2">
-<h2><span class="section-number">40.1. </span>导入与示例<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.1. </span>导入与示例<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>先构建模块，再编译使用它们的程序：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import text;
 from std import numbers;
@@ -60,7 +60,7 @@ func main:int() {
 <code class="docutils literal notranslate"><span class="pre">str</span></code>，使用 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code> 或无后缀的字面量。</p>
 </section>
 <section id="text">
-<h2><span class="section-number">40.2. </span>文本工具 Text<a class="headerlink" href="#text" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.2. </span>文本工具 Text<a class="headerlink" href="#text" title="Link to this heading">¶</a></h2>
 <p>以下均为 <code class="docutils literal notranslate"><span class="pre">std::Text</span></code> 的静态方法，索引和长度按照底层字符串的字节计算，
 不是 Unicode 字符或字素序号。对 UTF-8 文本切片时，应由调用者保证边界完整。</p>
 <ul class="simple">
@@ -84,7 +84,7 @@ value middle:string = std::Text::slice("hello"S, 1, 3);
 不应把它们当作大文本专用的高性能算法。</p>
 </section>
 <section id="numbers">
-<h2><span class="section-number">40.3. </span>数值工具 Numbers<a class="headerlink" href="#numbers" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.3. </span>数值工具 Numbers<a class="headerlink" href="#numbers" title="Link to this heading">¶</a></h2>
 <p>以下均为 <code class="docutils literal notranslate"><span class="pre">std::Numbers</span></code> 的静态方法，不修改输入列表。</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">clamp(number:int,</span> <span class="pre">lower:int,</span> <span class="pre">upper:int):int</span></code>：限制在闭区间内，lower 大于 upper 时抛出 Error。</p></li>
@@ -96,7 +96,7 @@ value middle:string = std::Text::slice("hello"S, 1, 3);
 </ul>
 </section>
 <section id="id3">
-<h2><span class="section-number">40.4. </span>栈与队列<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.4. </span>栈与队列<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">std::IntStack()</span></code> 存储 int，遵循后进先出；<code class="docutils literal notranslate"><span class="pre">std::StringQueue()</span></code>
 存储 string，遵循先进先出。这是两个具体类型，不是泛型类。</p>
 <ul class="simple">
@@ -116,7 +116,7 @@ value snapshot:List&lt;string&gt; = queue.to_list();
 </div>
 </section>
 <section id="process">
-<h2><span class="section-number">40.5. </span>进程工具 Process<a class="headerlink" href="#process" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.5. </span>进程工具 Process<a class="headerlink" href="#process" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">process.ax</span></code> 导入 <code class="docutils literal notranslate"><span class="pre">axiom_process</span></code> C 扩展，对外提供以下静态方法：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">std::Process::run(command:str):int</span></code>：通过系统 shell 执行命令并等待，返回退出码；空命令或无法启动返回 -1。Windows 使用系统 cmd.exe，Unix 使用系统 shell；Unix 信号退出返回 128 加信号号。</p></li>
@@ -142,7 +142,7 @@ Unix 分离子进程并将标准输入输出连接到 /dev/null，Windows 不创
 无需链接 Axiom VM 或编译器。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">40.6. </span>构建脚本<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.6. </span>构建脚本<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>在仓库根目录用 PowerShell 执行：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">std</span><span class="p">/</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span>
 <span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">std</span><span class="p">/</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Native</span>
@@ -179,7 +179,7 @@ Linux 与 macOS 使用系统 as、ld。只能使用与编译 AOT 工具时选择
 已有 group.ax、error.ax 不在默认列表内；可显式选取，但必须保证其源码自身能编译。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">40.7. </span>部署与执行边界<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.7. </span>部署与执行边界<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>编译器优先从工具旁边的 std 目录查询库，也可用 <code class="docutils literal notranslate"><span class="pre">-I</span></code> 指定目录。
 运行器从应用 .axbin 所在目录解析依赖，因此使用二进制模块时，必须将其 .axbin
 及间接依赖 DLL/.so 放在应用目录；.symbol 和头文件只在编译阶段需要。
@@ -196,7 +196,7 @@ VM 会按上述边界抛出 Error；当前原生 AOT 的 throw/异常分支属�
 脚本会拒绝同时选择 process 和 Aot；其 C++ DLL/.so 本身是独立原生代码。</p>
 </section>
 <section id="id6">
-<h2><span class="section-number">40.8. </span>回归测试<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.8. </span>回归测试<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>CMake/CTest 新增 <code class="docutils literal notranslate"><span class="pre">practical_standard_library</span></code>、
 <code class="docutils literal notranslate"><span class="pre">process_cpp_extension</span></code>、<code class="docutils literal notranslate"><span class="pre">practical_stdlib_aot_execution</span></code>，
 Windows 还运行 <code class="docutils literal notranslate"><span class="pre">standard_library_build_script</span></code>。覆盖源码和仅二进制导入、
@@ -205,7 +205,7 @@ Windows 还运行 <code class="docutils literal notranslate"><span class="pre">s
 失败时不发布、无临时目录残留及保留已有文件。</p>
 </section>
 <section id="id7">
-<h2><span class="section-number">40.9. </span>系统接口参考<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">42.9. </span>系统接口参考<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>实现采用 Windows CreateProcessW 与 POSIX 进程接口：
 <a class="reference external" href="https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw">https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw</a>
 以及 <a class="reference external" href="https://man7.org/linux/man-pages/man2/pipe.2.html">https://man7.org/linux/man-pages/man2/pipe.2.html</a> 和
@@ -269,26 +269,28 @@ Windows 还运行 <code class="docutils literal notranslate"><span class="pre">s
 <li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">27. 实体标准库教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">29. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">30. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">31. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">32. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">33. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">34. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">35. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">36. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">37. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">38. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">39. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">40. 实用标准库与进程扩展</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">40.1. 导入与示例</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#text">40.2. 文本工具 Text</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#numbers">40.3. 数值工具 Numbers</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">40.4. 栈与队列</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#process">40.5. 进程工具 Process</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">40.6. 构建脚本</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">40.7. 部署与执行边界</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">40.8. 回归测试</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">40.9. 系统接口参考</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">30. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">31. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">32. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">33. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">34. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">35. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">36. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">37. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">38. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">39. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">40. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">41. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">42. 实用标准库与进程扩展</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">42.1. 导入与示例</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#text">42.2. 文本工具 Text</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#numbers">42.3. 数值工具 Numbers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">42.4. 栈与队列</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#process">42.5. 进程工具 Process</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">42.6. 构建脚本</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">42.7. 部署与执行边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">42.8. 回归测试</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">42.9. 系统接口参考</a></li>
 </ul>
 </li>
 </ul>
@@ -297,7 +299,7 @@ Windows 还运行 <code class="docutils literal notranslate"><span class="pre">s
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="dynamic-library.html" title="previous chapter"><span class="section-number">39. </span>AxiomCore 动态链接库</a></li>
+      <li>Previous: <a href="dynamic-library.html" title="previous chapter"><span class="section-number">41. </span>AxiomCore 动态链接库</a></li>
   </ul></li>
 </ul>
 </div>

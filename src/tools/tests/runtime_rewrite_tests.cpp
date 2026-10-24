@@ -10,7 +10,7 @@
 
 int main() {
     using namespace axiom::detail;
-#ifdef AXIOM_RUNTIME_REWRITE
+#if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
     if (!runtime_uses_axiom())
         throw std::runtime_error("Release did not select Axiom runtime");
 #else

@@ -29,7 +29,13 @@ func main:int(){
 <p>不适合直接拼接未经验证的沙盒路径，不消除 <code>..</code>。</p>
 <ul>
 <li><code>error():str</code>：最近一次系统库操作的线程局部错误；与 <code>std::system_error</code> 共用。</li>
+<li><code>extension(path:str):str</code>：最后一个扩展名（含点），archive.tar.gz 返回 .gz。</li>
+<li><code>stem(path:str):str</code>：移除最后扩展名的文件名，archive.tar.gz 返回 archive.tar。</li>
+<li><code>absolute(path:str):str</code>：返回基于当前目录的绝对路径并做词法规范化，不检查存在性。</li>
+<li><code>is_absolute(path:str):bool</code>：按当前平台判断是否为绝对路径，不查询磁盘。</li>
 </ul>
+<p>extension/stem 遵循 std::filesystem 规则，隐藏文件 .profile 的扩展名为空。<br>
+absolute 的词法消除 .. 不解析符号链接，不等价于 realpath，也不能用作沙盒安全检查。</p>
 <p>查询跟随符号链接；断开的链接、目标不存在或中间分量不是目录返回 false，错误为空。<br>
 权限不足、IO 故障等返回 false 并设置错误。字符串操作失败返回空串并设置错误。<br>
 每次操作清除上一次错误，<code>error()</code> 本身不清除；请立即读取它以区分不存在和失败。<br>

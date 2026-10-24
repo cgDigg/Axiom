@@ -12,6 +12,13 @@ foreach(required std/pathlib.ax std/pathlib.axbin std/pathlib.symbol include/Axi
         message(FATAL_ERROR "Package missing: ${required}")
     endif()
 endforeach()
+foreach(module text numbers encoding hash)
+    foreach(suffix ax axbin symbol)
+        if(NOT EXISTS "${package}/bin/std/${module}.${suffix}")
+            message(FATAL_ERROR "Package missing ${module}.${suffix}")
+        endif()
+    endforeach()
+endforeach()
 execute_process(COMMAND "${TEST_EXE}" "${package}/bin/${STDLIB_NAME}"
     "${package}/bin/std/pathlib.axbin" RESULT_VARIABLE result)
 if(NOT result EQUAL 0)

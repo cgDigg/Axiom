@@ -110,7 +110,8 @@ std::optional<unsigned> system_builtin(const bytecode::Function &function) {
         "message_boxssii",  "system_errors",    "config_getsssss",     "config_intsssii",
         "config_boolsssbb", "config_setssssb",  "config_set_intsssib", "config_set_boolsssbb",
         "config_hassssb",   "config_erasesssb", "path_existssb",       "path_is_filesb",
-        "path_is_dirsb",    "path_filenamess",  "path_parentss",       "path_joinsss"};
+        "path_is_dirsb",    "path_filenamess",  "path_parentss",       "path_joinsss",
+        "path_extensionss", "path_stemss",      "path_absolutess",     "path_is_absolutesb"};
     for (unsigned index = 0; index < std::size(symbols); ++index)
         if (function.symbol == std::string("_NI_CAxiomStd_____F") + symbols[index])
             return 81 + index;

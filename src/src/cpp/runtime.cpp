@@ -106,6 +106,47 @@ extern "C" int axiom_core_run(const char *binary_path, int argc, const char *con
         error_message, error_capacity);
 }
 
+extern "C" int axiom_core_run_list(const int *data, size_t count, const char *library_directory,
+                                   int argc, const char *const *argv, int64_t *exit_value,
+                                   char *error_message, size_t error_capacity) {
+    return guarded(
+        [&] {
+            if (!data || count == 0)
+                throw axiom::SourceError("bytecode list is empty");
+            // Bound foreign input before allocating; AXBIN decoding performs all structure checks.
+            if (count > 64u * 1024u * 1024u)
+                throw axiom::SourceError("bytecode list exceeds 64 MiB");
+            if (argc < 0 || (argc != 0 && !argv))
+                throw axiom::SourceError("invalid argument list");
+            std::vector<std::string> arguments;
+            for (int index = 0; index < argc; ++index) {
+                if (!argv[index])
+                    throw axiom::SourceError("argv contains a null argument");
+                arguments.emplace_back(argv[index]);
+            }
+            std::vector<std::uint8_t> bytes;
+            bytes.reserve(count);
+            for (size_t index = 0; index < count; ++index) {
+                if (data[index] < 0 || data[index] > 255)
+                    throw axiom::SourceError("bytecode list element must be in 0..255");
+                bytes.push_back(static_cast<std::uint8_t>(data[index]));
+            }
+            const auto directory = library_directory ? std::filesystem::absolute(library_directory)
+                                                     : std::filesystem::current_path();
+            const auto result = axiom::ExecutionEngine(axiom::bytecode::decode(bytes), directory,
+                                                       std::move(arguments))
+                                    .call("main");
+            std::int64_t code{};
+            if (const auto *value = std::get_if<std::int64_t>(&result))
+                code = *value;
+            else if (!std::holds_alternative<std::monostate>(result))
+                throw axiom::SourceError("main must return int, byte, or void");
+            if (exit_value)
+                *exit_value = code;
+        },
+        error_message, error_capacity);
+}
+
 extern "C" int axiom_core_generate_aot(const char *binary_path, const char *assembly_output_path,
                                        const char *object_output_path,
                                        const char *linked_output_path, const char *assembler_path,

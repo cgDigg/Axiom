@@ -144,6 +144,46 @@ Axiom::Bool _Fpath_existssb(Axiom::Str path) {
     return path_exists(path);
 }
 
+Axiom::Str path_extension(Axiom::Str path) {
+    return guard<Axiom::Str>("", [&] {
+        return path_result(utf8Path(path).extension());
+    });
+}
+
+Axiom::Str path_stem(Axiom::Str path) {
+    return guard<Axiom::Str>("", [&] {
+        return path_result(utf8Path(path).stem());
+    });
+}
+
+Axiom::Str path_absolute(Axiom::Str path) {
+    return guard<Axiom::Str>("", [&] {
+        return path_result(std::filesystem::absolute(utf8Path(path)).lexically_normal());
+    });
+}
+
+Axiom::Bool path_is_absolute(Axiom::Str path) {
+    return guard(false, [&] {
+        return utf8Path(path).is_absolute();
+    });
+}
+
+Axiom::Str _Fpath_extensionss(Axiom::Str path) {
+    return path_extension(path);
+}
+
+Axiom::Str _Fpath_stemss(Axiom::Str path) {
+    return path_stem(path);
+}
+
+Axiom::Str _Fpath_absolutess(Axiom::Str path) {
+    return path_absolute(path);
+}
+
+Axiom::Bool _Fpath_is_absolutesb(Axiom::Str path) {
+    return path_is_absolute(path);
+}
+
 Axiom::Bool _Fpath_is_filesb(Axiom::Str path) {
     return path_is_file(path);
 }

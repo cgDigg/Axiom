@@ -1,0 +1,2 @@
+import os;
+func main:int(){return os::argv().size()+40;}

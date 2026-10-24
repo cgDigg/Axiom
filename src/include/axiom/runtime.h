@@ -34,6 +34,13 @@ AXIOM_CORE_API int axiom_core_compile(const char *source_path, const char *outpu
 AXIOM_CORE_API int axiom_core_run(const char *binary_path, int argc, const char *const *argv,
                                   int64_t *exit_value, char *error_message, size_t error_capacity);
 
+/* Run serialized AXBIN bytes in memory. Each int must be in 0..255.
+   library_directory is optional (NULL uses the current directory).
+   Data and argv are borrowed only for this call; no temporary file is created. */
+AXIOM_CORE_API int axiom_core_run_list(const int *data, size_t count,
+    const char *library_directory, int argc, const char *const *argv,
+    int64_t *exit_value, char *error_message, size_t error_capacity);
+
 /* Generate assembly, invoke the assembler, and invoke the linker for an .axbin file. */
 AXIOM_CORE_API int
 axiom_core_generate_aot(const char *binary_path, const char *assembly_output_path,

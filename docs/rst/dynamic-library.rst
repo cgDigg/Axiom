@@ -21,10 +21,47 @@ Windows 会生成 ``AxiomCore.dll`` 和供链接使用的 ``AxiomCore.lib``；Li
 C 接口
 ------
 
+内存运行与 C 数组
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: console
+
+   axbin-dump --list program.axbin -o program.h
+
+``--list``（兼容 ``-list``）导出完整原始 AXBIN 文件字节，生成
+``static const int axiom_program[]`` 和 ``size_t axiom_program_count``，
+不是 OpCode 号列表。不指定 -o 时写到标准输出；-o 只用于 list 模式，禁止覆盖输入。
+生成文件可直接用 C 或 C++ 编译，不需要手工编辑或把字节码保存为临时文件。
+
+.. code-block:: c
+
+   #include <axiom/runtime.h>
+   #include "program.h"
+   int main(void) {
+       const char *args[] = {"hello"};
+       int64_t result = 0;
+       char error[512];
+       int status = axiom_core_run_list(axiom_program, axiom_program_count,
+           NULL, 1, args, &result, error, sizeof error);
+       return status ? 1 : (int)result;
+   }
+
+完整签名为 ``axiom_core_run_list(const int *data,size_t count,const char *library_directory,
+int argc,const char *const *argv,int64_t *exit_value,char *error_message,size_t error_capacity)``。
+count 是元素数，范围 1～64 MiB；每个 int 必须在 0～255 内。
+library_directory 为 NULL 时使用当前工作目录；显式目录用于解析 AXBIN/动态库依赖。
+数组和参数只在调用期间借用，宿主应提供真实有效且足够长的缓冲区；接口不能验证原生指针。
+数据经过与文件输入相同的解码、CRC 和字节码验证，不能绕过语言类型或指令检查。
+成功返回 0 并写入 main 返回值；失败非零，exit_value 保持原值。
+exit_value 和错误缓冲区允许为 NULL；非空错误缓冲区在容量大于零时保证以 NUL 结尾。
+传给 os::argv() 的仍是字符串参数，不是 int 数组内容。
+已有 axiom_core_run 文件入口保持兼容；新函数不生成 AXDB 源码映射，也不新增运行模式选项。
+
 动态库提供不依赖 C++ 名字修饰的稳定 C 接口：
 
 * ``axiom_core_compile``：把 ``.ax`` 源码编译为 ``.axbin``；
 * ``axiom_core_run``：装载并运行 ``.axbin``，可传入 ``os::argv()`` 参数；
+* ``axiom_core_run_list``：从 int 数组装载完整 AXBIN 字节，不创建临时文件；
 * ``axiom_core_aot_assembly_syntax``：取得构建时选择的 ``masm`` 或 ``gas``；
 * ``axiom_core_aot_assembly_extension``：取得对应的 ``.asm`` 或 ``.s``；
 * ``axiom_core_generate_aot``：生成汇编并调用指定的汇编器与链接器；
