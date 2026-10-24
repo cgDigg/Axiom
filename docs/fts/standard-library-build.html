@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>独立编译标准库</h2>
+<p>标准库编译脚本统一放在仓库根目录的 <code>tools</code>，<code>src/std</code> 只存放库源码。<br>
+PowerShell 和 Bash 共用 <code>compile-stdlib.cmake</code>，避免维护不同的编译逻辑。<br>
+独立编译需要已经构建好的 SDK、CMake，以及对应平台的 AxiomStd 动态库。<br>
+脚本不会重新构建编译器或原生动态库。</p>
+<p>PowerShell 7 入口::</p>
+<p>.<em>tools</em>compile-stdlib.ps1<br>
+.<em>tools</em>compile-stdlib.ps1 -Compiler .<em>src</em>dist<em>bin</em>axiomc.exe -LibraryDirectory .<em>src</em>dist<em>bin -OutputDirectory .</em>out/std</p>
+<p>Bash 入口（不依赖 PowerShell）::</p>
+<p>bash tools/compile-stdlib.sh<br>
+bash tools<em>compile-stdlib.sh --compiler .</em>src<em>dist</em>bin<em>axiomc --library-directory .</em>src<em>dist</em>bin --output .<em>out</em>std</p>
+<p>默认使用 <code>src/dist/bin</code> 内的编译器和库搜索目录，产物放在其中的 <code>std</code>。<br>
+脚本自身的位置不依赖当前工作目录；显式传入的相对路径以调用目录为准。<br>
+带空格的路径需要使用引号。</p>
+<h3>模块与安全检查</h3>
+<p><code>tools/stdlib-modules.txt</code> 每行一个模块名，按依赖顺序编译，默认包含<br>
+<code>pathlib</code>、<code>text</code>、<code>numbers</code>、<code>encoding</code>、<code>hash</code>。<br>
+空行和以 <code>#</code> 开头的行会被忽略。重复、非法名称、缺少源码和空清单会报错。<br>
+PowerShell 可使用 <code>-Manifest</code>、<code>-SourceDirectory</code>；Bash 对应<br>
+<code>--manifest</code>、<code>--source</code> 来指定其他清单和源码目录。</p>
+<p>也可以直接调用共用入口::</p>
+<p>cmake -DCOMPILER=<em>sdk</em>bin<em>axiomc -DSOURCE_DIRECTORY=</em>repo<em>src</em>std -DLIBRARY_DIRECTORY=<em>sdk</em>bin -DOUTPUT_DIRECTORY=<em>out</em>std -P tools/compile-stdlib.cmake</p>
+<p>输出包括 <code>.axbin</code>、<code>.symbol</code>，以及编译器生成的可选 <code>.axdb</code>。<br>
+同一输出目录有进程锁，不允许同时编译。输出目录不能是源码目录。<br>
+所有模块先在临时目录编译，全部成功后才发布；编译失败不替换旧库，保留临时目录用于诊断。<br>
+发布时的多文件复制不是原子事务，因此不要同时运行依赖这些正在更新的库的程序。<br>
+成功后只清理本次临时目录，以及相应模块已过期的调试文件，不删除其他模块。</p>
+<h3>总构建与打包</h3>
+<p>总构建在全部原生 SDK、工具和测试程序完成后调用同一个 CMake 脚本，<br>
+不再调用 <code>src/std/compile.ps1</code>，也不要求 Linux 安装 PowerShell。<br>
+<code>axiom_system_library</code> 是统一目标，<code>axiom_pathlib_library</code> 保留为兼容目标。<br>
+标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。</p>
+</body>
+</html>

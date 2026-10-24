@@ -129,36 +129,22 @@ set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
 target_include_directories(sample PRIVATE Clib/include)
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1")
-find_program(AXIOM_STDLIB_PWSH NAMES pwsh REQUIRED)
 add_custom_target(axiom_system_library ALL
-    COMMAND "${AXIOM_STDLIB_PWSH}" -NoProfile -File "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1"
-        -Compiler $<TARGET_FILE:axiomc> -OutputDirectory "${CMAKE_CURRENT_BINARY_DIR}/std"
-        -IncludeDirectory "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include"
-    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/compile.ps1"
+    COMMAND "${CMAKE_COMMAND}" "-DCOMPILER=$<TARGET_FILE:axiomc>"
+        "-DSOURCE_DIRECTORY=${CMAKE_CURRENT_SOURCE_DIR}/std"
+        "-DLIBRARY_DIRECTORY=$<TARGET_FILE_DIR:AxiomStd>"
+        "-DOUTPUT_DIRECTORY=${CMAKE_CURRENT_BINARY_DIR}/std"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/../tools/compile-stdlib.cmake"
+    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/../tools/compile-stdlib.cmake"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tools/stdlib-modules.txt"
     VERBATIM)
-else()
-    add_custom_target(axiom_system_library)
-    message(STATUS "Axiom standard-library packaging skipped: std/compile.ps1 is absent")
-endif()
 install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std/" DESTINATION bin/std
     OPTIONAL FILES_MATCHING PATTERN "*.axbin" PATTERN "*.symbol" PATTERN "*.axdb")
-add_custom_target(axiom_pathlib_library ALL
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/std"
-    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/pathlib.ax"
-        --library -I "$<TARGET_FILE_DIR:AxiomStd>"
-        -o "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin"
-    DEPENDS axiomc AxiomStd "${CMAKE_CURRENT_SOURCE_DIR}/std/pathlib.ax"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../stdlib/include/AxiomStd.hpp"
-    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.axbin"
-        "${CMAKE_CURRENT_BINARY_DIR}/std/pathlib.symbol"
-    VERBATIM)
-foreach(module text numbers encoding hash)
-    add_custom_command(TARGET axiom_pathlib_library POST_BUILD
-        COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/std/${module}.ax"
-            --library -o "${CMAKE_CURRENT_BINARY_DIR}/std/${module}.axbin"
-        VERBATIM)
-endforeach()
+add_custom_target(axiom_pathlib_library DEPENDS axiom_system_library)
+add_test(NAME standalone_stdlib_scripts COMMAND "${CMAKE_COMMAND}"
+    "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/.." "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+    "-DCOMPILER=$<TARGET_FILE:axiomc>" "-DLIBRARY_DIRECTORY=$<TARGET_FILE_DIR:AxiomStd>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/stdlib_scripts_test.cmake")
 add_executable(pathlib_tests tools/tests/pathlib_tests.cpp)
 target_link_libraries(pathlib_tests PRIVATE axiom_bytecode AxiomStd)
 if(MSVC)

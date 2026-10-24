@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>31. 独立编译标准库 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="32. 运行时内核筛选（2026-10-24）" href="performance-runtime-kernels-20261024.html" />
+    <link rel="prev" title="30. 实用标准库（1.13.0）" href="utility-libraries.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1><span class="section-number">31. </span>独立编译标准库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>标准库编译脚本统一放在仓库根目录的 <code class="docutils literal notranslate"><span class="pre">tools</span></code>，<code class="docutils literal notranslate"><span class="pre">src/std</span></code> 只存放库源码。
+PowerShell 和 Bash 共用 <code class="docutils literal notranslate"><span class="pre">compile-stdlib.cmake</span></code>，避免维护不同的编译逻辑。
+独立编译需要已经构建好的 SDK、CMake，以及对应平台的 AxiomStd 动态库。
+脚本不会重新构建编译器或原生动态库。</p>
+<p>PowerShell 7 入口:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">ps1</span>
+<span class="o">./</span><span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">ps1</span> <span class="o">-</span><span class="n">Compiler</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">axiomc</span><span class="o">.</span><span class="n">exe</span> <span class="o">-</span><span class="n">LibraryDirectory</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span> <span class="o">-</span><span class="n">OutputDirectory</span> <span class="o">./</span><span class="n">out</span><span class="o">/</span><span class="n">std</span>
+</pre></div>
+</div>
+<p>Bash 入口（不依赖 PowerShell）:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bash</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">sh</span>
+<span class="n">bash</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">sh</span> <span class="o">--</span><span class="n">compiler</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">axiomc</span> <span class="o">--</span><span class="n">library</span><span class="o">-</span><span class="n">directory</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span> <span class="o">--</span><span class="n">output</span> <span class="o">./</span><span class="n">out</span><span class="o">/</span><span class="n">std</span>
+</pre></div>
+</div>
+<p>默认使用 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code> 内的编译器和库搜索目录，产物放在其中的 <code class="docutils literal notranslate"><span class="pre">std</span></code>。
+脚本自身的位置不依赖当前工作目录；显式传入的相对路径以调用目录为准。
+带空格的路径需要使用引号。</p>
+<section id="id2">
+<h2><span class="section-number">31.1. </span>模块与安全检查<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">tools/stdlib-modules.txt</span></code> 每行一个模块名，按依赖顺序编译，默认包含
+<code class="docutils literal notranslate"><span class="pre">pathlib</span></code>、<code class="docutils literal notranslate"><span class="pre">text</span></code>、<code class="docutils literal notranslate"><span class="pre">numbers</span></code>、<code class="docutils literal notranslate"><span class="pre">encoding</span></code>、<code class="docutils literal notranslate"><span class="pre">hash</span></code>。
+空行和以 <code class="docutils literal notranslate"><span class="pre">#</span></code> 开头的行会被忽略。重复、非法名称、缺少源码和空清单会报错。
+PowerShell 可使用 <code class="docutils literal notranslate"><span class="pre">-Manifest</span></code>、<code class="docutils literal notranslate"><span class="pre">-SourceDirectory</span></code>；Bash 对应
+<code class="docutils literal notranslate"><span class="pre">--manifest</span></code>、<code class="docutils literal notranslate"><span class="pre">--source</span></code> 来指定其他清单和源码目录。</p>
+<p>也可以直接调用共用入口:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cmake</span> <span class="o">-</span><span class="n">DCOMPILER</span><span class="o">=/</span><span class="n">sdk</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">axiomc</span> <span class="o">-</span><span class="n">DSOURCE_DIRECTORY</span><span class="o">=/</span><span class="n">repo</span><span class="o">/</span><span class="n">src</span><span class="o">/</span><span class="n">std</span> <span class="o">-</span><span class="n">DLIBRARY_DIRECTORY</span><span class="o">=/</span><span class="n">sdk</span><span class="o">/</span><span class="nb">bin</span> <span class="o">-</span><span class="n">DOUTPUT_DIRECTORY</span><span class="o">=/</span><span class="n">out</span><span class="o">/</span><span class="n">std</span> <span class="o">-</span><span class="n">P</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">cmake</span>
+</pre></div>
+</div>
+<p>输出包括 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>、<code class="docutils literal notranslate"><span class="pre">.symbol</span></code>，以及编译器生成的可选 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code>。
+同一输出目录有进程锁，不允许同时编译。输出目录不能是源码目录。
+所有模块先在临时目录编译，全部成功后才发布；编译失败不替换旧库，保留临时目录用于诊断。
+发布时的多文件复制不是原子事务，因此不要同时运行依赖这些正在更新的库的程序。
+成功后只清理本次临时目录，以及相应模块已过期的调试文件，不删除其他模块。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">31.2. </span>总构建与打包<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>总构建在全部原生 SDK、工具和测试程序完成后调用同一个 CMake 脚本，
+不再调用 <code class="docutils literal notranslate"><span class="pre">src/std/compile.ps1</span></code>，也不要求 Linux 安装 PowerShell。
+<code class="docutils literal notranslate"><span class="pre">axiom_system_library</span></code> 是统一目标，<code class="docutils literal notranslate"><span class="pre">axiom_pathlib_library</span></code> 保留为兼容目标。
+标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">2. 编辑器插件</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">4. 运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">5. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">6. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">7. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">8. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">9. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">10. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">11. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">12. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">13. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">14. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">15. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">16. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">20. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">21. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">22. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">23. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">24. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">25. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">26. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">27. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">29. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">30. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">31. 独立编译标准库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">31.1. 模块与安全检查</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">31.2. 总构建与打包</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">32. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">33. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">34. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">35. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">36. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">37. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">38. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">39. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">40. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">41. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="utility-libraries.html" title="previous chapter"><span class="section-number">30. </span>实用标准库（1.13.0）</a></li>
+      <li>Next: <a href="performance-runtime-kernels-20261024.html" title="next chapter"><span class="section-number">32. </span>运行时内核筛选（2026-10-24）</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/standard-library-build.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

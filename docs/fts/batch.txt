@@ -36,6 +36,7 @@ practical-standard-library.fts
 README.fts
 register-allocation.fts
 runtime-build.fts
+standard-library-build.fts
 standard-library.fts
 string.fts
 system-library.fts

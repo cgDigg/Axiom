@@ -1,0 +1,48 @@
+独立编译标准库
+==============
+
+标准库编译脚本统一放在仓库根目录的 ``tools``，``src/std`` 只存放库源码。
+PowerShell 和 Bash 共用 ``compile-stdlib.cmake``，避免维护不同的编译逻辑。
+独立编译需要已经构建好的 SDK、CMake，以及对应平台的 AxiomStd 动态库。
+脚本不会重新构建编译器或原生动态库。
+
+PowerShell 7 入口::
+
+   ./tools/compile-stdlib.ps1
+   ./tools/compile-stdlib.ps1 -Compiler ./src/dist/bin/axiomc.exe -LibraryDirectory ./src/dist/bin -OutputDirectory ./out/std
+
+Bash 入口（不依赖 PowerShell）::
+
+   bash tools/compile-stdlib.sh
+   bash tools/compile-stdlib.sh --compiler ./src/dist/bin/axiomc --library-directory ./src/dist/bin --output ./out/std
+
+默认使用 ``src/dist/bin`` 内的编译器和库搜索目录，产物放在其中的 ``std``。
+脚本自身的位置不依赖当前工作目录；显式传入的相对路径以调用目录为准。
+带空格的路径需要使用引号。
+
+模块与安全检查
+--------------
+
+``tools/stdlib-modules.txt`` 每行一个模块名，按依赖顺序编译，默认包含
+``pathlib``、``text``、``numbers``、``encoding``、``hash``。
+空行和以 ``#`` 开头的行会被忽略。重复、非法名称、缺少源码和空清单会报错。
+PowerShell 可使用 ``-Manifest``、``-SourceDirectory``；Bash 对应
+``--manifest``、``--source`` 来指定其他清单和源码目录。
+
+也可以直接调用共用入口::
+
+   cmake -DCOMPILER=/sdk/bin/axiomc -DSOURCE_DIRECTORY=/repo/src/std -DLIBRARY_DIRECTORY=/sdk/bin -DOUTPUT_DIRECTORY=/out/std -P tools/compile-stdlib.cmake
+
+输出包括 ``.axbin``、``.symbol``，以及编译器生成的可选 ``.axdb``。
+同一输出目录有进程锁，不允许同时编译。输出目录不能是源码目录。
+所有模块先在临时目录编译，全部成功后才发布；编译失败不替换旧库，保留临时目录用于诊断。
+发布时的多文件复制不是原子事务，因此不要同时运行依赖这些正在更新的库的程序。
+成功后只清理本次临时目录，以及相应模块已过期的调试文件，不删除其他模块。
+
+总构建与打包
+------------
+
+总构建在全部原生 SDK、工具和测试程序完成后调用同一个 CMake 脚本，
+不再调用 ``src/std/compile.ps1``，也不要求 Linux 安装 PowerShell。
+``axiom_system_library`` 是统一目标，``axiom_pathlib_library`` 保留为兼容目标。
+标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。
