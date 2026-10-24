@@ -178,12 +178,14 @@ const char *source = R"(
         return sum;
     }
     func empty:void() {
+        pass;
         return;
     }
     func select:auto(a:auto) {
         return a;
     }
     func main:int() {
+        pass;
         empty();
         value total:int = six(1,2,3,4,5,6);
         value float_total:float = floats(1.,2.,3.,4.,5.,6.);

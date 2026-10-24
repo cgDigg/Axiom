@@ -19,6 +19,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 - IDE 插件 0.1.3：修复 case 未按关键字高亮并补齐 pass; 无操作语句高亮，共享规则同步 VS Code 和 Visual Studio；新增真实 TextMate 分支关键字、标识符边界及字符串/注释隔离回归，更新安装包和教程。
 
+- 新增 pass; 无操作语句：支持普通/成员函数、泛型、inline 与编译期执行，优化时移除且不产生独立指令；保留分号、返回值和变量初始化检查，补充语法、字节码等价性及 VM/JIT/AOT 回归和控制流教程。
+
 - 1.13.0：增加 AxiomCore 内存 int[] AXBIN 运行与 dump --list C 数组输出，真实 C 编译链接往返；新增 text/numbers/encoding/hash 并扩展 pathlib，KMP 查找与平衡字符串拼接，统一安装源码、字节码、符号和动态库；新增运行时内核等价性及 C++/Axiom AOT 微基准，默认保留实测更快的 C++/CRC 查表，细粒度重写改为显式实验选项，Sphinx 压缩清单显式标为二进制。保留用户 numeric.ax 修改和 Location.ax，不纳入提交。
 
 - 新增 std::pathlib：文件/目录存在检查和路径 filename/parent/join，统一使用 AxiomStd 动态库及线程局部错误；在全部原生目标完成后编译封装，默认总构建、安装包包含源码、AXBIN、符号表和 ABI 头文件，增加跨平台边界、VM/AOT 生成及安装包回归。

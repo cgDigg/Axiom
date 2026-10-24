@@ -306,7 +306,7 @@ private:
                     validate_expression(*switch_stmt->value, function);
                     for (auto& choice : switch_stmt->cases) validate_body(choice.body, function);
                     validate_body(switch_stmt->default_body, function);
-                } else if (!dynamic_cast<BreakStmt*>(statement.get()) && !dynamic_cast<ContinueStmt*>(statement.get())) {
+                } else if (!dynamic_cast<PassStmt*>(statement.get()) && !dynamic_cast<BreakStmt*>(statement.get()) && !dynamic_cast<ContinueStmt*>(statement.get())) {
                     throw SourceError("const function cannot use free, throw or try");
                 }
             } catch (const SourceError& error) {
@@ -548,6 +548,7 @@ private:
 
     Result execute(std::vector<StmtPtr>& body, Environment& environment, FunctionAst* caller, bool constructing) {
         for (auto& statement : body) {
+            if (dynamic_cast<PassStmt*>(statement.get())) continue;
             tick();
             if (auto* variable_stmt = dynamic_cast<VariableStmt*>(statement.get())) {
                 if (variable_stmt->initializer) environment[variable_stmt->name] = eval(*variable_stmt->initializer, environment, caller, constructing);

@@ -1486,6 +1486,10 @@ StmtPtr Parser::statement() {
         statement->annotations = attributes;
         return statement;
     };
+    if (accept("pass")) {
+        expect(";");
+        return located(std::make_unique<PassStmt>());
+    }
     if (accept("asm")) {
         expect("{");
         auto statement = std::make_unique<AsmStmt>();
@@ -2156,7 +2160,9 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete) {
         auto node = std::make_unique<LoopStmt>();
         node->body = clone_statements(loop->body, concrete);
         result = std::move(node);
-    } else if (dynamic_cast<const BreakStmt *>(&source))
+    } else if (dynamic_cast<const PassStmt *>(&source))
+        result = std::make_unique<PassStmt>();
+    else if (dynamic_cast<const BreakStmt *>(&source))
         result = std::make_unique<BreakStmt>();
     else if (dynamic_cast<const ContinueStmt *>(&source))
         result = std::make_unique<ContinueStmt>();
@@ -5093,6 +5099,8 @@ bool body_terminates(const std::vector<StmtPtr> &body) {
 void simplify_control_flow(std::vector<StmtPtr> &body) {
     std::vector<StmtPtr> result;
     for (auto &statement : body) {
+        if (dynamic_cast<PassStmt *>(statement.get()))
+            continue;
         if (auto *compile_branch = dynamic_cast<CompIfStmt *>(statement.get())) {
             if (!compile_branch->resolved)
                 throw SourceError("unresolved compif reached optimizer");

@@ -327,6 +327,8 @@ struct LoopStmt : Statement {
 
 struct BreakStmt : Statement {};
 
+struct PassStmt : Statement {};
+
 struct ContinueStmt : Statement {};
 
 struct SwitchCase {

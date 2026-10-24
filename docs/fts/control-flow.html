@@ -9,6 +9,25 @@
 <body>
 <h2>条件与控制流</h2>
 <h3>条件表达式</h3>
+<p>无操作语句 pass<br>
+~~~~~~~~~~~~~~~</p>
+<p><code>pass;</code> 是空语句，可在函数、方法和任何语句块中占位：</p>
+<pre><code>func placeholder:void(){
+    pass;
+}
+func main:int(){
+    if true;{pass;}else{pass;}
+    pass;
+    return 0;
+}</code></pre>
+<p>必须带分号；不接受参数，不是表达式，也不能直接放在文件或类的声明区域。<br>
+pass 不读取或修改变量，不结束循环或函数，不等同于 break、continue 或 return。<br>
+只有 pass 的 void 函数正常返回；非 void 函数仍需要 return，pass 也不能初始化变量。<br>
+支持泛型、inline、const 和 compif；编译时移除，不为 pass 单独生成 NOP 或运行指令，<br>
+因此调试映射没有 pass 对应的独立指令。所在 if/while 的条件仍正常求值，<br>
+<code>while true;{pass;}</code> 仍是无限循环，不会自动休眠或让出线程。</p>
+<p>运算规则<br>
+~~~~~~~~</p>
 <p>比较运算符包括 <code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code> 和 <code>&gt;=</code>。<br>
 逻辑运算使用 <code>and</code>、<code>or</code> 和 <code>not</code>；内置 <code>and</code> 与 <code>or</code> 仍短路，但两者同级，<br>
 从左到右结合。算术强于位运算，位运算强于比较，比较强于 <code>not</code>，最后是 <code>and/or</code>。<code>!</code> 是单目位取反，不是逻辑 <code>not</code> 的别名。<br>
