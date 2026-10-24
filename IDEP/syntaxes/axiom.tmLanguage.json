@@ -16,7 +16,7 @@
     { "name": "constant.numeric.axiom", "match": "(?<![\\w.])(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?!\\w)" },
     { "name": "constant.language.axiom", "match": "\\b(?:true|false|null|self)\\b" },
     { "name": "storage.type.axiom", "match": "\\b(?:int|float|bool|byte|str|void|auto|List|handle|fhandle|container)\\b" },
-    { "name": "keyword.control.axiom", "match": "\\b(?:func|function|value|const|static|inline|class|enum|namespace|space|import|export|from|file|public|private|protected|friend|extends|return|if|elif|else|compif|switch|default|loop|while|for|break|continue|try|catch|throw|asm|init|method|override|free|operator|and|or|not)\\b" },
+    { "name": "keyword.control.axiom", "match": "\\b(?:func|function|value|const|static|inline|class|enum|namespace|space|import|export|from|file|public|private|protected|friend|extends|return|if|elif|else|compif|switch|case|default|loop|while|for|break|continue|pass|try|catch|throw|asm|init|method|override|free|operator|and|or|not)\\b" },
     { "name": "entity.name.namespace.axiom", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*::)" },
     { "name": "entity.name.function.axiom", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*(?:<[^;{}\\n]*>)?\\s*\\()" },
     { "name": "variable.other.property.axiom", "match": "(?<=\\.)[A-Za-z_][A-Za-z_0-9]*" },

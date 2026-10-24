@@ -9,6 +9,7 @@
 这些分类由语法位置识别，尚未做跨文件符号解析；普通标识符默认使用变量作用域。
 最终颜色取决于主题，不保证每种主题都为变量与库名提供不同颜色。
 注意 `//=` 是运算符，`//` 与 `#` 才是注释；不把 C 风格块注释当作 Axiom 语法。
+0.1.3 修复 `case` 未按关键字高亮的问题，并补齐 `pass;` 无操作语句的关键字高亮。更新安装包后重载编辑器窗口即可生效。
 
 ## 使用
 
@@ -106,4 +107,4 @@ IDE 手动验收：打开有效文件，制造类型错误并保存，检查波�
 两个包生成后，运行 powershell -File IDEP/tests/packages.test.ps1 验证打包内容。VS Code 工程支持 F5 调试；npm test 执行协议与编译器回归，npm run test:ide 可单独执行需要下载并启动 VS Code 的扩展宿主测试。
 
 
-如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.2.vsix。
+如需使用已安装的 VS Code 运行宿主测试，设置 AXIOM_VSCODE 为 Code.exe 完整路径，并设置 AXIOM_COMPILER。VSIX 包验证脚本要求把 Visual Studio 输出包复制为 IDEP/visualstudio/Axiom.VisualStudio-0.1.3.vsix。

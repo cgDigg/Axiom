@@ -67,3 +67,17 @@ test('both editor copies use the shared grammar', () => {
     assert.equal(fs.readFileSync(path.join(__dirname, copy), 'utf8'), shared);
   }
 });
+
+test('switch case/default and pass are keywords without consuming identifiers or comments', async () => {
+  const result = await tokens('switch(value) {\ncase 1 { pass; }\ncase default { break; }\n}\ncaseName; pass_count;\n"case pass"; // case pass\n# case pass');
+  for (const word of ['switch', 'case', 'default', 'pass', 'break']) {
+    hasToken(result, word, 'keyword.control.axiom');
+  }
+  for (const word of ['caseName', 'pass_count']) {
+    hasToken(result, word, 'variable.other.readwrite.axiom');
+  }
+  for (const token of result.filter(token => /case pass/.test(token.text))) {
+    assert.ok(token.scopes.some(scope => scope.startsWith('string.') || scope.startsWith('comment.')));
+    assert.equal(token.scopes.includes('keyword.control.axiom'), false);
+  }
+});

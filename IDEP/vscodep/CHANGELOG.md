@@ -1,3 +1,8 @@
+# 0.1.3
+
+- Fix missing case keyword highlighting and add the pass statement in both editors.
+- Test switch branches, identifier boundaries, strings and comments with TextMate.
+
 # 0.1.2
 
 - Resolve axiomc, axiom and axiom-aot from PATH by default.
