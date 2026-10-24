@@ -11,7 +11,39 @@
 注意 `//=` 是运算符，`//` 与 `#` 才是注释；不把 C 风格块注释当作 Axiom 语法。
 0.1.3 修复 `case` 未按关键字高亮的问题，并补齐 `pass;` 无操作语句的关键字高亮。更新安装包后重载编辑器窗口即可生效。
 
-## 使用
+## 一键构建插件
+
+Windows 下在仓库根目录执行：
+
+```powershell
+.\IDEP\build.ps1
+# 或从命令提示符执行 IDEP\build.bat
+```
+
+默认构建两个插件：检查 Node.js/npm、PATH 中的 axiomc 和 MSBuild，按锁文件安装 npm 依赖，
+运行 TypeScript 编译、lint、语言服务/高亮/工具查找测试，构建两个 VSIX，再检查包内文件。
+Visual Studio 构建还会还原 NuGet 包；MSBuild 不在 PATH 时，通过 vswhere 自动定位安装的 Visual Studio。
+需要 Node.js 22、Axiom SDK，以及 Visual Studio 的扩展开发工具和 .NET Framework 4.7.2 targeting pack。
+首次构建需要 npm/NuGet 网络连接。扩展宿主交互测试仍通过 `npm run test:ide` 单独运行。
+
+```powershell
+.\IDEP\build.ps1 -Target VSCode                 # 只构建 VS Code 插件
+.\IDEP\build.ps1 -Target VisualStudio           # 只构建 Visual Studio 插件
+.\IDEP\build.ps1 -Target VSCode -SkipInstall    # 复用已安装的 node_modules
+.\IDEP\build.ps1 -CompilerPath 'D:\Axiom\axiomc.exe' -OutputDirectory 'D:\packages'
+```
+
+`-MSBuildPath` 可指定 MSBuild.exe；`-CompilerPath` 默认使用 `AXIOM_COMPILER` 或 PATH 中的 axiomc。
+`-SkipInstall` 只跳过 npm 安装，Visual Studio 仍需要还原 NuGet。
+安装包统一输出到 `IDEP/dist/`，文件名中的版本从插件清单读取。
+任何阶段失败都会停止，验证通过前不会覆盖输出目录里的旧包。
+脚本在成功或失败后清理本轮临时依赖缓存及所选目标的编译缓存，保留 node_modules 供下次复用。
+`.build.lock` 用于避免重复构建；若构建进程被强行终止，应先确认没有构建在运行，再清除遗留的锁和 `.build-*` 临时目录。
+
+脚本回归测试：`powershell -File IDEP/tests/build.test.ps1`。
+包验证也支持统一目录：`powershell -File IDEP/tests/packages.test.ps1 -PackageDirectory IDEP/dist`。
+
+## 编辑器使用
 
 安装 Axiom SDK，将包含 `axiomc`、`axiom` 和 `axiom-aot` 的目录加入环境变量 `PATH`，然后重启编辑器。
 自动诊断只编译检查；VS Code 的手动运行命令会启动用户程序。

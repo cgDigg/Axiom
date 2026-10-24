@@ -1,12 +1,22 @@
+param(
+    [ValidateSet('All', 'VSCode', 'VisualStudio')][string]$Target = 'All',
+    [string]$PackageDirectory
+)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $taskRoot = Split-Path $PSScriptRoot -Parent
-$taskPackages = @(
-    @{ Path = 'vscodep/vscodep-0.1.3.vsix'; Files = @('extension/package.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/server/tools.js', 'extension/syntaxes/axiom.tmLanguage.json') },
-    @{ Path = 'visualstudio/Axiom.VisualStudio-0.1.3.vsix'; Files = @('Axiom.VisualStudio.dll', 'server/server.js', 'server/tools.js', 'Grammars/axiom.tmLanguage.json', 'Axiom.pkgdef', 'settings.json') }
-)
+$taskVSCode = Get-Content (Join-Path $taskRoot 'vscodep/package.json') -Raw | ConvertFrom-Json
+[xml]$taskVS = Get-Content (Join-Path $taskRoot 'visualstudio/source.extension.vsixmanifest') -Raw
+$taskPackages = @()
+if ($Target -in @('All', 'VSCode')) {
+    $taskPackages += @{ Name = "$($taskVSCode.name)-$($taskVSCode.version).vsix"; Folder = 'vscodep'; Files = @('extension/package.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/server/tools.js', 'extension/syntaxes/axiom.tmLanguage.json') }
+}
+if ($Target -in @('All', 'VisualStudio')) {
+    $taskPackages += @{ Name = "Axiom.VisualStudio-$($taskVS.PackageManifest.Metadata.Identity.Version).vsix"; Folder = 'visualstudio'; Files = @('Axiom.VisualStudio.dll', 'server/server.js', 'server/tools.js', 'Grammars/axiom.tmLanguage.json', 'Axiom.pkgdef', 'settings.json') }
+}
 foreach ($taskPackage in $taskPackages) {
-    $taskZip = [IO.Compression.ZipFile]::OpenRead((Join-Path $taskRoot $taskPackage.Path))
+    $taskPath = if ($PackageDirectory) { Join-Path $PackageDirectory $taskPackage.Name } else { Join-Path (Join-Path $taskRoot $taskPackage.Folder) $taskPackage.Name }
+    $taskZip = [IO.Compression.ZipFile]::OpenRead($taskPath)
     try {
         foreach ($taskFile in $taskPackage.Files) {
             $taskEntry = $taskZip.GetEntry($taskFile)
@@ -28,5 +38,5 @@ foreach ($taskPackage in $taskPackages) {
             throw 'Packaged grammar differs from shared source'
         }
     } finally { $taskZip.Dispose() }
-    Write-Output "PASS $($taskPackage.Path)"
+    Write-Output "PASS $taskPath"
 }

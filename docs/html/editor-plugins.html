@@ -39,8 +39,27 @@
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件，
 打开或保存时调用 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 提供编译期语法、类型错误及警告。
 检查不会运行用户程序，临时编译产物在检查结束后删除。</p>
+<section id="id2">
+<h2><span class="section-number">2.1. </span>一键构建插件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>Windows 下在仓库根目录执行 <code class="docutils literal notranslate"><span class="pre">.\IDEP\build.ps1</span></code> 或 <code class="docutils literal notranslate"><span class="pre">IDEP\build.bat</span></code>。
+默认检查工具、按锁文件安装 npm 依赖、运行编译/lint/自动测试、构建两个 VSIX 并验证包内容。
+产物统一放在 <code class="docutils literal notranslate"><span class="pre">IDEP/dist/</span></code>，版本读取插件清单；失败时停止，验证通过前不覆盖旧包，最后清理构建缓存。</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Target</span> <span class="n">VSCode</span>
+<span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Target</span> <span class="n">VisualStudio</span>
+<span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Target</span> <span class="n">VSCode</span> <span class="n">-SkipInstall</span>
+<span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-CompilerPath</span> <span class="s1">'D:\Axiom\axiomc.exe'</span> <span class="n">-OutputDirectory</span> <span class="s1">'D:\packages'</span>
+</pre></div>
+</div>
+<p>需要 Node.js 22、Axiom SDK；构建 Visual Studio 插件还需要 MSBuild、扩展开发工具和
+.NET Framework 4.7.2 targeting pack。首次安装需要 npm/NuGet 网络连接。
+MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code class="docutils literal notranslate"><span class="pre">-MSBuildPath</span></code> 指定。
+编译器默认使用 <code class="docutils literal notranslate"><span class="pre">AXIOM_COMPILER</span></code> 或 PATH 中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>。
+<code class="docutils literal notranslate"><span class="pre">-SkipInstall</span></code> 只跳过 npm 安装；NuGet 仍会还原。
+扩展宿主测试通过 <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">run</span> <span class="pre">test:ide</span></code> 单独运行。
+并发构建由 <code class="docutils literal notranslate"><span class="pre">.build.lock</span></code> 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。</p>
+</section>
 <section id="vs-code">
-<h2><span class="section-number">2.1. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.2. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
 <p>安装 Axiom SDK，将 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 加入 PATH，或在用户设置中指定
 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code>。<code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code> 为额外导入目录数组，
 相对路径以当前检查文件的目录解析。</p>
@@ -53,7 +72,7 @@
 <p>在 VS Code 的扩展菜单选择从 VSIX 安装。未信任工作区不会启动检查。</p>
 </section>
 <section id="aot">
-<h2><span class="section-number">2.2. </span>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.3. </span>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
 <p>0.1.2 的 VS Code 插件增加三个命令：<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Compile</span> <span class="pre">File</span></code>、
 <code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Run</span> <span class="pre">File</span></code>、<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Build</span> <span class="pre">AOT</span></code>，分别查找环境变量 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>
 中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code>。将 SDK 的工具目录加入 PATH 后重启编辑器即可，
@@ -68,7 +87,7 @@ Visual Studio 当前提供高亮和自动诊断，这三个任务命令是 VS Co
 优先级为显式自定义设置、工具环境变量、PATH；保留默认工具名时仍允许环境变量覆盖。</p>
 </section>
 <section id="visual-studio">
-<h2><span class="section-number">2.3. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.4. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
 <p>使用 Visual Studio 2022 扩展开发工具、.NET Framework 4.7.2
 targeting pack 和 NuGet 还原依赖后构建：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">node</span> <span class="n">IDEP</span><span class="p">/</span><span class="n">prepare</span><span class="p">.</span><span class="n">js</span>
@@ -81,8 +100,8 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 打开文件夹时也支持 <code class="docutils literal notranslate"><span class="pre">.vs/VSWorkspaceSettings.json</span></code> 中的
 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 和 <code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code>。</p>
 </section>
-<section id="id2">
-<h2><span class="section-number">2.4. </span>检查边界<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<section id="id3">
+<h2><span class="section-number">2.5. </span>检查边界<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>编辑后清除旧诊断，保存后重新检查；尚未保存的新文件不检查。
 导入文件使用磁盘内容，修改依赖后需要重新保存使用它的文件。
 检查结果与编译器一致，通常一次报告第一个错误。
@@ -129,10 +148,11 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">2. 编辑器插件</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#vs-code">2.1. VS Code</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#aot">2.2. 编译、运行和 AOT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.3. Visual Studio</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">2.4. 检查边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">2.1. 一键构建插件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vs-code">2.2. VS Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot">2.3. 编译、运行和 AOT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.4. Visual Studio</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">2.5. 检查边界</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
@@ -163,18 +183,19 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">29. 路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">30. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">31. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">32. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">33. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">34. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">35. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">36. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">37. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">38. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">39. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">40. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">41. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">42. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">31. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">32. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">33. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">34. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">35. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">36. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">37. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">38. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">39. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">40. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">41. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">

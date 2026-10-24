@@ -13,3 +13,5 @@ visualstudio/Grammars/
 .vscodep-git-backup/
 vscodep/out/
 *.log
+.build-*/
+.build.lock/

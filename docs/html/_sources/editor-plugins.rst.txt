@@ -6,6 +6,28 @@
 打开或保存时调用 ``axiomc`` 提供编译期语法、类型错误及警告。
 检查不会运行用户程序，临时编译产物在检查结束后删除。
 
+一键构建插件
+------------
+
+Windows 下在仓库根目录执行 ``.\IDEP\build.ps1`` 或 ``IDEP\build.bat``。
+默认检查工具、按锁文件安装 npm 依赖、运行编译/lint/自动测试、构建两个 VSIX 并验证包内容。
+产物统一放在 ``IDEP/dist/``，版本读取插件清单；失败时停止，验证通过前不覆盖旧包，最后清理构建缓存。
+
+.. code-block:: powershell
+
+   .\IDEP\build.ps1 -Target VSCode
+   .\IDEP\build.ps1 -Target VisualStudio
+   .\IDEP\build.ps1 -Target VSCode -SkipInstall
+   .\IDEP\build.ps1 -CompilerPath 'D:\Axiom\axiomc.exe' -OutputDirectory 'D:\packages'
+
+需要 Node.js 22、Axiom SDK；构建 Visual Studio 插件还需要 MSBuild、扩展开发工具和
+.NET Framework 4.7.2 targeting pack。首次安装需要 npm/NuGet 网络连接。
+MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ``-MSBuildPath`` 指定。
+编译器默认使用 ``AXIOM_COMPILER`` 或 PATH 中的 ``axiomc``。
+``-SkipInstall`` 只跳过 npm 安装；NuGet 仍会还原。
+扩展宿主测试通过 ``npm run test:ide`` 单独运行。
+并发构建由 ``.build.lock`` 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。
+
 VS Code
 -------
 
