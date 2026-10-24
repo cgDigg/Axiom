@@ -54,6 +54,22 @@ add|function|_Faddiii|int|int,int
 
 导入器可以读取旧版本的中文类别 `函数`，但新生成的文件只写入 `function`。
 
+## 符号生成工具
+
+`src/src/axiom/name.ax` 是一个交互式小工具，按上述规则自动生成完整简记符号：
+依次输入命名空间、类名（留空表示自由函数）、是否为空类（无 public `init` 的
+非类型空间，仅类名非空时询问）、函数名、逗号分隔的参数类型和返回类型，
+随后打印符号。
+
+```text
+axiomc src/src/axiom/name.ax -o name.axbin
+axiom name.axbin
+```
+
+类型输入支持 `int`、`float`、`str`、`bool`、`byte`、`void`、自定义空间名
+（`math::Box` 会改写为 `nsp_math_Box`）、`T[N]` 数组、`List<T>` 和 `handle<T>`；
+`fhandle`、`container` 与 `auto<...>` 没有简记符号，输入后会报运行时错误。
+
 ## C 扩展导出
 
 C 扩展在 Axiom 源码中仍使用 `库名::函数名(...)` 调用，但 VM 和 AOT 后端会调用

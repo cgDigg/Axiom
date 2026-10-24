@@ -1,0 +1,156 @@
+import std;
+
+// Interactive mangled symbol generator.
+// Asks for a namespace, an owner class, the null-class flag, a function name,
+// the parameter types and the return type, then prints the symbol that the
+// compiler would emit for that declaration. See md/jjfh.md for the format.
+
+// Returns the characters of text from first (inclusive) to last (exclusive).
+func slice:string(text:string,first:int,last:int) {
+    value result:string=""S;
+    value index:int=first;
+    while index<last;{
+        result=result+string(text.index(index));
+        index=index+1;
+    }
+    return result;
+}
+
+// Removes leading and trailing spaces.
+func trim:string(text:string) {
+    value first:int=0;
+    value last:int=text.size();
+    while first<last and text.index(first)==" "s;{
+        first=first+1;
+    }
+    while last>first and text.index(last-1)==" "s;{
+        last=last-1;
+    }
+    return slice(text,first,last);
+}
+
+// Mirrors the compiler's lower_namespace_name: "a::b::c" becomes "nsp_a_b_c",
+// names without "::" stay unchanged.
+func normalize_name:string(text:string) {
+    value result:string=""S;
+    value qualified:bool=false;
+    value index:int=0;
+    while index<text.size();{
+        if index+1<text.size() and text.index(index)==":"s and text.index(index+1)==":"s;{
+            result=result+"_"S;
+            qualified=true;
+            index=index+2;
+        } else {
+            result=result+string(text.index(index));
+            index=index+1;
+        }
+    }
+    if qualified;{return "nsp_"S+result;}
+    return result;
+}
+
+// Returns the generic argument of "head<...>" without the surrounding brackets.
+func generic_argument:string(text:string,head:string) {
+    return slice(text,head.size()+1,text.size()-1);
+}
+
+// Encodes one type exactly like the compiler's type_code():
+// int/float/str/bool/byte/void use their letter codes, T[...] appends "a",
+// List<T> appends "l", handle<T> appends "h", everything else is the
+// normalized space name. fhandle, container and auto<...> have no code.
+func type_code:string(text:string) {
+    value name:string=trim(text);
+    if name==""S;{throw Error("empty type name");}
+    if name=="int"S;{return "i"S;}
+    if name=="float"S;{return "f"S;}
+    if name=="str"S;{return "s"S;}
+    if name=="bool"S;{return "b"S;}
+    if name=="byte"S;{return "y"S;}
+    if name=="void"S;{return "v"S;}
+    value size:int=name.size();
+    if name.index(size-1)=="]"s;{
+        return type_code(trim(name.cut("["S)[0]))+"a"S;
+    }
+    if name.size()>6 and slice(name,0,4)=="List"S and name.index(size-1)==">"s;{
+        return type_code(generic_argument(name,"List"S))+"l"S;
+    }
+    if name.size()>9 and slice(name,0,6)=="handle"S and name.index(size-1)==">"s;{
+        return type_code(generic_argument(name,"handle"S))+"h"S;
+    }
+    if slice(name,0,9)=="fhandle"S or slice(name,0,9)=="container"S;{
+        throw Error("unsupported type name");
+    }
+    if slice(name,0,4)=="auto"S;{
+        throw Error("unsupported type name");
+    }
+    return normalize_name(name);
+}
+
+// Encodes a comma separated parameter list; an empty text means no parameters.
+func parameter_codes:string(text:string) {
+    value list_text:string=trim(text);
+    if list_text==""S;{return ""S;}
+    value parts:List<string>=list_text.cut(","S);
+    value result:string=""S;
+    value index:int=0;
+    while index<parts.size();{
+        result=result+type_code(parts[index]);
+        index=index+1;
+    }
+    return result;
+}
+
+// Free function: _F<name><parameters><result>. Inside a namespace the name is
+// rewritten to nsp_<namespace>_<name>, for example nsp_math_sub.
+func free_function_symbol:string(namespace_name:string,function_name:string,parameters:string,result:string) {
+    value qualified:string=function_name;
+    if namespace_name!=""S;{
+        qualified=normalize_name(namespace_name+"::"S+function_name);
+    }
+    return "_F"S+qualified+parameters+result;
+}
+
+// Class method: [_NI]_C<owner>____<function part>. The owner is rewritten to
+// nsp_<namespace>_<class> inside a namespace; a null class (no public init)
+// adds the _NI prefix used for non-type spaces.
+func method_symbol:string(namespace_name:string,class_name:string,null_class:bool,function_name:string,parameters:string,result:string) {
+    value owner:string=class_name;
+    if namespace_name!=""S;{
+        owner=normalize_name(namespace_name+"::"S+class_name);
+    }
+    if null_class;{
+        return "_NI_C"S+owner+"____"S+"_F"S+function_name+parameters+result;
+    }
+    return "_C"S+owner+"____"S+"_F"S+function_name+parameters+result;
+}
+
+func main:int(){
+    value namespace_name:string=trim(ioput::input("Namespace Name (empty for global):"S));
+    value class_name:string=trim(ioput::input("Class Name (empty for a free function):"S));
+    value null_class:bool=false;
+    if class_name!=""S;{
+        value answer:string=trim(ioput::input("Is Null Class (y/n):"S));
+        if answer=="y"S or answer=="Y"S;{
+            null_class=true;
+        } elif answer=="n"S or answer=="N"S;{
+            null_class=false;
+        } else {
+            throw Error("invalid class kind answer, expected y or n");
+        }
+    }
+    value function_name:string=trim(ioput::input("Function Name:"S));
+    if function_name==""S;{throw Error("empty function name");}
+    value parameter_text:string=ioput::input("Parameter Types (comma separated, empty for none):"S);
+    value return_type:string=ioput::input("Return Type:"S);
+    value parameters:string=parameter_codes(parameter_text);
+    value result:string=type_code(return_type);
+    value symbol:string=""S;
+    if class_name==""S;{
+        symbol=free_function_symbol(namespace_name,function_name,parameters,result);
+    } else {
+        symbol=method_symbol(namespace_name,class_name,null_class,function_name,parameters,result);
+    }
+    ioput::printf(symbol);
+    ioput::printf("\n"S);
+    return 0;
+}

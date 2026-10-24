@@ -952,7 +952,12 @@ Parser::Parser(std::vector<Token> tokens) : tokens_(std::move(tokens)) {
 }
 
 bool Parser::accept(std::string_view s) {
-    if (tokens_[current_].text == s) {
+    // String literals never satisfy keyword or operator matches, even when
+    // their content equals one, for example the a+"::"S expression.
+    const auto &token = tokens_[current_];
+    if (token.kind == TokenKind::string || token.kind == TokenKind::string_object)
+        return false;
+    if (token.text == s) {
         ++current_;
         return true;
     }
