@@ -22,7 +22,45 @@ cmake --build src/build --config Release
 
 Windows 会生成 ` AxiomCore.dll ` 和供链接使用的 ` AxiomCore.lib `；Linux
 生成 ` libAxiomCore.so `，macOS 生成 ` libAxiomCore.dylib `。安装时，公开头文件
-位于 ` include/axiom/runtime.h `。
+位于 ` include/Axiom_Core.h `，内部复用 ` include/axiom/runtime.h ` 的唯一接口声明。
+两者均支持 C 和 C++，旧的 ` #include <axiom/runtime.h> ` 保持兼容。
+请完整保留 SDK include 目录，不要只复制入口头文件。
+
+使用统一头文件
++++++++
+
+
+:: codebox{
+#include <Axiom_Core.h>
+#include <stdio.h>
+int main(void) {
+    char error[1024];
+    int64_t result = 0;
+    if (axiom_core_run("hello.axbin", 0, NULL, &result, error, sizeof error)) {
+        fprintf(stderr, "%s\n", error);
+        return 1;
+    }
+    return (int)result;
+}
+}
+
+头文件名采用 Axiom_Core，但实际 Windows 动态库名为 AxiomCore.dll，导入库为
+AxiomCore.lib，不要把文件改名为 Axiom_Core.dll。Windows 示例（MSVC 开发者终端）：
+
+:: codebox{
+cl /I SDK\include example.c /link /LIBPATH:SDK\lib AxiomCore.lib
+}
+
+运行时部署 SDK 的 AxiomCore.dll，以及程序实际依赖的 AxiomStd 和标准库产物。
+Linux/macOS 的同名入口头文件不变，链接对应的 AxiomCore 共享库，例如：
+
+:: codebox{
+cc -I SDK/include example.c -L SDK/bin -lAxiomCore -o example
+}
+
+运行时仍须配置共享库搜索路径或将库安装到系统可搜索位置；头文件不会自动装载 DLL。
+无需在客户端定义 AXIOM_CORE_BUILD。头文件复用原有 C ABI，不引入 C++ STL、
+隐式字符串所有权或异常跨边界传播；具体参数、内存寿命和错误规则见下文。
 
 C 接口
 ++++

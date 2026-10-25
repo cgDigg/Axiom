@@ -1,10 +1,12 @@
-#include "axiom/runtime.h"
+#include "core_header_checks.h"
 #include "dump_program.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {
+    if (check_core_header())
+        return 13;
     char error[512];
     int64_t result = -1;
     const char *arguments[] = {"one", "two"};

@@ -1,8 +1,6 @@
 编辑器插件
 -----
 
-0.1.3 修复 case 未按关键字高亮的问题，并补齐无操作语句 pass; 的高亮；更新插件后重载编辑器窗口生效。
-
 :: config{
 backcolor: 248,250,252
 }
@@ -12,6 +10,29 @@ backcolor: 248,250,252
 两个插件共用 TextMate 高亮和 LSP 服务，识别 ` .ax ` 文件，
 打开或保存时调用 ` axiomc ` 提供编译期语法、类型错误及警告。
 检查不会运行用户程序，临时编译产物在检查结束后删除。
+
+一键构建插件
+++++++
+
+
+Windows 下在仓库根目录执行 ` .\IDEP\build.ps1 ` 或 ` IDEP\build.bat `。
+默认检查工具、按锁文件安装 npm 依赖、运行编译/lint/自动测试、构建两个 VSIX 并验证包内容。
+产物统一放在 ` IDEP/dist/ `，版本读取插件清单；失败时停止，验证通过前不覆盖旧包，最后清理构建缓存。
+
+:: codebox{
+.\IDEP\build.ps1 -Target VSCode
+.\IDEP\build.ps1 -Target VisualStudio
+.\IDEP\build.ps1 -Target VSCode -SkipInstall
+.\IDEP\build.ps1 -CompilerPath 'D:\Axiom\axiomc.exe' -OutputDirectory 'D:\packages'
+}
+
+需要 Node.js 22、Axiom SDK；构建 Visual Studio 插件还需要 MSBuild、扩展开发工具和
+.NET Framework 4.7.2 targeting pack。首次安装需要 npm/NuGet 网络连接。
+MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ` -MSBuildPath ` 指定。
+编译器默认使用 ` AXIOM_COMPILER ` 或 PATH 中的 ` axiomc `。
+` -SkipInstall ` 只跳过 npm 安装；NuGet 仍会还原。
+扩展宿主测试通过 ` npm run test:ide ` 单独运行。
+并发构建由 ` .build.lock ` 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。
 
 VS Code
 +++++++
@@ -85,4 +106,5 @@ msbuild IDEP/visualstudio/Axiom.VisualStudio.csproj /restore /p:Configuration=Re
 分类根据语法位置确定，普通标识符默认按变量处理，暂不做跨文件符号类型推断。
 颜色由编辑器主题决定，某些主题可能为不同分类使用相同颜色。
 ` // ` 和 ` # ` 是行注释，` //= ` 保持为运算符。
+0.1.3 补齐 ` case ` 和无操作语句 ` pass; ` 的关键字高亮；更新插件后重载编辑器窗口即可生效。
 完整安装、设置、测试和手动验收步骤见 ` IDEP/README.md `。

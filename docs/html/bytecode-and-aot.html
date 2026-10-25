@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>39. 字节码、反汇编与 AOT &#8212; Axiom  documentation</title>
+    <title>40. 字节码、反汇编与 AOT &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="40. 字节码汇编与内联 asm" href="bytecode-assembly.html" />
-    <link rel="prev" title="38. 寄存器优化性能对照（2026-10-16）" href="performance-register-allocation-20261016.html" />
+    <link rel="next" title="41. 字节码汇编与内联 asm" href="bytecode-assembly.html" />
+    <link rel="prev" title="39. 寄存器优化性能对照（2026-10-16）" href="performance-register-allocation-20261016.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,9 +34,9 @@
           <div class="body" role="main">
             
   <section id="aot">
-<h1><span class="section-number">39. </span>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">40. </span>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
 <section id="axbin">
-<h2><span class="section-number">39.1. </span>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">40.1. </span>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 通常生成 AXBIN 1.3，包含函数指针指令时生成 AXBIN 1.4，
 包含动态二元位运算指令时生成 AXBIN 1.5（含 16 槽版本），
 单目 <code class="docutils literal notranslate"><span class="pre">!</span></code> 指令使用 AXBIN 1.6（<code class="docutils literal notranslate"><span class="pre">BITNOT/LBITNOT</span></code>）。
@@ -67,7 +67,7 @@
 </ul>
 </section>
 <section id="id1">
-<h2><span class="section-number">39.2. </span>生成后的优化与校验<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">40.2. </span>生成后的优化与校验<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>编译器在完成指令生成后自动执行多轮优化，直到指令不再变化；VM 和 AOT 使用
 同一份优化结果，不需要额外命令行开关。这一阶段不改变源码语法。</p>
 <p><code class="docutils literal notranslate"><span class="pre">SLCL</span> <span class="pre">a</span></code> 弹出栈顶并写槽，<code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">a</span></code> 读取槽并压栈，所以写后读不能直接全部
@@ -103,7 +103,7 @@ LLCL 0 0 0          ; 检查槽并压栈
 超过 16 槽、随机算术输入、两万个元素的初始化和重复优化的幂等性。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">39.3. </span>异常类型元数据<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">40.3. </span>异常类型元数据<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>AXBIN 1.2 的 <code class="docutils literal notranslate"><span class="pre">try_begin</span></code> 使用 <code class="docutils literal notranslate"><span class="pre">flags</span></code> 位 0 表示类型捕获、位 1 表示同一
 <code class="docutils literal notranslate"><span class="pre">try</span></code> 的首分支。<code class="docutils literal notranslate"><span class="pre">a</span></code> 是捕获入口，<code class="docutils literal notranslate"><span class="pre">b</span></code> 是错误类型字符串索引（<code class="docutils literal notranslate"><span class="pre">UINT32_MAX</span></code>
 表示捕获全部），<code class="docutils literal notranslate"><span class="pre">c</span></code> 是保存 <code class="docutils literal notranslate"><span class="pre">Error.message</span></code> 的局部槽。连续的捕获入口组成
@@ -113,7 +113,7 @@ LLCL 0 0 0          ; 检查槽并压栈
 以及继承字符串索引。新运行时仍支持这些指令的旧零标记形式。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">39.4. </span>16 槽直达优化<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">40.4. </span>16 槽直达优化<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>每个函数的前 16 个局部变量槽可以由优化指令直接寻址，槽编号范围是 0 到 15。
 当表达式两侧和结果都位于这个窗口内时，编译器会把读取、运算和写回融合成一条
 指令。例如 <code class="docutils literal notranslate"><span class="pre">LADD</span> <span class="pre">0</span> <span class="pre">1</span> <span class="pre">2</span></code> 表示读取槽 0 和槽 1，执行加法并把结果写入槽 2。</p>
@@ -130,7 +130,7 @@ LLCL 0 0 0          ; 检查槽并压栈
 索引、函数范围和控制流目标。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">39.5. </span>可选的未检查整数优化<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">40.5. </span>可选的未检查整数优化<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span> <span class="pre">input.axbin</span></code> 在现有寄存器与指令优化之外，省略原生整数运算的
 <code class="docutils literal notranslate"><span class="pre">jo</span> <span class="pre">axiom_native_trap</span></code> 和整数范围比较，也可与 <code class="docutils literal notranslate"><span class="pre">--asm</span></code>、<code class="docutils literal notranslate"><span class="pre">--object</span></code> 或库模式组合。
 不指定 -O 时保持原有检查；VM 和 JIT 不受此选项影响。
@@ -145,7 +145,7 @@ LLCL 0 0 0          ; 检查槽并压栈
 </div>
 </section>
 <section id="id5">
-<h2><span class="section-number">39.6. </span>生成原生汇编并调用工具链<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">40.6. </span>生成原生汇编并调用工具链<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code> 接受已经编译并验证的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>，将可达函数逐条降低为 x86-64
 机器指令。输出不再嵌入 AXBIN 数据，不调用 <code class="docutils literal notranslate"><span class="pre">axiom_aot_execute</span></code>，也没有解释器循环。</p>
 <ul class="simple">
@@ -176,7 +176,7 @@ func main:int() {
 <code class="docutils literal notranslate"><span class="pre">--assembly</span></code>、<code class="docutils literal notranslate"><span class="pre">--object-output</span></code>、<code class="docutils literal notranslate"><span class="pre">--assembler</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--linker</span></code> 覆盖路径；
 三种输出必须互不相同。语法、类型、访问控制、重载和泛型实例化仍由前端检查。</p>
 <section id="id6">
-<h3><span class="section-number">39.6.1. </span>只执行到指定阶段<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.1. </span>只执行到指定阶段<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-asm</span>
 <span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-asm</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">asm</span>
 <span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-object</span>
@@ -200,7 +200,7 @@ GAS 默认输出 .s。它与 axiomc 的 /asm 不同：后者输出 AXASM 字节�
 但不需要链接器。使用系统 as、ld 的 Linux/macOS 规则保持不变。</p>
 </section>
 <section id="id7">
-<h3><span class="section-number">39.6.2. </span>构建目标与支持范围<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.2. </span>构建目标与支持范围<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
 <p>汇编语法在构建 AOT 编译器时确定：</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S src -B src/build-masm -DAXIOM_AOT_ASSEMBLY_SYNTAX=MASM</span>
 <span class="go">cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS</span>
@@ -244,7 +244,7 @@ VM 错误消息。<code class="docutils literal notranslate"><span class="pre">t
 单函数栈帧不能超过 4096 字节；超过时生成器报错。</p>
 </section>
 <section id="oscppstd">
-<h3><span class="section-number">39.6.3. </span>os、cpp、std 的原生实体库<a class="headerlink" href="#oscppstd" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.3. </span>os、cpp、std 的原生实体库<a class="headerlink" href="#oscppstd" title="Link to this heading">¶</a></h3>
 <p>当前内置标准库函数均支持原生 AOT，不通过 VM 解释执行：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">os.argv()</span></code> 返回 <code class="docutils literal notranslate"><span class="pre">List&lt;str&gt;</span></code>，只包含用户参数，不包含本机程序路径；
@@ -280,7 +280,7 @@ handle 等尚未支持操作的封装不会因此自动获得支持。</p>
 使用其他类型空列表的旧 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 必须用新版 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 重新编译。</p>
 </section>
 <section id="id8">
-<h3><span class="section-number">39.6.4. </span>调用约定与库模式<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.4. </span>调用约定与库模式<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
 <p>Windows 使用 x64 调用约定（包含 32 字节 shadow space），Linux/macOS 使用
 System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用 XMM 寄存器，
 多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 <code class="docutils literal notranslate"><span class="pre">int64_t</span></code>、
@@ -291,7 +291,7 @@ System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用
 不需要 <code class="docutils literal notranslate"><span class="pre">dlvsym</span></code> 与版本脚本；Windows 仍用 <code class="docutils literal notranslate"><span class="pre">GetProcAddress</span></code> 查找完整简记符号。</p>
 </section>
 <section id="str-abi">
-<h3><span class="section-number">39.6.5. </span>对象与 str 的宿主 ABI<a class="headerlink" href="#str-abi" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.5. </span>对象与 str 的宿主 ABI<a class="headerlink" href="#str-abi" title="Link to this heading">¶</a></h3>
 <p>公开布局见 <code class="docutils literal notranslate"><span class="pre">include/axiom/native_abi.h</span></code>。<code class="docutils literal notranslate"><span class="pre">str</span></code> 是指向长度头的指针：头部为
 <code class="docutils literal notranslate"><span class="pre">uint64_t</span> <span class="pre">size</span></code>，后面紧接 <code class="docutils literal notranslate"><span class="pre">size</span></code> 字节，最多 512 字节，不依赖 NUL 结束。
 对象是指向 <code class="docutils literal notranslate"><span class="pre">uint64_t</span> <span class="pre">member_count</span></code> 头的指针，后面紧接对应数量的成员槽；每槽
@@ -328,7 +328,7 @@ int/float/bool，5 表示 str 指针，6 表示对象指针。浮点槽保存 do
 受平台退出状态宽度限制。</p>
 </section>
 <section id="id9">
-<h3><span class="section-number">39.6.6. </span>工具链选择<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.6. </span>工具链选择<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
 <p>Windows 默认调用软件旁 <code class="docutils literal notranslate"><span class="pre">tools/axiom-as.exe</span></code> 与 <code class="docutils literal notranslate"><span class="pre">tools/axiom-ld.exe</span></code>。
 MASM 参数为 <code class="docutils literal notranslate"><span class="pre">/nologo</span> <span class="pre">/c</span> <span class="pre">/Fo...</span></code> ；MSVC 参数使用 <code class="docutils literal notranslate"><span class="pre">/OUT:...</span></code> ，
 程序添加 <code class="docutils literal notranslate"><span class="pre">/ENTRY:axiom_aot_entry</span></code>，DLL 添加 <code class="docutils literal notranslate"><span class="pre">/DLL</span> <span class="pre">/NOENTRY</span></code> 和公开函数导出。
@@ -346,7 +346,7 @@ macOS 默认使用系统 <code class="docutils literal notranslate"><span class=
 替换为真实工具后才能得到机器码。可以用 <code class="docutils literal notranslate"><span class="pre">--placeholder-tools</span></code> 显式选择占位协议。</p>
 </section>
 <section id="id10">
-<h3><span class="section-number">39.6.7. </span>验证与排查<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">40.6.7. </span>验证与排查<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
 <p>新增 <code class="docutils literal notranslate"><span class="pre">aot_native_lowering</span></code> 测试检查真实控制流、无 VM 映像和不支持功能的诊断。
 构建环境能找到原生工具时，<code class="docutils literal notranslate"><span class="pre">aot_native_execution</span></code> 会汇编、链接并执行本机库，
 对比 VM 结果；Windows 存在 kernel32 导入库时还测试 EXE 和异常保护。
@@ -419,34 +419,35 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">29. 路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">30. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">31. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">32. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">33. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">34. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">35. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">36. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">37. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">38. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">39. 字节码、反汇编与 AOT</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#axbin">39.1. 查看 AXBIN</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id1">39.2. 生成后的优化与校验</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">39.3. 异常类型元数据</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">39.4. 16 槽直达优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">39.5. 可选的未检查整数优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">39.6. 生成原生汇编并调用工具链</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">31. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">32. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">33. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">34. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">35. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">36. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">37. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">38. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">39. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">40. 字节码、反汇编与 AOT</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#axbin">40.1. 查看 AXBIN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id1">40.2. 生成后的优化与校验</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">40.3. 异常类型元数据</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">40.4. 16 槽直达优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">40.5. 可选的未检查整数优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">40.6. 生成原生汇编并调用工具链</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">40. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">41. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">42. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">41. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="performance-register-allocation-20261016.html" title="previous chapter"><span class="section-number">38. </span>寄存器优化性能对照（2026-10-16）</a></li>
-      <li>Next: <a href="bytecode-assembly.html" title="next chapter"><span class="section-number">40. </span>字节码汇编与内联 asm</a></li>
+      <li>Previous: <a href="performance-register-allocation-20261016.html" title="previous chapter"><span class="section-number">39. </span>寄存器优化性能对照（2026-10-16）</a></li>
+      <li>Next: <a href="bytecode-assembly.html" title="next chapter"><span class="section-number">41. </span>字节码汇编与内联 asm</a></li>
   </ul></li>
 </ul>
 </div>

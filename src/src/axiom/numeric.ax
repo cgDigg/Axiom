@@ -23,3 +23,13 @@ func axiom_vm_byte_shift:public int(input:int, count:int, left:bool) {
     }
     return input >> count;
 }
+
+func axiom_vm_pow:public int(base:int, exponent:int) {
+    if exponent < 0; { return 0; }
+    value result:int = 1;
+    while exponent > 0; {
+        result *= base;
+        exponent--;
+    }
+    return result;
+}

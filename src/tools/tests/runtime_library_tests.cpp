@@ -1,4 +1,4 @@
-#include "axiom/runtime.h"
+#include "core_header_checks.h"
 #include "axiom/config.hpp"
 
 #include <cstdint>
@@ -31,6 +31,7 @@ int main() {
 
     fs::create_directories(directory);
     try {
+        require(check_core_header() == 0, "public C++ header entry check failed");
         {
             std::ofstream stream(source);
             stream << "import os;\n"
