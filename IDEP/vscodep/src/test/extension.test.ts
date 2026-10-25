@@ -9,6 +9,12 @@ suite('Axiom extension', () => {
         this.timeout(20000);
         const extension = vscode.extensions.getExtension('axiom-lang.vscodep');
         assert.ok(extension, 'Axiom extension must be installed');
+        assert.strictEqual(extension.packageJSON.icon, 'resource/SICON.png');
+        const languages = await vscode.languages.getLanguages();
+        for (const language of ['axiom', 'axiom-binary', 'axiom-assembly', 'axiom-symbol']) {
+            assert.ok(languages.includes(language), `Missing language registration: ${language}`);
+        }
+        assert.ok(!extension.packageJSON.contributes.languages[0].aliases[0].startsWith('%'), 'Language labels must be localized');
         assert.ok(process.env.AXIOM_COMPILER, 'Set AXIOM_COMPILER for the IDE test');
         await vscode.workspace.getConfiguration('axiom').update('compilerPath', process.env.AXIOM_COMPILER, vscode.ConfigurationTarget.Global);
         const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-host-test-'));

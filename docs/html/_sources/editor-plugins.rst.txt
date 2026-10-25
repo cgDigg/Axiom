@@ -31,6 +31,23 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ``-MS
 VS Code
 -------
 
+0.1.4 使用各插件 ``resource`` 目录的 PNG/ICO 图标，覆盖插件自身及
+``.ax``、``.axbin``、``.axasm``、``.symbol`` 文件。
+VS Code 语言名称随界面语言显示为 Axiom源文件、Axiom编译二进制、Axiom字节码汇编、
+Axiom导出符号，或对应的 Axiom Source File、Axiom Compiled Binary、
+Axiom Bytecode Assembly、Axiom Export Symbols。
+如果当前图标主题覆盖默认语言图标，可手动选择 ``Axiom File Icons`` 文件图标主题。
+Visual Studio 使用同一资源的 ImageManifest 图标映射。
+
+Windows 文件资源管理器可通过 VS Code 的 ``Axiom: Register Windows File Types`` 命令注册，
+``axiom.fileTypeLanguage`` 支持 ``Auto``、``zh-CN``、``en`` 和 ``Both``。
+关联只写当前用户 HKCU，图标复制到本地稳定目录，四种扩展名始终显示；不修改全局隐藏扩展名设置或 UserChoice。
+原值备份后可用 ``Axiom: Restore Windows File Types`` 恢复。
+Visual Studio 用户也可运行 ``IDEP/server/file-types.ps1``，传入其 ``resource/SICON.ico`` 路径；
+``-Language Both`` 同时显示中英文，``-Action Restore`` 恢复。
+如果系统已有明确的默认应用选择，需通过 Windows 打开方式选择相应编辑器。
+注册不随插件启动自动执行，完整使用步骤见 ``IDEP/README.md``。
+
 安装 Axiom SDK，将 ``axiomc`` 加入 PATH，或在用户设置中指定
 ``axiom.compilerPath``。``axiom.libraryPaths`` 为额外导入目录数组，
 相对路径以当前检查文件的目录解析。

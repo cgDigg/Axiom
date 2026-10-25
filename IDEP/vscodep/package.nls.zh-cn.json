@@ -1,0 +1,10 @@
+{
+  "iconTheme": "Axiom 文件图标",
+  "registerTypes": "Axiom: 注册 Windows 文件类型",
+  "restoreTypes": "Axiom: 恢复 Windows 文件关联",
+  "languageDescription": "Windows 文件类型名称的语言，Auto 跟随 Windows 界面语言。",
+  "fileType.ax": "Axiom源文件",
+  "fileType.axbin": "Axiom编译二进制",
+  "fileType.axasm": "Axiom字节码汇编",
+  "fileType.symbol": "Axiom导出符号"
+}

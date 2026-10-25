@@ -37,6 +37,8 @@ try {
     New-Item -ItemType Directory -Path $fixture | Out-Null
     Copy-Item -LiteralPath $script -Destination (Join-Path $fixture 'build.ps1')
     [IO.File]::WriteAllText((Join-Path $fixture 'prepare.js'), '// test fixture')
+    New-Item -ItemType Directory -Path (Join-Path $fixture 'tests') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $fixture 'tests/file-associations.test.ps1'), '# isolated build fixture')
     [IO.File]::WriteAllText((Join-Path $fixture 'fail.cmd'), "@exit /b 7`r`n")
     $packages = Join-Path $fixture 'packages'
     New-Item -ItemType Directory -Path $packages | Out-Null

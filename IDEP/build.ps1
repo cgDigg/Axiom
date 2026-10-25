@@ -74,6 +74,7 @@ try {
     $locked = $true
     New-Item -ItemType Directory -Path $temporary | Out-Null
     Invoke-BuildTool $node @((Join-Path $PSScriptRoot 'prepare.js'))
+    & (Join-Path $PSScriptRoot 'tests/file-associations.test.ps1')
     if ($buildVSCode) {
         $env:AXIOM_COMPILER = $compiler
         Push-Location (Join-Path $PSScriptRoot 'vscodep')

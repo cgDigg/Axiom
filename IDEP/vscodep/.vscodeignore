@@ -16,3 +16,4 @@ vscode/**
 old-implementation-lock.json
 node_modules/**
 out/test/**
+resource/*.rc

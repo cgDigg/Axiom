@@ -45,6 +45,46 @@ Visual Studio 构建还会还原 NuGet 包；MSBuild 不在 PATH 时，通过 vs
 
 ## 编辑器使用
 
+### 图标与文件类型（0.1.4）
+
+插件管理器、文件图标使用各自 `resource/SICON.png`，Windows 使用 `resource/SICON.ico`。
+四种扩展名与名称如下（正式符号文件后缀是 `.symbol`）：
+
+| 扩展名 | 中文 | English |
+| --- | --- | --- |
+| `.ax` | Axiom源文件 | Axiom Source File |
+| `.axbin` | Axiom编译二进制 | Axiom Compiled Binary |
+| `.axasm` | Axiom字节码汇编 | Axiom Bytecode Assembly |
+| `.symbol` | Axiom导出符号 | Axiom Export Symbols |
+
+VS Code 的语言名称随界面语言切换，文件名保留原始扩展名。二进制文件不会当作 `.ax` 源码检查。
+通常当前图标主题会采用语言默认图标；若主题覆盖了这些图标，可以在“首选项：文件图标主题”选择
+`Axiom File Icons` / `Axiom 文件图标`。这是仅提供 Axiom 文件图标的主题，其他文件回到通用图标。
+插件不会自动替换用户选择的图标主题。Visual Studio 使用 ImageManifest 和四种扩展名的文件图标映射。
+
+Windows 文件资源管理器需要额外注册当前用户文件关联：在 VS Code 命令面板运行
+`Axiom: Register Windows File Types` / `Axiom: 注册 Windows 文件类型`。
+`axiom.fileTypeLanguage` 可设为 `Auto`（跟随 Windows 界面语言）、`zh-CN`、`en` 或 `Both`。
+此操作不需要管理员权限；只修改 HKCU 文件类型键，保留初始值用于恢复，
+把图标复制到稳定的 `%LOCALAPPDATA%/Axiom/FileTypes/SICON.ico`，设置四种扩展名始终显示。
+同时写入扩展名级的类型名称和图标，兼容已有编辑器关联。
+它不会修改所有文件的“隐藏扩展名”全局选项，也不会修改 Windows 保护的 UserChoice。
+如果 Windows 已明确选择了其他默认程序，可能仍需从“打开方式”手动选择编辑器后才显示新的类型名称。
+
+Visual Studio 或命令行也可使用同一注册脚本，`-IconPath` 指向相应插件的资源：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File IDEP/server/file-types.ps1 -Language Both -IconPath IDEP/visualstudio/resource/SICON.ico
+# 可选：-EditorPath '完整路径/Code.exe'，或 -Editor VisualStudio -EditorPath '完整路径/devenv.exe'
+powershell -NoProfile -ExecutionPolicy Bypass -File IDEP/server/file-types.ps1 -Action Restore
+```
+
+VS Code 的 `Axiom: Restore Windows File Types` 命令同样可以恢复初始关联。
+注册和恢复后会通知 Windows 刷新图标；已打开的文件资源管理器窗口可能需要刷新。
+注册不会静默随插件启动执行，卸载插件前可先运行恢复命令。
+参考 [VS Code 文件图标](https://code.visualstudio.com/api/extension-guides/file-icon-theme) 与
+[Windows 文件类型图标](https://learn.microsoft.com/en-us/windows/win32/shell/how-to-assign-a-custom-icon-to-a-file-type)。
+
 安装 Axiom SDK，将包含 `axiomc`、`axiom` 和 `axiom-aot` 的目录加入环境变量 `PATH`，然后重启编辑器。
 自动诊断只编译检查；VS Code 的手动运行命令会启动用户程序。
 打开、保存文件时调用真实编译器，提供语法、类型和其他编译期错误/警告，显示在编辑器和问题列表中。

@@ -2,7 +2,7 @@
   "name": "vscodep",
   "displayName": "Axiom Language",
   "description": "Axiom syntax highlighting and compiler diagnostics",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "engines": {
     "vscode": "^1.82.0"
   },
@@ -19,13 +19,63 @@
       {
         "id": "axiom",
         "aliases": [
-          "Axiom",
-          "axiom"
+          "%fileType.ax%",
+          "Axiom Source File",
+          "Axiom源文件"
         ],
         "extensions": [
           ".ax"
         ],
+        "icon": {
+          "dark": "./resource/SICON.png",
+          "light": "./resource/SICON.png"
+        },
         "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "axiom-binary",
+        "aliases": [
+          "%fileType.axbin%",
+          "Axiom Compiled Binary",
+          "Axiom编译二进制"
+        ],
+        "extensions": [
+          ".axbin"
+        ],
+        "icon": {
+          "dark": "./resource/SICON.png",
+          "light": "./resource/SICON.png"
+        }
+      },
+      {
+        "id": "axiom-assembly",
+        "aliases": [
+          "%fileType.axasm%",
+          "Axiom Bytecode Assembly",
+          "Axiom字节码汇编"
+        ],
+        "extensions": [
+          ".axasm"
+        ],
+        "icon": {
+          "dark": "./resource/SICON.png",
+          "light": "./resource/SICON.png"
+        }
+      },
+      {
+        "id": "axiom-symbol",
+        "aliases": [
+          "%fileType.symbol%",
+          "Axiom Export Symbols",
+          "Axiom导出符号"
+        ],
+        "extensions": [
+          ".symbol"
+        ],
+        "icon": {
+          "dark": "./resource/SICON.png",
+          "light": "./resource/SICON.png"
+        }
       }
     ],
     "grammars": [
@@ -64,6 +114,18 @@
           "type": "string",
           "default": "axiom-aot",
           "description": "AOT executable; defaults to axiom-aot from PATH."
+        },
+        "axiom.fileTypeLanguage": {
+          "scope": "machine",
+          "type": "string",
+          "enum": [
+            "Auto",
+            "zh-CN",
+            "en",
+            "Both"
+          ],
+          "description": "%languageDescription%",
+          "default": "Auto"
         }
       }
     },
@@ -82,6 +144,16 @@
         "enablement": "isWorkspaceTrusted",
         "title": "Axiom: Build AOT",
         "command": "axiom.aot"
+      },
+      {
+        "command": "axiom.registerFileTypes",
+        "title": "%registerTypes%",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "axiom.restoreFileTypes",
+        "title": "%restoreTypes%",
+        "enablement": "isWorkspaceTrusted"
       }
     ],
     "menus": {
@@ -124,6 +196,13 @@
           "severity": 4
         }
       }
+    ],
+    "iconThemes": [
+      {
+        "path": "./resource/axiom-icon-theme.json",
+        "label": "%iconTheme%",
+        "id": "axiom-file-icons"
+      }
     ]
   },
   "scripts": {
@@ -132,7 +211,7 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run prepare-package && npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "node --test ../tests/server.test.js ../tests/grammar.test.js ../tests/tools.test.js",
+    "test": "node --test ../tests/server.test.js ../tests/grammar.test.js ../tests/tools.test.js ../tests/file-types.test.js",
     "prepare-package": "node ../prepare.js",
     "package": "npm run prepare-package && vsce package --allow-missing-repository --skip-license",
     "test:ide": "vscode-test",
@@ -161,5 +240,6 @@
     "untrustedWorkspaces": {
       "supported": false
     }
-  }
+  },
+  "icon": "resource/SICON.png"
 }

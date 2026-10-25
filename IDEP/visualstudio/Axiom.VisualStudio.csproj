@@ -21,7 +21,7 @@
     <Reference Include="System.ComponentModel.Composition" />
     <PackageReference Include="Microsoft.VisualStudio.LanguageServer.Client" Version="17.0.5158" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.0.5232" PrivateAssets="all" />
-    <Content Include="server\**\*;Grammars\**\*;Axiom.pkgdef;settings.json">
+    <Content Include="server\**\*;Grammars\**\*;resource\*.png;resource\*.ico;resource\*.imagemanifest;Axiom.pkgdef;settings.json">
       <IncludeInVSIX>true</IncludeInVSIX>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

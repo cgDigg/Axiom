@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { LanguageClient, TransportKind } from 'vscode-languageclient/node';
 import * as path from 'path';
+import { execFile } from 'child_process';
 
 type Step = { command: string; args: string[]; cwd: string };
 const { plan } = require('../../server/tools') as {
@@ -68,7 +69,28 @@ async function runAction(action: string, uri?: vscode.Uri): Promise<void> {
 }
 
 let client: LanguageClient | undefined;
+async function registerFileTypes(context: vscode.ExtensionContext, action: string): Promise<void> {
+    try {
+        if (process.platform !== 'win32') { throw new Error('Windows file associations are available on Windows only.'); }
+        if (!vscode.workspace.isTrusted) { throw new Error('Trust this workspace before registering file associations.'); }
+        const language = vscode.workspace.getConfiguration('axiom').get<string>('fileTypeLanguage', 'Auto');
+        const args = ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', context.asAbsolutePath('server/file-types.ps1'),
+            '-Action', action, '-Language', language, '-IconPath', context.asAbsolutePath('resource/SICON.ico'),
+            '-EditorPath', process.execPath, '-Editor', 'VSCode'];
+        const output = await new Promise<string>((resolve, reject) => {
+            execFile('powershell.exe', args, { windowsHide: true }, (error, stdout, stderr) => {
+                if (error) { reject(new Error(stderr || error.message)); } else { resolve(stdout.trim()); }
+            });
+        });
+        void vscode.window.showInformationMessage(output);
+    } catch (error) { void vscode.window.showErrorMessage(String(error)); }
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+    context.subscriptions.push(
+        vscode.commands.registerCommand('axiom.registerFileTypes', () => registerFileTypes(context, 'Register')),
+        vscode.commands.registerCommand('axiom.restoreFileTypes', () => registerFileTypes(context, 'Restore'))
+    );
     for (const action of ['compile', 'run', 'aot']) {
         context.subscriptions.push(vscode.commands.registerCommand(`axiom.${action}`, (uri?: vscode.Uri) => runAction(action, uri)));
     }

@@ -19,6 +19,15 @@ namespace Axiom.Editor
 
         [Export, FileExtension(".ax"), ContentType("axiom")]
         public static FileExtensionToContentTypeDefinition AxiomExtension = null;
+
+        [Export, Name("axiom-assembly"), BaseDefinition("code")]
+        public static ContentTypeDefinition AssemblyContentType = null;
+        [Export, FileExtension(".axasm"), ContentType("axiom-assembly")]
+        public static FileExtensionToContentTypeDefinition AssemblyExtension = null;
+        [Export, Name("axiom-symbol"), BaseDefinition("text")]
+        public static ContentTypeDefinition SymbolContentType = null;
+        [Export, FileExtension(".symbol"), ContentType("axiom-symbol")]
+        public static FileExtensionToContentTypeDefinition SymbolExtension = null;
     }
 
     [ContentType("axiom")]

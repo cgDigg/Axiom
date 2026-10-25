@@ -1,3 +1,9 @@
+# 0.1.4
+
+- Use resource icons for the extension and .ax/.axbin/.axasm/.symbol files in both editors.
+- Add Chinese/English file type labels and an optional Axiom File Icons theme.
+- Add per-user Windows registration and restore commands with original-value backups.
+
 # 0.1.3
 
 - Fix missing case keyword highlighting and add the pass statement in both editors.
