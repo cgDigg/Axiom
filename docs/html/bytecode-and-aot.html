@@ -41,7 +41,8 @@
 包含动态二元位运算指令时生成 AXBIN 1.5（含 16 槽版本），
 单目 <code class="docutils literal notranslate"><span class="pre">!</span></code> 指令使用 AXBIN 1.6（<code class="docutils literal notranslate"><span class="pre">BITNOT/LBITNOT</span></code>）。
 移位指令 <code class="docutils literal notranslate"><span class="pre">SHL/SHR/LSHL/LSHR</span></code> 使用 AXBIN 1.7。
-当前工具仍可读取 AXBIN 1.2～1.6；旧版工具不能读取 1.7，
+保护栈指令 <code class="docutils literal notranslate"><span class="pre">push</span> <span class="pre">local=槽</span></code> / <code class="docutils literal notranslate"><span class="pre">pop</span> <span class="pre">local=槽</span></code> 使用 AXBIN 1.8。
+当前工具仍可读取 AXBIN 1.2～1.7；旧版工具不能读取 1.8，
 因此编译器、VM、AOT 和反汇编器需要一同更新。
 可以使用反汇编器检查函数和指令：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">src</span><span class="p">\</span><span class="n">dist</span><span class="p">\</span><span class="n">bin</span><span class="p">\</span><span class="n">axbin-dump</span><span class="p">.</span><span class="n">exe</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
@@ -438,8 +439,9 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">41. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">42. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">43. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">44. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">

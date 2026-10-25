@@ -6691,10 +6691,14 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
              static_cast<std::uint32_t>(out.code.size() - start), has_self ? 1u : 0u});
     }
     for (const auto &instruction : out.code) {
+        if (instruction.opcode == bytecode::OpCode::push_local ||
+            instruction.opcode == bytecode::OpCode::pop_local) {
+            out.minor = 8;
+            break;
+        }
         if (instruction.opcode >= bytecode::OpCode::SHL &&
             instruction.opcode <= bytecode::OpCode::LSHR) {
-            out.minor = 7;
-            break;
+            out.minor = std::max<std::uint16_t>(out.minor, 7);
         }
         if (instruction.opcode == bytecode::OpCode::BITNOT ||
             instruction.opcode == bytecode::OpCode::LBITNOT) {
@@ -7548,6 +7552,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
     std::vector<Value> locals(f.local_count);
     std::copy(args.begin(), args.end(), locals.begin());
     std::vector<Value> stack;
+    std::vector<Value> protection;
     stack.reserve(f.max_stack);
     if (hooks_.frame)
         hooks_.frame(fi, true);
@@ -7600,6 +7605,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
     struct HandlerGroup {
         std::uint32_t begin{}, end{};
         std::vector<bytecode::Instruction> clauses;
+        std::vector<Value> protection;
     };
 
     std::vector<HandlerGroup> exception_handlers;
@@ -7629,6 +7635,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 }
                 pc = clause.a;
                 stack.clear();
+                protection = std::move(group.protection);
                 return true;
             }
         }
@@ -7679,6 +7686,19 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 if (std::holds_alternative<std::monostate>(locals.at(i.a)))
                     throw SourceError("use of uninitialized local variable");
                 stack.push_back(locals.at(i.a));
+                break;
+            case bytecode::OpCode::push_local:
+                if (std::holds_alternative<std::monostate>(locals.at(i.a)))
+                    throw SourceError("use of uninitialized local variable");
+                if (protection.size() == bytecode::protection_stack_limit)
+                    throw SourceError("protection stack exceeds 256 values");
+                protection.push_back(locals.at(i.a));
+                break;
+            case bytecode::OpCode::pop_local:
+                if (protection.empty())
+                    throw SourceError("protection stack underflow");
+                locals.at(i.a) = std::move(protection.back());
+                protection.pop_back();
                 break;
             case bytecode::OpCode::SLCL:
                 if ((i.flags & bytecode::local_store_keep_flag) != 0) {
@@ -7836,7 +7856,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             case bytecode::OpCode::try_begin: {
                 const bool typed = (i.flags & bytecode::typed_catch_flag) != 0;
                 if (!typed || (i.flags & bytecode::catch_group_first_flag) != 0) {
-                    exception_handlers.push_back({pc - 1, i.a, {}});
+                    exception_handlers.push_back({pc - 1, i.a, {}, protection});
                 }
                 if (exception_handlers.empty()) {
                     throw SourceError("invalid catch handler group");

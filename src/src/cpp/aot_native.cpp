@@ -383,6 +383,7 @@ struct State {
     std::vector<Kind> locals;
     std::vector<Kind> stack;
     std::vector<Kind> statics;
+    std::vector<Kind> protection;
     bool operator==(const State &) const = default;
 };
 
@@ -459,6 +460,7 @@ Kind operation_kind(OpCode op, Kind left, Kind right) {
 struct Analysis {
     std::vector<std::optional<State>> states;
     std::size_t stack_slots{};
+    std::size_t protection_slots{};
 };
 
 Analysis analyze(const bytecode::Program &program, const bytecode::Function &function,
@@ -489,6 +491,8 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
         if (previous->stack != state.stack) {
             fail(function, target, "incompatible operand slots at control-flow merge");
         }
+        if (previous->protection != state.protection)
+            fail(function, target, "incompatible protection stack types at control-flow merge");
         auto combined = *previous;
         auto merge_slots = [&](auto &slots, const auto &incoming) {
             for (std::size_t index = 0; index < slots.size(); ++index) {
@@ -522,6 +526,16 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
         };
         const auto op = instruction.opcode;
         switch (op) {
+        case OpCode::push_local:
+            if (state.locals[instruction.a] == Kind::unset)
+                fail(function, pc, "protection push reads an uninitialized local");
+            state.protection.push_back(state.locals[instruction.a]);
+            result.protection_slots = std::max(result.protection_slots, state.protection.size());
+            break;
+        case OpCode::pop_local:
+            state.locals[instruction.a] = state.protection.back();
+            state.protection.pop_back();
+            break;
         case OpCode::nop:
             break;
         case OpCode::function_ref:
@@ -1124,7 +1138,9 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
     auto allocation = allocate_local_registers(program, function, eligible);
     constexpr const char *saved[] = {"rbx", "r12", "r13", "r14", "r15"};
     output.local_registers = allocation.slots;
-    const auto depth_slot = static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
+    const auto protection_base =
+        static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
+    const auto depth_slot = protection_base + analysis.protection_slots;
     std::size_t outgoing = shadow_space() + 32; // Two native entity argument records.
     for (std::uint32_t pc = function.code_offset; pc < function.code_offset + function.code_count;
          ++pc) {
@@ -1364,6 +1380,14 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     if (scalar_store && output.local_registers[instruction.a] >= 0)
                         forwarded[size - 1] = destination;
                 }
+                break;
+            case OpCode::push_local:
+                load("rax", output.memory(instruction.a));
+                store(output.memory(protection_base + state.protection.size()));
+                break;
+            case OpCode::pop_local:
+                load("rax", output.memory(protection_base + state.protection.size() - 1));
+                store(output.memory(instruction.a));
                 break;
             case OpCode::new_object: {
                 const auto name = program.strings[instruction.a];
@@ -1999,11 +2023,21 @@ void emit_builtin(Emitter &output, const bytecode::Function &function, std::size
 
 AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mode,
                               const std::vector<std::string> &exported_symbols,
-                              bool unchecked_integer) {
+                              bool unchecked_integer, bool cpp_entry,
+                              std::optional<AssemblySyntax> syntax) {
 #if !defined(__x86_64__) && !defined(_M_X64)
     throw SourceError("native AOT currently requires an x86-64 compiler target");
 #endif
     (void)bytecode::encode(program);
+    if (std::any_of(program.code.begin(), program.code.end(), [](const auto &i) {
+            return i.opcode == OpCode::push_local || i.opcode == OpCode::pop_local;
+        })) {
+        try {
+            bytecode::verify(program);
+        } catch (const bytecode::FormatError &error) {
+            throw SourceError(error.what());
+        }
+    }
     if (program.functions.empty()) {
         throw SourceError("native AOT requires a function");
     }
@@ -2203,6 +2237,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         }
     }
     Emitter output;
+    output.masm = syntax.value_or(configured_assembly_syntax()) == AssemblySyntax::masm;
     output.unchecked_integer = unchecked_integer;
     output.comment(std::string("axiom-aot-syntax: ") + (output.masm ? "masm" : "gas"));
     if (unchecked_integer)
@@ -2220,7 +2255,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
     }
     if (output.masm) {
         output.text << "OPTION CASEMAP:NONE\n";
-        if (!library_mode) {
+        if (!library_mode && !cpp_entry) {
             output.text << "EXTERN ExitProcess:PROC\n";
         }
     } else {
@@ -2348,24 +2383,42 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         output.line("sub rsp, 40");
         output.line("xor r10d, r10d");
         output.line("call " + fn_label(program.entry_function));
-        output.line("mov ecx, eax");
-        output.line("call ExitProcess");
+        if (cpp_entry) {
+            output.line("add rsp, 40");
+        } else {
+            output.line("mov ecx, eax");
+            output.line("call ExitProcess");
+        }
 #elif defined(__APPLE__)
-        output.line("and rsp, -16");
+        output.line(cpp_entry ? "sub rsp, 8" : "and rsp, -16");
         output.line("xor r10d, r10d");
         output.line("call " + fn_label(program.entry_function));
-        output.line("mov rdi, rax");
-        output.line("mov eax, 33554433");
-        output.line("syscall");
+        if (cpp_entry) {
+            output.line("add rsp, 8");
+        } else {
+            output.line("mov rdi, rax");
+            output.line("mov eax, 33554433");
+            output.line("syscall");
+        }
 #else
-        output.line("and rsp, -16");
+        output.line(cpp_entry ? "sub rsp, 8" : "and rsp, -16");
         output.line("xor r10d, r10d");
         output.line("call " + fn_label(program.entry_function));
-        output.line("mov rdi, rax");
-        output.line("mov eax, 60");
-        output.line("syscall");
+        if (cpp_entry) {
+            output.line("add rsp, 8");
+        } else {
+            output.line("mov rdi, rax");
+            output.line("mov eax, 60");
+            output.line("syscall");
+        }
 #endif
-        output.line("ud2");
+        if (cpp_entry) {
+            if (type.result == Kind::empty)
+                output.line("xor eax, eax");
+            output.line("ret");
+        } else {
+            output.line("ud2");
+        }
     }
     output.end(entry);
     output.label("axiom_native_trap");
@@ -2377,7 +2430,8 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         output.text << ".section .note.GNU-stack,\"\",@progbits\n";
 #endif
     }
-    return {configured_assembly_syntax(), output.text.str(), native_exports};
+    return {output.masm ? AssemblySyntax::masm : AssemblySyntax::gas, output.text.str(),
+            native_exports};
 }
 
 } // namespace axiom

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.13.0 LANGUAGES C CXX)
+project(axiom_native VERSION 1.14.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -26,6 +26,7 @@ target_link_libraries(axiom_bytecode PRIVATE Threads::Threads)
 target_link_libraries(axiom_bytecode PRIVATE axiom_asmjit)
 target_sources(axiom_bytecode PRIVATE src/cpp/debug.cpp src/cpp/jit.cpp src/cpp/jit_profile.cpp src/cpp/library_paths.cpp src/cpp/assembler.cpp src/cpp/bytecode_text.cpp)
 target_sources(axiom_bytecode PRIVATE src/cpp/runtime_primitives.cpp)
+target_sources(axiom_bytecode PRIVATE src/cpp/aot_cpp.cpp)
 option(AXIOM_RUNTIME_REWRITE "Link AOT-compiled Axiom runtime primitives in Release" OFF)
 option(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS "Use slower fine-grained Axiom kernels for experiments" OFF)
 if(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
@@ -67,6 +68,15 @@ add_test(NAME bytecode_assembler_and_inline_asm COMMAND assembler_tests)
 add_executable(bytecode_text_tests tools/tests/bytecode_text_tests.cpp)
 target_link_libraries(bytecode_text_tests PRIVATE axiom_bytecode)
 add_test(NAME bytecode_text_round_trip COMMAND bytecode_text_tests)
+add_executable(protection_stack_tests tools/tests/protection_stack_tests.cpp)
+target_link_libraries(protection_stack_tests PRIVATE axiom_bytecode)
+add_test(NAME protection_stack COMMAND protection_stack_tests)
+add_test(NAME cpp_aot_native_execution COMMAND "${CMAKE_COMMAND}"
+    "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}" "-DCOMPILER=$<TARGET_FILE:axiomc>"
+    "-DAOT=$<TARGET_FILE:axiom-aot>" "-DNATIVE_LIBRARY=$<TARGET_LINKER_FILE:AxiomStd>"
+    "-DNATIVE_RUNTIME=$<TARGET_FILE:AxiomStd>" "-DGENERATOR=${CMAKE_GENERATOR}"
+    "-DCXX=${CMAKE_CXX_COMPILER}" "-DMSVC_BUILD=${MSVC}"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cpp_aot_test.cmake")
 add_executable(axiom-debug tools/axiom_debug.cpp)
 target_link_libraries(axiom-debug PRIVATE axiom_bytecode)
 install(TARGETS axiom-debug RUNTIME DESTINATION bin)

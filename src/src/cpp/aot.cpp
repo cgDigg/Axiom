@@ -257,6 +257,38 @@ void generate_aot_file(const std::filesystem::path &input,
     }
 }
 
+void generate_aot_cpp_file(const std::filesystem::path &input,
+                           const std::filesystem::path &cpp_output, bool library_mode,
+                           bool unchecked_integer) {
+    if (input.extension() != ".axbin" || cpp_output.extension() != ".cpp")
+        throw SourceError("C++ AOT requires .axbin input and .cpp output");
+    const auto source = std::filesystem::absolute(input).lexically_normal();
+    auto companion = cpp_output;
+    companion.replace_extension(".asm");
+    for (const auto &path : {cpp_output, companion}) {
+        if (std::filesystem::absolute(path).lexically_normal() == source ||
+            (std::filesystem::exists(path) && std::filesystem::equivalent(path, input)))
+            throw SourceError("AOT output must not overwrite input bytecode");
+    }
+    auto symbols = input;
+    symbols.replace_extension(".symbol");
+    if (!library_mode && std::filesystem::is_regular_file(symbols))
+        throw SourceError("symbol file found beside AXBIN; use --library or -LIB");
+    const auto exports = library_mode ? read_exported_symbols(symbols) : std::vector<std::string>{};
+    auto program = link_aot_dependencies(bytecode::read_file(input), source.parent_path());
+    const auto artifacts = generate_aot_cpp(program, library_mode, exports, unchecked_integer);
+    const auto write = [](const std::filesystem::path &path, const std::string &text) {
+        if (!path.parent_path().empty())
+            std::filesystem::create_directories(path.parent_path());
+        std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+        if (!stream || !(stream << text))
+            throw SourceError("cannot write C++ AOT artifact: " + path.string());
+    };
+    if (!artifacts.masm.empty())
+        write(companion, artifacts.masm);
+    write(cpp_output, artifacts.cpp);
+}
+
 void assemble_aot_file(const std::filesystem::path &assembly_input,
                        const std::filesystem::path &object_output, const AotToolchain &toolchain) {
     require_tool(toolchain.assembler, "AOT assembler");

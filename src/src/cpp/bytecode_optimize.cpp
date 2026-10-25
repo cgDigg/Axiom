@@ -55,6 +55,7 @@ struct Stack {
 struct State {
     std::vector<bool> locals;
     Stack stack;
+    std::vector<bool> protection;
     bool operator==(const State &) const = default;
 };
 
@@ -142,9 +143,9 @@ Analysis analyze(const Program &program, const Function &function) {
     for (auto pc = begin; pc < end; ++pc) {
         const auto &instruction = program.code[pc];
         const auto op = instruction.opcode;
-        if (op == OpCode::LLCL || op == OpCode::SLCL || op == OpCode::free_local ||
-            op == OpCode::LNEG || op == OpCode::LBITNOT || op == OpCode::LIFJUMP ||
-            local_binary(op)) {
+        if (op == OpCode::push_local || op == OpCode::pop_local || op == OpCode::LLCL ||
+            op == OpCode::SLCL || op == OpCode::free_local || op == OpCode::LNEG ||
+            op == OpCode::LBITNOT || op == OpCode::LIFJUMP || local_binary(op)) {
             local(pc, instruction.a);
         }
         if (local_binary(op)) {
@@ -190,6 +191,10 @@ Analysis analyze(const Program &program, const Function &function) {
             fail(function, pc, "inconsistent stack depth at control-flow merge");
         }
         auto combined = *existing;
+        if (combined.protection.size() != incoming.protection.size())
+            fail(function, pc, "inconsistent protection stack depth at control-flow merge");
+        for (std::size_t index = 0; index < combined.protection.size(); ++index)
+            combined.protection[index] = combined.protection[index] && incoming.protection[index];
         for (std::size_t index = 0; index < combined.locals.size(); ++index) {
             combined.locals[index] = combined.locals[index] && incoming.locals[index];
         }
@@ -208,7 +213,7 @@ Analysis analyze(const Program &program, const Function &function) {
     };
     // Host VM callers can supply monostate even for a typed parameter. Do not
     // assume initialization merely from a parameter declaration.
-    merge(begin, State{std::vector<bool>(function.local_count), {}});
+    merge(begin, State{std::vector<bool>(function.local_count), {}, {}});
     while (!pending.empty()) {
         const auto pc = pending.front();
         pending.pop_front();
@@ -223,6 +228,18 @@ Analysis analyze(const Program &program, const Function &function) {
         };
         bool terminal{};
         switch (op) {
+        case OpCode::push_local:
+            if (state.protection.size() == protection_stack_limit)
+                fail(function, pc, "protection stack exceeds 256 values");
+            state.locals[instruction.a] = true; // Runtime checks initialization.
+            state.protection.push_back(true);
+            break;
+        case OpCode::pop_local:
+            if (state.protection.empty())
+                fail(function, pc, "protection stack underflow");
+            state.locals[instruction.a] = state.protection.back();
+            state.protection.pop_back();
+            break;
         case OpCode::function_ref:
             state.stack.push_back(true);
             break;
@@ -306,7 +323,7 @@ Analysis analyze(const Program &program, const Function &function) {
         case OpCode::try_begin: {
             // Errors clear the operand stack; assignments in a protected body
             // may or may not have happened when an exception reaches a handler.
-            State handler{std::vector<bool>(function.local_count), {}};
+            State handler{std::vector<bool>(function.local_count), {}, state.protection};
             if ((instruction.flags & typed_catch_flag) != 0) {
                 handler.locals[instruction.c] = true;
             }
@@ -330,6 +347,8 @@ Analysis analyze(const Program &program, const Function &function) {
             terminal = true;
             break;
         case OpCode::RET:
+            if (!state.protection.empty())
+                fail(function, pc, "RET requires an empty protection stack");
             consume(instruction.a);
             terminal = true;
             break;
@@ -385,6 +404,21 @@ bool optimize_pass(Program &program, OptimizationStats &stats) {
             program.code.begin() + begin, program.code.begin() + end, [](const auto &instruction) {
                 return instruction.opcode == OpCode::try_begin;
             });
+        const bool existing_snapshots = std::any_of(
+            program.code.begin() + begin, program.code.begin() + end, [](const auto &i) {
+                return i.opcode == OpCode::push_local || i.opcode == OpCode::pop_local;
+            });
+        bool snapshot_inserted = existing_snapshots;
+        std::vector<std::vector<std::uint32_t>> operand_references(function.local_count);
+        for (auto position = begin; position < end; ++position) {
+            const auto &i = program.code[position];
+            const std::uint32_t fields[]{i.a, i.b, i.c};
+            for (auto field : fields)
+                if (field < operand_references.size() &&
+                    (operand_references[field].empty() ||
+                     operand_references[field].back() != position))
+                    operand_references[field].push_back(position);
+        }
         auto window = [&](std::uint32_t pc, std::uint32_t count) {
             if (count > end - pc) {
                 return false;
@@ -434,6 +468,33 @@ bool optimize_pass(Program &program, OptimizationStats &stats) {
                 continue;
             }
             auto &second = program.code[pc + 1];
+            // Replace a single-use temporary snapshot inside one basic block.
+            // Raw operand matching is deliberately conservative: an ambiguous use
+            // prevents the rewrite rather than risking a live local's value.
+            if (!protected_function && !snapshot_inserted && first.opcode == OpCode::LLCL &&
+                plain(first) && second.opcode == OpCode::SLCL && plain(second) &&
+                first.a != second.a && second.a >= function.parameter_count) {
+                const auto saved = second.a;
+                const auto &references = operand_references[saved];
+                if (references.size() == 2 && references[0] == pc + 1) {
+                    const auto restore = references[1];
+                    if (restore > pc + 1 && window(pc, restore + 2 - pc) &&
+                        program.code[restore].opcode == OpCode::LLCL &&
+                        plain(program.code[restore]) &&
+                        program.code[restore + 1].opcode == OpCode::SLCL &&
+                        plain(program.code[restore + 1]) &&
+                        incoming->protection.size() < protection_stack_limit) {
+                        first = {OpCode::push_local, 0, 0, first.a};
+                        program.code[restore] = {OpCode::pop_local, 0, 0,
+                                                 program.code[restore + 1].a};
+                        program.minor = std::max<std::uint16_t>(program.minor, 8);
+                        snapshot_inserted = true;
+                        erase(pc + 1, 1);
+                        erase(restore + 1, 1);
+                        continue;
+                    }
+                }
+            }
             if (first.opcode == OpCode::SLCL && plain(first) && second.opcode == OpCode::LLCL &&
                 plain(second) && first.a == second.a) {
                 first.flags = local_store_keep_flag;
@@ -541,6 +602,15 @@ void verify(const Program &program) {
         }
         (void)analyze(program, function);
     }
+}
+
+std::vector<std::uint32_t> protection_depths(const Program &program, const Function &function) {
+    const auto analysis = analyze(program, function);
+    std::vector<std::uint32_t> result;
+    result.reserve(analysis.states.size());
+    for (const auto &state : analysis.states)
+        result.push_back(state ? static_cast<std::uint32_t>(state->protection.size()) : UINT32_MAX);
+    return result;
 }
 
 OptimizationStats optimize(Program &program) {

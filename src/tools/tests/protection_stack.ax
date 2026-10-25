@@ -1,0 +1,10 @@
+func main:int(){
+    value a:int=42;
+    asm{
+        push a;
+        constant 7;
+        SLCL a;
+        pop a;
+    }
+    return a;
+}

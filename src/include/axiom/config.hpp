@@ -66,4 +66,6 @@
 #define OPSHR 65
 #define OPLSHL 66
 #define OPLSHR 67
-#define VERSION "1.13.0"
+#define OPPUSH_LOCAL 68
+#define OPPOP_LOCAL 69
+#define VERSION "1.14.0"

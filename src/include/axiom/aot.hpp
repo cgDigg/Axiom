@@ -20,6 +20,19 @@ struct AotArtifacts {
     std::vector<std::string> exported_symbols;
 };
 
+struct CppAotArtifacts {
+    std::string cpp;
+    std::string masm; // Windows MSVC companion; empty on other platforms.
+};
+
+[[nodiscard]] CppAotArtifacts
+generate_aot_cpp(const bytecode::Program &program, bool library_mode = false,
+                 const std::vector<std::string> &exported_symbols = {},
+                 bool unchecked_integer = false);
+void generate_aot_cpp_file(const std::filesystem::path &input,
+                           const std::filesystem::path &cpp_output, bool library_mode = false,
+                           bool unchecked_integer = false);
+
 enum class AotToolchainFlavor {
     placeholder,
     system

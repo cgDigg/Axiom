@@ -69,9 +69,10 @@ axiom::AotToolchain default_toolchain(const std::filesystem::path &executable) {
 
 int main(int argc, char **argv) {
     if (argc < 2) {
-        std::cerr << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
-                     "[-O] [--asm|--object|-obj] [--assembly path] [--object-output path] "
-                     "[--assembler path] [--linker path] [--system-tools|--placeholder-tools]\n";
+        std::cerr
+            << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
+               "[-O] [--asm|--object|-obj|--cpp-allow] [--assembly path] [--object-output path] "
+               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools]\n";
         return 2;
     }
     try {
@@ -85,12 +86,14 @@ int main(int argc, char **argv) {
         enum class Stage {
             linked,
             assembly,
-            object
+            object,
+            cpp_source
         };
         auto stage = Stage::linked;
         const auto select_stage = [&](Stage requested) {
             if (stage != Stage::linked && stage != requested)
-                throw axiom::SourceError("--asm and --object/-obj cannot be combined");
+                throw axiom::SourceError(
+                    "--asm and --object/-obj cannot be combined; --cpp-allow is also exclusive");
             stage = requested;
         };
         for (int index = 1; index < argc; ++index) {
@@ -111,6 +114,8 @@ int main(int argc, char **argv) {
                 assembly_output = argv[index];
             } else if (argument == "--asm") {
                 select_stage(Stage::assembly);
+            } else if (argument == "--cpp-allow") {
+                select_stage(Stage::cpp_source);
             } else if (argument == "--object" || argument == "-obj") {
                 select_stage(Stage::object);
                 // Accept the former --object <path> spelling as an object-only request.
@@ -151,6 +156,23 @@ int main(int argc, char **argv) {
         if (input.extension() != ".axbin") {
             throw axiom::SourceError(
                 "Axiom-AOT accepts precompiled .axbin files; compile source with axiomc first");
+        }
+        if (stage == Stage::cpp_source) {
+            if (!assembly_output.empty() || !object_output.empty())
+                throw axiom::SourceError(
+                    "--assembly/--object-output are not used with --cpp-allow");
+            if (linked_output.empty()) {
+                linked_output = input;
+                linked_output.replace_extension(".cpp");
+            }
+            axiom::generate_aot_cpp_file(input, linked_output, library_mode, unchecked_integer);
+            std::cout << "generated " << linked_output.string() << " (C++ native AOT source)\n";
+#if defined(_WIN32)
+            auto companion = linked_output;
+            companion.replace_extension(".asm");
+            std::cout << "generated " << companion.string() << " (MSVC x64 companion)\n";
+#endif
+            return 0;
         }
         if (stage == Stage::assembly && !linked_output.empty()) {
             if (!assembly_output.empty())

@@ -98,7 +98,9 @@ enum class OpCode : std::uint16_t {
     SHL = OPSHL,
     SHR = OPSHR,
     LSHL = OPLSHL,
-    LSHR = OPLSHR
+    LSHR = OPLSHR,
+    push_local = OPPUSH_LOCAL,
+    pop_local = OPPOP_LOCAL
 };
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
@@ -167,6 +169,10 @@ void write_file(const Program &program, const std::filesystem::path &path);
 [[nodiscard]] Program read_file(const std::filesystem::path &path);
 void validate(const Program &program);
 void verify(const Program &program);
+inline constexpr std::size_t protection_stack_limit = 256;
+// Entry depth per function-relative instruction; UINT32_MAX denotes unreachable code.
+[[nodiscard]] std::vector<std::uint32_t> protection_depths(const Program &program,
+                                                           const Function &function);
 
 struct OptimizationStats {
     std::size_t instructions_before{}, instructions_after{}, rewrites{}, passes{};

@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 1.14.0：新增 AXBIN 1.8 局部槽保护栈 push/pop、函数隔离与异常快照恢复，接入文本、内联 asm、VM、标量 JIT、原生 AOT 和寄存器活跃性；保守合并单次临时快照。新增 --cpp-allow 输出 C++ 原生汇编与标准库桥接，GCC/Clang 内联、MSVC x64 使用 ASM 伴随文件；-O 沿用整数免检查而保留内存与除零保护，明确 try/catch 和原生异常展开限制，补充双平台真实编译运行及边界回归、教程和版本说明。
+
 - IDE 插件 0.1.4：使用两个 resource 目录的资源作为插件及 ax/axbin/axasm/symbol 文件图标，增加中英文类型名称和 VS Code 可选图标主题、Visual Studio 图像清单映射；新增当前用户 Windows 文件关联注册/恢复与扩展名显示，备份原值且不修改 UserChoice，补充隔离注册表与包资源一致性回归和教程。
 
 - Windows SDK 工具统一使用 src/resource/SICON.ico：新增共享 RC 图标资源，嵌入八个命令行工具并保持控制台类型，非 Windows 不启用 RC；新增逐工具 PE 图标组与原始图像字节一致性回归及构建说明。

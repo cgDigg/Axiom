@@ -71,7 +71,7 @@ func main:
 - 入口函数是函数表中的第 0 项，即第一条 .function 元数据定义的函数。</p>
 <p><code>.axasm 1</code> 的文本格式版本与 <code>.program 1 7</code> 的 AXBIN 版本是两件事，<br>
 它们也都不等于 SDK 的 1.11.0 等发行版本。<br>
-当前 AXBIN 校验支持 1.2 到 1.7，实际指令必须满足对应版本要求；<br>
+当前 AXBIN 校验支持 1.2 到 1.8，实际指令必须满足对应版本要求；<br>
 例如移位指令需要 1.7，不能只把 7 改成较小数字来“降级”程序。</p>
 <p>flags 不是函数的 flags，也不是指令的 flags；<code>--library</code> 也不表示这里必须填 1。<br>
 entry_function 是从零开始的函数表索引，不是代码地址、指令编号、局部槽编号或代码块名。<br>

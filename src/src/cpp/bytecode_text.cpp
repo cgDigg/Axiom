@@ -101,6 +101,8 @@ std::array<std::string_view, 3> fields(OpCode op) {
     case OpCode::LLCL:
     case OpCode::SLCL:
     case OpCode::free_local:
+    case OpCode::push_local:
+    case OpCode::pop_local:
         return {"local", "", ""};
     case OpCode::jump:
         return {"target", "", ""};
@@ -220,7 +222,7 @@ std::string format_assembly(const Program &program) {
             out << "\nfunc " << function->second << ":\n";
         if (const auto label = labels.find(static_cast<std::uint32_t>(pc)); label != labels.end())
             out << '\n' << label->second << ":\n";
-        out << "    " << opcode_name(ins.opcode);
+        out << "    " << (ins.opcode == OpCode::pop_local ? "pop" : opcode_name(ins.opcode));
         const auto names = fields(ins.opcode);
         constexpr std::array<std::string_view, 3> raw_names{"a", "b", "c"};
         const std::uint32_t operands[]{ins.a, ins.b, ins.c};
@@ -266,10 +268,11 @@ Program parse_assembly(std::string_view source) {
     std::string scope;
     std::vector<Fixup> fixups;
     std::map<std::string, OpCode> opcodes;
-    for (unsigned value = 0; value <= static_cast<unsigned>(OpCode::LSHR); ++value) {
+    for (unsigned value = 0; value <= static_cast<unsigned>(OpCode::pop_local); ++value) {
         const auto opcode = static_cast<OpCode>(value);
         opcodes.emplace(upper(opcode_name(opcode)), opcode);
     }
+    opcodes.emplace("POP_LOCAL", OpCode::pop_local);
     while (std::getline(input, text)) {
         ++line;
         std::istringstream row(text);
@@ -382,6 +385,8 @@ Program parse_assembly(std::string_view source) {
             const auto rest = row.tellg();
             std::string first;
             row >> first;
+            if (ins.opcode == OpCode::pop && first.starts_with("local="))
+                ins.opcode = OpCode::pop_local;
             row.clear();
             if (rest != std::streampos(-1))
                 row.seekg(rest);

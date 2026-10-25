@@ -46,9 +46,11 @@ inline RegisterPlan allocate_local_registers(const bytecode::Program &program,
             return plan; // Exception edges need their own unwind-aware allocator.
         switch (i.opcode) {
         case O::LLCL:
+        case O::push_local:
             a.uses = {i.a};
             break;
         case O::SLCL:
+        case O::pop_local:
         case O::free_local:
             a.defs = {i.a};
             break;

@@ -33,6 +33,7 @@ performance-runtime-kernels-20261024.fts
 performance-vm-aot-jit-20261011.fts
 performance.fts
 practical-standard-library.fts
+protection-and-cpp-aot.fts
 README.fts
 register-allocation.fts
 runtime-build.fts

@@ -71,6 +71,9 @@ struct ExecutionEngine::Impl {
         leaders.insert(branch_targets.begin(), branch_targets.end());
         // Validate the scalar subset before generating code. Everything else is a VM fallback.
         std::vector<int> locals(f.local_count), stack;
+        std::vector<int> protection;
+        const auto protection_depth = bytecode::protection_depths(program, f);
+        std::uint32_t protection_slots{};
         auto pop = [&]() {
             if (stack.empty())
                 return 0;
@@ -80,7 +83,23 @@ struct ExecutionEngine::Impl {
         };
         for (auto pc = f.code_offset; pc < end; ++pc) {
             const auto &i = program.code[pc];
+            if ((i.opcode == O::push_local || i.opcode == O::pop_local) &&
+                protection_depth[pc - f.code_offset] != protection.size())
+                return nullptr;
             switch (i.opcode) {
+            case O::push_local:
+                if (!locals[i.a] || protection.size() == 64)
+                    return nullptr;
+                protection.push_back(locals[i.a]);
+                protection_slots =
+                    std::max(protection_slots, static_cast<std::uint32_t>(protection.size()));
+                break;
+            case O::pop_local:
+                if (protection.empty() || (locals[i.a] && locals[i.a] != protection.back()))
+                    return nullptr;
+                locals[i.a] = protection.back();
+                protection.pop_back();
+                break;
             case O::nop:
                 break;
             case O::constant:
@@ -213,7 +232,8 @@ struct ExecutionEngine::Impl {
         std::vector<Label> labels;
         for (auto pc = f.code_offset; pc < end; ++pc)
             labels.push_back(a.new_label());
-        const auto frame = static_cast<std::uint32_t>(((f.local_count + 64) * 8 + 15) & ~15u);
+        const auto frame =
+            static_cast<std::uint32_t>(((f.local_count + 64 + protection_slots) * 8 + 15) & ~15u);
         a.sub(x86::rsp, frame);
         a.lea(x86::r10, x86::ptr(x86::rsp, f.local_count * 8));
         a.mov(x86::r11, jit_only ? INT64_MAX : 1000000);
@@ -223,7 +243,7 @@ struct ExecutionEngine::Impl {
             return x86::qword_ptr(x86::rsp, n * 8);
         };
         auto push = [&]() {
-            a.lea(x86::r9, x86::ptr(x86::rsp, frame - 8));
+            a.lea(x86::r9, x86::ptr(x86::rsp, (f.local_count + 63) * 8));
             a.cmp(x86::r10, x86::r9);
             a.ja(failed);
             a.mov(x86::qword_ptr(x86::r10), x86::rax);
@@ -296,6 +316,20 @@ struct ExecutionEngine::Impl {
             case O::LLCL:
                 a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
                 push();
+                break;
+            case O::push_local:
+                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
+                a.mov(
+                    x86::qword_ptr(x86::rsp,
+                                   (f.local_count + 64 + protection_depth[pc - f.code_offset]) * 8),
+                    x86::rax);
+                break;
+            case O::pop_local:
+                a.mov(x86::rax,
+                      x86::qword_ptr(
+                          x86::rsp,
+                          (f.local_count + 64 + protection_depth[pc - f.code_offset] - 1) * 8));
+                a.emit(x86::Inst::kIdMov, slot(i.a), x86::rax);
                 break;
             case O::SLCL:
                 if (i.flags & bytecode::local_store_keep_flag)

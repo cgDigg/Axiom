@@ -43,6 +43,8 @@ const std::map<std::string, Spec> specs{{"NOP", {OpCode::nop, ""}},
                                         {"LLCL", {OpCode::LLCL, "r"}},
                                         {"SLCL", {OpCode::SLCL, "w"}},
                                         {"POP", {OpCode::pop, ""}},
+                                        {"PUSH", {OpCode::push_local, "r"}},
+                                        {"POP_LOCAL", {OpCode::pop_local, "w"}},
                                         {"ADD", {OpCode::ADD, ""}},
                                         {"MULTIPLY", {OpCode::multiply, ""}},
                                         {"DIVIDE", {OpCode::divide, ""}},
@@ -124,6 +126,15 @@ AssemblyBlock assemble_block(std::string_view source,
                 row.operands.push_back(next);
             if (row.operands.size() == 2 && row.operands[0] == "-")
                 row.operands = {"-" + row.operands[1]};
+            if ((row.name == "PUSH" || row.name == "POP") && row.operands.size() == 3 &&
+                row.operands[0] == "local" && row.operands[1] == "=")
+                row.operands = {"local=" + row.operands[2]};
+            if ((row.name == "PUSH" || row.name == "POP") && row.operands.size() == 1) {
+                if (row.operands[0].starts_with("local="))
+                    row.operands[0].erase(0, 6);
+                if (row.name == "POP")
+                    row.name = "POP_LOCAL";
+            }
             rows.push_back(std::move(row));
         }
     }
@@ -175,7 +186,7 @@ AssemblyBlock assemble_block(std::string_view source,
                     fail(row.line, "unknown or inaccessible local slot: " + operand);
                 if (roles[index] == 'w' && !local->second.writable)
                     fail(row.line, "cannot write const local: " + operand);
-                if (opcode >= OpCode::LADD && local->second.slot >= 16)
+                if (opcode >= OpCode::LADD && opcode <= OpCode::LOR && local->second.slot >= 16)
                     fail(row.line, "slot operation requires a slot in 0..15");
                 *fields[index] = local->second.slot;
                 (roles[index] == 'r' ? reads[pc] : writes[pc]).push_back(local->second.slot);
@@ -195,6 +206,7 @@ AssemblyBlock assemble_block(std::string_view source,
     struct State {
         std::vector<bool> stack;
         std::set<std::uint32_t> initialized;
+        std::vector<bool> protection;
     };
 
     std::vector<std::optional<State>> states(result.code.size());
@@ -213,6 +225,9 @@ AssemblyBlock assemble_block(std::string_view source,
             if (previous.stack != state.stack)
                 fail(target < rows.size() ? rows[target].line : line_number,
                      "incompatible stack at label");
+            if (previous.protection != state.protection)
+                fail(target < rows.size() ? rows[target].line : line_number,
+                     "incompatible protection stack at label");
             auto intersection = previous.initialized;
             std::erase_if(intersection, [&](auto slot) {
                 return !state.initialized.contains(slot);
@@ -232,6 +247,8 @@ AssemblyBlock assemble_block(std::string_view source,
                 fail(line_number, "reachable end of program requires RET");
             if (!state.stack.empty())
                 fail(line_number, "inline asm must leave an empty stack");
+            if (!state.protection.empty())
+                fail(line_number, "inline asm must leave an empty protection stack");
             continue;
         }
         const auto &ins = result.code[pc];
@@ -250,7 +267,16 @@ AssemblyBlock assemble_block(std::string_view source,
             if (actual != boolean)
                 fail(row.line, "instruction operand type mismatch (int/bool)");
         };
-        if (ins.opcode == OpCode::constant)
+        if (ins.opcode == OpCode::push_local) {
+            if (state.protection.size() == protection_stack_limit)
+                fail(row.line, "protection stack exceeds 256 values");
+            state.protection.push_back(slots.at(ins.a).boolean);
+        } else if (ins.opcode == OpCode::pop_local) {
+            if (state.protection.empty())
+                fail(row.line, "protection stack underflow");
+            expect(state.protection.back(), slots.at(ins.a).boolean);
+            state.protection.pop_back();
+        } else if (ins.opcode == OpCode::constant)
             state.stack.push_back(std::holds_alternative<bool>(result.constants[ins.a]));
         else if (ins.opcode == OpCode::LLCL)
             state.stack.push_back(slots.at(ins.a).boolean);
@@ -263,6 +289,8 @@ AssemblyBlock assemble_block(std::string_view source,
         else if (ins.opcode == OpCode::LIFJUMP)
             expect(slots.at(ins.a).boolean, true);
         else if (ins.opcode == OpCode::RET) {
+            if (!state.protection.empty())
+                fail(row.line, "RET requires an empty protection stack");
             expect(pop(), false);
             if (!state.stack.empty())
                 fail(row.line, "RET requires exactly one int on stack");
@@ -336,7 +364,13 @@ Program assemble_program(std::string_view source, std::uint32_t local_count) {
         locals.emplace(std::to_string(slot), AssemblyLocal{slot});
     auto block = assemble_block(source, locals, false);
     Program program;
-    program.minor = 7;
+    program.minor =
+        std::any_of(block.code.begin(), block.code.end(),
+                    [](const auto &i) {
+                        return i.opcode == OpCode::push_local || i.opcode == OpCode::pop_local;
+                    })
+            ? 8
+            : 7;
     program.constants = std::move(block.constants);
     program.code = std::move(block.code);
     program.functions.push_back({"main", "_Fmaini", 0, 0, local_count, 64, 0,

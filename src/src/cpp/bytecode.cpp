@@ -100,7 +100,7 @@ std::uint32_t checked_u32(std::size_t value, const char *what) {
 
 void validate_program(const Program &p) {
     if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 &&
-                         p.minor != 6 && p.minor != 7)) {
+                         p.minor != 6 && p.minor != 7 && p.minor != 8)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (p.functions.empty())
@@ -111,6 +111,12 @@ void validate_program(const Program &p) {
         if (fn.code_offset > p.code.size() || fn.code_count > p.code.size() - fn.code_offset)
             throw FormatError("function code range is invalid");
     for (const auto &ins : p.code) {
+        if (ins.opcode == OpCode::push_local || ins.opcode == OpCode::pop_local) {
+            if (p.minor < 8)
+                throw FormatError("protection stack instructions require AXBIN 1.8");
+            if (ins.format || ins.flags || ins.b || ins.c)
+                throw FormatError("invalid protection stack instruction fields");
+        }
         if (ins.opcode >= OpCode::SHL && ins.opcode <= OpCode::LSHR) {
             if (p.minor < 7)
                 throw FormatError("shift instructions require AXBIN 1.7");
@@ -135,7 +141,7 @@ void validate_program(const Program &p) {
         if (ins.opcode == OpCode::SLCL && (ins.flags & local_store_keep_flag) != 0 && p.minor < 3) {
             throw FormatError("SLCL keep requires AXBIN 1.3");
         }
-        if (static_cast<std::uint16_t>(ins.opcode) > static_cast<std::uint16_t>(OpCode::LSHR))
+        if (static_cast<std::uint16_t>(ins.opcode) > static_cast<std::uint16_t>(OpCode::pop_local))
             throw FormatError("unknown opcode");
         if (ins.opcode == OpCode::call_indirect && ins.a >= p.strings.size())
             throw FormatError("indirect call signature index is invalid");
@@ -319,7 +325,7 @@ Program decode(const std::vector<std::uint8_t> &bytes) {
     const auto section_count = head.get<std::uint32_t>();
     p.entry_function = head.get<std::uint32_t>();
     if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 &&
-                         p.minor != 6 && p.minor != 7)) {
+                         p.minor != 6 && p.minor != 7 && p.minor != 8)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (file_size != bytes.size()) {
@@ -532,7 +538,9 @@ std::string opcode_name(OpCode op) {
                                   "SHL",
                                   "SHR",
                                   "LSHL",
-                                  "LSHR"};
+                                  "LSHR",
+                                  "push",
+                                  "pop"};
     auto i = static_cast<std::size_t>(op);
     return i < names.size() ? names[i] : "<invalid>";
 }
@@ -576,6 +584,10 @@ std::string describe_constant(const Constant &constant) {
 }
 
 std::string instruction_annotation(const Program &program, const Instruction &instruction) {
+    if (instruction.opcode == OpCode::push_local)
+        return "protection.push(local[" + std::to_string(instruction.a) + "])";
+    if (instruction.opcode == OpCode::pop_local)
+        return "local[" + std::to_string(instruction.a) + "] = protection.pop()";
     if (instruction.opcode >= OpCode::SHL && instruction.opcode <= OpCode::LSHR) {
         constexpr std::string_view types[]{"int (64 bits)", "byte (8 bits)", "float (64 raw bits)",
                                            "bool (8 bits, normalized)", "str (4096 bits)"};

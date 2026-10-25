@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="42. AxiomCore 动态链接库" href="dynamic-library.html" />
+    <link rel="next" title="42. 保护栈与 C++ 原生 AOT" href="protection-and-cpp-aot.html" />
     <link rel="prev" title="40. 字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -119,7 +119,7 @@ func main:
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">.axasm</span> <span class="pre">1</span></code> 的文本格式版本与 <code class="docutils literal notranslate"><span class="pre">.program</span> <span class="pre">1</span> <span class="pre">7</span></code> 的 AXBIN 版本是两件事，
 它们也都不等于 SDK 的 1.11.0 等发行版本。
-当前 AXBIN 校验支持 1.2 到 1.7，实际指令必须满足对应版本要求；
+当前 AXBIN 校验支持 1.2 到 1.8，实际指令必须满足对应版本要求；
 例如移位指令需要 1.7，不能只把 7 改成较小数字来“降级”程序。</p>
 <p>flags 不是函数的 flags，也不是指令的 flags；<code class="docutils literal notranslate"><span class="pre">--library</span></code> 也不表示这里必须填 1。
 entry_function 是从零开始的函数表索引，不是代码地址、指令编号、局部槽编号或代码块名。
@@ -594,8 +594,9 @@ Axiom 后续语句可读取的已初始化变量。
 <li class="toctree-l2"><a class="reference internal" href="#id10">41.6. 检查与优化</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">42. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">43. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">44. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
@@ -603,7 +604,7 @@ Axiom 后续语句可读取的已初始化变量。
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="bytecode-and-aot.html" title="previous chapter"><span class="section-number">40. </span>字节码、反汇编与 AOT</a></li>
-      <li>Next: <a href="dynamic-library.html" title="next chapter"><span class="section-number">42. </span>AxiomCore 动态链接库</a></li>
+      <li>Next: <a href="protection-and-cpp-aot.html" title="next chapter"><span class="section-number">42. </span>保护栈与 C++ 原生 AOT</a></li>
   </ul></li>
 </ul>
 </div>
