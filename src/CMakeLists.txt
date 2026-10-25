@@ -128,6 +128,7 @@ add_executable(axiom-ld tools/fake_linker.cpp)
 set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
+include(cmake/WindowsResources.cmake)
 target_include_directories(sample PRIVATE Clib/include)
 add_custom_target(axiom_system_library ALL
     COMMAND "${CMAKE_COMMAND}" "-DCOMPILER=$<TARGET_FILE:axiomc>"

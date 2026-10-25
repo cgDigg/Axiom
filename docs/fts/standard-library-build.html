@@ -39,5 +39,12 @@ PowerShell 可使用 <code>-Manifest</code>、<code>-SourceDirectory</code>；Ba
 不再调用 <code>src/std/compile.ps1</code>，也不要求 Linux 安装 PowerShell。<br>
 <code>axiom_system_library</code> 是统一目标，<code>axiom_pathlib_library</code> 保留为兼容目标。<br>
 标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。</p>
+<h3>Windows 软件图标</h3>
+<p>Windows 总构建使用 <code>src/resource/axiom.rc</code>，将 <code>src/resource/SICON.ico</code><br>
+嵌入 axiom、axiomc、axiom-aot、axiom-debug、axbin-dump、axbin-as、axiom-as<br>
+和 axiom-ld。替换 ICO 后重新构建即可更新图标；资源编号为 1。<br>
+程序仍是控制台程序，安装包直接包含已嵌入图标的 EXE，不需要额外部署 ICO。<br>
+Linux/macOS 不编译 Windows RC 资源，也不需要 Windows 资源编译器。<br>
+Windows 回归检查每个工具的图标组及全部图像数据与原 ICO 一致。</p>
 </body>
 </html>

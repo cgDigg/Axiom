@@ -1,0 +1,2 @@
+// Shared Windows application icon. Keep the lowest resource ID for Explorer.
+1 ICON "SICON.ico"

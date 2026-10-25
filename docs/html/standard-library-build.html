@@ -76,6 +76,15 @@ PowerShell 可使用 <code class="docutils literal notranslate"><span class="pre
 <code class="docutils literal notranslate"><span class="pre">axiom_system_library</span></code> 是统一目标，<code class="docutils literal notranslate"><span class="pre">axiom_pathlib_library</span></code> 保留为兼容目标。
 标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。</p>
 </section>
+<section id="windows">
+<h2><span class="section-number">31.3. </span>Windows 软件图标<a class="headerlink" href="#windows" title="Link to this heading">¶</a></h2>
+<p>Windows 总构建使用 <code class="docutils literal notranslate"><span class="pre">src/resource/axiom.rc</span></code>，将 <code class="docutils literal notranslate"><span class="pre">src/resource/SICON.ico</span></code>
+嵌入 axiom、axiomc、axiom-aot、axiom-debug、axbin-dump、axbin-as、axiom-as
+和 axiom-ld。替换 ICO 后重新构建即可更新图标；资源编号为 1。
+程序仍是控制台程序，安装包直接包含已嵌入图标的 EXE，不需要额外部署 ICO。
+Linux/macOS 不编译 Windows RC 资源，也不需要 Windows 资源编译器。
+Windows 回归检查每个工具的图标组及全部图像数据与原 ICO 一致。</p>
+</section>
 </section>
 
 
@@ -138,6 +147,7 @@ PowerShell 可使用 <code class="docutils literal notranslate"><span class="pre
 <li class="toctree-l1 current"><a class="current reference internal" href="#">31. 独立编译标准库</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id2">31.1. 模块与安全检查</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">31.2. 总构建与打包</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows">31.3. Windows 软件图标</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">32. 运行时内核筛选（2026-10-24）</a></li>
