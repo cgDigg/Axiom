@@ -76,8 +76,11 @@ CppAotArtifacts generate_aot_cpp(const bytecode::Program &program, bool library_
 #if defined(_WIN32)
     cpp << "// Compile and link the companion MASM file on MSVC x64.\n";
     if (library_mode)
-        for (std::size_t i = 0; i < gas.exported_symbols.size(); ++i)
+        for (std::size_t i = 0; i < gas.exported_symbols.size(); ++i) {
             cpp << "#pragma comment(linker, \"/export:axiom_export_" << i << "\")\n";
+            cpp << "#pragma comment(linker, \"/export:" << gas.exported_symbols[i]
+                << "=axiom_export_" << i << "\")\n";
+        }
 #else
     cpp << "#error This source was generated for a non-Windows target\n";
 #endif

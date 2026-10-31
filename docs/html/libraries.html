@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="25. 标准库与 C++ 包装" href="standard-library.html" />
+    <link rel="next" title="25. 动态导入与显式签名" href="dynamic-import.html" />
     <link rel="prev" title="23. 错误与异常" href="errors.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -35,6 +35,7 @@
             
   <section id="id1">
 <h1><span class="section-number">24. </span>创建和使用库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>需要把库文件检查延迟到运行时，或从程序参数取得库路径时，见 <a class="reference internal" href="dynamic-import.html"><span class="doc">动态导入与显式签名</span></a>。</p>
 <section id="id2">
 <h2><span class="section-number">24.1. </span>源码库<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>可导入的库必须以 <code class="docutils literal notranslate"><span class="pre">export</span></code> 开头。创建 <code class="docutils literal notranslate"><span class="pre">math.ax</span></code>：</p>
@@ -227,25 +228,28 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 <li class="toctree-l2"><a class="reference internal" href="#c">24.7. C 扩展</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">25. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">26. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">27. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">29. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">30. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">31. 独立编译标准库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">32. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">33. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">34. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">35. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">36. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">37. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">38. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">39. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">40. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">41. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">25. 动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">26. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">27. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">28. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">29. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">30. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">31. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">32. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">33. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">34. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">35. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">36. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">37. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">38. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">39. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">40. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">41. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">42. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">43. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">44. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">45. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">46. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
@@ -253,7 +257,7 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="errors.html" title="previous chapter"><span class="section-number">23. </span>错误与异常</a></li>
-      <li>Next: <a href="standard-library.html" title="next chapter"><span class="section-number">25. </span>标准库与 C++ 包装</a></li>
+      <li>Next: <a href="dynamic-import.html" title="next chapter"><span class="section-number">25. </span>动态导入与显式签名</a></li>
   </ul></li>
 </ul>
 </div>

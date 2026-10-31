@@ -69,6 +69,7 @@ ALL_BINARIES := $(addprefix $(BIN)/,$(ALL_TARGETS)) $(addprefix $(BIN)/tools/,$(
 .PHONY: all native stdlib test install clean runtime-object
 all: stdlib
 native: $(ALL_BINARIES) $(CORE_DLL) $(BIN)/libsample.$(SHARED_EXT) $(BIN)/include/AxiomStd.hpp
+native: $(BIN)/libdynamic_import_probe.$(SHARED_EXT)
 stdlib: native
 	@bash ../tools/compile-stdlib.sh --compiler "$(abspath $(BIN))/axiomc" --library-directory "$(abspath $(BIN))" --output "$(abspath $(BIN))/std"
 test: stdlib
@@ -107,6 +108,8 @@ $(CORE_LIB): $(CORE_OBJECTS) $(if $(filter 1,$(RUNTIME_REWRITE)),$(RUNTIME_OBJEC
 $(CORE_DLL): $(BUILD)/obj/src/cpp/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(RPATH) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
 $(BIN)/libsample.$(SHARED_EXT): $(BUILD)/obj/Clib/sample.o
+	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"
+$(BIN)/libdynamic_import_probe.$(SHARED_EXT): $(BUILD)/obj/tools/tests/dynamic_import_probe.o
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"
 define executable
 $(BIN)/$(1): $(call object_for,$($(1)_SOURCE)) $(CORE_LIB) $(JIT_LIB) $(STD) $(CORE_DLL)

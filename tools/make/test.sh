@@ -26,6 +26,7 @@ for name in $(words TESTS) $(words CORE_TESTS); do
     if [[ "$name" == runtime_kernel_bench ]]; then run "$bin/$name" --check; else run "$bin/$name"; fi
 done
 run "$bin/run_list_c_test"
+run "$bin/dynamic_import_tests" "$bin/libdynamic_import_probe.$([[ $(uname -s) == Darwin ]] && echo dylib || echo so)"
 run "$bin/entity_stdlib_tests"
 run "$bin/system_stdlib_tests" "$bin/system_dialog_probe"
 suffix=so
@@ -34,6 +35,7 @@ run "$bin/pathlib_tests" "$bin/libAxiomStd.$suffix" "$bin/std/pathlib.axbin"
 run "$bin/aot_native_tests" "$(command -v as)" "$(command -v ld)" --executables
 for name in $(words AOT_TESTS); do run "$bin/$name" "$(command -v as)" "$(command -v ld)"; done
 run "$bin/pathlib_tests" "$bin/libAxiomStd.$suffix" "$bin/std/pathlib.axbin" "$(command -v as)" "$(command -v ld)"
+run bash "$script_dir/dynamic-cli-test.sh" "$bin"
 run bash "$source_dir/tools/tests/bash_build_test.sh" "$source_dir/.."
 
 # Compile and execute the generated C++/assembly using the real C++ driver.

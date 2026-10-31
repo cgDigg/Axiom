@@ -1,6 +1,7 @@
 #include "aot_native.hpp"
 #include "axiom/language.hpp"
 #include "axiom/register_allocation.hpp"
+#include "axiom/dynamic_import.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -119,6 +120,8 @@ std::optional<unsigned> system_builtin(const bytecode::Function &function) {
 }
 
 unsigned runtime_builtin_id(const bytecode::Function &function) {
+    if (function.flags == (0x80000000u | 81u) && function.name == "import")
+        return function.parameter_count == 1 ? 101u : 102u;
     return system_builtin(function).value_or(function.flags & 0x7fffffffu);
 }
 
@@ -129,6 +132,9 @@ bool supported_builtin(const bytecode::Function &function) {
         return false;
     }
     const auto id = function.flags & 0x7fffffffu;
+    if (id == 81)
+        return (function.symbol == "_Fimportsv" && function.parameter_count == 1) ||
+               (function.symbol == "_Fimportssv" && function.parameter_count == 2);
     // Match full canonical symbols, not merely builtin-looking names.
     static const std::vector<std::vector<std::string>> identities{
         {"init"},    {"size"},  {"index"},  {"paste", "+"}, {"=="},        {"!="},
@@ -1908,6 +1914,40 @@ void emit_list_helpers(Emitter &output) {
     output.end("axiom_native_list_append");
 }
 
+void emit_dynamic(Emitter &output, const bytecode::Function &function, std::size_t index,
+                  const Signature &signature, const std::vector<std::size_t> &constants) {
+    const auto locations = argument_locations(signature);
+    output.comment("runtime dynamic import " + function.symbol);
+    output.begin(fn_label(index));
+    output.line("push rbp");
+    output.line("mov rbp, rsp");
+    const auto frame = (shadow_space() + (locations.size() + 4) * 24 + 15) & ~std::size_t{15};
+    output.line("sub rsp, " + std::to_string(frame));
+    for (std::size_t argument = 0; argument < locations.size(); ++argument) {
+        if (locations[argument].reg.empty())
+            fail(function, 0, "dynamic imports support at most four scalar parameters");
+        output.line(
+            std::string(signature.arguments[argument] == Kind::floating ? "movq " : "mov ") +
+            output.memory(argument) + ", " + locations[argument].reg);
+    }
+    std::vector<std::pair<std::string, Kind>> arguments;
+    for (std::size_t item = 0; item < constants.size(); ++item) {
+        output.line("lea rax, [" + std::string(output.masm ? "" : "rip+") + "axiom_str_" +
+                    std::to_string(constants[item]) + "]");
+        output.line("mov " + output.memory(locations.size() + item) + ", rax");
+        arguments.push_back({output.memory(locations.size() + item), Kind::string});
+    }
+    for (std::size_t argument = 0; argument < locations.size(); ++argument)
+        arguments.push_back({output.memory(argument), signature.arguments[argument]});
+    native_call(output, "axiom_native_dynamic_call", arguments);
+    if (signature.result == Kind::floating)
+        output.line("movq xmm0, rax");
+    output.line("mov rsp, rbp");
+    output.line("pop rbp");
+    output.line("ret");
+    output.end(fn_label(index));
+}
+
 void emit_builtin(Emitter &output, const bytecode::Function &function, std::size_t index,
                   const Signature &signature) {
     const auto locations = argument_locations(signature);
@@ -2021,13 +2061,31 @@ void emit_builtin(Emitter &output, const bytecode::Function &function, std::size
 
 } // namespace
 
-AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mode,
+AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
                               const std::vector<std::string> &exported_symbols,
                               bool unchecked_integer, bool cpp_entry,
                               std::optional<AssemblySyntax> syntax) {
 #if !defined(__x86_64__) && !defined(_M_X64)
     throw SourceError("native AOT currently requires an x86-64 compiler target");
 #endif
+    auto program = input;
+    std::map<std::size_t, std::vector<std::size_t>> dynamic_functions;
+    for (std::size_t index = 0; index < program.functions.size(); ++index) {
+        const auto &function = program.functions[index];
+        const auto dependency = function.flags & 0x1fffffffu;
+        if ((function.flags & 0x40000000u) != 0 && dependency < program.dependencies.size() &&
+            detail::is_dynamic_import(program.dependencies[dependency])) {
+            const auto spec = detail::parse_dynamic_import(program.dependencies[dependency]);
+            const auto marker = function.symbol.rfind("_F" + function.name);
+            if (marker == std::string::npos)
+                fail(function, 0, "invalid dynamic function signature");
+            for (const auto &text : {spec.path, spec.alias, function.symbol.substr(marker),
+                                     function.symbol.substr(marker + 2 + function.name.size())}) {
+                dynamic_functions[index].push_back(program.constants.size());
+                program.constants.emplace_back(text);
+            }
+        }
+    }
     (void)bytecode::encode(program);
     if (std::any_of(program.code.begin(), program.code.end(), [](const auto &i) {
             return i.opcode == OpCode::push_local || i.opcode == OpCode::pop_local;
@@ -2076,7 +2134,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
         const auto index = pending.front();
         pending.pop_front();
         const auto &function = program.functions[index];
-        if (supported_builtin(function)) {
+        if (supported_builtin(function) || dynamic_functions.contains(index)) {
             continue;
         }
         if ((function.flags & 0xe0000000u) != 0 || function.code_count == 0) {
@@ -2150,6 +2208,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
             signatures[index] = signature(program.functions[index], objects);
             const auto &function = program.functions[index];
             object_runtime = object_runtime || supported_builtin(function) ||
+                             dynamic_functions.contains(index) ||
                              list_kind(signatures[index].result) ||
                              std::any_of(signatures[index].arguments.begin(),
                                          signatures[index].arguments.end(), list_kind);
@@ -2178,7 +2237,8 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
     for (std::size_t iteration = 0; iteration <= program.code.size(); ++iteration) {
         auto inferred = members;
         for (std::size_t index = 0; index < program.functions.size(); ++index) {
-            if (reachable[index] && !supported_builtin(program.functions[index])) {
+            if (reachable[index] && !supported_builtin(program.functions[index]) &&
+                !dynamic_functions.contains(index)) {
                 (void)analyze(program, program.functions[index], signatures, static_count, objects,
                               members, &inferred);
             }
@@ -2194,6 +2254,10 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
             continue;
         }
         const auto &function = program.functions[index];
+        if (dynamic_functions.contains(index)) {
+            runtime_imports.insert("axiom_native_dynamic_call");
+            continue;
+        }
         if (supported_builtin(function)) {
             if (!inline_builtin(function)) {
                 runtime_imports.insert("axiom_native_builtin_" +
@@ -2312,6 +2376,11 @@ AotArtifacts lower_native_aot(const bytecode::Program &program, bool library_mod
     output.text << (output.masm ? ".code\n" : ".text\n");
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         if (reachable[index]) {
+            if (dynamic_functions.contains(index)) {
+                emit_dynamic(output, program.functions[index], index, signatures[index],
+                             dynamic_functions.at(index));
+                continue;
+            }
             if (supported_builtin(program.functions[index])) {
                 emit_builtin(output, program.functions[index], index, signatures[index]);
                 continue;

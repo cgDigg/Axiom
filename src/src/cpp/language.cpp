@@ -1,6 +1,7 @@
 #include "axiom/language.hpp"
 #include "axiom/library_paths.hpp"
 #include "axiom/assembler.hpp"
+#include "axiom/dynamic_import.hpp"
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -495,6 +496,7 @@ const std::vector<std::string> &native_names() {
         for (const auto *type : {"int", "float", "bool", "byte", "str", "string"})
             result.push_back(std::string("object.binary.decode.") + type);
         result.push_back("string.init_int");
+        result.push_back("runtime.import");
         return result;
     }();
     return names;
@@ -765,6 +767,16 @@ void install_os(ModuleAst &module) {
 }
 
 void install_core(ModuleAst &module) {
+    for (const auto count : {1u, 2u}) {
+        FunctionAst function;
+        function.name = "import";
+        function.result = Type::void_type;
+        function.native_name = "runtime.import";
+        function.parameters.push_back({"path", Type::string});
+        if (count == 2)
+            function.parameters.push_back({"alias", Type::string});
+        module.functions.push_back(std::move(function));
+    }
     auto core =
         Parser(
             Lexer(
@@ -1263,6 +1275,62 @@ ModuleAst Parser::parse() {
     ModuleAst m;
     auto import_declaration = [&]() {
         ImportAst item;
+        if (accept("dimport")) {
+            item.name = identifier();
+            item.dynamic_path = item.name + ".axbin";
+            if (accept("=")) {
+                if (tokens_[current_].kind != TokenKind::string)
+                    error("dimport library path must be a compile-time string literal");
+                item.dynamic_path = tokens_[current_++].text;
+            }
+            std::string dependency;
+            if (item.dynamic_path.size() > 512)
+                error("dimport library path exceeds the 512-byte str limit");
+            try {
+                dependency = detail::dynamic_import_dependency(item.name, item.dynamic_path);
+            } catch (const std::invalid_argument &exception) {
+                error(exception.what());
+            }
+            SpaceAst dynamic_space;
+            dynamic_space.name = item.name;
+            dynamic_space.non_type = true;
+            dynamic_space.dynamic_interface = true;
+            dynamic_space.visibility = Visibility::public_access;
+            if (accept("{")) {
+                while (!accept("}")) {
+                    auto declaration = function(true);
+                    if (declaration.inline_function || declaration.const_function ||
+                        declaration.generic_template || declaration.self_parameter_index ||
+                        declaration.operator_result || declaration.name == "null" ||
+                        declaration.name == "init")
+                        error("dimport requires concrete, non-operator function signatures");
+                    auto supported_type = [](const Type &value) {
+                        return value == Type::integer || value == Type::floating ||
+                               value == Type::boolean || value == Type::byte ||
+                               value == Type::string;
+                    };
+                    if (declaration.result != Type::void_type &&
+                        !supported_type(declaration.result))
+                        error("dimport return type must be int, float, bool, byte, str or void");
+                    for (const auto &parameter : declaration.parameters)
+                        if (!supported_type(parameter.type))
+                            error("dimport parameters must be int, float, bool, byte or str");
+                    if (declaration.parameters.size() > 4)
+                        error("dimport supports at most four parameters");
+                    declaration.owner = item.name;
+                    declaration.non_type_owner = true;
+                    declaration.visibility = Visibility::static_access;
+                    declaration.external_library = dependency;
+                    dynamic_space.methods.push_back(std::move(declaration));
+                }
+                accept(";");
+            } else {
+                expect(";");
+            }
+            m.spaces.push_back(std::move(dynamic_space));
+            m.imports.push_back(std::move(item));
+            return;
+        }
         if (accept("from")) {
             auto source = identifier();
             item.source = source == "local"  ? ImportSource::local
@@ -1282,12 +1350,14 @@ ModuleAst Parser::parse() {
         m.exported = true;
         accept(";");
     }
-    while (tokens_[current_].text == "import" || tokens_[current_].text == "from")
+    while (tokens_[current_].text == "import" || tokens_[current_].text == "from" ||
+           tokens_[current_].text == "dimport")
         import_declaration();
     std::function<void(std::string)> declarations = [&](std::string prefix) {
         while (tokens_[current_].kind != TokenKind::end && tokens_[current_].text != "}") {
             if (prefix.empty() &&
-                (tokens_[current_].text == "import" || tokens_[current_].text == "from")) {
+                (tokens_[current_].text == "import" || tokens_[current_].text == "from" ||
+                 tokens_[current_].text == "dimport")) {
                 import_declaration();
                 continue;
             }
@@ -1387,7 +1457,7 @@ std::vector<Annotation> Parser::annotations() {
     return result;
 }
 
-FunctionAst Parser::function() {
+FunctionAst Parser::function(bool declaration) {
     auto attributes = annotations();
     for (const auto &a : attributes)
         if (a.name == "like" || a.name == "unlike")
@@ -1457,7 +1527,10 @@ FunctionAst Parser::function() {
         } while (accept(","));
         expect(")");
     }
-    f.body = block();
+    if (declaration)
+        expect(";");
+    else
+        f.body = block();
     f.generic_template =
         contains_generic(f.result) ||
         std::any_of(f.parameters.begin(), f.parameters.end(), [](const Parameter &parameter) {
@@ -5538,6 +5611,14 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 retain(method);
         return out;
     }
+    for (const auto &item : module.imports) {
+        if (!item.dynamic_path.empty()) {
+            const auto dependency = detail::dynamic_import_dependency(item.name, item.dynamic_path);
+            if (std::find(out.dependencies.begin(), out.dependencies.end(), dependency) ==
+                out.dependencies.end())
+                out.dependencies.push_back(dependency);
+        }
+    }
     for (const auto *unit : units) {
         if (!unit->external_library.empty() &&
             std::find(out.dependencies.begin(), out.dependencies.end(), unit->external_library) ==
@@ -6899,9 +6980,34 @@ VirtualMachine::VirtualMachine(bytecode::Program p, std::vector<std::string> pro
     : program_(std::move(p)), process_arguments_(std::move(process_arguments)) {
 }
 
+struct VirtualMachine::DynamicImports {
+    struct Library {
+        std::filesystem::path path;
+        std::unique_ptr<VirtualMachine> machine;
+        std::unordered_set<std::string> exports;
+        void *native{};
+
+        ~Library() {
+            if (native) {
+#ifdef _WIN32
+                FreeLibrary(static_cast<HMODULE>(native));
+#else
+                dlclose(native);
+#endif
+            }
+        }
+    };
+
+    std::unordered_map<std::string, std::unique_ptr<Library>> aliases;
+};
+
 VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path &library_directory,
                                std::vector<std::string> process_arguments)
-    : program_(std::move(p)), process_arguments_(std::move(process_arguments)) {
+    : program_(std::move(p)), owned_dynamic_imports_(std::make_unique<DynamicImports>()),
+      dynamic_imports_(owned_dynamic_imports_.get()),
+      library_directory_(library_directory.empty() ? std::filesystem::current_path()
+                                                   : std::filesystem::absolute(library_directory)),
+      process_arguments_(std::move(process_arguments)) {
     auto static_count = [](const bytecode::Program &program) {
         std::uint32_t count{};
         for (const auto &instruction : program.code)
@@ -6913,6 +7019,7 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
 
     struct BinaryLibrary {
         std::string file;
+        std::filesystem::path directory;
         bytecode::Program program;
         std::vector<std::uint32_t> native_dependencies;
     };
@@ -6983,6 +7090,10 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
             auto library = bytecode::read_file(absolute);
             std::vector<std::uint32_t> native_dependencies(library.dependencies.size(), UINT32_MAX);
             for (std::size_t index = 0; index < library.dependencies.size(); ++index) {
+                if (detail::is_dynamic_import(library.dependencies[index])) {
+                    (void)detail::parse_dynamic_import(library.dependencies[index]);
+                    continue;
+                }
                 const auto dependency = detail::resolve_library_dependency(
                     absolute.parent_path(), library.dependencies[index]);
                 if (is_native(dependency)) {
@@ -6991,12 +7102,16 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
                     load(dependency);
                 }
             }
-            libraries.push_back(
-                {absolute.filename().string(), std::move(library), std::move(native_dependencies)});
+            libraries.push_back({absolute.filename().string(), absolute.parent_path(),
+                                 std::move(library), std::move(native_dependencies)});
             states[key] = 2;
         };
     std::vector<std::uint32_t> native_dependencies(program_.dependencies.size(), UINT32_MAX);
     for (std::size_t index = 0; index < program_.dependencies.size(); ++index) {
+        if (detail::is_dynamic_import(program_.dependencies[index])) {
+            (void)detail::parse_dynamic_import(program_.dependencies[index]);
+            continue;
+        }
         const auto path =
             detail::resolve_library_dependency(library_directory, program_.dependencies[index]);
         if (is_native(path)) {
@@ -7026,7 +7141,11 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
             auto dependency = program_.functions[index].flags & 0x1fffffffu;
             if (dependency < program_.dependencies.size())
                 external_dependencies[index] =
-                    std::filesystem::path(program_.dependencies[dependency]).filename().string();
+                    detail::is_dynamic_import(program_.dependencies[dependency])
+                        ? program_.dependencies[dependency]
+                        : std::filesystem::path(program_.dependencies[dependency])
+                              .filename()
+                              .string();
         }
     for (auto &item : libraries) {
         auto &library = item.program;
@@ -7049,11 +7168,20 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
             if ((function.flags & external_flag) != 0) {
                 const auto dependency = function.flags & 0x1fffffffu;
                 external_dependencies.push_back(
-                    dependency < library.dependencies.size()
+                    dependency < library.dependencies.size() &&
+                            detail::is_dynamic_import(library.dependencies[dependency])
+                        ? library.dependencies[dependency]
+                    : dependency < library.dependencies.size()
                         ? std::filesystem::path(library.dependencies[dependency])
                               .filename()
                               .string()
                         : std::string{});
+                if (detail::is_dynamic_import(external_dependencies.back())) {
+                    const auto spec = detail::parse_dynamic_import(external_dependencies.back());
+                    external_dependencies.back() = detail::dynamic_import_dependency(
+                        spec.alias,
+                        detail::resolve_library_dependency(item.directory, spec.path).string());
+                }
             } else {
                 external_dependencies.emplace_back();
             }
@@ -7115,6 +7243,10 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
         }
     }
     std::unordered_map<std::string, std::vector<std::uint32_t>> definitions;
+    for (std::uint32_t index = 0; index < external_dependencies.size(); ++index) {
+        if (detail::is_dynamic_import(external_dependencies[index]))
+            dynamic_functions_.emplace(index, external_dependencies[index]);
+    }
     for (std::uint32_t index = 0; index < program_.functions.size(); ++index)
         if ((program_.functions[index].flags & external_flag) == 0)
             definitions[program_.functions[index].symbol].push_back(index);
@@ -7124,6 +7256,8 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
             instruction.opcode == bytecode::OpCode::function_ref) {
             auto &target = program_.functions.at(instruction.a);
             if ((target.flags & external_flag) == 0)
+                continue;
+            if (dynamic_functions_.contains(instruction.a))
                 continue;
             auto found = definitions.find(target.symbol);
             if (found == definitions.end())
@@ -7160,11 +7294,102 @@ Value VirtualMachine::call(std::string_view name, const std::vector<Value> &args
     throw SourceError("unknown function");
 }
 
-Value VirtualMachine::execute_c(const bytecode::Function &function,
-                                const std::vector<Value> &args) {
+void VirtualMachine::load_dynamic(const std::string &path, const std::string &requested_alias) {
+    if (path.empty() || path.find('\0') != std::string::npos)
+        throw SourceError("import() requires a non-empty library path without NUL bytes");
+    auto resolved = detail::resolve_library_dependency(library_directory_, path);
+    const auto absolute = std::filesystem::weakly_canonical(resolved);
+    std::string alias = requested_alias;
+    if (alias.empty()) {
+        alias = absolute.stem().string();
+        if ((absolute.extension() == ".so" || absolute.extension() == ".dylib") &&
+            alias.starts_with("lib"))
+            alias.erase(0, 3);
+    }
+    if (!detail::valid_dynamic_alias(alias))
+        throw SourceError("import() alias must be an identifier");
+    if (const auto found = dynamic_imports_->aliases.find(alias);
+        found != dynamic_imports_->aliases.end()) {
+        if (found->second->path != absolute)
+            throw SourceError("dynamic import alias is already bound to another library: " + alias);
+        return;
+    }
+    if (!std::filesystem::is_regular_file(absolute))
+        throw SourceError("dynamic library not found: " + absolute.string());
+    auto library = std::make_unique<DynamicImports::Library>();
+    library->path = absolute;
+    const auto extension = absolute.extension().string();
+    if (extension == ".axbin") {
+        auto symbols = absolute;
+        symbols.replace_extension(".symbol");
+        std::ifstream input(symbols, std::ios::binary);
+        if (!input)
+            throw SourceError("dynamic AXBIN library requires an export .symbol file: " +
+                              symbols.string());
+        for (std::string line; std::getline(input, line);) {
+            std::istringstream fields(line);
+            std::string name, kind, symbol;
+            if (std::getline(fields, name, '|') && std::getline(fields, kind, '|') &&
+                std::getline(fields, symbol, '|') && kind == "function")
+                library->exports.insert(detail::decode_symbol_field(std::move(symbol)));
+        }
+        library->machine = std::make_unique<VirtualMachine>(
+            bytecode::read_file(absolute), absolute.parent_path(), process_arguments_);
+        library->machine->owned_dynamic_imports_.reset();
+        library->machine->dynamic_imports_ = dynamic_imports_;
+    } else if (extension == ".dll" || extension == ".so" || extension == ".dylib") {
+#ifdef _WIN32
+        library->native = LoadLibraryW(absolute.c_str());
+#else
+        library->native = dlopen(absolute.c_str(), RTLD_NOW | RTLD_LOCAL);
+#endif
+        if (!library->native)
+            throw SourceError("cannot load dynamic library: " + absolute.string());
+    } else {
+        throw SourceError("import() requires an .axbin, .dll, .so or .dylib library");
+    }
+    dynamic_imports_->aliases.emplace(alias, std::move(library));
+}
+
+Value VirtualMachine::execute_dynamic(std::uint32_t index, const std::vector<Value> &args) {
+    const auto spec = detail::parse_dynamic_import(dynamic_functions_.at(index));
+    if (!dynamic_imports_->aliases.contains(spec.alias))
+        load_dynamic(spec.path, spec.alias);
+    auto &library = *dynamic_imports_->aliases.at(spec.alias);
+    const auto &declaration = program_.functions.at(index);
+    if (library.native)
+        return execute_c(declaration, args, library.native);
+    const auto marker = declaration.symbol.rfind("_F" + declaration.name);
+    if (marker == std::string::npos)
+        throw SourceError("invalid dynamic function signature: " + declaration.symbol);
+    const auto symbol = declaration.symbol.substr(marker);
+    if (!library.exports.contains(symbol))
+        throw SourceError("dynamic library has no matching exported signature: " + symbol);
+    std::optional<std::uint32_t> selected;
+    const auto &functions = library.machine->program_.functions;
+    for (std::uint32_t candidate = 0; candidate < functions.size(); ++candidate) {
+        const auto &function = functions[candidate];
+        if (function.symbol == symbol && function.parameter_count == declaration.parameter_count &&
+            function.return_type == declaration.return_type &&
+            (function.flags & external_flag) == 0) {
+            if (selected)
+                throw SourceError("ambiguous dynamic library signature: " + symbol);
+            selected = candidate;
+        }
+    }
+    if (!selected)
+        throw SourceError("dynamic library has no matching function: " + symbol);
+    return library.machine->execute(*selected, args);
+}
+
+Value VirtualMachine::execute_c(const bytecode::Function &function, const std::vector<Value> &args,
+                                void *library) {
     auto dependency = function.flags & 0x1fffffffu;
-    if (dependency >= c_libraries_.size() || !c_libraries_[dependency])
-        throw SourceError("C extension library is not loaded: " + function.name);
+    if (!library) {
+        if (dependency >= c_libraries_.size() || !c_libraries_[dependency])
+            throw SourceError("C extension library is not loaded: " + function.name);
+        library = c_libraries_[dependency];
+    }
     auto marker = function.symbol.rfind("_F" + function.name);
     if (marker == std::string::npos)
         throw SourceError("invalid C extension symbol: " + function.symbol);
@@ -7172,9 +7397,9 @@ Value VirtualMachine::execute_c(const bytecode::Function &function,
     void *pointer{};
 #ifdef _WIN32
     pointer = reinterpret_cast<void *>(
-        GetProcAddress(static_cast<HMODULE>(c_libraries_[dependency]), external_symbol.c_str()));
+        GetProcAddress(static_cast<HMODULE>(library), external_symbol.c_str()));
 #else
-    pointer = dlsym(c_libraries_[dependency], external_symbol.c_str());
+    pointer = dlsym(library, external_symbol.c_str());
 #endif
     if (!pointer)
         throw SourceError("C extension shorthand symbol is not exported: " + external_symbol);
@@ -7202,6 +7427,11 @@ Value VirtualMachine::execute_c(const bytecode::Function &function,
 
 Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> &args) {
     const auto &name = native_names().at(id);
+    if (name == "runtime.import") {
+        load_dynamic(std::get<std::string>(args.at(0)),
+                     args.size() == 2 ? std::get<std::string>(args[1]) : std::string{});
+        return std::monostate{};
+    }
     auto object = [](const Value &value) {
         auto result = std::get_if<std::shared_ptr<ObjectValue>>(&value);
         if (!result || !*result)
@@ -7527,8 +7757,10 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
 }
 
 Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) {
-    if (++execution_depth_ > axiom_call_depth_max) {
-        --execution_depth_;
+    // Include calls crossing dynamically loaded VM instances in the depth limit.
+    static thread_local std::size_t thread_depth{};
+    if (++thread_depth > axiom_call_depth_max) {
+        --thread_depth;
         throw SourceError("maximum function call depth exceeded");
     }
 
@@ -7538,11 +7770,13 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
         ~DepthGuard() {
             --depth;
         }
-    } depth_guard{execution_depth_};
+    } depth_guard{thread_depth};
 
     const auto &f = program_.functions.at(fi);
     if (args.size() != f.parameter_count)
         throw SourceError("argument count mismatch");
+    if (dynamic_functions_.contains(fi))
+        return execute_dynamic(fi, args);
     if ((f.flags & c_external_flag) != 0)
         return execute_c(f, args);
     if ((f.flags & external_flag) != 0)
@@ -8314,6 +8548,8 @@ bytecode::Program compile_source(std::string_view source, std::vector<SourceWarn
     Parser p(Lexer(source).scan());
     auto ast = p.parse();
     for (const auto &item : ast.imports) {
+        if (!item.dynamic_path.empty())
+            continue;
         const auto &name = item.name;
         if (item.source == ImportSource::file || item.source == ImportSource::local)
             throw SourceError("file and local imports require compile_file");
@@ -8812,6 +9048,10 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
         if (!root && !file_link && !module.exported)
             throw SourceError("imported library does not begin with export: " + key);
         for (const auto &item : module.imports) {
+            if (!item.dynamic_path.empty()) {
+                result.module.imports.push_back(item);
+                continue;
+            }
             const auto &name = item.name;
             if (item.source != ImportSource::local && item.source != ImportSource::file) {
                 if (name == "std") {
@@ -8973,7 +9213,7 @@ std::string symbol_text(ModuleAst &module) {
         output << '\n';
     }
     for (const auto &space : module.spaces) {
-        if (space.visibility != Visibility::public_access) {
+        if (space.visibility != Visibility::public_access || space.dynamic_interface) {
             continue;
         }
         output << space.name << '|' << (space.enumeration ? "enum" : "class") << '|'

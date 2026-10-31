@@ -28,3 +28,5 @@ if ($LASTEXITCODE -eq 0) { throw 'Conflicting modes were accepted' }
 Write-Host 'Independent Make manifests, scripts and CLI checks passed'
 & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'jobs-test.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Parallel argument regression failed' }
+& pwsh -NoProfile -File (Join-Path $Root 'docs/dynamic-import-test.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Dynamic import documentation regression failed' }

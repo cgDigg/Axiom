@@ -413,6 +413,7 @@ struct SpaceAst {
     bool non_type{};
     bool enumeration{};
     bool list_template{};
+    bool dynamic_interface{};
     std::uint32_t line{}, column{};
     std::vector<FriendAst> friends;
     std::vector<SpaceMember> members;
@@ -436,6 +437,7 @@ enum class ImportSource : std::uint8_t {
 struct ImportAst {
     std::string name;
     ImportSource source{ImportSource::automatic};
+    std::string dynamic_path;
 };
 
 struct SourceWarning {
@@ -467,7 +469,7 @@ class Parser {
     void expect_list_close();
     std::vector<Annotation> annotations();
     Type type();
-    FunctionAst function();
+    FunctionAst function(bool declaration = false);
     std::vector<StmtPtr> block();
     StmtPtr statement();
     SpaceAst space(Visibility visibility = Visibility::public_access);
@@ -543,12 +545,19 @@ class VirtualMachine {
     bytecode::Program program_;
     std::vector<Value> statics_;
     std::vector<void *> c_libraries_;
+    struct DynamicImports;
+    std::unique_ptr<DynamicImports> owned_dynamic_imports_;
+    DynamicImports *dynamic_imports_{};
+    std::filesystem::path library_directory_;
+    std::unordered_map<std::uint32_t, std::string> dynamic_functions_;
     std::vector<std::string> process_arguments_;
-    std::size_t execution_depth_{};
     [[nodiscard]] Value execute(std::uint32_t function, const std::vector<Value> &arguments);
     [[nodiscard]] Value execute_native(std::uint32_t id, const std::vector<Value> &arguments);
     [[nodiscard]] Value execute_c(const bytecode::Function &function,
-                                  const std::vector<Value> &arguments);
+                                  const std::vector<Value> &arguments, void *library = nullptr);
+    void load_dynamic(const std::string &path, const std::string &alias);
+    [[nodiscard]] Value execute_dynamic(std::uint32_t function,
+                                        const std::vector<Value> &arguments);
     ExecutionHooks hooks_;
 };
 

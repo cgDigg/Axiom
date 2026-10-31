@@ -36,6 +36,7 @@ Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译�
 [ 类、成员与继承 & classes.html ]
 [ 错误与异常 & errors.html ]
 [ 创建和使用库 & libraries.html ]
+[ 动态导入与显式签名 & dynamic-import.html ]
 [ 标准库与 C++ 包装 & standard-library.html ]
 [ 虚拟标准库 string & string.html ]
 [ 实体标准库教程 & entity-standard-library.html ]

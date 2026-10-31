@@ -6,6 +6,8 @@ backcolor: 248,250,252
 }
 
 
+需要把库文件检查延迟到运行时，或从程序参数取得库路径时，见 [ dynamic-import & dynamic-import.html ]。
+
 源码库
 +++
 

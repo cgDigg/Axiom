@@ -1,6 +1,7 @@
 #include "aot_link.hpp"
 #include "axiom/language.hpp"
 #include "axiom/library_paths.hpp"
+#include "axiom/dynamic_import.hpp"
 
 #include <algorithm>
 #include <functional>
@@ -49,12 +50,16 @@ bytecode::Program link_aot_dependencies(bytecode::Program root,
         }
         auto program = bytecode::read_file(path);
         for (const auto &dependency : program.dependencies) {
+            if (detail::is_dynamic_import(dependency))
+                continue;
             load(detail::resolve_library_dependency(path.parent_path(), dependency));
         }
         libraries.push_back({path, std::move(program)});
         visiting[path] = 2;
     };
     for (const auto &dependency : root.dependencies) {
+        if (detail::is_dynamic_import(dependency))
+            continue;
         load(detail::resolve_library_dependency(directory, dependency));
     }
     std::vector<std::string> origins(root.functions.size());
@@ -67,6 +72,8 @@ bytecode::Program link_aot_dependencies(bytecode::Program root,
         if (index >= program.dependencies.size()) {
             throw SourceError("invalid AOT library dependency index: " + function.symbol);
         }
+        if (detail::is_dynamic_import(program.dependencies[index]))
+            return program.dependencies[index];
         return std::filesystem::path(program.dependencies[index]).filename().string();
     };
     for (std::size_t index = 0; index < root.functions.size(); ++index) {
@@ -84,7 +91,18 @@ bytecode::Program link_aot_dependencies(bytecode::Program root,
         root.constants.insert(root.constants.end(), program.constants.begin(),
                               program.constants.end());
         for (auto function : program.functions) {
-            requested.push_back(requests(program, function));
+            const auto request = requests(program, function);
+            requested.push_back(request);
+            if (detail::is_dynamic_import(request)) {
+                auto dependency =
+                    std::find(root.dependencies.begin(), root.dependencies.end(), request);
+                if (dependency == root.dependencies.end()) {
+                    root.dependencies.push_back(request);
+                    dependency = std::prev(root.dependencies.end());
+                }
+                function.flags =
+                    external | static_cast<std::uint32_t>(dependency - root.dependencies.begin());
+            }
             origins.push_back(library.path.filename().string());
             if (function.code_count != 0) {
                 function.code_offset += code;
@@ -165,6 +183,8 @@ bytecode::Program link_aot_dependencies(bytecode::Program root,
         }
         auto candidates = definitions[target.symbol];
         const auto dependency = requested.at(instruction.a);
+        if (detail::is_dynamic_import(dependency))
+            continue;
         std::erase_if(candidates, [&](auto index) {
             return origins[index] != dependency;
         });

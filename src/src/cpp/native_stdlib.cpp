@@ -1,7 +1,9 @@
 #include "axiom/native_abi.h"
+#include "axiom/dynamic_import.hpp"
 #include "AxiomStd.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cctype>
@@ -16,7 +18,9 @@
 #include <mutex>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
+#include <unordered_map>
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
@@ -24,8 +28,11 @@
 #define AXIOM_NATIVE_EXPORT extern "C" __declspec(dllexport)
 #elif defined(__APPLE__)
 #include <crt_externs.h>
+#include <mach-o/dyld.h>
+#include <dlfcn.h>
 #define AXIOM_NATIVE_EXPORT extern "C" __attribute__((visibility("default")))
 #else
+#include <dlfcn.h>
 #define AXIOM_NATIVE_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
 
@@ -308,7 +315,207 @@ std::vector<std::string> process_arguments() {
 #endif
     return result;
 }
+
+struct DynamicLibrary {
+    std::filesystem::path path;
+    void *handle{};
+
+    ~DynamicLibrary() {
+        if (handle) {
+#ifdef _WIN32
+            FreeLibrary(static_cast<HMODULE>(handle));
+#else
+            dlclose(handle);
+#endif
+        }
+    }
+};
+
+void require(bool condition, const std::string &message) {
+    if (!condition)
+        throw std::runtime_error(message);
+}
+
+thread_local std::unordered_map<std::string, std::unique_ptr<DynamicLibrary>> dynamic_libraries;
+
+DynamicLibrary &load_dynamic_library(const std::string &name, std::string alias,
+                                     bool explicit_load) {
+    require(!name.empty() && name.find('\0') == name.npos,
+            "import() requires a non-empty library path without NUL bytes");
+    std::filesystem::path path(name);
+    if (alias.empty()) {
+        alias = path.stem().string();
+        if ((path.extension() == ".so" || path.extension() == ".dylib") && alias.starts_with("lib"))
+            alias.erase(0, 3);
+    }
+    require(axiom::detail::valid_dynamic_alias(alias), "import() alias must be an identifier");
+    if (!explicit_load && dynamic_libraries.contains(alias))
+        return *dynamic_libraries.at(alias);
+    if (!path.is_absolute() && !std::filesystem::is_regular_file(path)) {
+        std::filesystem::path executable;
+#ifdef _WIN32
+        std::vector<wchar_t> buffer(32768);
+        const auto size =
+            GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+        if (size && size < buffer.size())
+            executable = std::wstring(buffer.data(), size);
+#elif defined(__APPLE__)
+        std::uint32_t size{};
+        _NSGetExecutablePath(nullptr, &size);
+        std::vector<char> buffer(size);
+        if (_NSGetExecutablePath(buffer.data(), &size) == 0)
+            executable = buffer.data();
+#else
+        std::error_code error;
+        executable = std::filesystem::read_symlink("/proc/self/exe", error);
+#endif
+        if (!executable.empty()) {
+            for (const auto &directory :
+                 {executable.parent_path(), executable.parent_path() / "std"}) {
+                if (std::filesystem::is_regular_file(directory / path)) {
+                    path = directory / path;
+                    break;
+                }
+            }
+        }
+    }
+    path = std::filesystem::weakly_canonical(std::filesystem::absolute(path));
+    if (const auto found = dynamic_libraries.find(alias); found != dynamic_libraries.end()) {
+        require(found->second->path == path,
+                "dynamic import alias is already bound to another library: " + alias);
+        return *found->second;
+    }
+    require(
+        path.extension() == ".dll" || path.extension() == ".so" || path.extension() == ".dylib",
+        "native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first");
+    require(std::filesystem::is_regular_file(path), "dynamic library not found: " + path.string());
+    auto library = std::make_unique<DynamicLibrary>();
+    library->path = path;
+#ifdef _WIN32
+    library->handle = LoadLibraryW(path.c_str());
+#else
+    library->handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+#endif
+    require(library->handle != nullptr, "cannot load dynamic library: " + path.string());
+    auto &result = *library;
+    dynamic_libraries.emplace(alias, std::move(library));
+    return result;
+}
+
+template <class T> T dynamic_argument(const Argument &argument, const std::string &text_value) {
+    if constexpr (std::is_same_v<T, const char *>)
+        return text_value.c_str();
+    else if constexpr (std::is_same_v<T, double>)
+        return number(argument);
+    else if constexpr (std::is_same_v<T, bool>) {
+        require(argument.tag == AXIOM_NATIVE_BOOL, "dynamic bool argument required");
+        return argument.value != 0;
+    } else
+        return static_cast<T>(integer(argument));
+}
+
+template <class R, class... Args, std::size_t... Indices>
+std::uint64_t invoke_dynamic(void *function, const Argument *arguments,
+                             const std::array<std::string, 4> &strings,
+                             std::index_sequence<Indices...>) {
+    const auto pointer_value = reinterpret_cast<R (*)(Args...)>(function);
+    if constexpr (std::is_void_v<R>) {
+        pointer_value(dynamic_argument<Args>(arguments[Indices], strings[Indices])...);
+        return 0;
+    } else {
+        const auto value =
+            pointer_value(dynamic_argument<Args>(arguments[Indices], strings[Indices])...);
+        if constexpr (std::is_same_v<R, const char *>) {
+            require(value != nullptr, "dynamic function returned a null str pointer");
+            std::size_t size{};
+            while (size <= 512 && value[size] != '\0')
+                ++size;
+            require(size <= 512, "dynamic str result exceeds 512 bytes");
+            return pointer(make_str(std::string(value, size)));
+        } else if constexpr (std::is_same_v<R, double>)
+            return std::bit_cast<std::uint64_t>(value);
+        else if constexpr (std::is_same_v<R, std::int64_t>)
+            return integer_result(value);
+        else
+            return value;
+    }
+}
+
+template <class R, class... Args>
+std::uint64_t select_dynamic(void *function, const Argument *arguments, std::string_view codes,
+                             const std::array<std::string, 4> &strings) {
+    if (sizeof...(Args) == codes.size())
+        return invoke_dynamic<R, Args...>(function, arguments, strings,
+                                          std::index_sequence_for<Args...>{});
+    if constexpr (sizeof...(Args) < 4) {
+        switch (codes[sizeof...(Args)]) {
+        case 'i':
+            return select_dynamic<R, Args..., std::int64_t>(function, arguments, codes, strings);
+        case 'y':
+            return select_dynamic<R, Args..., std::uint8_t>(function, arguments, codes, strings);
+        case 'f':
+            return select_dynamic<R, Args..., double>(function, arguments, codes, strings);
+        case 'b':
+            return select_dynamic<R, Args..., bool>(function, arguments, codes, strings);
+        case 's':
+            return select_dynamic<R, Args..., const char *>(function, arguments, codes, strings);
+        }
+    }
+    throw std::runtime_error("invalid dynamic native signature");
+}
 } // namespace
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_101(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        (void)load_dynamic_library(str(args[0]), {}, true);
+        return 0;
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_102(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        (void)load_dynamic_library(str(args[0]), str(args[1]), true);
+        return 0;
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_dynamic_call(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        auto &library = load_dynamic_library(str(args[0]), str(args[1]), false);
+        const auto symbol = str(args[2]);
+        auto codes = str(args[3]);
+        require(!codes.empty() && codes.size() <= 5, "invalid dynamic native signature");
+        const auto result = codes.back();
+        codes.pop_back();
+        void *function{};
+#ifdef _WIN32
+        function = reinterpret_cast<void *>(
+            GetProcAddress(static_cast<HMODULE>(library.handle), symbol.c_str()));
+#else
+        function = dlsym(library.handle, symbol.c_str());
+#endif
+        require(function != nullptr, "dynamic shorthand symbol is not exported: " + symbol);
+        std::array<std::string, 4> strings;
+        for (std::size_t index = 0; index < codes.size(); ++index)
+            if (codes[index] == 's')
+                strings[index] = str(args[index + 4]);
+        switch (result) {
+        case 'i':
+            return select_dynamic<std::int64_t>(function, args + 4, codes, strings);
+        case 'y':
+            return select_dynamic<std::uint8_t>(function, args + 4, codes, strings);
+        case 'f':
+            return select_dynamic<double>(function, args + 4, codes, strings);
+        case 'b':
+            return select_dynamic<bool>(function, args + 4, codes, strings);
+        case 's':
+            return select_dynamic<const char *>(function, args + 4, codes, strings);
+        case 'v':
+            return select_dynamic<void>(function, args + 4, codes, strings);
+        }
+        throw std::runtime_error("invalid dynamic native result signature");
+    });
+}
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_2(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {

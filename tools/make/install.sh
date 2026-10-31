@@ -10,7 +10,10 @@ bin="$build_dir/bin"
 mkdir -p -- "$prefix/bin/tools" "$prefix/lib" "$prefix/include/axiom" "$prefix/bin/include" "$prefix/bin/std"
 for name in axiom axiomc axiom-aot axiom-debug axbin-dump axbin-as; do cp -- "$bin/$name" "$prefix/bin/"; done
 cp -- "$bin/tools/axiom-as" "$bin/tools/axiom-ld" "$prefix/bin/tools/"
-for library in "$bin"/*.so "$bin"/*.dylib; do [[ -f "$library" ]] && cp -- "$library" "$prefix/bin/"; done
+for library in "$bin"/*.so "$bin"/*.dylib; do
+    [[ "$library" != "$bin"/libdynamic_import_probe.* ]] || continue
+    [[ -f "$library" ]] && cp -- "$library" "$prefix/bin/"
+done
 cp -- "$build_dir/lib/"*.a "$prefix/lib/"
 for library in "$bin"/libAxiomStd.so "$bin"/libAxiomStd.dylib; do [[ -f "$library" ]] && cp -- "$library" "$prefix/lib/"; done
 cp -R -- "$source_dir/include/." "$source_dir/../stdlib/include/." "$prefix/include/"

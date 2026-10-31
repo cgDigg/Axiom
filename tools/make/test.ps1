@@ -13,6 +13,22 @@ function Run([string]$Command, [string[]]$Arguments, [int]$Expected = 0) {
     if ($LASTEXITCODE -ne $Expected) { throw "Expected $Expected, got $LASTEXITCODE`: $Command" }
 }
 $inputFile = Join-Path $work 'main.ax'
+$dynamic = Join-Path $work 'dynamic.axbin'
+Run "$bin/axiomc.exe" @("$source/tools/tests/dynamic_native.ax",'-o',$dynamic)
+foreach ($mode in @('--vm','')) {
+    $arguments = @()
+    if ($mode) { $arguments += $mode }
+    Run "$bin/axiom.exe" ($arguments + @($dynamic,"$bin/dynamic_import_probe.dll")) 42
+}
+Run "$bin/axiom-aot.exe" @($dynamic,'--system-tools','--assembler',(Get-Command ml64.exe).Source,'--linker',(Get-Command link.exe).Source,'-o',"$work/dynamic.exe")
+Copy-Item -LiteralPath "$bin/AxiomStd.dll" -Destination $work -Force
+Run "$work/dynamic.exe" @("$bin/dynamic_import_probe.dll") 42
+Run "$work/dynamic.exe" @("$work/missing.dll") 1
+Run "$bin/axiom-aot.exe" @($dynamic,'--cpp-allow','-O','-o',"$work/dynamic.cpp")
+Run 'cl.exe' @('/nologo','/std:c++20','/EHsc','/MD','/O2','/W4','/WX','/c',"$work/dynamic.cpp","/Fo$work/dynamic_cpp.obj")
+Run 'ml64.exe' @('/nologo','/c',"/Fo$work/dynamic_asm.obj","$work/dynamic.asm")
+Run 'cl.exe' @('/nologo','/MD',"$work/dynamic_cpp.obj","$work/dynamic_asm.obj","$bin/AxiomStd.lib","/Fe$work/dynamic_cpp.exe")
+Run "$work/dynamic_cpp.exe" @("$bin/dynamic_import_probe.dll") 42
 $binary = Join-Path $work 'main.axbin'
 $cpp = Join-Path $work 'main.cpp'
 [IO.File]::WriteAllText($inputFile,'import os;func main:int(){value a:int=42;asm{push a;constant 7;SLCL a;pop a;}os::sleep(0);return a;}')
@@ -51,6 +67,10 @@ try {
     $answer = [Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($address,[AxiomMakeLibraryCheck+Answer])
     if ($answer.Invoke() -ne 42) { throw 'Generated C++ library returned the wrong value' }
 } finally { [void][AxiomMakeLibraryCheck]::FreeLibrary($library) }
+Run "$bin/axiomc.exe" @("$source/tools/tests/dynamic_scalar.ax",'-o',"$work/scalar.axbin")
+Run "$bin/axiom.exe" @('--vm',"$work/scalar.axbin","$work/bundle.dll") 42
+Run "$bin/axiom-aot.exe" @("$work/scalar.axbin",'--system-tools','--assembler',(Get-Command ml64.exe).Source,'--linker',(Get-Command link.exe).Source,'-o',"$work/scalar.exe")
+Run "$work/scalar.exe" @("$work/bundle.dll") 42
 $stdlibOutput = Join-Path $work 'stdlib output'
 & (Join-Path $PSScriptRoot '../compile-stdlib.ps1') -Compiler "$bin/axiomc.exe" -LibraryDirectory $bin -OutputDirectory $stdlibOutput
 $hash = (Get-FileHash -LiteralPath "$stdlibOutput/pathlib.axbin").Hash
@@ -71,3 +91,4 @@ foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/includ
 Run "$package/bin/axiomc.exe" @("$source/tools/tests/dump_program.ax",'-o',"$work/package-test.axbin")
 Run "$package/bin/axiom.exe" @('--vm',"$work/package-test.axbin",'one','two') 42
 Write-Host 'CMake-free C++ AOT, standard-library and installation regressions passed'
+exit 0

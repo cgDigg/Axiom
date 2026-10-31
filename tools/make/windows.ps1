@@ -83,6 +83,7 @@ if ($Action -eq 'Test') {
             $arguments = if ($name -eq 'runtime_kernel_bench') { @('--check') } else { @() }
             Run "$bin/$name.exe" $arguments
         }
+        Run "$bin/dynamic_import_tests.exe" @("$bin/dynamic_import_probe.dll")
         Run "$bin/run_list_c_test.exe"
         Run "$bin/entity_stdlib_tests.exe"
         Run "$bin/system_stdlib_tests.exe"
@@ -168,6 +169,8 @@ $rules.Add("`"$coreLib`": `"$std`"$runtimeDependency " + (($core | ForEach-Objec
 $rules.Add("`"$bin/include/AxiomStd.hpp`": `"$source/../stdlib/include/AxiomStd.hpp`"`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
 $rules.Add("`"$coreDll`": `"$coreLib`" `"$jitLib`" `"$source/src/cpp/runtime.cpp`"`n`tcl $flags /DAXIOM_CORE_BUILD /c `"$source/src/cpp/runtime.cpp`" /Fo`"$buildPath/obj/core/runtime.obj`"`n`tlink /nologo /DLL /OUT:`"$coreDll`" /IMPLIB:`"$bin/AxiomCore.lib`" `"$buildPath/obj/core/runtime.obj`" `"$coreLib`" `"$jitLib`" `"$bin/AxiomStd.lib`" kernel32.lib user32.lib shell32.lib")
 $rules.Add("`"$bin/sample.dll`": `"$source/Clib/sample.cpp`"`n`tcl $flags /LD `"$source/Clib/sample.cpp`" /Fo`"$buildPath/obj/core/sample.obj`" /Fe`"$bin/sample.dll`" /link /IMPLIB:`"$bin/sample.lib`"")
+$rules.Add("native: `"$bin/dynamic_import_probe.dll`"")
+$rules.Add("`"$bin/dynamic_import_probe.dll`": `"$source/tools/tests/dynamic_import_probe.cpp`"`n`tcl $flags /LD `"$source/tools/tests/dynamic_import_probe.cpp`" /Fo`"$buildPath/obj/tests/dynamic_import_probe.obj`" /Fe`"$bin/dynamic_import_probe.dll`" /link /IMPLIB:`"$buildPath/obj/tests/dynamic_import_probe.lib`"")
 $rules.Add("`"$buildPath/icon.res`": `"$source/resource/axiom.rc`" `"$source/resource/SICON.ico`"`n`trc /nologo /I `"$source/resource`" /fo `"$buildPath/icon.res`" `"$source/resource/axiom.rc`"")
 foreach ($name in $all) {
     $relative = if ($manifest.ContainsKey($name + '_SOURCE')) { $manifest[$name + '_SOURCE'] } else { "tools/tests/$name.cpp" }

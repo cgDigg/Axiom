@@ -1,0 +1,7 @@
+import os;
+dimport provider { func answer:int(); }
+func main:int() {
+    value arguments:List<str> = os::argv();
+    import(arguments[0], "provider");
+    return provider::answer();
+}
