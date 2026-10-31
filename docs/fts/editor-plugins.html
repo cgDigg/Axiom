@@ -28,6 +28,21 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 扩展宿主测试通过 <code>npm run test:ide</code> 单独运行。<br>
 并发构建由 <code>.build.lock</code> 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。</p>
 <h3>VS Code</h3>
+<p>0.1.4 使用各插件 <code>resource</code> 目录的 PNG/ICO 图标，覆盖插件自身及<br>
+<code>.ax</code>、<code>.axbin</code>、<code>.axasm</code>、<code>.symbol</code> 文件。<br>
+VS Code 语言名称随界面语言显示为 Axiom源文件、Axiom编译二进制、Axiom字节码汇编、<br>
+Axiom导出符号，或对应的 Axiom Source File、Axiom Compiled Binary、<br>
+Axiom Bytecode Assembly、Axiom Export Symbols。<br>
+如果当前图标主题覆盖默认语言图标，可手动选择 <code>Axiom File Icons</code> 文件图标主题。<br>
+Visual Studio 使用同一资源的 ImageManifest 图标映射。</p>
+<p>Windows 文件资源管理器可通过 VS Code 的 <code>Axiom: Register Windows File Types</code> 命令注册，<br>
+<code>axiom.fileTypeLanguage</code> 支持 <code>Auto</code>、<code>zh-CN</code>、<code>en</code> 和 <code>Both</code>。<br>
+关联只写当前用户 HKCU，图标复制到本地稳定目录，四种扩展名始终显示；不修改全局隐藏扩展名设置或 UserChoice。<br>
+原值备份后可用 <code>Axiom: Restore Windows File Types</code> 恢复。<br>
+Visual Studio 用户也可运行 <code>IDEP/server/file-types.ps1</code>，传入其 <code>resource/SICON.ico</code> 路径；<br>
+<code>-Language Both</code> 同时显示中英文，<code>-Action Restore</code> 恢复。<br>
+如果系统已有明确的默认应用选择，需通过 Windows 打开方式选择相应编辑器。<br>
+注册不随插件启动自动执行，完整使用步骤见 <code>IDEP/README.md</code>。</p>
 <p>安装 Axiom SDK，将 <code>axiomc</code> 加入 PATH，或在用户设置中指定<br>
 <code>axiom.compilerPath</code>。<code>axiom.libraryPaths</code> 为额外导入目录数组，<br>
 相对路径以当前检查文件的目录解析。</p>

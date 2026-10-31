@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>25. 标准库与 C++ 包装 &#8212; Axiom  documentation</title>
+    <title>26. 标准库与 C++ 包装 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="26. 虚拟标准库 string" href="string.html" />
-    <link rel="prev" title="24. 创建和使用库" href="libraries.html" />
+    <link rel="next" title="27. 虚拟标准库 string" href="string.html" />
+    <link rel="prev" title="25. 动态导入与显式签名" href="dynamic-import.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,12 +34,12 @@
           <div class="body" role="main">
             
   <section id="c">
-<h1><span class="section-number">25. </span>标准库与 C++ 包装<a class="headerlink" href="#c" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">26. </span>标准库与 C++ 包装<a class="headerlink" href="#c" title="Link to this heading">¶</a></h1>
 <p><code class="docutils literal notranslate"><span class="pre">std</span></code>、<code class="docutils literal notranslate"><span class="pre">cpp</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os</span></code> 是运行时直接提供的原生库，不需要外部 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件。
 <code class="docutils literal notranslate"><span class="pre">src/std</span></code> 另外提供位于 <code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间中的 Axiom 实体包装，详见
 <a class="reference internal" href="entity-standard-library.html"><span class="doc">实体标准库教程</span></a>。操作系统参数和平台信息参见 <a class="reference internal" href="os-library.html"><span class="doc">os 操作系统库</span></a>。</p>
 <section id="id1">
-<h2><span class="section-number">25.1. </span>独立实体库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.1. </span>独立实体库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p>仓库的 <code class="docutils literal notranslate"><span class="pre">stdlib/</span></code> 目录还提供独立的 C++20 实体标准库 <code class="docutils literal notranslate"><span class="pre">AxiomStd</span></code>。它不链接
 编译器或虚拟机，可以由普通原生程序直接链接。公开头文件为
 <code class="docutils literal notranslate"><span class="pre">stdlib/include/axiom/entity.hpp</span></code>，包含 <code class="docutils literal notranslate"><span class="pre">Axiom::Std::String</span></code>、
@@ -57,7 +57,7 @@
 <code class="docutils literal notranslate"><span class="pre">List&lt;List&lt;T&gt;&gt;</span></code>。实体库的构建和测试命令参见 <code class="docutils literal notranslate"><span class="pre">stdlib/README.md</span></code>。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">25.2. </span>字符串对象<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.2. </span>字符串对象<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>完整的虚拟标准库字符串使用说明参见 <a class="reference internal" href="string.html"><span class="doc">虚拟标准库 string</span></a>。</p>
 <p>基础 <code class="docutils literal notranslate"><span class="pre">str</span></code> 最多 512 个字符。需要对象式字符串操作时导入 <code class="docutils literal notranslate"><span class="pre">std</span></code> 并使用 <code class="docutils literal notranslate"><span class="pre">string</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
@@ -133,7 +133,7 @@ value parts:List&lt;string&gt; = lines.cut(string("\n"));
 <p>这里是反斜杠 <code class="docutils literal notranslate"><span class="pre">\</span></code>，不是正斜杠 <code class="docutils literal notranslate"><span class="pre">/</span></code>。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">25.3. </span>字符串字面量后缀<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.3. </span>字符串字面量后缀<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>字符串后缀可以在词法阶段明确区分两种字符串类型：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;text&quot;s</span></code> 的类型是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>；</p></li>
@@ -152,7 +152,7 @@ value empty:string = null;
 <code class="docutils literal notranslate"><span class="pre">源类型_目标类型</span></code>，例如 <code class="docutils literal notranslate"><span class="pre">object::int_string</span></code>。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">25.4. </span>输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.4. </span>输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">ioput::printf(string)</span></code> 输出文本，<code class="docutils literal notranslate"><span class="pre">ioput::input(string)</span></code> 显示提示并读取一行。
 旧名称 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 仍为兼容别名。</p>
 <p><code class="docutils literal notranslate"><span class="pre">ioput::byte_int(value:byte):int</span></code> 返回字节对应的无符号整数值（0～255），
@@ -172,7 +172,7 @@ func main:int() {
 类型错误、旧名称及 VM / 汇编 AOT 执行，不改变原有原生函数编号。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">25.5. </span>文件<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.5. </span>文件<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">file</span></code> 是可实例化类型，每个对象独立保存一个文件路径。构造对象时会打开文件，文件
 不存在则创建：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
@@ -203,7 +203,7 @@ func main:int() {
 与二进制写入方法匹配；需要先把元素加入 <code class="docutils literal notranslate"><span class="pre">List&lt;byte&gt;</span></code>。</p>
 </section>
 <section id="id6">
-<h2><span class="section-number">25.6. </span>C++ 数学包装<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.6. </span>C++ 数学包装<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
 
 func main:int() {
@@ -216,7 +216,7 @@ func main:int() {
 <code class="docutils literal notranslate"><span class="pre">sin</span></code>、<code class="docutils literal notranslate"><span class="pre">cos</span></code> 和只读常量 <code class="docutils literal notranslate"><span class="pre">cpp::PI</span></code>。这些接口拥有固定的 Axiom 类型签名。</p>
 </section>
 <section id="object">
-<h2><span class="section-number">25.7. </span>object 与字节列表的双向转换<a class="headerlink" href="#object" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.7. </span>object 与字节列表的双向转换<a class="headerlink" href="#object" title="Link to this heading">¶</a></h2>
 <p>导入 <code class="docutils literal notranslate"><span class="pre">std</span></code> 后，<code class="docutils literal notranslate"><span class="pre">object</span></code> 非类型空间支持基本类型与 <code class="docutils literal notranslate"><span class="pre">List&lt;byte&gt;</span></code> 的显式二进制转换。
 <code class="docutils literal notranslate"><span class="pre">bytes</span></code> 是转换函数名中的后缀，不是新增的数据类型。</p>
 <ul class="simple">
@@ -258,7 +258,7 @@ Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致�
 双向往返、浮点原始位和真实 VM / 原生 EXE / 动态库执行。</p>
 </section>
 <section id="crc32">
-<h2><span class="section-number">25.8. </span>CRC32 与字符串字节转换<a class="headerlink" href="#crc32" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.8. </span>CRC32 与字符串字节转换<a class="headerlink" href="#crc32" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">cpp::crc32(a:List&lt;byte&gt;):</span> <span class="pre">int</span></code> 计算整个列表的 CRC-32/IEEE 校验值，只接收一个参数，
 不接收第二个列表、种子或查找表。使用前导入 <code class="docutils literal notranslate"><span class="pre">cpp</span></code>；需要字符串转换时另外导入 <code class="docutils literal notranslate"><span class="pre">std</span></code>。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
@@ -299,9 +299,9 @@ CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作�
 宿主非法数据和真实 VM / AOT EXE / 动态库执行。</p>
 </section>
 <section id="id7">
-<h2><span class="section-number">25.9. </span>动态列表<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">26.9. </span>动态列表<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <section id="id8">
-<h3><span class="section-number">25.9.1. </span>实体标准库文件维护<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<h3><span class="section-number">26.9.1. </span>实体标准库文件维护<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">src/std</span></code> 中的源码和 <code class="docutils literal notranslate"><span class="pre">build.ps1</span></code> 是标准库测试与打包的必要输入，
 不属于可以删除的构建缓存。特别是 <code class="docutils literal notranslate"><span class="pre">text.ax</span></code>、<code class="docutils literal notranslate"><span class="pre">numbers.ax</span></code>、
 <code class="docutils literal notranslate"><span class="pre">collections.ax</span></code> 和 <code class="docutils literal notranslate"><span class="pre">process.ax</span></code> 必须保留；构建脚本测试会先检查这些文件，
@@ -365,44 +365,47 @@ CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作�
 <li class="toctree-l1"><a class="reference internal" href="classes.html">22. 类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="errors.html">23. 错误与异常</a></li>
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">24. 创建和使用库</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">25. 标准库与 C++ 包装</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">25.1. 独立实体库</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">25.2. 字符串对象</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">25.3. 字符串字面量后缀</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">25.4. 输入输出</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">25.5. 文件</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">25.6. C++ 数学包装</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#object">25.7. object 与字节列表的双向转换</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#crc32">25.8. CRC32 与字符串字节转换</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">25.9. 动态列表</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">25. 动态导入与显式签名</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">26. 标准库与 C++ 包装</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">26.1. 独立实体库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">26.2. 字符串对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">26.3. 字符串字面量后缀</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">26.4. 输入输出</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">26.5. 文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">26.6. C++ 数学包装</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#object">26.7. object 与字节列表的双向转换</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#crc32">26.8. CRC32 与字符串字节转换</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">26.9. 动态列表</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">26. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">27. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">28. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">29. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">30. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">31. 独立编译标准库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">32. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">33. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">34. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">35. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">36. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">37. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">38. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">39. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">40. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">41. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">42. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">43. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">27. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">28. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">29. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">30. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">31. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">32. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">33. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">34. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">35. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">36. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">37. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">38. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">39. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">40. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">41. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">42. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">43. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">44. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">45. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">46. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="libraries.html" title="previous chapter"><span class="section-number">24. </span>创建和使用库</a></li>
-      <li>Next: <a href="string.html" title="next chapter"><span class="section-number">26. </span>虚拟标准库 string</a></li>
+      <li>Previous: <a href="dynamic-import.html" title="previous chapter"><span class="section-number">25. </span>动态导入与显式签名</a></li>
+      <li>Next: <a href="string.html" title="next chapter"><span class="section-number">27. </span>虚拟标准库 string</a></li>
   </ul></li>
 </ul>
 </div>

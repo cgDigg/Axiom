@@ -41,7 +41,7 @@
         "dependents": [],
         "//8": "依赖（具体名称）",
         "GUID": {
-            "ProductCode": "C99A7F60-88F1-46CF-A5EB-0D27BBA6BC40",
+            "ProductCode": "C99A7F60-88F1-46CF-A5EB-0D272BA6BC40",
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode": "5A2E4F2D-AE66-4262-B84A-E38C0870B349",
             "//10": "版本号，空就会自动生成并填入此json",
