@@ -1,8 +1,8 @@
 运行时源码与分阶段构建
 ======================
 
-1.15.0 起总构建改用独立 GNU Make/NMake，详见 :doc:`make-build`。
-下文的 CMake 选项仍用于兼容工程；新的构建入口不执行 CMake 或 CTest。
+总构建优先使用 CMake/CTest，保留独立 GNU Make/NMake 备用入口，详见 :doc:`make-build`。
+可以设置 AXIOM_BUILD_SYSTEM=make 强制使用独立 Make；未安装 CMake 时自动使用它。
 
 源码布局
 --------

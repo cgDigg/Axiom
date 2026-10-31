@@ -27,7 +27,7 @@ bash tools<em>compile-stdlib.sh --compiler .</em>src<em>dist</em>bin<em>axiomc -
 空行和以 <code>#</code> 开头的行会被忽略。重复、非法名称、缺少源码和空清单会报错。<br>
 PowerShell 可使用 <code>-Manifest</code>、<code>-SourceDirectory</code>；Bash 对应<br>
 <code>--manifest</code>、<code>--source</code> 来指定其他清单和源码目录。</p>
-<p>保留的 CMake 兼容工程仍可以使用原来的入口（不属于新的 Make 流水线）::</p>
+<p>CMake 默认构建使用以下工程入口；独立 Make 后端继续直接调用脚本::</p>
 <p>cmake -DCOMPILER=<em>sdk</em>bin<em>axiomc -DSOURCE_DIRECTORY=</em>repo<em>src</em>std -DLIBRARY_DIRECTORY=<em>sdk</em>bin -DOUTPUT_DIRECTORY=<em>out</em>std -P tools/compile-stdlib.cmake</p>
 <p>输出包括 <code>.axbin</code>、<code>.symbol</code>，以及编译器生成的可选 <code>.axdb</code>。<br>
 同一输出目录有进程锁，不允许同时编译。输出目录不能是源码目录。<br>

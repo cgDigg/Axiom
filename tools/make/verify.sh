@@ -15,6 +15,7 @@ for tool in cmake ctest; do
 done
 export PATH="$poison:$PATH"
 export AXIOM_INSTALL_PREFIX="$prefix"
+export AXIOM_BUILD_SYSTEM=make
 [[ "$(command -v cmake)" == "$poison/cmake" ]] || exit 1
 bash "$source_dir/../build.sh" "${2:-4}" --config "$mode"
 [[ ! -d "$source_dir/build-make/$mode" ]] || { printf 'Successful build cache was not cleaned\n' >&2; exit 1; }

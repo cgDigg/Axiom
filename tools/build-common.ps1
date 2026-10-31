@@ -26,35 +26,55 @@ try {
     if ($requestedModes.Count -gt 1) { throw '--debug and --release cannot be combined' }
     if ($requestedModes.Count -eq 1) { $Configuration = $requestedModes[0] }
     $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
-    if (-not $BuildDirectory) { $BuildDirectory = Join-Path $source 'build-pwsh' }
+    $sdk = Test-Path -LiteralPath (Join-Path $source 'Makefile.msvc')
+    $backend = if ($env:AXIOM_BUILD_SYSTEM) { $env:AXIOM_BUILD_SYSTEM.ToLowerInvariant() } else { 'auto' }
+    if ($backend -notin @('auto','cmake','make')) { throw 'AXIOM_BUILD_SYSTEM must be auto, cmake or make' }
+    $useMake = $backend -eq 'make' -or ($backend -eq 'auto' -and -not (Get-Command cmake -ErrorAction SilentlyContinue))
+    if (-not $BuildDirectory) {
+        $BuildDirectory = if ($sdk) { Join-Path $source "build-cmake/$Configuration" } else { Join-Path $source 'build-pwsh' }
+    }
     if (-not $InstallDirectory) { $InstallDirectory = Join-Path $source 'dist' }
     if ($Jobs -eq 0) {
         $Jobs = if ($env:AXIOM_BUILD_JOBS) { [int]$env:AXIOM_BUILD_JOBS } elseif ($env:CMAKE_BUILD_PARALLEL_LEVEL) { [int]$env:CMAKE_BUILD_PARALLEL_LEVEL } else { [Math]::Min(8,[Environment]::ProcessorCount) }
     }
     if ($Jobs -lt 1) { throw 'Jobs must be positive' }
-    if (Test-Path -LiteralPath (Join-Path $source 'Makefile.msvc')) {
+    if ($useMake -and $sdk) {
         & (Join-Path $PSScriptRoot 'make/build.ps1') -SourceDirectory $source -Check:$Check -Jobs $Jobs -Configuration $Configuration -InstallDirectory $InstallDirectory
         exit $LASTEXITCODE
     }
-    # Compatibility path for separate, optional legacy projects, not the SDK.
+    # A failed CMake build is an error; only tool absence selects the fallback.
     foreach ($command in @('cmake', 'ctest')) { Get-Command $command -ErrorAction Stop | Out-Null }
-    if ($Check) { Write-Host "Build environment ready; configuration=$Configuration; parallel jobs=$Jobs"; exit 0 }
+    if ($Check) { Write-Host "CMake build environment ready; configuration=$Configuration; parallel jobs=$Jobs"; exit 0 }
     $buildPath = [IO.Path]::GetFullPath($BuildDirectory)
-    if ([IO.Path]::GetDirectoryName($buildPath).TrimEnd('\','/') -ne $source.TrimEnd('\','/') -or
-        [IO.Path]::GetFileName($buildPath) -ne 'build-pwsh') { throw 'Build cache must be source/build-pwsh' }
-    # Exclusive handle prevents two PowerShell builds from cleaning the same cache.
-    $lockPath = Join-Path $source '.build-pwsh.lock'
-    $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
+    $expected = if ($sdk) { Join-Path $source "build-cmake/$Configuration" } else { Join-Path $source 'build-pwsh' }
+    if ($buildPath.TrimEnd('\','/') -ne ([IO.Path]::GetFullPath($expected)).TrimEnd('\','/')) {
+        throw "Build cache must be $expected"
+    }
+    foreach ($cache in @((Split-Path $buildPath -Parent),$buildPath,(Join-Path $buildPath 'bootstrap'))) {
+        if ((Test-Path -LiteralPath $cache) -and ((Get-Item -LiteralPath $cache -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Build cache must not be a symbolic link or junction: $cache"
+        }
+    }
+    $lockDirectory = Join-Path $source '.build-cmake.lockdir'
+    $lock = $null
+    if ($sdk) {
+        New-Item -ItemType Directory -Path $lockDirectory -ErrorAction Stop | Out-Null
+    } else {
+        $lock = [IO.File]::Open((Join-Path $source '.build-pwsh.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    }
     try {
+        $visualStudio = $IsWindows -and (-not $env:CMAKE_GENERATOR -or $env:CMAKE_GENERATOR -like 'Visual Studio*')
+        $multiConfig = $visualStudio -or $env:CMAKE_GENERATOR -in @('Ninja Multi-Config','Xcode')
         $configure = @('-S', $source, '-B', $buildPath)
-        if ($IsWindows) { $configure += @('-A', 'x64') }
-        $configure += "-DCMAKE_BUILD_TYPE=$Configuration"
+        if ($visualStudio) { $configure += @('-A', 'x64') }
+        if (-not $multiConfig) { $configure += "-DCMAKE_BUILD_TYPE=$Configuration" }
         if (Test-Path -LiteralPath (Join-Path $source 'src/axiom/crc32.ax')) {
             if ($Configuration -eq 'Release') {
                 $bootstrap = Join-Path $buildPath 'bootstrap'
-                $bootstrapArguments = @('-S',$source,'-B',$bootstrap,'-DCMAKE_BUILD_TYPE=Release',
+                $bootstrapArguments = @('-S',$source,'-B',$bootstrap,
                     '-DAXIOM_RUNTIME_REWRITE=OFF','-DAXIOM_BUILD_RUNTIME_OBJECT=ON')
-                if ($IsWindows) { $bootstrapArguments += @('-A','x64') }
+                if ($visualStudio) { $bootstrapArguments += @('-A','x64') }
+                if (-not $multiConfig) { $bootstrapArguments += '-DCMAKE_BUILD_TYPE=Release' }
                 & cmake @bootstrapArguments
                 if ($LASTEXITCODE -ne 0) { throw 'Bootstrap configure failed' }
                 & cmake --build $bootstrap --config Release --target axiom_runtime_object --parallel $Jobs
@@ -74,7 +94,15 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
         & cmake --install $buildPath --config $Configuration --prefix $InstallDirectory
         if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
+        foreach ($cache in @((Split-Path $buildPath -Parent),$buildPath)) {
+            if ((Get-Item -LiteralPath $cache -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing to clean a symbolic-link or junction cache: $cache"
+            }
+        }
         Remove-Item -LiteralPath $buildPath -Recurse -Force
-    } finally { $lock.Dispose() }
+    } finally {
+        if ($null -ne $lock) { $lock.Dispose() }
+        elseif ($sdk) { Remove-Item -LiteralPath $lockDirectory -Force }
+    }
     Write-Host 'Build and installation completed'
 } catch { Write-Error $_ -ErrorAction Continue; exit 1 }

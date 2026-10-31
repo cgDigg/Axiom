@@ -64,10 +64,13 @@ C 接口
 .. code-block:: console
 
    axbin-dump --list program.axbin -o program.h
+   axbin-dump program.axbin --list --file program.h
 
 ``--list``（兼容 ``-list``）导出完整原始 AXBIN 文件字节，生成
 ``static const int axiom_program[]`` 和 ``size_t axiom_program_count``，
-不是 OpCode 号列表。不指定 -o 时写到标准输出；-o 只用于 list 模式，禁止覆盖输入。
+不是 OpCode 号列表。不指定输出文件时写到标准输出。
+``--file 文件名`` 与 ``-o 文件名`` 等价，只用于 list 模式；写文件时不再向标准输出打印数组。
+支持带空格的文件路径，禁止覆盖输入或通过硬链接覆盖输入，缺少文件名及重复指定输出会报错。
 生成文件可直接用 C 或 C++ 编译，不需要手工编辑或把字节码保存为临时文件。
 
 .. code-block:: c

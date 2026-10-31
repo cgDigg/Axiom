@@ -9,6 +9,7 @@ mkdir -p -- "$work"
 cd -- "$work"
 bash -n "$script_dir"/*.sh "$script_dir/../compile-stdlib.sh"
 bash "$script_dir/jobs-test.sh"
+bash "$script_dir/../tests/build-selection-test.sh"
 if grep -E 'CMAKE_COMMAND|CMakeFiles|/mnt/d/python|\bctest\b' "$source_dir/Makefile" "$source_dir/Makefile.msvc"; then
     printf 'Independent Make entry contains generated build dependencies\n' >&2; exit 1
 fi
@@ -26,6 +27,8 @@ for name in $(words TESTS) $(words CORE_TESTS); do
     if [[ "$name" == runtime_kernel_bench ]]; then run "$bin/$name" --check; else run "$bin/$name"; fi
 done
 run "$bin/run_list_c_test"
+run "$bin/axbin-dump" "$build_dir/dump_program.axbin" --list --file "$work/dump file.h"
+cmp "$build_dir/dump_program.h" "$work/dump file.h"
 run "$bin/dynamic_import_tests" "$bin/libdynamic_import_probe.$([[ $(uname -s) == Darwin ]] && echo dylib || echo so)"
 run "$bin/entity_stdlib_tests"
 run "$bin/system_stdlib_tests" "$bin/system_dialog_probe"

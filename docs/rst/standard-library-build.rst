@@ -29,7 +29,7 @@ Bash 入口（不依赖 PowerShell）::
 PowerShell 可使用 ``-Manifest``、``-SourceDirectory``；Bash 对应
 ``--manifest``、``--source`` 来指定其他清单和源码目录。
 
-保留的 CMake 兼容工程仍可以使用原来的入口（不属于新的 Make 流水线）::
+CMake 默认构建使用以下工程入口；独立 Make 后端继续直接调用脚本::
 
    cmake -DCOMPILER=/sdk/bin/axiomc -DSOURCE_DIRECTORY=/repo/src/std -DLIBRARY_DIRECTORY=/sdk/bin -DOUTPUT_DIRECTORY=/out/std -P tools/compile-stdlib.cmake
 

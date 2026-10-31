@@ -14,9 +14,14 @@ int main(int argc, char **argv) {
             const std::string option = argv[index];
             if (option == "--list" || option == "-list")
                 list = true;
-            else if (option == "-o" && index + 1 < argc)
+            else if (option == "-o" || option == "--file") {
+                if (index + 1 >= argc || std::string(argv[index + 1]).empty() ||
+                    std::string(argv[index + 1]).starts_with('-'))
+                    throw std::runtime_error(option + " requires an output filename");
+                if (!output.empty())
+                    throw std::runtime_error("output filename specified more than once");
                 output = argv[++index];
-            else if (!option.empty() && option[0] == '-')
+            } else if (!option.empty() && option[0] == '-')
                 throw std::runtime_error("unknown option: " + option);
             else if (input.empty())
                 input = option;
@@ -24,7 +29,8 @@ int main(int argc, char **argv) {
                 throw std::runtime_error("unexpected argument: " + option);
         }
         if (input.empty() || (!list && !output.empty()))
-            throw std::runtime_error("usage: axbin-dump [--list] <file.axbin> [-o program.h]");
+            throw std::runtime_error(
+                "usage: axbin-dump [--list] <file.axbin> [--file program.h|-o program.h]");
         const auto program = axiom::bytecode::read_file(input);
         if (list) {
             if (!output.empty() &&

@@ -13,6 +13,10 @@ function Run([string]$Command, [string[]]$Arguments, [int]$Expected = 0) {
     if ($LASTEXITCODE -ne $Expected) { throw "Expected $Expected, got $LASTEXITCODE`: $Command" }
 }
 $inputFile = Join-Path $work 'main.ax'
+Run "$bin/axbin-dump.exe" @("$Build/dump_program.axbin",'--list','--file',"$work/dump file.h")
+if ((Get-Content "$work/dump file.h" -Raw) -cne (Get-Content "$Build/dump_program.h" -Raw)) {
+    throw 'dump --file differs from -o output'
+}
 $dynamic = Join-Path $work 'dynamic.axbin'
 Run "$bin/axiomc.exe" @("$source/tools/tests/dynamic_native.ax",'-o',$dynamic)
 foreach ($mode in @('--vm','')) {

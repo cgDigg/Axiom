@@ -28,6 +28,8 @@ CTestTestfile.cmake
 src/examples/speed/compile_stress.generated.ax
 # Generated build artifacts
 src/build-make/
+src/build-cmake/
+src/.build-cmake.lockdir/
 src/build-nmake/
 src/.build-make.lock/
 src/.build-nmake.lock
