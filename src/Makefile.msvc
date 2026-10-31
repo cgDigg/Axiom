@@ -1,0 +1,23 @@
+# Independent NMake entry. Requires an x64 MSVC developer environment and pwsh 7.
+!IFNDEF MODE
+MODE=Release
+!ENDIF
+!IFNDEF BUILD
+BUILD=build-nmake\$(MODE)
+!ENDIF
+!IFNDEF PREFIX
+PREFIX=dist
+!ENDIF
+!IFNDEF JOBS
+JOBS=2
+!ENDIF
+!IFNDEF RUNTIME_REWRITE
+RUNTIME_REWRITE=0
+!ENDIF
+!IFNDEF RUNTIME_OBJECT
+RUNTIME_OBJECT=
+!ENDIF
+!IF [pwsh -NoProfile -File ..\tools\make\windows.ps1 -Action Configure -Build "$(BUILD)" -Mode "$(MODE)" -Jobs $(JOBS) -Rewrite $(RUNTIME_REWRITE) -RuntimeObject "$(RUNTIME_OBJECT)"] != 0
+!ERROR Native make configuration failed
+!ENDIF
+!INCLUDE "$(BUILD)\rules.mak"

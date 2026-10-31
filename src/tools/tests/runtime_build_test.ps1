@@ -1,14 +1,14 @@
 #requires -Version 7.0
 param([string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path)
 $ErrorActionPreference = 'Stop'
-$common = Get-Content -Raw (Join-Path $Root 'tools/build-common.ps1')
-$bash = Get-Content -Raw (Join-Path $Root 'src/build.sh')
+$common = Get-Content -Raw (Join-Path $Root 'tools/make/build.ps1')
+$bash = Get-Content -Raw (Join-Path $Root 'tools/make/build.sh')
 foreach ($script in @($common,$bash)) {
-    if ($script.IndexOf('--target axiom_runtime_object') -lt 0 -or
-        $script.IndexOf('--target axiom_runtime_object') -gt $script.LastIndexOf('ctest')) {
+    if ($script.IndexOf('runtime-object') -lt 0 -or
+        $script.IndexOf('runtime-object') -gt $script.LastIndexOf('install')) {
         throw 'Bootstrap must complete before final tests'
     }
-    foreach ($required in @('AXIOM_RUNTIME_REWRITE=OFF','AXIOM_RUNTIME_REWRITE=ON','AXIOM_RUNTIME_REWRITE_OBJECT=')) {
+    foreach ($required in @('RUNTIME_REWRITE=0','RUNTIME_REWRITE=','RUNTIME_OBJECT=')) {
         if (-not $script.Contains($required)) { throw "Missing runtime build stage: $required" }
     }
 }

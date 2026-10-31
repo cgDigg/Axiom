@@ -6,6 +6,9 @@ backcolor: 248,250,252
 }
 
 
+1.15.0 起总构建改用独立 GNU Make/NMake，详见 [ make-build & make-build.html ]。
+下文的 CMake 选项仍用于兼容工程；新的构建入口不执行 CMake 或 CTest。
+
 源码布局
 ++++
 

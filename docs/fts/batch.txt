@@ -22,6 +22,7 @@ ini-library.fts
 inline-and-const.fts
 libraries.fts
 lists.fts
+make-build.fts
 null.fts
 operator-overloading.fts
 os-library.fts

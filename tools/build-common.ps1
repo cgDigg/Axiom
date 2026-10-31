@@ -29,9 +29,14 @@ try {
     if (-not $BuildDirectory) { $BuildDirectory = Join-Path $source 'build-pwsh' }
     if (-not $InstallDirectory) { $InstallDirectory = Join-Path $source 'dist' }
     if ($Jobs -eq 0) {
-        $Jobs = if ($env:CMAKE_BUILD_PARALLEL_LEVEL) { [int]$env:CMAKE_BUILD_PARALLEL_LEVEL } else { [Environment]::ProcessorCount }
+        $Jobs = if ($env:AXIOM_BUILD_JOBS) { [int]$env:AXIOM_BUILD_JOBS } elseif ($env:CMAKE_BUILD_PARALLEL_LEVEL) { [int]$env:CMAKE_BUILD_PARALLEL_LEVEL } else { [Math]::Min(8,[Environment]::ProcessorCount) }
     }
     if ($Jobs -lt 1) { throw 'Jobs must be positive' }
+    if (Test-Path -LiteralPath (Join-Path $source 'Makefile.msvc')) {
+        & (Join-Path $PSScriptRoot 'make/build.ps1') -SourceDirectory $source -Check:$Check -Jobs $Jobs -Configuration $Configuration -InstallDirectory $InstallDirectory
+        exit $LASTEXITCODE
+    }
+    # Compatibility path for separate, optional legacy projects, not the SDK.
     foreach ($command in @('cmake', 'ctest')) { Get-Command $command -ErrorAction Stop | Out-Null }
     if ($Check) { Write-Host "Build environment ready; configuration=$Configuration; parallel jobs=$Jobs"; exit 0 }
     $buildPath = [IO.Path]::GetFullPath($BuildDirectory)

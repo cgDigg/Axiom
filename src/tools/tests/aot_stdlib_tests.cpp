@@ -321,12 +321,12 @@ int main(int argc, char **argv) {
                                         std::get<std::string>(expected),
                                     symbol);
                         } else {
-                            auto *result = library.call<axiom_native_string *>(symbol);
-                            require(
-                                text(reinterpret_cast<axiom_native_str *>(result->text.value)) ==
-                                    std::get<std::shared_ptr<axiom::ObjectValue>>(expected)
-                                        ->native_state,
-                                symbol);
+                            auto *converted_string = library.call<axiom_native_string *>(symbol);
+                            require(text(reinterpret_cast<axiom_native_str *>(
+                                        converted_string->text.value)) ==
+                                        std::get<std::shared_ptr<axiom::ObjectValue>>(expected)
+                                            ->native_state,
+                                    symbol);
                         }
                     }
                 }

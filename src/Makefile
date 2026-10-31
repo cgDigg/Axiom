@@ -1,0 +1,134 @@
+# Independent GNU Make build. Run from src, or use make -C src.
+.DEFAULT_GOAL := all
+SHELL := /bin/bash
+MODE ?= Release
+BUILD ?= build-make/$(MODE)
+PREFIX ?= $(CURDIR)/dist
+RUNTIME_REWRITE ?= 0
+RUNTIME_OBJECT ?=
+include ../tools/make/targets.mk
+ifneq ($(words $(MODE)),1)
+$(error MODE must be Debug or Release)
+endif
+ifneq ($(filter $(MODE),Debug Release),$(MODE))
+$(error MODE must be Debug or Release)
+endif
+ifneq ($(words $(CURDIR)),1)
+$(error GNU Make source directory must not contain whitespace)
+endif
+ifneq ($(words $(BUILD)),1)
+$(error Build cache path must not contain whitespace)
+endif
+ifeq ($(shell uname -s),Darwin)
+SHARED_EXT := dylib
+SHARED_FLAGS := -dynamiclib
+SHARED_ID_FLAGS = -Wl,-install_name,@rpath/$(@F)
+DL_LIBS :=
+RPATH := -Wl,-rpath,@loader_path
+else
+SHARED_EXT := so
+SHARED_FLAGS := -shared
+SHARED_ID_FLAGS = -Wl,-soname,$(@F)
+DL_LIBS := -ldl
+RPATH := -Wl,-rpath,'$$ORIGIN'
+endif
+BIN := $(BUILD)/bin
+LIB := $(BUILD)/lib
+STD := $(BIN)/libAxiomStd.$(SHARED_EXT)
+CORE_DLL := $(BIN)/libAxiomCore.$(SHARED_EXT)
+CORE_LIB := $(LIB)/libaxiom_bytecode.a
+JIT_LIB := $(LIB)/libaxiom_asmjit.a
+ASMJIT_SOURCES := $(shell find libs/asmjit -name '*.cpp' ! -name '*_test.cpp' ! -name '*_bench.cpp' | LC_ALL=C sort)
+CPPFLAGS += -Iinclude -I$(BUILD) -I../stdlib/include -IClib/include -isystem libs -DASMJIT_STATIC -DAXIOM_AOT_ASSEMBLY_GAS=1
+CPPFLAGS += -DAXIOM_TEST_SOURCE_DIR='"$(CURDIR)"' -DAXIOM_OS_COMMAND_PROBE='"$(abspath $(BIN))/process_probe"'
+CPPFLAGS += -DAXIOM_TEST_ASSEMBLER='"$(abspath $(BIN))/tools/axiom-as"' -DAXIOM_TEST_LINKER='"$(abspath $(BIN))/tools/axiom-ld"'
+CXXFLAGS += -std=c++20 -fPIC -pthread -Wall -Wextra -Wpedantic -Werror
+export CXX CC
+ifeq ($(MODE),Release)
+CXXFLAGS += -O3 -DNDEBUG
+else
+CXXFLAGS += -O0 -g
+endif
+ifeq ($(RUNTIME_REWRITE),1)
+ifeq ($(RUNTIME_OBJECT),)
+$(error RUNTIME_REWRITE=1 requires RUNTIME_OBJECT)
+endif
+CPPFLAGS += -DAXIOM_RUNTIME_REWRITE=1
+endif
+LDLIBS += -pthread $(DL_LIBS)
+CORE_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE_SOURCES))
+JIT_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(ASMJIT_SOURCES))
+STDLIB_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(subst ../stdlib/,entity/,$(STDLIB_SOURCES)))
+ALL_TARGETS := $(TOOLS) $(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS)
+$(foreach target,$(ALL_TARGETS),$(eval $(target)_SOURCE ?= tools/tests/$(target).cpp))
+object_for = $(BUILD)/obj/$(patsubst %.cpp,%.o,$(subst ../stdlib/,entity/,$(1)))
+$(foreach target,$(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS),$(eval $(call object_for,$($(target)_SOURCE)): CXXFLAGS := $(filter-out -DNDEBUG,$(CXXFLAGS))))
+$(CORE_OBJECTS) $(JIT_OBJECTS) $(STDLIB_OBJECTS) $(foreach target,$(ALL_TARGETS),$(call object_for,$($(target)_SOURCE))): Makefile ../tools/make/targets.mk
+ALL_BINARIES := $(addprefix $(BIN)/,$(ALL_TARGETS)) $(addprefix $(BIN)/tools/,$(FAKE_TOOLS)) $(BIN)/run_list_c_test
+
+.PHONY: all native stdlib test install clean runtime-object
+all: stdlib
+native: $(ALL_BINARIES) $(CORE_DLL) $(BIN)/libsample.$(SHARED_EXT) $(BIN)/include/AxiomStd.hpp
+stdlib: native
+	@bash ../tools/compile-stdlib.sh --compiler "$(abspath $(BIN))/axiomc" --library-directory "$(abspath $(BIN))" --output "$(abspath $(BIN))/std"
+test: stdlib
+	@bash ../tools/make/test.sh "$(abspath $(BUILD))"
+install: test
+	@bash ../tools/make/install.sh "$(abspath $(BUILD))" "$(PREFIX)"
+clean:
+	@bash ../tools/make/clean.sh "$(abspath $(BUILD))"
+
+$(BUILD)/obj/src/cpp/aot.o: CPPFLAGS += -DAXIOM_NATIVE_STDLIB_PATH='"$(abspath $(STD))"' -DAXIOM_NATIVE_STDLIB_LINK='"$(abspath $(STD))"'
+$(BUILD)/obj/src/cpp/runtime.o: CPPFLAGS += -DAXIOM_CORE_BUILD
+$(BUILD)/obj/src/cpp/native_stdlib.o: CPPFLAGS += -DAXIOM_STDLIB_BUILD
+$(BUILD)/obj/entity/%.o: ../stdlib/%.cpp
+	@mkdir -p "$(@D)"
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DAXIOM_STDLIB_BUILD -MMD -MP -c "$<" -o "$@"
+$(BUILD)/obj/%.o: %.cpp
+	@mkdir -p "$(@D)"
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c "$<" -o "$@"
+$(BUILD)/obj/libs/asmjit/%.o: libs/asmjit/%.cpp
+	@mkdir -p "$(@D)"
+	$(CXX) -isystem libs -DASMJIT_STATIC $(filter-out -Wall -Wextra -Wpedantic -Werror,$(CXXFLAGS)) -MMD -MP -c "$<" -o "$@"
+$(STD): $(STDLIB_OBJECTS)
+	@mkdir -p "$(@D)/include"
+	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $^ $(LDLIBS) -o "$@"
+	cp ../stdlib/include/AxiomStd.hpp "$(@D)/include/"
+$(BIN)/include/AxiomStd.hpp: ../stdlib/include/AxiomStd.hpp
+	@mkdir -p "$(@D)"
+	cp "$<" "$@"
+$(JIT_LIB): $(JIT_OBJECTS)
+	@mkdir -p "$(@D)"
+	$(AR) rcs "$@" $^
+$(CORE_OBJECTS): | $(STD)
+$(CORE_LIB): $(CORE_OBJECTS) $(if $(filter 1,$(RUNTIME_REWRITE)),$(RUNTIME_OBJECT))
+	@mkdir -p "$(@D)"
+	$(AR) rcs "$@" $^
+$(CORE_DLL): $(BUILD)/obj/src/cpp/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
+	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(RPATH) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
+$(BIN)/libsample.$(SHARED_EXT): $(BUILD)/obj/Clib/sample.o
+	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"
+define executable
+$(BIN)/$(1): $(call object_for,$($(1)_SOURCE)) $(CORE_LIB) $(JIT_LIB) $(STD) $(CORE_DLL)
+	$$(CXX) $$(RPATH) $$(LDFLAGS) $$^ $$(LDLIBS) -o "$$@"
+endef
+$(foreach target,$(ALL_TARGETS),$(eval $(call executable,$(target))))
+define fake_executable
+$(BIN)/tools/$(1): $(BUILD)/obj/$(patsubst %.cpp,%.o,$($(1)_SOURCE))
+	@mkdir -p "$$(@D)"
+	$$(CXX) $$(LDFLAGS) $$^ -o "$$@"
+endef
+$(foreach target,$(FAKE_TOOLS),$(eval $(call fake_executable,$(target))))
+$(BUILD)/dump_program.h: $(BIN)/axiomc $(BIN)/axbin-dump tools/tests/dump_program.ax
+	"$(BIN)/axiomc" tools/tests/dump_program.ax -o "$(BUILD)/dump_program.axbin"
+	"$(BIN)/axbin-dump" --list "$(BUILD)/dump_program.axbin" -o "$@"
+$(BUILD)/obj/tools/tests/run_list_c_test.o: tools/tests/run_list_c_test.c $(BUILD)/dump_program.h
+	@mkdir -p "$(@D)"
+	$(CC) -Iinclude -I$(BUILD) -Wall -Wextra -Werror -MMD -MP -c "$<" -o "$@"
+$(BIN)/run_list_c_test: $(BUILD)/obj/tools/tests/run_list_c_test.o $(CORE_DLL)
+	$(CXX) $(RPATH) $(LDFLAGS) $^ -o "$@"
+runtime-object: $(BIN)/axiomc $(BIN)/axiom-aot
+	@mkdir -p "$(BUILD)/runtime"
+	"$(BIN)/axiomc" src/axiom/crc32.ax src/axiom/numeric.ax src/axiom/text.ax src/axiom/classify.ax --library -o "$(BUILD)/runtime/primitives.axbin"
+	"$(BIN)/axiom-aot" "$(BUILD)/runtime/primitives.axbin" --library --object --system-tools --assembler "$(AS)" -o "$(BUILD)/runtime/primitives.o"
+-include $(shell test ! -d "$(BUILD)/obj" || find "$(BUILD)/obj" -name '*.d')
