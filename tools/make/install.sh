@@ -20,6 +20,9 @@ cp -R -- "$source_dir/include/." "$source_dir/../stdlib/include/." "$prefix/incl
 cp -R -- "$source_dir/header/." "$prefix/include/axiom/"
 cp -R -- "$source_dir/../stdlib/include/." "$source_dir/Clib/include/." "$prefix/bin/include/"
 cp -- "$source_dir/std/"*.ax "$prefix/bin/std/"
+for declaration in "$source_dir/std/"*.axi; do
+    if [[ -f "$declaration" ]]; then cp -- "$declaration" "$prefix/bin/std/"; fi
+done
 for file in "$bin/std/"*.axbin "$bin/std/"*.symbol "$bin/std/"*.axdb; do [[ -f "$file" ]] && cp -- "$file" "$prefix/bin/std/"; done
 for legacy in libAxiomNative.so libAxiomNative.dylib libAxiomSystem.so libAxiomSystem.dylib include/AxiomSystem.hpp; do
     [[ ! -f "$prefix/bin/$legacy" ]] || rm -- "$prefix/bin/$legacy"

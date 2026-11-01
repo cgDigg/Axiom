@@ -12,6 +12,11 @@ expect42() {
     [[ $status == 42 ]] || { printf 'Expected 42, got %s: %s\n' "$status" "$*" >&2; exit 1; }
 }
 "$bin/axiomc" "$root/src/tools/tests/dynamic_native.ax" -o "$work/main.axbin"
+"$bin/axiomc" "$root/src/tools/tests/axi_native.ax" -o "$work/axi.axbin"
+expect42 "$bin/axiom" --vm "$work/axi.axbin" "$bin/libdynamic_import_probe.$suffix"
+expect42 "$bin/axiom" "$work/axi.axbin" "$bin/libdynamic_import_probe.$suffix"
+"$bin/axiom-aot" "$work/axi.axbin" -o "$work/axi"
+expect42 "$work/axi" "$bin/libdynamic_import_probe.$suffix"
 expect42 "$bin/axiom" --vm "$work/main.axbin" "$bin/libdynamic_import_probe.$suffix"
 expect42 "$bin/axiom" "$work/main.axbin" "$bin/libdynamic_import_probe.$suffix"
 "$bin/axiom-aot" "$work/main.axbin" -o "$work/main"

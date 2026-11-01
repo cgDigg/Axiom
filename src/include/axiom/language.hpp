@@ -458,6 +458,7 @@ class Parser {
   public:
     explicit Parser(std::vector<Token> tokens);
     [[nodiscard]] ModuleAst parse();
+    [[nodiscard]] ModuleAst parse_interface(const std::string &library_name);
 
   private:
     std::vector<Token> tokens_;
@@ -470,6 +471,7 @@ class Parser {
     std::vector<Annotation> annotations();
     Type type();
     FunctionAst function(bool declaration = false);
+    FunctionAst dynamic_function(const std::string &owner, const std::string &dependency);
     std::vector<StmtPtr> block();
     StmtPtr statement();
     SpaceAst space(Visibility visibility = Visibility::public_access);

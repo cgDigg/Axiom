@@ -11,6 +11,27 @@
 <p><code>dimport</code> 声明调用接口，编译器不查找库文件，也不读取其源码、头文件、AXBIN 或符号表。<br>
 <code>import(path)</code> 和 <code>import(path, alias)</code> 是运行时函数，执行到调用时才加载库。<br>
 普通 <code>import name;</code> 仍按原有方式在编译时导入声明。</p>
+<h3>AXI 声明文件</h3>
+<p>没有源码时，可以把显式接口单独放在 <code>math.axi</code> 中：</p>
+<pre><code>func add:int(a:int, b:int);</code></pre>
+<p>使用方 main.ax：</p>
+<pre><code>from local import math;
+func main:int() {
+    return add(20, 22);
+}</code></pre>
+<p>编译器只读取 math.axi 检查函数调用，不读取或检查 math.axbin、math.symbol、<br>
+DLL 或共享库是否存在。接口中的函数是自由函数，也可以用 <code>lib_math$add</code> 指定调用来源。<br>
+函数声明必须以分号结束，不能包含函数体；参数和返回类型沿用下文的 dimport 标量限制。<br>
+AXI 只写函数签名，不写 export、class、全局变量、导入语句或泛型实现。</p>
+<p>默认运行时库名是 math.axbin；首次调用才加载，并需要其公开 .symbol 导出表。<br>
+也可以在调用前执行 <code>import(运行时路径, "math")</code>，改为加载其他 AXBIN 或原生动态库。<br>
+原生 AOT 的默认库格式限制与下文一致，加载原生库时应显式提供 DLL<em>so</em>dylib 路径。</p>
+<p>声明文件遵循 import、from local import、from std import 和 -I 的原有搜索目录。<br>
+同名 .ax 源文件存在时不读取 .axi，继续原有源码/符号导入流程；直接提供 .ax 源码<br>
+无需制作 AXI。明确使用 <code>from file import math;</code> 会直接链接 math.ax，也不会读取 AXI。<br>
+这样可以在交付源码与仅交付接口之间切换，保持 add(...) 的调用写法一致。<br>
+同一个 AXI 文件重复导入不会重复声明，格式错误会显示该 .axi 文件及对应代码位置。<br>
+std 目录中的 .axi 文件随 CMake 和 Make 安装流程一起打包；声明文件不作为可执行源文件编译。</p>
 <h3>声明接口</h3>
 <pre><code>dimport plugin {
     func add:int(a:int, b:int);

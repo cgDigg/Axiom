@@ -18,6 +18,12 @@ if ((Get-Content "$work/dump file.h" -Raw) -cne (Get-Content "$Build/dump_progra
     throw 'dump --file differs from -o output'
 }
 $dynamic = Join-Path $work 'dynamic.axbin'
+Run "$bin/axiomc.exe" @("$source/tools/tests/axi_native.ax",'-o',"$work/axi.axbin")
+Run "$bin/axiom.exe" @('--vm',"$work/axi.axbin","$bin/dynamic_import_probe.dll") 42
+Run "$bin/axiom.exe" @("$work/axi.axbin","$bin/dynamic_import_probe.dll") 42
+Run "$bin/axiom-aot.exe" @("$work/axi.axbin",'--system-tools','--assembler',(Get-Command ml64.exe).Source,'--linker',(Get-Command link.exe).Source,'-o',"$work/axi.exe")
+Copy-Item -LiteralPath "$bin/AxiomStd.dll" -Destination $work -Force
+Run "$work/axi.exe" @("$bin/dynamic_import_probe.dll") 42
 Run "$bin/axiomc.exe" @("$source/tools/tests/dynamic_native.ax",'-o',$dynamic)
 foreach ($mode in @('--vm','')) {
     $arguments = @()

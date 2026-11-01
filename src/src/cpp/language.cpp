@@ -1298,30 +1298,7 @@ ModuleAst Parser::parse() {
             dynamic_space.visibility = Visibility::public_access;
             if (accept("{")) {
                 while (!accept("}")) {
-                    auto declaration = function(true);
-                    if (declaration.inline_function || declaration.const_function ||
-                        declaration.generic_template || declaration.self_parameter_index ||
-                        declaration.operator_result || declaration.name == "null" ||
-                        declaration.name == "init")
-                        error("dimport requires concrete, non-operator function signatures");
-                    auto supported_type = [](const Type &value) {
-                        return value == Type::integer || value == Type::floating ||
-                               value == Type::boolean || value == Type::byte ||
-                               value == Type::string;
-                    };
-                    if (declaration.result != Type::void_type &&
-                        !supported_type(declaration.result))
-                        error("dimport return type must be int, float, bool, byte, str or void");
-                    for (const auto &parameter : declaration.parameters)
-                        if (!supported_type(parameter.type))
-                            error("dimport parameters must be int, float, bool, byte or str");
-                    if (declaration.parameters.size() > 4)
-                        error("dimport supports at most four parameters");
-                    declaration.owner = item.name;
-                    declaration.non_type_owner = true;
-                    declaration.visibility = Visibility::static_access;
-                    declaration.external_library = dependency;
-                    dynamic_space.methods.push_back(std::move(declaration));
+                    dynamic_space.methods.push_back(dynamic_function(item.name, dependency));
                 }
                 accept(";");
             } else {
@@ -1454,6 +1431,44 @@ std::vector<Annotation> Parser::annotations() {
     if ((names.contains("like") && names.contains("unlike")) ||
         (names.contains("hot") && names.contains("unhot")))
         error("conflicting annotations");
+    return result;
+}
+
+FunctionAst Parser::dynamic_function(const std::string &owner, const std::string &dependency) {
+    auto declaration = function(true);
+    if (declaration.inline_function || declaration.const_function || declaration.generic_template ||
+        declaration.self_parameter_index || declaration.operator_result ||
+        is_binary_operator_name(declaration.name) || is_unary_operator_name(declaration.name) ||
+        declaration.name == "[]" || declaration.name == "null" || declaration.name == "init")
+        error("dimport requires concrete, non-operator function signatures");
+    auto supported_type = [](const Type &value) {
+        return value == Type::integer || value == Type::floating || value == Type::boolean ||
+               value == Type::byte || value == Type::string;
+    };
+    if (declaration.result != Type::void_type && !supported_type(declaration.result))
+        error("dimport return type must be int, float, bool, byte, str or void");
+    for (const auto &parameter : declaration.parameters)
+        if (!supported_type(parameter.type))
+            error("dimport parameters must be int, float, bool, byte or str");
+    if (declaration.parameters.size() > 4)
+        error("dimport supports at most four parameters");
+    declaration.owner = owner;
+    declaration.non_type_owner = !owner.empty();
+    declaration.visibility = owner.empty() ? Visibility::public_access : Visibility::static_access;
+    declaration.external_library = dependency;
+    return declaration;
+}
+
+ModuleAst Parser::parse_interface(const std::string &library_name) {
+    ModuleAst result;
+    ImportAst dependency;
+    dependency.name = library_name;
+    dependency.dynamic_path = library_name + ".axbin";
+    const auto descriptor =
+        detail::dynamic_import_dependency(dependency.name, dependency.dynamic_path);
+    result.imports.push_back(std::move(dependency));
+    while (tokens_[current_].kind != TokenKind::end)
+        result.functions.push_back(dynamic_function({}, descriptor));
     return result;
 }
 
@@ -8993,6 +9008,7 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
         done
     };
     std::unordered_map<std::string, Visit> visits;
+    std::unordered_set<std::string> imported_interfaces;
     LoadedModule result;
     auto read = [](const std::filesystem::path &path) {
         std::ifstream input(path, std::ios::binary);
@@ -9088,6 +9104,45 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                 continue;
             }
             bool imported{};
+            // Source remains self describing. AXI is only needed when no source is supplied.
+            const bool source_available =
+                std::any_of(directories.begin(), directories.end(), [&](const auto &directory) {
+                    return std::filesystem::is_regular_file(directory / (name + ".ax"));
+                });
+            if (!source_available) {
+                for (const auto &directory : directories) {
+                    const auto declaration_file = directory / (name + ".axi");
+                    if (!std::filesystem::is_regular_file(declaration_file))
+                        continue;
+                    const auto interface_key =
+                        name + '\x1f' +
+                        std::filesystem::weakly_canonical(declaration_file).generic_string();
+                    if (imported_interfaces.contains(interface_key)) {
+                        imported = true;
+                        break;
+                    }
+                    ModuleAst declarations;
+                    try {
+                        Parser declaration_parser(Lexer(read(declaration_file)).scan());
+                        declarations = declaration_parser.parse_interface(name);
+                    } catch (const SourceError &error) {
+                        throw SourceError(format_source_diagnostic(read(declaration_file), error,
+                                                                   declaration_file.string()));
+                    }
+                    for (auto &function : declarations.functions) {
+                        function.origin = name;
+                        function.source_path = declaration_file.string();
+                        result.module.functions.push_back(std::move(function));
+                    }
+                    for (auto &dependency : declarations.imports)
+                        result.module.imports.push_back(std::move(dependency));
+                    imported_interfaces.insert(interface_key);
+                    imported = true;
+                    break;
+                }
+            }
+            if (imported)
+                continue;
             for (const auto &directory : directories) {
                 auto symbols = directory / (name + ".symbol"),
                      binary = directory / (name + ".axbin");
