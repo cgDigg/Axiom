@@ -34,6 +34,9 @@ test('tool lookup uses PATH, preserves spaces and supports explicit overrides', 
     assert.throws(() => plan('run', source, 'export\n', {}, environment, 'win32'), /library cannot be run/);
     assert.equal(plan('aot', source, 'export\n', {}, environment, 'win32')[1].args.at(-1), '--library');
     assert.throws(() => plan('compile', source + 'bin', '', {}, environment, 'win32'), /requires an .ax/);
+    for (const action of ['compile', 'run', 'aot']) {
+      assert.throws(() => plan(action, source.replace(/\.ax$/, '.axi'), '', {}, {}, 'win32'), /interface declarations only/);
+    }
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

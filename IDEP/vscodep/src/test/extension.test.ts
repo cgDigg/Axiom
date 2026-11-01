@@ -11,11 +11,11 @@ suite('Axiom extension', () => {
         assert.ok(extension, 'Axiom extension must be installed');
         assert.strictEqual(extension.packageJSON.icon, 'resource/SICON.png');
         const languages = await vscode.languages.getLanguages();
-        for (const language of ['axiom', 'axiom-binary', 'axiom-assembly', 'axiom-symbol']) {
+        for (const language of ['axiom', 'axiom-interface', 'axiom-binary', 'axiom-assembly', 'axiom-symbol']) {
             assert.ok(languages.includes(language), `Missing language registration: ${language}`);
         }
         assert.ok(!extension.packageJSON.contributes.languages[0].aliases[0].startsWith('%'), 'Language labels must be localized');
-        for (const language of ['axiom', 'axiom-assembly', 'axiom-symbol']) {
+        for (const language of ['axiom', 'axiom-interface', 'axiom-assembly', 'axiom-symbol']) {
             assert.ok(extension.packageJSON.contributes.grammars.some((grammar: { language: string }) => grammar.language === language));
         }
         assert.ok(extension.packageJSON.contributes.snippets.some((snippet: { language: string }) => snippet.language === 'axiom'));
@@ -37,6 +37,25 @@ suite('Axiom extension', () => {
             const document = await vscode.workspace.openTextDocument(uri);
             assert.strictEqual(document.languageId, 'axiom');
             await extension.activate();
+            const declarations = path.join(root, '接口.axi');
+            const declarationUri = vscode.Uri.file(declarations);
+            fs.writeFileSync(declarations, 'func add:int(a:List<int>);');
+            const declarationDoc = await vscode.workspace.openTextDocument(declarationUri);
+            assert.strictEqual(declarationDoc.languageId, 'axiom-interface');
+            const declarationDeadline = Date.now() + 10000;
+            while (!vscode.languages.getDiagnostics(declarationUri).length && Date.now() < declarationDeadline) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            assert.match(vscode.languages.getDiagnostics(declarationUri)[0]?.message ?? '', /parameters must be/);
+            const signatureEdit = new vscode.WorkspaceEdit();
+            signatureEdit.replace(declarationUri, new vscode.Range(0, 0, declarationDoc.lineCount, 0), 'func add:int(a:int, b:int);');
+            await vscode.workspace.applyEdit(signatureEdit);
+            await declarationDoc.save();
+            const signatureDeadline = Date.now() + 5000;
+            while (vscode.languages.getDiagnostics(declarationUri).length && Date.now() < signatureDeadline) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            assert.deepStrictEqual(vscode.languages.getDiagnostics(declarationUri), []);
             const deadline = Date.now() + 15000;
             while (!vscode.languages.getDiagnostics(uri).length && Date.now() < deadline) {
                 await new Promise(resolve => setTimeout(resolve, 50));

@@ -31,6 +31,18 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ``-MS
 VS Code
 -------
 
+0.1.6 补齐 ``.axi``（Axiom接口声明文件 / Axiom Interface Declaration）的文件类型、
+资源图标、签名高亮和打开/保存检查。AXI 只含以分号结束的标量函数声明，
+没有 ``export``、函数体、类、全局变量或导入语句；参数最多四个，
+参数类型为 int/float/bool/byte/str，返回值还允许 void。
+插件通过临时 AXI 副本和库模式导入包装调用真实编译器，不加载库，不写项目产物，
+不受同名源码遮蔽；错误行列对应原文件。新检查和构建回归需要 SDK 1.17+，
+旧 SDK 会提示更新或设置 ``axiom.compilerPath``。
+AXI 不能直接编译、运行或 AOT，应构建导入它的 ``.ax`` 应用。
+VS Code 增加 ``axi-func`` 声明片段和 ``ax-import-axi`` 导入片段；
+``lib_math$add`` 来源限定调用也有命名空间/函数高亮。
+Windows 文件关联注册命令现包含 AXI，保留中英名称、完整扩展名显示及原值恢复。
+
 0.1.5 按最新动态导入与保护栈教程增加 ``dimport`` 接口、运行时 ``import(path, alias)``、
 ``@debug``、``@hot``、``@unhot``、``@like``、``@unlike`` 注解的高亮。
 ``asm`` 块内识别字节码指令和命名操作数，包括保护局部槽的 ``push``/``pop``；

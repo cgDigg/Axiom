@@ -118,3 +118,39 @@ test('stdio framing, open/save diagnostics, change/close clearing and shutdown',
     assert.equal(await exited, 0);
   } finally { child.kill(); fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('AXI checks validate signatures without loading libraries or producing project artifacts', async () => {
+  const compilerPath = process.env.AXIOM_COMPILER;
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-axi-test-'));
+  try {
+    const file = path.join(root, '声明 file.axi');
+    const cases = [
+      ['func main:void();\nfunc add:int(a:int,b:int);', true],
+      ['func mix:float(a:int,b:float,c:bool,d:byte);\nfunc echo:str(a:str);', true],
+      ['func add:int(a:int,b:int) { return a+b; }', false],
+      ['func bad:int(a:List<int>);', false],
+      ['export;\nfunc add:int(a:int,b:int);', false],
+      ['func too_many:int(a:int,b:int,c:int,d:int,e:int);', false],
+      ['class Invalid {}', false],
+      ['value invalid:const int=1;', false],
+      ['from local import invalid;', false],
+      ['func add:int(a:int,b:int)', false]
+    ];
+    for (const [text, valid] of cases) {
+      fs.writeFileSync(file, text);
+      const diagnostics = await check(file, text, { compilerPath });
+      assert.equal(diagnostics.length === 0, valid, JSON.stringify(diagnostics));
+      if (!valid) assert.equal(diagnostics[0].severity, 1);
+    }
+    assert.deepEqual(fs.readdirSync(root), ['声明 file.axi']);
+    // An existing source with the same name must not hide errors in this AXI editor.
+    const source = path.join(root, '声明 file.ax');
+    fs.writeFileSync(source, 'export; func add:int(a:int,b:int){return a+b;}');
+    const invalid = '\n\nfunc broken:int(a:List<int>);';
+    fs.writeFileSync(file, invalid);
+    const diagnostics = await check(file, invalid, { compilerPath });
+    assert.equal(diagnostics[0].range.start.line, 2);
+    assert.match(diagnostics[0].message, /parameters must be/);
+    assert.deepEqual(fs.readdirSync(root).sort(), ['声明 file.ax', '声明 file.axi'].sort());
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

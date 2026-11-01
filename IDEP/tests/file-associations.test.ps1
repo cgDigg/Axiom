@@ -11,7 +11,7 @@ try {
     $key.Dispose()
     foreach ($language in @('zh-CN', 'en', 'Both')) {
         & $script -Language $language -ClassesPath $classes -DataDirectory $fixture -IconPath (Join-Path $root 'vscodep/resource/SICON.ico') -EditorPath (Get-Command node).Source -NoNotify
-        foreach ($type in @('ax', 'axbin', 'axasm', 'symbol')) {
+        foreach ($type in @('ax', 'axi', 'axbin', 'axasm', 'symbol')) {
             $key = $registry.OpenSubKey("$classes\.$type")
             if ($key.GetValue('') -ne "Axiom.Editor.$type" -or $key.GetValueNames() -notcontains 'AlwaysShowExt') { throw "Missing association/extension: $type" }
             $key.Dispose()
@@ -40,7 +40,7 @@ try {
     $key = $registry.OpenSubKey("$classes\.ax")
     if ($key.GetValue('') -ne 'Existing.User.FileType' -or $key.GetValue('UserValue') -ne 'keep') { throw 'Original values were not restored' }
     $key.Dispose()
-    foreach ($type in @('ax', 'axbin', 'axasm', 'symbol')) {
+    foreach ($type in @('ax', 'axi', 'axbin', 'axasm', 'symbol')) {
         $key = $registry.OpenSubKey("$classes\Axiom.Editor.$type")
         if ($key) { $key.Dispose(); throw 'Restore left an owned ProgID' }
         $key = $registry.OpenSubKey("$classes\SystemFileAssociations\.$type")

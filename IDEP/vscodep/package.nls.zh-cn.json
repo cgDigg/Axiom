@@ -6,5 +6,6 @@
   "fileType.ax": "Axiom源文件",
   "fileType.axbin": "Axiom编译二进制",
   "fileType.axasm": "Axiom字节码汇编",
-  "fileType.symbol": "Axiom导出符号"
+  "fileType.symbol": "Axiom导出符号",
+  "fileType.axi": "Axiom接口声明文件"
 }

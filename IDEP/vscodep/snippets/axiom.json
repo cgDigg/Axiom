@@ -1,4 +1,9 @@
 {
+  "Import AXI declarations": {
+    "prefix": "ax-import-axi",
+    "description": "Import an interface by library name; a same-name .ax source takes priority over .axi.",
+    "body": ["from local import ${1:math};", "$0"]
+  },
   "Dynamic library interface": {
     "prefix": "ax-dimport",
     "description": "Explicit scalar ABI interface; loading is deferred until import() or first call.",

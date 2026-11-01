@@ -119,7 +119,8 @@ if ($Action -eq 'Restore') {
             finally { $key.Dispose() }
         }
     } catch { Restore-Values $state; throw }
-    Write-Output "Registered .ax, .axbin, .axasm and .symbol ($Language); full extensions enabled."
+    $registered = ($types | ForEach-Object { '.' + $_.extension }) -join ', '
+    Write-Output "Registered $registered ($Language); full extensions enabled."
 }
 if (-not $NoNotify) {
     if (-not ('Axiom.FileTypeNotification' -as [type])) {

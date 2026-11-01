@@ -45,6 +45,23 @@ Visual Studio 构建还会还原 NuGet 包；MSBuild 不在 PATH 时，通过 vs
 
 ## 编辑器使用
 
+### AXI 声明文件（0.1.6）
+
+两个插件增加 `.axi`（Axiom接口声明文件 / Axiom Interface Declaration）的语言类型、资源图标和函数签名高亮。
+它是 1.17.0 的纯接口文件，例如 `func add:int(a:int, b:int);`，没有 `export`、函数体、class、全局变量或导入语句，
+参数最多四个，参数类型为 int/float/bool/byte/str，返回值还允许 void。
+使用方 `.ax` 通过 `from local import math;` 或普通 `import math;` 导入 `math.axi`，
+调用自由函数 `add(...)` 或 `lib_math$add(...)`；同名 `.ax` 源码仍优先于 AXI。
+
+打开或保存 AXI 时会用临时副本和库模式的导入包装交给真实编译器检查，不要求声明库、AXBIN 或符号文件存在，
+不执行代码，也不把字节码等产物写入原文件目录；同名源码不会遮蔽正在编辑的 AXI。
+错误行列映射回原声明文件。检查需要 Axiom SDK 1.17+；旧 SDK 会提示升级或设置 `axiom.compilerPath`。
+构建新增 AXI 回归测试也需要 1.17+ 编译器，可用构建脚本 `-CompilerPath` 指定其完整路径。
+`.axi` 不是可执行源码，插件会拒绝直接编译、运行或 AOT；应构建导入它的 `.ax` 应用。
+
+VS Code 在 `.axi` 中提供 `axi-func` 纯标量签名片段，在 `.ax` 中提供 `ax-import-axi` 导入片段。
+Windows 文件关联注册命令同时包含 `.axi`，沿用图标、中英名称、完整扩展名显示和原值恢复机制。
+
 ### 最新语法支持（0.1.5）
 
 按当前 1.16.0 文档补齐 `dimport alias { ... }`、固定路径接口、运行时 `import(path, alias)`，
@@ -69,14 +86,15 @@ VS Code 源码文件可输入以下前缀选择代码片段（未启用 Tab 补�
 片段中的路径、别名、函数和变量需要按当前程序修改；保护片段要放进已有函数，并使用可见的 int/bool 局部变量。
 没有增加对 axasm/symbol 的源码编译检查，也没有运行时加载库或执行字节码来生成高亮。
 
-### 图标与文件类型（0.1.4）
+### 图标与文件类型（0.1.4 起）
 
 插件管理器、文件图标使用各自 `resource/SICON.png`，Windows 使用 `resource/SICON.ico`。
-四种扩展名与名称如下（正式符号文件后缀是 `.symbol`）：
+支持的扩展名与名称如下（正式符号文件后缀是 `.symbol`）：
 
 | 扩展名 | 中文 | English |
 | --- | --- | --- |
 | `.ax` | Axiom源文件 | Axiom Source File |
+| `.axi` | Axiom接口声明文件 | Axiom Interface Declaration |
 | `.axbin` | Axiom编译二进制 | Axiom Compiled Binary |
 | `.axasm` | Axiom字节码汇编 | Axiom Bytecode Assembly |
 | `.symbol` | Axiom导出符号 | Axiom Export Symbols |
@@ -90,7 +108,7 @@ Windows 文件资源管理器需要额外注册当前用户文件关联：在 VS
 `Axiom: Register Windows File Types` / `Axiom: 注册 Windows 文件类型`。
 `axiom.fileTypeLanguage` 可设为 `Auto`（跟随 Windows 界面语言）、`zh-CN`、`en` 或 `Both`。
 此操作不需要管理员权限；只修改 HKCU 文件类型键，保留初始值用于恢复，
-把图标复制到稳定的 `%LOCALAPPDATA%/Axiom/FileTypes/SICON.ico`，设置四种扩展名始终显示。
+把图标复制到稳定的 `%LOCALAPPDATA%/Axiom/FileTypes/SICON.ico`，设置这些扩展名始终显示。
 同时写入扩展名级的类型名称和图标，兼容已有编辑器关联。
 它不会修改所有文件的“隐藏扩展名”全局选项，也不会修改 Windows 保护的 UserChoice。
 如果 Windows 已明确选择了其他默认程序，可能仍需从“打开方式”手动选择编辑器后才显示新的类型名称。

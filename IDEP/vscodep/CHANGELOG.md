@@ -1,3 +1,10 @@
+# 0.1.6
+
+- Add .axi interface type, localized labels, icons and signature highlighting in both editors.
+- Validate saved AXI signatures through a private compiler import without executing libraries.
+- Add AXI signature/import snippets and lib_name$function highlighting.
+- Reject direct compile/run/AOT of declaration files and explain older SDK incompatibility.
+
 # 0.1.5
 
 - Highlight dimport interfaces and debug/hot/unhot/like/unlike annotations.

@@ -15,7 +15,7 @@ const grammarReady = (async () => {
       createOnigString: text => new oniguruma.OnigString(text)
     }),
     loadGrammar: async scope => {
-      const files = { 'source.axiom': 'axiom', 'source.axiom.assembly': 'axiom-assembly', 'source.axiom.symbol': 'axiom-symbol' };
+      const files = { 'source.axiom': 'axiom', 'source.axiom.interface': 'axiom-interface', 'source.axiom.assembly': 'axiom-assembly', 'source.axiom.symbol': 'axiom-symbol' };
       return files[scope] ? JSON.parse(fs.readFileSync(path.join(__dirname, `../syntaxes/${files[scope]}.tmLanguage.json`), 'utf8')) : null;
     }
   });
@@ -65,12 +65,29 @@ test('TextMate preserves strings, multiline strings, comments and //= operator',
 });
 
 test('both editor copies use the shared grammar', () => {
-  for (const name of ['axiom', 'axiom-assembly', 'axiom-symbol']) {
+  for (const name of ['axiom', 'axiom-interface', 'axiom-assembly', 'axiom-symbol']) {
     const shared = fs.readFileSync(path.join(__dirname, `../syntaxes/${name}.tmLanguage.json`), 'utf8');
     for (const folder of ['vscodep/syntaxes', 'visualstudio/Grammars']) {
       assert.equal(fs.readFileSync(path.join(__dirname, `../${folder}/${name}.tmLanguage.json`), 'utf8'), shared);
     }
   }
+});
+
+test('AXI signatures share source type/function highlighting and have declaration-only snippets', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../src/tools/tests/axi_provider.axi'), 'utf8');
+  const result = await tokens(source, 'source.axiom.interface');
+  hasToken(result, 'func', 'keyword.control.axiom');
+  hasToken(result, 'add', 'entity.name.function.axiom');
+  hasToken(result, 'int', 'storage.type.axiom');
+  const manifest = require('../vscodep/package.json');
+  const contribution = manifest.contributes.snippets.find(item => item.language === 'axiom-interface');
+  const snippets = JSON.parse(fs.readFileSync(path.join(__dirname, '../vscodep', contribution.path), 'utf8'));
+  const body = snippets['Scalar function signature'].body.join('\n').replace(/\$\{\d+\|([^,|]+)[^}]*\|\}/g, '$1').replace(/\$\{\d+:([^}]*)\}/g, '$1').replace(/\$\d+/g, '').trim();
+  assert.equal(body, 'func add:int(a:int, b:int);');
+  hasToken(await tokens(body, 'source.axiom.interface'), 'add', 'entity.name.function.axiom');
+  const call = await tokens('return lib_math$add(20, 22);');
+  hasToken(call, 'lib_math', 'entity.name.namespace.axiom');
+  hasToken(call, 'add', 'entity.name.function.axiom');
 });
 
 test('documented dynamic interfaces and five annotations have source scopes', async () => {

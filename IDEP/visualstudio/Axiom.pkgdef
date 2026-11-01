@@ -6,6 +6,8 @@
 
 [$RootKey$\ShellFileAssociations\.ax]
 "DefaultIconMoniker"="{C7F94122-FB02-47A4-AF29-B86A26A6972A}:1"
+[$RootKey$\ShellFileAssociations\.axi]
+"DefaultIconMoniker"="{C7F94122-FB02-47A4-AF29-B86A26A6972A}:1"
 [$RootKey$\ShellFileAssociations\.axbin]
 "DefaultIconMoniker"="{C7F94122-FB02-47A4-AF29-B86A26A6972A}:1"
 [$RootKey$\ShellFileAssociations\.axasm]

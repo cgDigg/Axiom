@@ -145,6 +145,17 @@
       "match": "\\b(?:func|function|value|const|static|inline|class|enum|namespace|space|import|dimport|export|from|file|public|private|protected|friend|extends|return|if|elif|else|compif|switch|case|default|loop|while|for|break|continue|pass|try|catch|throw|asm|init|method|override|free|operator|and|or|not)\\b"
     },
     {
+      "match": "\\b(lib_[A-Za-z_][A-Za-z_0-9]*)(\\$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.namespace.axiom"
+        },
+        "2": {
+          "name": "punctuation.separator.axiom"
+        }
+      }
+    },
+    {
       "name": "entity.name.namespace.axiom",
       "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*::)"
     },

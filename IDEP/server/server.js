@@ -23,8 +23,17 @@ function parseDiagnostics(output, file, text) {
 async function check(file, text, settings = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-ide-'));
   try {
-    const args = [file, '-o', path.join(directory, 'check.axbin')];
-    if (isLibrary(text)) args.push('--library');
+    const declaration = path.extname(file).toLowerCase() === '.axi';
+    let input = file;
+    if (declaration) {
+      // Import a private copy so a sibling .ax cannot shadow this declaration file.
+      // A library wrapper needs no main(), and never loads or executes the declared library.
+      fs.writeFileSync(path.join(directory, 'axiom_ide_interface.axi'), text);
+      input = path.join(directory, 'check.ax');
+      fs.writeFileSync(input, 'export;\nfrom local import axiom_ide_interface;\n');
+    }
+    const args = [input, '-o', path.join(directory, 'check.axbin')];
+    if (declaration || isLibrary(text)) args.push('--library');
     for (const entry of settings.libraryPaths || []) args.push('-I', path.resolve(path.dirname(file), entry));
     const output = await new Promise(resolve => {
       execFile(resolveTool('compiler', settings.compilerPath), args,
@@ -34,7 +43,9 @@ async function check(file, text, settings = {}) {
     const diagnostics = parseDiagnostics(output.stderr || '', file, text);
     if (output.error && !diagnostics.length) diagnostics.push({
       range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } },
-      severity: 1, source: 'axiomc', message: (output.stderr || output.error.message).trim()
+      severity: 1, source: 'axiomc', message: declaration && /local library not found: axiom_ide_interface/.test(output.stderr)
+        ? 'AXI declaration checks require Axiom SDK 1.17 or newer. Update axiomc or set axiom.compilerPath.'
+        : (output.stderr || output.error.message).trim()
     });
     return diagnostics;
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }

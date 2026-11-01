@@ -1,0 +1,7 @@
+{
+  "Scalar function signature": {
+    "prefix": "axi-func",
+    "description": "AXI scalar interface signature. No export or function body; SDK 1.17+.",
+    "body": ["func ${1:add}:${2|int,float,bool,byte,str,void|}(${3:a:int, b:int});", "$0"]
+  }
+}

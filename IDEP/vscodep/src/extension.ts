@@ -97,7 +97,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const server = { module: context.asAbsolutePath('server/server.js'), transport: TransportKind.stdio };
     const configuration = vscode.workspace.getConfiguration('axiom');
     client = new LanguageClient('axiom', 'Axiom', server, {
-        documentSelector: [{ scheme: 'file', language: 'axiom' }],
+        documentSelector: [{ scheme: 'file', language: 'axiom' }, { scheme: 'file', language: 'axiom-interface' }],
         initializationOptions: {
             compilerPath: configuration.get<string>('compilerPath'),
             libraryPaths: configuration.get<string[]>('libraryPaths')

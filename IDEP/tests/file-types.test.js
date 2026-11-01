@@ -8,8 +8,8 @@ const manifest = require('../vscodep/package.json');
 const en = require('../vscodep/package.nls.json');
 const zh = require('../vscodep/package.nls.zh-cn.json');
 
-test('all four extensions have localized names and resource icons', () => {
-  assert.deepEqual(types.map(type => type.extension), ['ax', 'axbin', 'axasm', 'symbol']);
+test('source, AXI and compiled formats have localized names and resource icons', () => {
+  assert.deepEqual(types.map(type => type.extension), ['ax', 'axi', 'axbin', 'axasm', 'symbol']);
   assert.equal(manifest.icon, 'resource/SICON.png');
   for (const type of types) {
     const language = manifest.contributes.languages.find(language => language.id === type.languageId);

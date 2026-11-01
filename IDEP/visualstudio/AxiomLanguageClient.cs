@@ -20,6 +20,11 @@ namespace Axiom.Editor
         [Export, FileExtension(".ax"), ContentType("axiom")]
         public static FileExtensionToContentTypeDefinition AxiomExtension = null;
 
+        [Export, Name("axiom-interface"), BaseDefinition(CodeRemoteContentDefinition.CodeRemoteContentTypeName)]
+        public static ContentTypeDefinition InterfaceContentType = null;
+        [Export, FileExtension(".axi"), ContentType("axiom-interface")]
+        public static FileExtensionToContentTypeDefinition InterfaceExtension = null;
+
         [Export, Name("axiom-assembly"), BaseDefinition("code")]
         public static ContentTypeDefinition AssemblyContentType = null;
         [Export, FileExtension(".axasm"), ContentType("axiom-assembly")]
@@ -31,6 +36,7 @@ namespace Axiom.Editor
     }
 
     [ContentType("axiom")]
+    [ContentType("axiom-interface")]
     [Export(typeof(ILanguageClient))]
     public sealed class AxiomLanguageClient : ILanguageClient
     {

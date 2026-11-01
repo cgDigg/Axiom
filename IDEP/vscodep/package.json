@@ -2,7 +2,7 @@
   "name": "vscodep",
   "displayName": "Axiom Language",
   "description": "Axiom syntax highlighting and compiler diagnostics",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "engines": {
     "vscode": "^1.82.0"
   },
@@ -11,7 +11,8 @@
     "Linters"
   ],
   "activationEvents": [
-    "onLanguage:axiom"
+    "onLanguage:axiom",
+    "onLanguage:axiom-interface"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -76,6 +77,22 @@
           "dark": "./resource/SICON.png",
           "light": "./resource/SICON.png"
         }
+      },
+      {
+        "icon": {
+          "light": "./resource/SICON.png",
+          "dark": "./resource/SICON.png"
+        },
+        "configuration": "./language-configuration.json",
+        "aliases": [
+          "%fileType.axi%",
+          "Axiom Interface Declaration",
+          "Axiom接口声明文件"
+        ],
+        "extensions": [
+          ".axi"
+        ],
+        "id": "axiom-interface"
       }
     ],
     "grammars": [
@@ -93,6 +110,11 @@
         "path": "./syntaxes/axiom-symbol.tmLanguage.json",
         "scopeName": "source.axiom.symbol",
         "language": "axiom-symbol"
+      },
+      {
+        "scopeName": "source.axiom.interface",
+        "path": "./syntaxes/axiom-interface.tmLanguage.json",
+        "language": "axiom-interface"
       }
     ],
     "configuration": {
@@ -218,6 +240,10 @@
       {
         "language": "axiom",
         "path": "./snippets/axiom.json"
+      },
+      {
+        "language": "axiom-interface",
+        "path": "./snippets/axiom-interface.json"
       }
     ]
   },

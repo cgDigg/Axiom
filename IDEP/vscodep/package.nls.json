@@ -6,5 +6,6 @@
   "fileType.ax": "Axiom Source File",
   "fileType.axbin": "Axiom Compiled Binary",
   "fileType.axasm": "Axiom Bytecode Assembly",
-  "fileType.symbol": "Axiom Export Symbols"
+  "fileType.symbol": "Axiom Export Symbols",
+  "fileType.axi": "Axiom Interface Declaration"
 }

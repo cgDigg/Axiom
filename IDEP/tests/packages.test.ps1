@@ -23,7 +23,7 @@ foreach ($taskPackage in $taskPackages) {
             if ($null -eq $taskEntry -or $taskEntry.Length -eq 0) { throw "Missing package content: $taskFile" }
         }
         $taskPrefix = if ($taskPackage.Folder -eq 'vscodep') { 'extension/syntaxes' } else { 'Grammars' }
-        foreach ($taskGrammarName in @('axiom-assembly', 'axiom-symbol')) {
+        foreach ($taskGrammarName in @('axiom-interface', 'axiom-assembly', 'axiom-symbol')) {
             $taskEntry = $taskZip.GetEntry("$taskPrefix/$taskGrammarName.tmLanguage.json")
             if (-not $taskEntry) { throw "Missing grammar: $taskGrammarName" }
             $taskReader = [IO.StreamReader]::new($taskEntry.Open())
@@ -33,6 +33,7 @@ foreach ($taskPackage in $taskPackages) {
             }
         }
         if ($taskPackage.Folder -eq 'vscodep' -and -not $taskZip.GetEntry('extension/snippets/axiom.json')) { throw 'Missing Axiom snippets' }
+        if ($taskPackage.Folder -eq 'vscodep' -and -not $taskZip.GetEntry('extension/snippets/axiom-interface.json')) { throw 'Missing AXI snippets' }
         if (@($taskZip.Entries | Where-Object FullName -Match 'node_modules|\.npm-cache|/test/|\.log$').Count -gt 0) {
             throw 'Package contains dependency caches or tests'
         }

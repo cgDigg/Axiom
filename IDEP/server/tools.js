@@ -37,6 +37,7 @@ function isLibrary(text) {
 function plan(action, file, text = '', settings = {}, environment = process.env, platform = process.platform) {
   if (!['compile', 'run', 'aot'].includes(action)) throw new Error('Unknown Axiom action');
   const extension = path.extname(file).toLowerCase();
+  if (extension === '.axi') throw new Error('An .axi file contains interface declarations only. Compile or run the .ax application that imports it.');
   if (!['.ax', '.axbin'].includes(extension) || (action === 'compile' && extension !== '.ax')) {
     throw new Error('Compile requires an .ax file; run and AOT accept .ax or .axbin files.');
   }

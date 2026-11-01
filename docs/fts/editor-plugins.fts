@@ -1,6 +1,12 @@
 编辑器插件
 -----
 
+0.1.6 增加 .axi 接口声明文件的图标、中英名称、签名高亮与编译器检查。
+AXI 只写以分号结束的标量函数签名，不含 export 或函数体；不能直接编译、运行或 AOT。
+检查通过临时导入包装调用 Axiom SDK 1.17+，不要求库/符号存在，不执行代码或写入项目产物。
+VS Code 提供 axi-func 签名片段和 ax-import-axi 导入片段，lib_math$add 调用也有高亮。
+同名 .ax 在应用导入时优先，但不会遮蔽编辑器对 AXI 自身的检查。
+
 0.1.5 补齐 dimport、运行时 import、五种注解和 asm 内保护栈指令高亮，
 新增 .axasm 元数据、函数、标签与指令以及 .symbol 导出记录高亮。
 VS Code 提供 ax-dimport、ax-import-runtime、ax-protect、ax-hot-debug 代码片段。

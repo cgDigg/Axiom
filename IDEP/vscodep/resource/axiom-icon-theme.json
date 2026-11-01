@@ -1,5 +1,15 @@
 {
-  "iconDefinitions": { "axiom": { "iconPath": "./SICON.png" } },
-  "fileExtensions": { "ax": "axiom", "axbin": "axiom", "axasm": "axiom", "symbol": "axiom" },
+  "iconDefinitions": {
+    "axiom": {
+      "iconPath": "./SICON.png"
+    }
+  },
+  "fileExtensions": {
+    "ax": "axiom",
+    "axbin": "axiom",
+    "axasm": "axiom",
+    "symbol": "axiom",
+    "axi": "axiom"
+  },
   "showLanguageModeIcons": true
 }
