@@ -22,6 +22,17 @@ foreach ($taskPackage in $taskPackages) {
             $taskEntry = $taskZip.GetEntry($taskFile)
             if ($null -eq $taskEntry -or $taskEntry.Length -eq 0) { throw "Missing package content: $taskFile" }
         }
+        $taskPrefix = if ($taskPackage.Folder -eq 'vscodep') { 'extension/syntaxes' } else { 'Grammars' }
+        foreach ($taskGrammarName in @('axiom-assembly', 'axiom-symbol')) {
+            $taskEntry = $taskZip.GetEntry("$taskPrefix/$taskGrammarName.tmLanguage.json")
+            if (-not $taskEntry) { throw "Missing grammar: $taskGrammarName" }
+            $taskReader = [IO.StreamReader]::new($taskEntry.Open())
+            try { $taskGrammarText = $taskReader.ReadToEnd() } finally { $taskReader.Dispose() }
+            if ($taskGrammarText -cne [IO.File]::ReadAllText((Join-Path $taskRoot "syntaxes/$taskGrammarName.tmLanguage.json"))) {
+                throw "Outdated grammar: $taskGrammarName"
+            }
+        }
+        if ($taskPackage.Folder -eq 'vscodep' -and -not $taskZip.GetEntry('extension/snippets/axiom.json')) { throw 'Missing Axiom snippets' }
         if (@($taskZip.Entries | Where-Object FullName -Match 'node_modules|\.npm-cache|/test/|\.log$').Count -gt 0) {
             throw 'Package contains dependency caches or tests'
         }

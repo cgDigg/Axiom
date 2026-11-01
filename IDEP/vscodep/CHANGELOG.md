@@ -1,3 +1,10 @@
+# 0.1.5
+
+- Highlight dimport interfaces and debug/hot/unhot/like/unlike annotations.
+- Add inline asm/protection-stack highlighting and dedicated .axasm/.symbol grammars.
+- Add VS Code snippets for dynamic interfaces, runtime import, protected locals and debug hot functions.
+- Check all current opcode names and documented grammar boundaries with TextMate.
+
 # 0.1.4
 
 - Use resource icons for the extension and .ax/.axbin/.axasm/.symbol files in both editors.

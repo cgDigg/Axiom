@@ -1,27 +1,172 @@
 {
   "name": "Axiom",
   "scopeName": "source.axiom",
-  "fileTypes": ["ax"],
+  "fileTypes": [
+    "ax"
+  ],
   "patterns": [
-    { "name": "keyword.operator.assignment.axiom", "match": "//=" },
-    { "name": "comment.line.axiom", "match": "#.*$|//(?!=).*$" },
-    { "name": "string.quoted.double.axiom", "begin": "\"", "end": "\"[sS]?", "patterns": [{ "name": "constant.character.escape.axiom", "match": "\\\\." }] },
-    { "name": "string.quoted.single.axiom", "begin": "'", "end": "'[sS]?", "patterns": [{ "name": "constant.character.escape.axiom", "match": "\\\\." }] },
-    { "match": "\\b(func|function|method)\\s+([A-Za-z_][A-Za-z_0-9]*)", "captures": { "1": { "name": "keyword.control.axiom" }, "2": { "name": "entity.name.function.axiom" } } },
-    { "match": "\\b(import)\\s+([A-Za-z_][A-Za-z_0-9]*)", "captures": { "1": { "name": "keyword.control.axiom" }, "2": { "name": "entity.name.namespace.axiom" } } },
-    { "match": "\\b(from)\\s+(std|local|file)\\b", "captures": { "1": { "name": "keyword.control.axiom" }, "2": { "name": "keyword.control.axiom" } } },
-    { "match": "\\b(namespace|space)\\s+([A-Za-z_][A-Za-z_0-9]*)", "captures": { "1": { "name": "keyword.control.axiom" }, "2": { "name": "entity.name.namespace.axiom" } } },
-    { "match": "\\b(class|enum)\\s+([A-Za-z_][A-Za-z_0-9]*)", "captures": { "1": { "name": "keyword.control.axiom" }, "2": { "name": "entity.name.type.axiom" } } },
-    { "match": "\\b(value)\\s+([A-Za-z_][A-Za-z_0-9]*)", "captures": { "1": { "name": "keyword.control.axiom" }, "2": { "name": "variable.other.readwrite.axiom" } } },
-    { "name": "constant.numeric.axiom", "match": "(?<![\\w.])(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?!\\w)" },
-    { "name": "constant.language.axiom", "match": "\\b(?:true|false|null|self)\\b" },
-    { "name": "storage.type.axiom", "match": "\\b(?:int|float|bool|byte|str|void|auto|List|handle|fhandle|container)\\b" },
-    { "name": "keyword.control.axiom", "match": "\\b(?:func|function|value|const|static|inline|class|enum|namespace|space|import|export|from|file|public|private|protected|friend|extends|return|if|elif|else|compif|switch|case|default|loop|while|for|break|continue|pass|try|catch|throw|asm|init|method|override|free|operator|and|or|not)\\b" },
-    { "name": "entity.name.namespace.axiom", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*::)" },
-    { "name": "entity.name.function.axiom", "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*(?:<[^;{}\\n]*>)?\\s*\\()" },
-    { "name": "variable.other.property.axiom", "match": "(?<=\\.)[A-Za-z_][A-Za-z_0-9]*" },
-    { "name": "variable.other.readwrite.axiom", "match": "\\b[A-Za-z_][A-Za-z_0-9]*\\b" },
-    { "name": "keyword.operator.axiom", "match": "::|<<|>>|[-+*/%=!<>&|^~]+" },
-    { "name": "punctuation.axiom", "match": "[{}()\\[\\],;:.]" }
+    {
+      "name": "keyword.operator.assignment.axiom",
+      "match": "//="
+    },
+    {
+      "name": "comment.line.axiom",
+      "match": "#.*$|//(?!=).*$"
+    },
+    {
+      "name": "string.quoted.double.axiom",
+      "begin": "\"",
+      "end": "\"[sS]?",
+      "patterns": [
+        {
+          "name": "constant.character.escape.axiom",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "string.quoted.single.axiom",
+      "begin": "'",
+      "end": "'[sS]?",
+      "patterns": [
+        {
+          "name": "constant.character.escape.axiom",
+          "match": "\\\\."
+        }
+      ]
+    },
+    {
+      "name": "meta.embedded.assembly.axiom",
+      "begin": "\\b(asm)\\s*(\\{)",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.section.block.begin.axiom"
+        },
+        "1": {
+          "name": "keyword.control.axiom"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.axiom"
+        }
+      },
+      "patterns": [
+        {
+          "include": "source.axiom.assembly"
+        }
+      ]
+    },
+    {
+      "match": "@(?:debug|hot|unhot|like|unlike)\\b",
+      "name": "storage.type.annotation.axiom"
+    },
+    {
+      "match": "\\b(func|function|method)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "entity.name.function.axiom"
+        }
+      }
+    },
+    {
+      "match": "\\b(import|dimport)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "entity.name.namespace.axiom"
+        }
+      }
+    },
+    {
+      "match": "\\b(from)\\s+(std|local|file)\\b",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "keyword.control.axiom"
+        }
+      }
+    },
+    {
+      "match": "\\b(namespace|space)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "entity.name.namespace.axiom"
+        }
+      }
+    },
+    {
+      "match": "\\b(class|enum)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "entity.name.type.axiom"
+        }
+      }
+    },
+    {
+      "match": "\\b(value)\\s+([A-Za-z_][A-Za-z_0-9]*)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "variable.other.readwrite.axiom"
+        }
+      }
+    },
+    {
+      "name": "constant.numeric.axiom",
+      "match": "(?<![\\w.])(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?!\\w)"
+    },
+    {
+      "name": "constant.language.axiom",
+      "match": "\\b(?:true|false|null|self)\\b"
+    },
+    {
+      "name": "storage.type.axiom",
+      "match": "\\b(?:int|float|bool|byte|str|void|auto|List|handle|fhandle|container)\\b"
+    },
+    {
+      "name": "keyword.control.axiom",
+      "match": "\\b(?:func|function|value|const|static|inline|class|enum|namespace|space|import|dimport|export|from|file|public|private|protected|friend|extends|return|if|elif|else|compif|switch|case|default|loop|while|for|break|continue|pass|try|catch|throw|asm|init|method|override|free|operator|and|or|not)\\b"
+    },
+    {
+      "name": "entity.name.namespace.axiom",
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*::)"
+    },
+    {
+      "name": "entity.name.function.axiom",
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*(?:<[^;{}\\n]*>)?\\s*\\()"
+    },
+    {
+      "name": "variable.other.property.axiom",
+      "match": "(?<=\\.)[A-Za-z_][A-Za-z_0-9]*"
+    },
+    {
+      "name": "variable.other.readwrite.axiom",
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*\\b"
+    },
+    {
+      "name": "keyword.operator.axiom",
+      "match": "::|<<|>>|[-+*/%=!<>&|^~]+"
+    },
+    {
+      "name": "punctuation.axiom",
+      "match": "[{}()\\[\\],;:.]"
+    }
   ]
 }

@@ -31,6 +31,18 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ``-MS
 VS Code
 -------
 
+0.1.5 按最新动态导入与保护栈教程增加 ``dimport`` 接口、运行时 ``import(path, alias)``、
+``@debug``、``@hot``、``@unhot``、``@like``、``@unlike`` 注解的高亮。
+``asm`` 块内识别字节码指令和命名操作数，包括保护局部槽的 ``push``/``pop``；
+块外同名标识符、字符串和注释保持原分类。
+两种编辑器均增加 ``.axasm`` 元数据、公开函数、标签与指令高亮，
+以及 ``.symbol`` 导出类别、完整符号和类型高亮；``.axbin`` 仍是二进制文件。
+这些功能不替代编译器，新语言特性的诊断需要配套版本的 SDK。
+
+VS Code 另外提供 ``ax-dimport``、``ax-import-runtime``、``ax-protect``、``ax-hot-debug``
+四个代码片段，可通过插入代码片段命令选择。
+保护片段需要放在函数内并替换为可见的 int/bool 局部变量，路径和接口签名也应按当前程序调整。
+
 0.1.4 使用各插件 ``resource`` 目录的 PNG/ICO 图标，覆盖插件自身及
 ``.ax``、``.axbin``、``.axasm``、``.symbol`` 文件。
 VS Code 语言名称随界面语言显示为 Axiom源文件、Axiom编译二进制、Axiom字节码汇编、

@@ -2,7 +2,7 @@
   "name": "vscodep",
   "displayName": "Axiom Language",
   "description": "Axiom syntax highlighting and compiler diagnostics",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "engines": {
     "vscode": "^1.82.0"
   },
@@ -83,6 +83,16 @@
         "language": "axiom",
         "scopeName": "source.axiom",
         "path": "./syntaxes/axiom.tmLanguage.json"
+      },
+      {
+        "path": "./syntaxes/axiom-assembly.tmLanguage.json",
+        "scopeName": "source.axiom.assembly",
+        "language": "axiom-assembly"
+      },
+      {
+        "path": "./syntaxes/axiom-symbol.tmLanguage.json",
+        "scopeName": "source.axiom.symbol",
+        "language": "axiom-symbol"
       }
     ],
     "configuration": {
@@ -202,6 +212,12 @@
         "path": "./resource/axiom-icon-theme.json",
         "label": "%iconTheme%",
         "id": "axiom-file-icons"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "axiom",
+        "path": "./snippets/axiom.json"
       }
     ]
   },

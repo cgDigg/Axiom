@@ -1,0 +1,27 @@
+{
+  "Dynamic library interface": {
+    "prefix": "ax-dimport",
+    "description": "Explicit scalar ABI interface; loading is deferred until import() or first call.",
+    "body": [
+      "dimport ${1:plugin} = \"${2:plugins/math.axbin}\" {",
+      "    func ${3:add}:int(a:int, b:int);",
+      "}",
+      "$0"
+    ]
+  },
+  "Runtime library import": {
+    "prefix": "ax-import-runtime",
+    "description": "Load a runtime path and bind it to a declared dimport alias.",
+    "body": ["import(${1:path}, \"${2:plugin}\");$0"]
+  },
+  "Protect local slot in asm": {
+    "prefix": "ax-protect",
+    "description": "Balanced protection stack for an existing int/bool local variable.",
+    "body": ["asm {", "    push ${1:a};", "    $0", "    pop ${1:a};", "}"]
+  },
+  "Debug hot function": {
+    "prefix": "ax-hot-debug",
+    "description": "Documented debug mapping and hot-function annotations.",
+    "body": ["@debug", "@hot", "func ${1:main}:int() {", "    return ${2:0};", "}", "$0"]
+  }
+}

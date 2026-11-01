@@ -14,13 +14,16 @@ const grammarReady = (async () => {
       createOnigScanner: patterns => new oniguruma.OnigScanner(patterns),
       createOnigString: text => new oniguruma.OnigString(text)
     }),
-    loadGrammar: async () => JSON.parse(fs.readFileSync(path.join(__dirname, '../syntaxes/axiom.tmLanguage.json'), 'utf8'))
+    loadGrammar: async scope => {
+      const files = { 'source.axiom': 'axiom', 'source.axiom.assembly': 'axiom-assembly', 'source.axiom.symbol': 'axiom-symbol' };
+      return files[scope] ? JSON.parse(fs.readFileSync(path.join(__dirname, `../syntaxes/${files[scope]}.tmLanguage.json`), 'utf8')) : null;
+    }
   });
-  return registry.loadGrammar('source.axiom');
+  return registry;
 })();
 
-async function tokens(source) {
-  const grammar = await grammarReady;
+async function tokens(source, scope = 'source.axiom') {
+  const grammar = await (await grammarReady).loadGrammar(scope);
   let stack = textmate.INITIAL;
   const result = [];
   for (const line of source.split('\n')) {
@@ -62,10 +65,97 @@ test('TextMate preserves strings, multiline strings, comments and //= operator',
 });
 
 test('both editor copies use the shared grammar', () => {
-  const shared = fs.readFileSync(path.join(__dirname, '../syntaxes/axiom.tmLanguage.json'), 'utf8');
-  for (const copy of ['../vscodep/syntaxes/axiom.tmLanguage.json', '../visualstudio/Grammars/axiom.tmLanguage.json']) {
-    assert.equal(fs.readFileSync(path.join(__dirname, copy), 'utf8'), shared);
+  for (const name of ['axiom', 'axiom-assembly', 'axiom-symbol']) {
+    const shared = fs.readFileSync(path.join(__dirname, `../syntaxes/${name}.tmLanguage.json`), 'utf8');
+    for (const folder of ['vscodep/syntaxes', 'visualstudio/Grammars']) {
+      assert.equal(fs.readFileSync(path.join(__dirname, `../${folder}/${name}.tmLanguage.json`), 'utf8'), shared);
+    }
   }
+});
+
+test('documented dynamic interfaces and five annotations have source scopes', async () => {
+  const result = await tokens('dimport plugin = "math.dll" {\nfunc add:int(a:int, b:int);\n}\n@debug @hot @unhot @like @unlike\nfunc main:int() { import(path, "plugin"); return plugin::add(20, 22); }\ndimported; @hotter;');
+  hasToken(result, 'dimport', 'keyword.control.axiom');
+  hasToken(result, 'plugin', 'entity.name.namespace.axiom');
+  hasToken(result, 'import', 'keyword.control.axiom');
+  for (const annotation of ['@debug', '@hot', '@unhot', '@like', '@unlike']) {
+    hasToken(result, annotation, 'storage.type.annotation.axiom');
+  }
+  hasToken(result, 'dimported', 'variable.other.readwrite.axiom');
+  assert.equal(result.some(token => token.text === '@hotter' && token.scopes.includes('storage.type.annotation.axiom')), false);
+});
+
+test('inline asm highlights protection instructions only inside the block', async () => {
+  const result = await tokens('value a:int=42;\nasm { push a; pop local=a; }\nreturn a;\npush; pop;\n"asm { push a; }"; // @hot dimport');
+  hasToken(result, 'asm', 'keyword.control.axiom');
+  for (const instruction of ['push', 'pop']) {
+    hasToken(result, instruction, 'keyword.control.instruction.axiom.assembly');
+    hasToken(result, instruction, 'variable.other.readwrite.axiom');
+  }
+  hasToken(result, 'local', 'variable.parameter.axiom.assembly');
+  hasToken(result, 'return', 'keyword.control.axiom');
+  assert.equal(result.some(token => token.text === '// @hot dimport' && token.scopes.includes('storage.type.annotation.axiom')), false);
+});
+
+test('complete and legacy axasm syntax has directive, function, label and operand scopes', async () => {
+  const result = await tokens('.axasm 1\n.program 1 8 0 0\n.function "identity" "_Fidentityii" 0 1 1 64 0 4 0\n.signature "int" "int"\n.code\npublic func identity:\nentry:\npush local=0\npop local=0\nLLCL 0; RET returns=1\n# push local=1', 'source.axiom.assembly');
+  for (const directive of ['.axasm', '.program', '.function', '.signature', '.code']) hasToken(result, directive, 'keyword.control.directive.axiom.assembly');
+  hasToken(result, 'identity', 'entity.name.function.axiom.assembly');
+  hasToken(result, 'entry', 'entity.name.label.axiom.assembly');
+  for (const instruction of ['push', 'pop', 'LLCL', 'RET']) hasToken(result, instruction, 'keyword.control.instruction.axiom.assembly');
+  for (const parameter of ['local', 'returns']) hasToken(result, parameter, 'variable.parameter.axiom.assembly');
+  hasToken(result, '# push local=1', 'comment.line.axiom.assembly');
+});
+
+test('assembly grammar covers all current opcode names and text directives', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../src/src/cpp/bytecode.cpp'), 'utf8');
+  const block = /std::string opcode_name\(OpCode op\)\s*\{([\s\S]*?)auto i =/.exec(source)[1];
+  const names = [...block.matchAll(/"([A-Za-z_]+)"/g)].map(match => match[1]);
+  const result = await tokens(names.join('\n'), 'source.axiom.assembly');
+  for (const name of names) hasToken(result, name, 'keyword.control.instruction.axiom.assembly');
+  const directives = fs.readFileSync(path.join(__dirname, '../../src/src/cpp/bytecode_text.cpp'), 'utf8');
+  for (const match of directives.matchAll(/name == "(\.[a-z_]+)"/g)) {
+    hasToken(await tokens(match[1] + ' 0', 'source.axiom.assembly'), match[1], 'keyword.control.directive.axiom.assembly');
+  }
+});
+
+test('symbol exports classify record kinds, full symbols, types and separators', async () => {
+  const result = await tokens('identity|function|_Fidentityii|int|int\nWidget|class|_CWidget|Widget|\nWidget.value|member|_CWidget_Vvalue|List<byte>|public,0', 'source.axiom.symbol');
+  hasToken(result, 'identity', 'entity.name.function.axiom.symbol');
+  hasToken(result, 'function', 'keyword.control.axiom.symbol');
+  hasToken(result, '_Fidentityii', 'entity.name.function.symbol.axiom');
+  hasToken(result, 'Widget', 'entity.name.type.axiom.symbol');
+  hasToken(result, 'Widget.value', 'variable.other.axiom.symbol');
+  hasToken(result, 'List', 'storage.type.axiom.symbol');
+  hasToken(result, '|', 'punctuation.separator.axiom.symbol');
+});
+
+test('string escapes protect quoted keywords in source and assembly', async () => {
+  const text = String.raw`"hello \" dimport @hot push"`;
+  for (const scope of ['source.axiom', 'source.axiom.assembly']) {
+    const result = await tokens(text, scope);
+    assert.ok(result.some(token => token.text === '\\"' && token.scopes.some(scope => scope.startsWith('constant.character.escape.'))));
+    for (const token of result.filter(token => /dimport|@hot|push/.test(token.text))) {
+      assert.ok(token.scopes.some(scope => scope.startsWith('string.')));
+    }
+  }
+});
+
+test('VS Code snippets expand to documented dynamic-import and protection constructs', async () => {
+  const manifest = require('../vscodep/package.json');
+  const contribution = manifest.contributes.snippets.find(item => item.language === 'axiom');
+  const snippets = JSON.parse(fs.readFileSync(path.join(__dirname, '../vscodep', contribution.path), 'utf8'));
+  const defaults = snippet => snippet.body.join('\n').replace(/\$\{\d+:([^}]*)\}/g, '$1').replace(/\$\d+/g, '');
+  const dynamic = await tokens(defaults(snippets['Dynamic library interface']));
+  hasToken(dynamic, 'dimport', 'keyword.control.axiom');
+  hasToken(dynamic, 'plugin', 'entity.name.namespace.axiom');
+  hasToken(dynamic, 'add', 'entity.name.function.axiom');
+  const protection = await tokens(defaults(snippets['Protect local slot in asm']));
+  for (const instruction of ['push', 'pop']) hasToken(protection, instruction, 'keyword.control.instruction.axiom.assembly');
+  const runtime = await tokens(defaults(snippets['Runtime library import']));
+  hasToken(runtime, 'import', 'keyword.control.axiom');
+  const annotations = await tokens(defaults(snippets['Debug hot function']));
+  hasToken(annotations, '@debug', 'storage.type.annotation.axiom');
 });
 
 test('switch case/default and pass are keywords without consuming identifiers or comments', async () => {

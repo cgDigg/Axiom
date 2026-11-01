@@ -1,6 +1,11 @@
 编辑器插件
 -----
 
+0.1.5 补齐 dimport、运行时 import、五种注解和 asm 内保护栈指令高亮，
+新增 .axasm 元数据、函数、标签与指令以及 .symbol 导出记录高亮。
+VS Code 提供 ax-dimport、ax-import-runtime、ax-protect、ax-hot-debug 代码片段。
+新语法诊断需要配套 SDK；高亮不执行程序或加载库。
+
 :: config{
 backcolor: 248,250,252
 }
