@@ -63,6 +63,10 @@
       "name": "storage.type.annotation.axiom"
     },
     {
+      "name": "variable.other.property.axiom",
+      "match": "(?<=\\.)(?:value|has_value)\\b(?!\\s*\\()"
+    },
+    {
       "match": "\\b(func|function|method)\\s+([A-Za-z_][A-Za-z_0-9]*)",
       "captures": {
         "1": {
@@ -134,7 +138,15 @@
     },
     {
       "name": "constant.language.axiom",
-      "match": "\\b(?:true|false|null|self)\\b"
+      "match": "\\b(?:true|false|None|null|self)\\b"
+    },
+    {
+      "name": "storage.modifier.nullable.axiom",
+      "match": "\\?"
+    },
+    {
+      "name": "support.type.exception.axiom",
+      "match": "\\bNullReferenceException\\b"
     },
     {
       "name": "storage.type.axiom",

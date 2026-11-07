@@ -31,6 +31,15 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ``-MS
 VS Code
 -------
 
+0.1.7 按 SDK 1.18 教程增加 ``T?`` 后缀、``None`` 和 ``NullReferenceException`` 高亮，
+并在 ``.symbol`` 的可空签名中识别 ``?``。``result.value``、``result.has_value`` 使用成员属性作用域，
+声明语句的 ``value`` 仍是关键字；字符串、注释和 ``NoneCount`` 等普通标识符保持原有分类。
+VS Code 新增 ``ax-nullable`` 可空结果函数和 ``ax-null-check`` 非空检查/读取片段。
+检查不会把变量从 ``T?`` 改成 ``T``，向普通参数或返回值传值应显式使用只读的 ``.value``。
+``None`` 区分大小写，并与既有 ``null`` 操作符不同。
+可空语义检查和插件构建回归要求 SDK 1.18+，可通过 ``axiom.compilerPath`` 或构建脚本
+``-CompilerPath`` 选择新编译器。AXI/dimport 动态 C ABI 仍禁止可空签名。
+
 0.1.6 补齐 ``.axi``（Axiom接口声明文件 / Axiom Interface Declaration）的文件类型、
 资源图标、签名高亮和打开/保存检查。AXI 只含以分号结束的标量函数声明，
 没有 ``export``、函数体、类、全局变量或导入语句；参数最多四个，

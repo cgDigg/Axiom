@@ -45,6 +45,19 @@ Visual Studio 构建还会还原 NuGet 包；MSBuild 不在 PATH 时，通过 vs
 
 ## 编辑器使用
 
+### 可空类型（0.1.7）
+
+按 SDK 1.18 教程补齐 `T?` 的 `?` 修饰符、`None` 空值和 `NullReferenceException` 高亮。
+`result.value`、`result.has_value` 使用成员属性高亮，声明语句的 `value` 仍按关键字显示；
+`.symbol` 中的 `int?`、`List<int?>` 等签名也保留可空修饰符高亮。
+字符串、注释和 `NoneCount` 等普通标识符不受影响，`None` 区分大小写，`null` 保留原有含义。
+
+VS Code 新增 `ax-nullable`（返回 `int?` 的函数）和 `ax-null-check`（检查 `has_value` 后读取 `value`）片段。
+检查后变量仍是 `T?`，向普通参数或返回值传递时显式使用 `.value`；两个属性均只读。
+打开/保存检查继续使用真实编译器，支持可空类型需要 SDK 1.18+，可设置 `axiom.compilerPath`。
+插件构建回归也要求 1.18+ 编译器，可通过 `-CompilerPath` 指定。
+AXI/dimport 动态 C ABI 仍只允许既有标量类型，不能把 `int?` 放入声明签名。
+
 ### AXI 声明文件（0.1.6）
 
 两个插件增加 `.axi`（Axiom接口声明文件 / Axiom Interface Declaration）的语言类型、资源图标和函数签名高亮。

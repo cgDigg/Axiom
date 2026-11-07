@@ -8,6 +8,8 @@
 </head>
 <body>
 <h2>编辑器插件</h2>
+<p>0.1.7 按 SDK 1.18 教程补齐 <code>T?</code> 后缀、<code>None</code>、<code>NullReferenceException</code> 和符号表可空签名高亮。<code>result.value</code> 与 <code>result.has_value</code> 使用成员属性分类，声明的 <code>value</code> 仍是关键字。字符串、注释和 NoneCount 等普通标识符不受影响，None 区分大小写，null 保持原有含义。<br>
+VS Code 新增 <code>ax-nullable</code> 和 <code>ax-null-check</code> 片段。检查后变量仍为 T?，传给普通参数或返回值时使用只读的 .value。可空语义检查及插件构建回归需要 SDK 1.18+，可用 axiom.compilerPath 或 -CompilerPath 指定编译器；AXI/dimport 动态 C ABI 仍禁止可空签名。</p>
 <p>仓库的 <code>IDEP/</code> 提供 VS Code 与 Visual Studio 2022 x64 插件源码。<br>
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code>.ax</code> 文件，<br>
 打开或保存时调用 <code>axiomc</code> 提供编译期语法、类型错误及警告。<br>

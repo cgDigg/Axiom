@@ -119,6 +119,36 @@ test('stdio framing, open/save diagnostics, change/close clearing and shutdown',
   } finally { child.kill(); fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('nullable tutorial and snippets compile while invalid conversions publish diagnostics', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-nullable-ide-'));
+  const file = path.join(root, 'nullable.ax');
+  const compilerPath = process.env.AXIOM_COMPILER;
+  async function diagnose(text) {
+    fs.writeFileSync(file, text);
+    return check(file, text, { compilerPath });
+  }
+  try {
+    assert.deepEqual(await diagnose(fs.readFileSync(path.join(__dirname, 'fixtures/nullable.ax'), 'utf8')), []);
+    const snippets = require('../vscodep/snippets/axiom.json');
+    const expand = name => snippets[name].body.join('\n').replace(/\$\{\d+:([^}]*)\}/g, '$1').replace(/\$\d+/g, '');
+    assert.deepEqual(await diagnose(expand('Nullable result function') + '\nfunc main:int() { value result:int? = find(true);\n' + expand('Read nullable result') + '\nreturn 0; }'), []);
+    for (const statement of [
+      'value result:int? = 42;\nvalue plain:int = result;',
+      'value result:int = None;',
+      'value result:void? = None;',
+      'value result:int?? = None;',
+      'value result:int? = 42; result.has_value = false;',
+      'value result:int? = 42; result.value = 0;'
+    ]) {
+      const diagnostics = await diagnose('func main:int() {\n' + statement + '\nreturn 0; }');
+      assert.ok(diagnostics.some(d => d.severity === 1), statement);
+      // Some compiler type-construction errors have no source position and use line 0.
+      assert.ok(diagnostics.every(d => d.range.start.line >= 0 && d.range.start.line <= 4), JSON.stringify(diagnostics));
+    }
+    assert.deepEqual(fs.readdirSync(root), ['nullable.ax']);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('AXI checks validate signatures without loading libraries or producing project artifacts', async () => {
   const compilerPath = process.env.AXIOM_COMPILER;
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-axi-test-'));
@@ -129,6 +159,8 @@ test('AXI checks validate signatures without loading libraries or producing proj
       ['func mix:float(a:int,b:float,c:bool,d:byte);\nfunc echo:str(a:str);', true],
       ['func add:int(a:int,b:int) { return a+b; }', false],
       ['func bad:int(a:List<int>);', false],
+      ['func bad:int?(a:int);', false],
+      ['func bad:int(a:int?);', false],
       ['export;\nfunc add:int(a:int,b:int);', false],
       ['func too_many:int(a:int,b:int,c:int,d:int,e:int);', false],
       ['class Invalid {}', false],

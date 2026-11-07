@@ -2,7 +2,7 @@
   "name": "vscodep",
   "displayName": "Axiom Language",
   "description": "Axiom syntax highlighting and compiler diagnostics",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "engines": {
     "vscode": "^1.82.0"
   },

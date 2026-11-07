@@ -1,3 +1,9 @@
+# 0.1.7
+
+- Highlight nullable type suffixes, None and NullReferenceException in source files and nullable symbol signatures.
+- Fix member .value highlighting while retaining the value declaration keyword.
+- Add nullable function/check snippets and SDK 1.18 compiler and extension-host regressions.
+
 # 0.1.6
 
 - Add .axi interface type, localized labels, icons and signature highlighting in both editors.

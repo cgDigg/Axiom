@@ -60,6 +60,14 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 </section>
 <section id="vs-code">
 <h2><span class="section-number">2.2. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<p>0.1.7 按 SDK 1.18 教程增加 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 后缀、<code class="docutils literal notranslate"><span class="pre">None</span></code> 和 <code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 高亮，
+并在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 的可空签名中识别 <code class="docutils literal notranslate"><span class="pre">?</span></code>。<code class="docutils literal notranslate"><span class="pre">result.value</span></code>、<code class="docutils literal notranslate"><span class="pre">result.has_value</span></code> 使用成员属性作用域，
+声明语句的 <code class="docutils literal notranslate"><span class="pre">value</span></code> 仍是关键字；字符串、注释和 <code class="docutils literal notranslate"><span class="pre">NoneCount</span></code> 等普通标识符保持原有分类。
+VS Code 新增 <code class="docutils literal notranslate"><span class="pre">ax-nullable</span></code> 可空结果函数和 <code class="docutils literal notranslate"><span class="pre">ax-null-check</span></code> 非空检查/读取片段。
+检查不会把变量从 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 改成 <code class="docutils literal notranslate"><span class="pre">T</span></code>，向普通参数或返回值传值应显式使用只读的 <code class="docutils literal notranslate"><span class="pre">.value</span></code>。
+<code class="docutils literal notranslate"><span class="pre">None</span></code> 区分大小写，并与既有 <code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符不同。
+可空语义检查和插件构建回归要求 SDK 1.18+，可通过 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 或构建脚本
+<code class="docutils literal notranslate"><span class="pre">-CompilerPath</span></code> 选择新编译器。AXI/dimport 动态 C ABI 仍禁止可空签名。</p>
 <p>0.1.6 补齐 <code class="docutils literal notranslate"><span class="pre">.axi``（Axiom接口声明文件</span> <span class="pre">/</span> <span class="pre">Axiom</span> <span class="pre">Interface</span> <span class="pre">Declaration）的文件类型、</span>
 <span class="pre">资源图标、签名高亮和打开/保存检查。AXI</span> <span class="pre">只含以分号结束的标量函数声明，</span>
 <span class="pre">没有</span> <span class="pre">``export</span></code>、函数体、类、全局变量或导入语句；参数最多四个，

@@ -1,0 +1,14 @@
+func find:int?(found:bool) {
+    if found; { return 42; }
+    return None;
+}
+
+func main:int() {
+    value result:int? = find(true);
+    if result.has_value; { return result.value; }
+    try {
+        return result + 1;
+    } catch(NullReferenceException) {
+        return 0;
+    }
+}

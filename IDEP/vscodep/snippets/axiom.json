@@ -2,7 +2,10 @@
   "Import AXI declarations": {
     "prefix": "ax-import-axi",
     "description": "Import an interface by library name; a same-name .ax source takes priority over .axi.",
-    "body": ["from local import ${1:math};", "$0"]
+    "body": [
+      "from local import ${1:math};",
+      "$0"
+    ]
   },
   "Dynamic library interface": {
     "prefix": "ax-dimport",
@@ -17,16 +20,52 @@
   "Runtime library import": {
     "prefix": "ax-import-runtime",
     "description": "Load a runtime path and bind it to a declared dimport alias.",
-    "body": ["import(${1:path}, \"${2:plugin}\");$0"]
+    "body": [
+      "import(${1:path}, \"${2:plugin}\");$0"
+    ]
   },
   "Protect local slot in asm": {
     "prefix": "ax-protect",
     "description": "Balanced protection stack for an existing int/bool local variable.",
-    "body": ["asm {", "    push ${1:a};", "    $0", "    pop ${1:a};", "}"]
+    "body": [
+      "asm {",
+      "    push ${1:a};",
+      "    $0",
+      "    pop ${1:a};",
+      "}"
+    ]
   },
   "Debug hot function": {
     "prefix": "ax-hot-debug",
     "description": "Documented debug mapping and hot-function annotations.",
-    "body": ["@debug", "@hot", "func ${1:main}:int() {", "    return ${2:0};", "}", "$0"]
+    "body": [
+      "@debug",
+      "@hot",
+      "func ${1:main}:int() {",
+      "    return ${2:0};",
+      "}",
+      "$0"
+    ]
+  },
+  "Nullable result function": {
+    "prefix": "ax-nullable",
+    "description": "SDK 1.18+: return int or None from an int? function.",
+    "body": [
+      "func ${1:find}:int?(${2:found}:bool) {",
+      "    if ${2:found}; { return ${3:42}; }",
+      "    return None;",
+      "}",
+      "$0"
+    ]
+  },
+  "Read nullable result": {
+    "prefix": "ax-null-check",
+    "description": "SDK 1.18+: check has_value before explicitly reading value; enclosing function must accept the base return type.",
+    "body": [
+      "if ${1:result}.has_value; {",
+      "    return ${1:result}.value;",
+      "}",
+      "$0"
+    ]
   }
 }

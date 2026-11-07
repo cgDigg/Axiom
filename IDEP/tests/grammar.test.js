@@ -39,8 +39,8 @@ function hasToken(result, text, scope) {
 }
 
 test('TextMate classifies declarations, variables, members and generic calls', async () => {
-  const result = await tokens('func add:int(left:int, int right) {\nvalue total:int = left + right;\nself.total = add(total, 1);\nreturn choose<int>(total);\n}\nfunction main:int() {}\nmethod run:void() {}\nclass Widget {}\nenum Color {}');
-  for (const name of ['add', 'choose', 'main', 'run']) hasToken(result, name, 'entity.name.function.axiom');
+  const result = await tokens('func add:int(left:int, int right) {\nvalue total:int = left + right;\nself.total = add(total, 1);\nself.execute(); items.append<int>(total);\nreturn choose<int>(total);\n}\nfunction main:int() {}\nmethod run:void() {}\nclass Widget {}\nenum Color {}');
+  for (const name of ['add', 'choose', 'main', 'run', 'execute', 'append']) hasToken(result, name, 'entity.name.function.axiom');
   for (const name of ['left', 'right', 'total']) hasToken(result, name, 'variable.other.readwrite.axiom');
   hasToken(result, 'total', 'variable.other.property.axiom');
   for (const name of ['Widget', 'Color']) hasToken(result, name, 'entity.name.type.axiom');
@@ -88,6 +88,25 @@ test('AXI signatures share source type/function highlighting and have declaratio
   const call = await tokens('return lib_math$add(20, 22);');
   hasToken(call, 'lib_math', 'entity.name.namespace.axiom');
   hasToken(call, 'add', 'entity.name.function.axiom');
+});
+
+test('nullable declarations, literal, properties and exception follow the 1.18 tutorial', async () => {
+  const source = fs.readFileSync(path.join(__dirname, 'fixtures/nullable.ax'), 'utf8');
+  const result = await tokens(source + '\nvalue items:List<int?>; value list:List<int>?;\nNoneCount; none; has_value; value item:int;\n"None int? .value NullReferenceException"; // None int? .value\n# None int?');
+  hasToken(result, 'None', 'constant.language.axiom');
+  hasToken(result, '?', 'storage.modifier.nullable.axiom');
+  hasToken(result, 'NullReferenceException', 'support.type.exception.axiom');
+  for (const property of ['has_value', 'value']) hasToken(result, property, 'variable.other.property.axiom');
+  hasToken(result, 'value', 'keyword.control.axiom');
+  for (const identifier of ['NoneCount', 'none', 'has_value', 'item']) hasToken(result, identifier, 'variable.other.readwrite.axiom');
+  for (const token of result.filter(token => /None int\?/.test(token.text))) {
+    assert.ok(token.scopes.some(scope => scope.startsWith('string.') || scope.startsWith('comment.')));
+    assert.equal(token.scopes.includes('constant.language.axiom'), false);
+  }
+  const symbols = await tokens('find|function|_Ffind__axiom_nullable_1_i|int?|List<int?>', 'source.axiom.symbol');
+  hasToken(symbols, '?', 'storage.modifier.nullable.axiom.symbol');
+  hasToken(symbols, 'int', 'storage.type.axiom.symbol');
+  hasToken(symbols, '_Ffind__axiom_nullable_1_i', 'entity.name.function.symbol.axiom');
 });
 
 test('documented dynamic interfaces and five annotations have source scopes', async () => {

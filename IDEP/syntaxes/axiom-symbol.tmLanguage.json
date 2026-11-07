@@ -66,6 +66,10 @@
       "name": "punctuation.separator.axiom.symbol"
     },
     {
+      "name": "storage.modifier.nullable.axiom.symbol",
+      "match": "\\?"
+    },
+    {
       "match": "\\b[A-Za-z_][A-Za-z_0-9]*\\b",
       "name": "entity.name.type.axiom.symbol"
     }

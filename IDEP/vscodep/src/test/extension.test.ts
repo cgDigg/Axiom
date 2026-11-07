@@ -65,11 +65,30 @@ suite('Axiom extension', () => {
             assert.strictEqual(diagnostics[0].source, 'axiomc');
             assert.match(diagnostics[0].message, /missing/);
             const edit = new vscode.WorkspaceEdit();
-            edit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int() { return 0; }');
+            edit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int() { value x:int? = 0; if x.has_value; { return x.value; } return 0; }');
             assert.strictEqual(await vscode.workspace.applyEdit(edit), true);
             await document.save();
             const clearDeadline = Date.now() + 5000;
             while (vscode.languages.getDiagnostics(uri).length && Date.now() < clearDeadline) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            assert.deepStrictEqual(vscode.languages.getDiagnostics(uri), []);
+            // A real nullable conversion error must publish and clear again after saving.
+            const nullableError = new vscode.WorkspaceEdit();
+            nullableError.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int() { value x:int? = 42; return x; }');
+            await vscode.workspace.applyEdit(nullableError);
+            await document.save();
+            const nullableDeadline = Date.now() + 5000;
+            while (!vscode.languages.getDiagnostics(uri).length && Date.now() < nullableDeadline) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            assert.ok(vscode.languages.getDiagnostics(uri).some(d => d.severity === vscode.DiagnosticSeverity.Error));
+            const nullableFix = new vscode.WorkspaceEdit();
+            nullableFix.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int() { value x:int? = 0; return x.value; }');
+            await vscode.workspace.applyEdit(nullableFix);
+            await document.save();
+            const nullableClearDeadline = Date.now() + 5000;
+            while (vscode.languages.getDiagnostics(uri).length && Date.now() < nullableClearDeadline) {
                 await new Promise(resolve => setTimeout(resolve, 50));
             }
             assert.deepStrictEqual(vscode.languages.getDiagnostics(uri), []);
