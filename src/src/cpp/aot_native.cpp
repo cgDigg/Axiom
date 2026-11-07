@@ -368,12 +368,14 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
     result.result = matches[0].back().first;
     const auto result_type = static_cast<TypeKind>(function.return_type);
     const auto expected =
-        result_type == TypeKind::fhandle                                ? Kind::function_pointer
-        : result_type == TypeKind::floating                             ? Kind::floating
-        : result_type == TypeKind::boolean                              ? Kind::boolean
-        : result_type == TypeKind::void_type                            ? Kind::empty
-        : result_type == TypeKind::string                               ? Kind::string
-        : result_type == TypeKind::custom && object_kind(result.result) ? result.result
+        result_type == TypeKind::fhandle     ? Kind::function_pointer
+        : result_type == TypeKind::floating  ? Kind::floating
+        : result_type == TypeKind::boolean   ? Kind::boolean
+        : result_type == TypeKind::void_type ? Kind::empty
+        : result_type == TypeKind::string    ? Kind::string
+        : (result_type == TypeKind::custom || result_type == TypeKind::nullable) &&
+                object_kind(result.result)
+            ? result.result
         : (result_type == TypeKind::list || result_type == TypeKind::array) &&
                 list_kind(result.result)
             ? result.result
@@ -1548,6 +1550,14 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 output.line("cmp " + output.pointer("[r10]") + ", " +
                             std::to_string(instruction.a));
                 output.line("jbe axiom_native_trap");
+                if (instruction.a == 1 &&
+                    std::any_of(objects.begin(), objects.end(), [&](const auto &entry) {
+                        return entry.second == state.stack.back() &&
+                               entry.first.starts_with("__axiom_nullable_");
+                    })) {
+                    output.line("cmp " + output.pointer("[r10+8]") + ", 0");
+                    output.line("je axiom_null_reference");
+                }
                 const auto offset = 8ull + 16ull * instruction.a;
                 output.line("cmp " + output.pointer("[r10+" + std::to_string(offset + 8) + "]") +
                             ", " + std::to_string(member_tag(kind)));
@@ -2187,6 +2197,9 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
         }
     };
     add_object("string");
+    for (const auto &name : program.strings)
+        if (name.starts_with("__axiom_nullable_"))
+            add_object(name);
     for (const auto &function : program.functions) {
         if (const auto begin = function.symbol.find("_C"); begin != std::string::npos) {
             if (const auto end = function.symbol.find(symbol_separator, begin);
@@ -2249,6 +2262,12 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
         members = std::move(inferred);
     }
     std::set<std::string> runtime_imports;
+    const bool nullable_runtime =
+        std::any_of(objects.begin(), objects.end(), [](const auto &entry) {
+            return entry.first.starts_with("__axiom_nullable_");
+        });
+    if (nullable_runtime)
+        runtime_imports.insert("axiom_native_null_reference");
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         if (!reachable[index]) {
             continue;
@@ -2492,6 +2511,15 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
     output.end(entry);
     output.label("axiom_native_trap");
     output.line("ud2");
+    if (nullable_runtime) {
+        output.label("axiom_null_reference");
+        output.line("and rsp, -16");
+#ifdef _WIN32
+        output.line("sub rsp, 32");
+#endif
+        output.line("call axiom_native_null_reference");
+        output.line("ud2");
+    }
     if (output.masm) {
         output.text << "END\n";
     } else {

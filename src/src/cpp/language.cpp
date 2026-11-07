@@ -119,10 +119,22 @@ Type Type::function_handle(std::vector<Type> signature) {
     return result;
 }
 
+Type Type::nullable(Type element) {
+    if (element == void_type || element.is_nullable() || element.is_handle())
+        throw SourceError("nullable requires a non-void, non-handle, non-nullable type");
+    Type result{TypeKind::nullable, element.display(), std::nullopt};
+    result.signature.push_back(std::move(element));
+    return result;
+}
+
 Type Type::element_type() const {
+    if (is_nullable())
+        return signature.at(0);
     if (!is_array() && !is_handle())
         throw SourceError("type has no element type");
     std::function<Type(std::string)> parse = [&](std::string value) -> Type {
+        if (value.ends_with("?"))
+            return nullable(parse(value.substr(0, value.size() - 1)));
         if (value.starts_with("fhandle<"))
             return symbol_type(std::move(value));
         if (value.starts_with("List<") && value.ends_with(">"))
@@ -177,6 +189,8 @@ Type Type::element_type() const {
 }
 
 std::string Type::display() const {
+    if (is_nullable())
+        return name + "?";
     if (kind == TypeKind::array)
         return name + "[" + (length ? std::to_string(*length) : std::string{}) + "]";
     if (kind == TypeKind::list)
@@ -201,6 +215,10 @@ bool Type::operator==(const Type &other) const noexcept {
 }
 
 std::string type_code(const Type &type) {
+    if (type.is_nullable()) {
+        const auto code = type_code(type.element_type());
+        return "__axiom_nullable_" + std::to_string(code.size()) + "_" + code;
+    }
     if (type.is_fhandle()) {
         std::string result = "q";
         for (const auto &item : type.signature) {
@@ -245,6 +263,7 @@ std::string type_code(const Type &type) {
     case TypeKind::handle:
     case TypeKind::container:
     case TypeKind::fhandle:
+    case TypeKind::nullable:
         break;
     }
     throw SourceError("unsupported symbol type: " + type.display());
@@ -290,8 +309,8 @@ std::string ast_function_symbol(const FunctionAst &function) {
 
 namespace {
 bool contains_generic(const Type &type) {
-    return type.is_generic() ||
-           ((type.is_array() || type.is_handle()) && contains_generic(type.element_type()));
+    return type.is_generic() || ((type.is_array() || type.is_handle() || type.is_nullable()) &&
+                                 contains_generic(type.element_type()));
 }
 
 std::optional<std::string_view> binary_operator_spelling(std::string_view name) {
@@ -780,12 +799,15 @@ void install_core(ModuleAst &module) {
     auto core =
         Parser(
             Lexer(
-                "class Error{value message:override str;func init:public void(str message){self.message=message;return;}}")
+                "class Error{value message:override str;func init:public void(str message){self.message=message;return;}}"
+                "class NullReferenceException{extends Error;func init:public void(str message){self.message=message;return;}}")
                 .scan())
             .parse();
-    core.spaces.front().methods.front().native_name = "Error.init";
-    core.spaces.front().methods.front().body.clear();
-    module.spaces.push_back(std::move(core.spaces.front()));
+    for (auto &space : core.spaces) {
+        space.methods.front().native_name = "Error.init";
+        space.methods.front().body.clear();
+        module.spaces.push_back(std::move(space));
+    }
 }
 } // namespace
 
@@ -985,6 +1007,8 @@ const Token &Parser::expect(std::string_view s) {
 std::string Parser::identifier() {
     if (tokens_[current_].kind != TokenKind::identifier)
         error("expected identifier");
+    if (tokens_[current_].text == "None" || tokens_[current_].text.starts_with("__axiom_nullable_"))
+        error("reserved identifier");
     return tokens_[current_++].text;
 }
 
@@ -1113,6 +1137,8 @@ Type Parser::type() {
         expect("]");
         result = Type::array(std::move(result), static_cast<std::uint32_t>(raw));
     }
+    if (accept("?"))
+        result = Type::nullable(std::move(result));
     return result;
 }
 
@@ -1847,6 +1873,8 @@ ExprPtr Parser::primary() {
             auto e = std::make_unique<LiteralExpr>();
             e->value = token.text == "true";
             result = std::move(e);
+        } else if (token.text == "None") {
+            result = std::make_unique<NoneExpr>();
         } else if (token.text == "null") {
             auto e = std::make_unique<NullExpr>();
             if (accept(":"))
@@ -2042,6 +2070,8 @@ ExprPtr Parser::init_list() {
 
 namespace {
 Type substitute_generic(const Type &type, const Type &concrete) {
+    if (type.is_nullable())
+        return Type::nullable(substitute_generic(type.element_type(), concrete));
     if (type.is_generic())
         return concrete;
     if (type.kind == TypeKind::array && contains_generic(type.element_type()))
@@ -2054,6 +2084,8 @@ Type substitute_generic(const Type &type, const Type &concrete) {
 }
 
 bool generic_accepts(const Type &generic, const Type &concrete) {
+    if (concrete.name == "$None")
+        return false;
     if (!contains_generic(generic))
         return generic == concrete;
     if (generic.is_generic())
@@ -2068,6 +2100,8 @@ bool generic_accepts(const Type &generic, const Type &concrete) {
 }
 
 bool bind_generic(const Type &pattern, const Type &actual, std::optional<Type> &binding) {
+    if (actual.name == "$None")
+        return false;
     if (pattern.is_generic()) {
         if (!generic_accepts(pattern, actual))
             return false;
@@ -2088,7 +2122,14 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr) {
     if (!source)
         return {};
     ExprPtr result;
-    if (auto *literal = dynamic_cast<const LiteralExpr *>(source)) {
+    if (dynamic_cast<const NoneExpr *>(source)) {
+        result = std::make_unique<NoneExpr>();
+    } else if (auto *read = dynamic_cast<const NullableReadExpr *>(source)) {
+        auto node = std::make_unique<NullableReadExpr>();
+        node->value = clone_expression(read->value.get(), concrete);
+        node->presence = read->presence;
+        result = std::move(node);
+    } else if (auto *literal = dynamic_cast<const LiteralExpr *>(source)) {
         auto node = std::make_unique<LiteralExpr>();
         node->value = literal->value;
         node->object_string = literal->object_string;
@@ -2123,6 +2164,8 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr) {
         node->resolved_symbol = binary->resolved_symbol;
         node->overloaded = binary->overloaded;
         node->receiver_right = binary->receiver_right;
+        node->nullable_equality = binary->nullable_equality;
+        node->none_test = binary->none_test;
         node->left = clone_expression(binary->left.get(), concrete);
         node->right = clone_expression(binary->right.get(), concrete);
         result = std::move(node);
@@ -2455,6 +2498,13 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
     };
     const auto list_enabled = spaces.contains("List") && spaces.at("List")->list_template;
     std::function<bool(const Type &)> known_type = [&](const Type &type) {
+        if (type.is_nullable()) {
+            const auto base = type.element_type();
+            if (base.is_custom() && spaces.contains(base.name) && spaces.at(base.name)->non_type &&
+                !spaces.at(base.name)->enumeration)
+                return false;
+            return known_type(base);
+        }
         if (type.is_fhandle())
             return !type.signature.empty() &&
                    std::all_of(type.signature.begin(), type.signature.end(), known_type);
@@ -2576,6 +2626,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                      next_static_slot++);
     }
     std::function<Type(Expr &)> initializer_type = [&](Expr &e) -> Type {
+        if (dynamic_cast<NoneExpr *>(&e))
+            return e.inferred = Type::custom("$None");
         if (auto *literal = dynamic_cast<LiteralExpr *>(&e)) {
             if (std::holds_alternative<std::int64_t>(literal->value))
                 return e.inferred = Type::integer;
@@ -2614,6 +2666,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         throw SourceError("initializer must be a self-contained expression");
     };
     auto container_accepts_concrete = [](const Type &target, const Type &actual) {
+        if (target.is_nullable())
+            return actual == target.element_type() || actual.name == "$None";
         return target.is_container() && actual != Type::void_type && !actual.is_handle() &&
                !actual.is_container() &&
                (target.allowed_types.empty() ||
@@ -3126,6 +3180,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         auto accepts_type = [](const Type &expected, const Type &actual) {
             if (expected == actual)
                 return true;
+            if (expected.is_nullable())
+                return actual == expected.element_type() || actual.name == "$None";
+            if (actual.is_nullable() || actual.name == "$None")
+                return false;
             if (!expected.is_container() || actual == Type::void_type || actual.is_handle())
                 return false;
             if (actual.is_container()) {
@@ -3183,6 +3241,33 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (expected.is_generic())
                         return false;
                 }
+            if (!candidate.generic_template) {
+                // An exact signature takes precedence over lifting T arguments to T?.
+                bool lifted{};
+                for (std::size_t n = 0; n < arguments.size(); ++n)
+                    if (!dynamic_cast<NullExpr *>(arguments[n].get()) &&
+                        candidate.parameters[n].type.is_nullable() &&
+                        expr(*arguments[n]) == candidate.parameters[n].type.element_type())
+                        lifted = true;
+                if (lifted) {
+                    auto exact = [&](const FunctionAst &other) {
+                        if (&other == &candidate || other.name != candidate.name ||
+                            other.origin != candidate.origin || other.generic_template ||
+                            other.parameters.size() != arguments.size())
+                            return false;
+                        for (std::size_t n = 0; n < arguments.size(); ++n)
+                            if (dynamic_cast<NullExpr *>(arguments[n].get()) ||
+                                other.parameters[n].type != expr(*arguments[n]))
+                                return false;
+                        return true;
+                    };
+                    const auto &family = candidate.owner.empty()
+                                             ? module.functions
+                                             : spaces.at(candidate.owner)->methods;
+                    if (std::any_of(family.begin(), family.end(), exact))
+                        return false;
+                }
+            }
             return true;
         };
         auto overload_message = [&](const std::string &name, std::vector<ExprPtr> &arguments,
@@ -3221,10 +3306,43 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     auto expected = candidate.generic_template
                                         ? specialized_parameter(candidate, n, *bindings)
                                         : candidate.parameters[n].type;
-                    resolve_null(*null_value, expected);
+                    resolve_null(*null_value,
+                                 expected.is_nullable() ? expected.element_type() : expected);
                 }
         };
+        auto checked_read = [&](ExprPtr &value) -> Type {
+            auto type = expr(*value);
+            if (!type.is_nullable())
+                return type;
+            auto read = std::make_unique<NullableReadExpr>();
+            read->line = value->line;
+            read->column = value->column;
+            read->inferred = type.element_type();
+            read->value = std::move(value);
+            value = std::move(read);
+            return value->inferred;
+        };
+        auto nullable_name = [](Expr *value) -> NameExpr * {
+            while (value) {
+                if (auto *read = dynamic_cast<NullableReadExpr *>(value))
+                    value = read->value.get();
+                else if (auto *member = dynamic_cast<MemberExpr *>(value);
+                         member && member->name == "value" && member->value->inferred.is_nullable())
+                    value = member->value.get();
+                else
+                    return dynamic_cast<NameExpr *>(value);
+            }
+            return nullptr;
+        };
         expr = [&](Expr &e) -> Type {
+            if (dynamic_cast<NoneExpr *>(&e))
+                return e.inferred = Type::custom("$None");
+            if (auto *read = dynamic_cast<NullableReadExpr *>(&e)) {
+                auto type = expr(*read->value);
+                if (!type.is_nullable())
+                    throw SourceError("checked read requires nullable type", e.line, e.column);
+                return e.inferred = read->presence ? Type::boolean : type.element_type();
+            }
             if (auto *update = dynamic_cast<UpdateExpr *>(&e)) {
                 if (auto *name = dynamic_cast<NameExpr *>(update->target.get()))
                     shift_constants.erase(name->name);
@@ -3518,7 +3636,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     space_access = true;
                     x->receiver->inferred = owner;
                 } else
-                    owner = expr(*x->receiver);
+                    owner = checked_read(x->receiver);
                 if (owner.is_handle() && !x->scope_access) {
                     auto *name = dynamic_cast<NameExpr *>(x->receiver.get());
                     if (!name || !handle_operators.contains(name->name))
@@ -3586,7 +3704,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     return e.inferred = Type::integer;
                 }
                 const auto mutable_list = [&]() {
-                    if (auto *name = dynamic_cast<NameExpr *>(x->receiver.get());
+                    if (auto *name = nullable_name(x->receiver.get());
                         name &&
                         (name->global || (env.contains(name->name) && env.at(name->name).second)))
                         throw SourceError("cannot mutate const List: " + name->name);
@@ -3605,7 +3723,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                     actual = Type::byte;
                                 }
                     }
-                    if (actual != element)
+                    if (!accepts_type(element, actual))
                         throw SourceError("List.new element type mismatch");
                     x->resolved_symbol = "$list.new";
                     return e.inferred = Type::integer;
@@ -3711,7 +3829,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                            Type::array(element, static_cast<std::uint32_t>(cast_17->values.size()));
             }
             if (auto *x = dynamic_cast<IndexExpr *>(&e)) {
-                auto container = expr(*x->value), index_type = expr(*x->index);
+                auto container = checked_read(x->value), index_type = checked_read(x->index);
                 FunctionAst *selected{};
                 SpaceAst *selected_owner{};
                 std::optional<GenericBindings> selected_binding;
@@ -3810,7 +3928,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                            standard_string ? Type::custom("string") : container.element_type();
             }
             if (auto *cast_19 = dynamic_cast<SizeExpr *>(&e)) {
-                if (!expr(*cast_19->value).is_array())
+                if (!checked_read(cast_19->value).is_array())
                     throw SourceError("size() requires an array");
                 return e.inferred = Type::integer;
             }
@@ -3839,6 +3957,14 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     x->value->inferred = owner;
                 } else
                     owner = expr(*x->value);
+                if (owner.is_nullable()) {
+                    if (!x->scope_access && (x->name == "value" || x->name == "has_value")) {
+                        x->member_index = x->name == "value" ? 1u : 0u;
+                        return e.inferred =
+                                   x->name == "value" ? owner.element_type() : Type::boolean;
+                    }
+                    owner = checked_read(x->value);
+                }
                 if (owner.is_container()) {
                     if (x->scope_access)
                         throw SourceError("container.type requires instance access");
@@ -3895,6 +4021,26 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             auto *cast_20 = dynamic_cast<BinaryExpr *>(&e);
             auto l = expr(*cast_20->left), r = expr(*cast_20->right);
+            const bool equality = cast_20->op == "==" || cast_20->op == "!=";
+            const bool left_none = dynamic_cast<NoneExpr *>(cast_20->left.get()) != nullptr;
+            const bool right_none = dynamic_cast<NoneExpr *>(cast_20->right.get()) != nullptr;
+            if (left_none || right_none) {
+                if (!equality || (left_none && !r.is_nullable()) ||
+                    (right_none && !l.is_nullable()))
+                    throw SourceError("None requires a nullable contextual type", e.line, e.column);
+                cast_20->none_test = true;
+                return e.inferred = Type::boolean;
+            }
+            if (equality && (l.is_nullable() || r.is_nullable())) {
+                const auto left_type = l.is_nullable() ? l.element_type() : l;
+                const auto right_type = r.is_nullable() ? r.element_type() : r;
+                if (left_type != right_type)
+                    throw SourceError("nullable equality requires matching value types", e.line,
+                                      e.column);
+                cast_20->nullable_equality = true;
+            }
+            l = checked_read(cast_20->left);
+            r = checked_read(cast_20->right);
             auto binary_error = [&](std::string message) -> Type {
                 std::string context = f.owner.empty() ? f.name : f.owner + "." + f.name;
                 if (f.generic_binding) {
@@ -4212,18 +4358,27 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                                                    Expr &source) {
             if (auto *address = dynamic_cast<NameExpr *>(&source);
                 address && address->function_address) {
-                if (!target.is_fhandle())
+                const auto expected = target.is_nullable() ? target.element_type() : target;
+                if (!expected.is_fhandle())
                     throw SourceError("function address requires fhandle type");
-                resolve_address(*address, &target);
+                resolve_address(*address, &expected);
                 return true;
             }
             if (auto *null_value = dynamic_cast<NullExpr *>(&source)) {
-                resolve_null(*null_value, target);
+                resolve_null(*null_value, target.is_nullable() ? target.element_type() : target);
                 return true;
             }
             const auto actual = expr(source);
             if (actual == target)
                 return true;
+            if (target.is_nullable()) {
+                if (dynamic_cast<NoneExpr *>(&source))
+                    return true;
+                return target.element_type() == Type::byte ? assignable(Type::byte, source)
+                                                           : actual == target.element_type();
+            }
+            if (actual.is_nullable() || dynamic_cast<NoneExpr *>(&source))
+                return false;
             if (target.is_container()) {
                 if (actual == Type::void_type || actual.is_handle())
                     return false;
@@ -4314,6 +4469,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (member->container_type) {
                     throw SourceError("container.type is read-only");
                 }
+                if (member->value->inferred.is_nullable())
+                    throw SourceError("nullable properties are read-only");
                 auto found = visible_member(*spaces.at(member->value->inferred.name), member->name);
                 if (found && found->second->constant) {
                     throw SourceError("cannot assign const member: " + member->name);
@@ -4321,7 +4478,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return type;
             }
             if (auto *index = dynamic_cast<IndexExpr *>(&target)) {
-                const auto container = expr(*index->value);
+                const auto container = checked_read(index->value);
                 if (!container.is_array()) {
                     throw SourceError("index update requires an array or List");
                 }
@@ -4524,16 +4681,18 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                 throw SourceError("Error.message is read-only inside catch");
                             if (member->container_type)
                                 throw SourceError("container.type is read-only");
+                            if (member->value->inferred.is_nullable())
+                                throw SourceError("nullable properties are read-only");
                             auto owner = member->value->inferred;
                             auto layout = visible_member(*spaces.at(owner.name), member->name);
                             if (layout && layout->second->constant)
                                 throw SourceError("cannot assign const member: " + owner.name +
                                                   "." + member->name);
                         } else if (auto *index = dynamic_cast<IndexExpr *>(x->target.get())) {
-                            auto container = expr(*index->value);
+                            auto container = checked_read(index->value);
                             if (!container.is_array())
                                 throw SourceError("index assignment requires an array");
-                            if (auto *const_name = dynamic_cast<NameExpr *>(index->value.get());
+                            if (auto *const_name = nullable_name(index->value.get());
                                 const_name &&
                                 (const_name->global || (env.contains(const_name->name) &&
                                                         env.at(const_name->name).second)))
@@ -4709,7 +4868,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         };
                         inspect_condition(*cast_27->condition);
                         if (logical_condition && !type_query) {
-                            if (expr(*cast_27->condition) != Type::boolean)
+                            if (checked_read(cast_27->condition) != Type::boolean)
                                 throw SourceError("compif condition must be bool");
                             compile_time.additional_functions(generated);
                             CompileTimeEngine::Environment constants;
@@ -4740,7 +4899,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         stmts(cast_27->selected ? cast_27->then_body : cast_27->else_body,
                               loop_depth, switch_depth);
                     } else if (auto *cast_28 = dynamic_cast<IfStmt *>(s.get())) {
-                        if (expr(*cast_28->condition) != Type::boolean)
+                        if (checked_read(cast_28->condition) != Type::boolean)
                             throw SourceError("if condition must be bool");
                         auto before = initialized;
                         auto before_arrays = array_initialized;
@@ -4763,7 +4922,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                 for (std::size_t index = 0; index < state.size(); ++index)
                                     state[index] = state[index] && then_arrays[name][index];
                     } else if (auto *cast_29 = dynamic_cast<WhileStmt *>(s.get())) {
-                        if (expr(*cast_29->condition) != Type::boolean)
+                        if (checked_read(cast_29->condition) != Type::boolean)
                             throw SourceError("while condition must be bool");
                         auto before = initialized;
                         auto before_arrays = array_initialized;
@@ -5012,6 +5171,10 @@ std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytec
 void optimize_expression(ExprPtr &expression, ConstantEnvironment &constants) {
     if (!expression)
         return;
+    if (auto *read = dynamic_cast<NullableReadExpr *>(expression.get())) {
+        optimize_expression(read->value, constants);
+        return;
+    }
     if (dynamic_cast<NullExpr *>(expression.get()))
         return;
     if (auto *update = dynamic_cast<UpdateExpr *>(expression.get())) {
@@ -5037,7 +5200,7 @@ void optimize_expression(ExprPtr &expression, ConstantEnvironment &constants) {
     if (auto *binary = dynamic_cast<BinaryExpr *>(expression.get())) {
         optimize_expression(binary->left, constants);
         optimize_expression(binary->right, constants);
-        if (binary->overloaded)
+        if (binary->overloaded || binary->none_test || binary->nullable_equality)
             return;
         if ((binary->op == "==" || binary->op == "!=") &&
             binary->left->inferred != binary->right->inferred) {
@@ -5101,7 +5264,7 @@ void optimize_statements(std::vector<StmtPtr> &body, ConstantEnvironment &consta
     for (auto &statement : body) {
         if (auto *cast_41 = dynamic_cast<VariableStmt *>(statement.get())) {
             optimize_expression(cast_41->initializer, constants);
-            if (cast_41->constant)
+            if (cast_41->constant && !cast_41->type.is_nullable())
                 if (auto *literal = dynamic_cast<LiteralExpr *>(cast_41->initializer.get()))
                     constants[cast_41->name] = literal->value;
         } else if (auto *cast_42 = dynamic_cast<FreeStmt *>(statement.get()))
@@ -5254,6 +5417,10 @@ void simplify_control_flow(std::vector<StmtPtr> &body) {
 void collect_reads(const Expr *expression, std::unordered_set<std::string> &reads) {
     if (!expression)
         return;
+    if (auto *read = dynamic_cast<const NullableReadExpr *>(expression)) {
+        collect_reads(read->value.get(), reads);
+        return;
+    }
     if (auto *update = dynamic_cast<const UpdateExpr *>(expression)) {
         collect_reads(update->target.get(), reads);
         collect_reads(update->calculation->right.get(), reads);
@@ -5489,7 +5656,9 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             called_symbols.insert(address->resolved_symbol);
             return;
         }
-        if (auto *update = dynamic_cast<const UpdateExpr *>(expression)) {
+        if (auto *read = dynamic_cast<const NullableReadExpr *>(expression)) {
+            find_calls(read->value.get());
+        } else if (auto *update = dynamic_cast<const UpdateExpr *>(expression)) {
             find_calls(update->target.get());
             find_calls(update->calculation.get());
         } else if (auto *cast_82 = dynamic_cast<const LiteralExpr *>(expression)) {
@@ -5645,6 +5814,20 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         return symbol + '\x1f' + origin;
     };
     std::unordered_map<std::string, std::uint32_t> fn_index;
+    std::function<void(const Type &)> retain_nullable_type = [&](const Type &type) {
+        if (type.is_nullable())
+            out.strings.push_back(type_code(type));
+        if (type.is_nullable() || type.is_array() || type.is_handle())
+            retain_nullable_type(type.element_type());
+        if (type.is_fhandle())
+            for (const auto &item : type.signature)
+                retain_nullable_type(item);
+    };
+    for (const auto *unit : units) {
+        retain_nullable_type(unit->result);
+        for (const auto &parameter : unit->parameters)
+            retain_nullable_type(parameter.type);
+    }
     for (std::uint32_t index = 0; index < units.size(); ++index) {
         auto &function = *units[index];
         auto symbol = ast_function_symbol(function);
@@ -5823,6 +6006,13 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             inline_call(callee, arguments, receiver.get());
         };
         expr = [&](Expr &e) {
+            if (auto *read = dynamic_cast<NullableReadExpr *>(&e)) {
+                expr(*read->value);
+                out.code.push_back({bytecode::OpCode::load_member, 0, 0, read->presence ? 0u : 1u});
+                return;
+            }
+            if (dynamic_cast<NoneExpr *>(&e))
+                throw SourceError("None requires a nullable contextual type", e.line, e.column);
             struct ExpressionDebugScope {
                 bytecode::Program &program;
                 const FunctionAst &function;
@@ -6076,7 +6266,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 }
                 if (cast_109->resolved_symbol == "$list.new") {
                     expr(*cast_109->receiver);
-                    expr(*cast_109->arguments.front());
+                    expr_for_target(*cast_109->arguments.front(),
+                                    cast_109->receiver->inferred.element_type());
                     out.code.push_back({bytecode::OpCode::list_new});
                     return;
                 }
@@ -6180,6 +6371,79 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 return;
             }
             auto *cast_114 = dynamic_cast<BinaryExpr *>(&e);
+            if (cast_114->none_test) {
+                auto &value = dynamic_cast<NoneExpr *>(cast_114->left.get()) ? cast_114->right
+                                                                             : cast_114->left;
+                expr(*value);
+                out.code.push_back({bytecode::OpCode::load_member, 0, 0, 0});
+                out.constants.emplace_back(cast_114->op == "!=");
+                out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                    static_cast<std::uint32_t>(out.constants.size() - 1)});
+                out.code.push_back({bytecode::OpCode::equal});
+                return;
+            }
+            if (cast_114->nullable_equality) {
+                // Evaluate each operand once, before testing either presence bit.
+                std::array<std::uint32_t, 2> slots{};
+                std::array<ExprPtr *, 2> operands{&cast_114->left, &cast_114->right};
+                std::vector<std::pair<ExprPtr *, ExprPtr>> saved;
+                for (std::size_t index = 0; index < 2; ++index) {
+                    auto *read = dynamic_cast<NullableReadExpr *>(operands[index]->get());
+                    auto &value = read ? read->value : *operands[index];
+                    const auto type = read ? value->inferred : Type::nullable(value->inferred);
+                    expr_for_target(*value, type);
+                    slots[index] = temporary_slot();
+                    out.code.push_back({bytecode::OpCode::SLCL, 0, 0, slots[index]});
+                    auto name = std::make_unique<NameExpr>();
+                    name->name = "$update" + std::to_string(slots[index]);
+                    name->inferred = type;
+                    saved.emplace_back(&value, std::move(value));
+                    if (read)
+                        value = std::move(name);
+                    else {
+                        auto checked = std::make_unique<NullableReadExpr>();
+                        checked->inferred = type.element_type();
+                        checked->value = std::move(name);
+                        value = std::move(checked);
+                    }
+                }
+                auto presence = [&](std::size_t index) {
+                    out.code.push_back({bytecode::OpCode::LLCL, 0, 0, slots[index]});
+                    out.code.push_back({bytecode::OpCode::load_member, 0, 0, 0});
+                };
+                presence(0);
+                presence(1);
+                out.code.push_back({bytecode::OpCode::equal});
+                const auto same = out.code.size();
+                out.code.push_back({bytecode::OpCode::BR});
+                out.code[same].a = static_cast<std::uint32_t>(out.code.size());
+                presence(0);
+                const auto present = out.code.size();
+                out.code.push_back({bytecode::OpCode::BR});
+                out.code[present].a = static_cast<std::uint32_t>(out.code.size());
+                cast_114->nullable_equality = false;
+                expr(e);
+                cast_114->nullable_equality = true;
+                const auto end_value = out.code.size();
+                out.code.push_back({bytecode::OpCode::jump});
+                out.code[present].b = static_cast<std::uint32_t>(out.code.size());
+                out.constants.emplace_back(cast_114->op == "==");
+                out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                    static_cast<std::uint32_t>(out.constants.size() - 1)});
+                const auto end_empty = out.code.size();
+                out.code.push_back({bytecode::OpCode::jump});
+                out.code[same].b = static_cast<std::uint32_t>(out.code.size());
+                out.constants.emplace_back(cast_114->op == "!=");
+                out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                    static_cast<std::uint32_t>(out.constants.size() - 1)});
+                const auto end = static_cast<std::uint32_t>(out.code.size());
+                out.code.push_back({bytecode::OpCode::nop});
+                out.code[end_value].a = end;
+                out.code[end_empty].a = end;
+                for (auto &entry : saved)
+                    *entry.first = std::move(entry.second);
+                return;
+            }
             if (cast_114->overloaded) {
                 if (is_unary_expression(cast_114->op)) {
                     expr(*cast_114->left);
@@ -6283,6 +6547,54 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             out.code.push_back({ops.at(cast_114->op)});
         };
         expr_for_target = [&](Expr &e, const Type &target) {
+            if (target.is_nullable() && !e.inferred.is_nullable()) {
+                const bool none = dynamic_cast<NoneExpr *>(&e) != nullptr;
+                const auto payload = temporary_slot();
+                if (!none) {
+                    expr(e);
+                    out.code.push_back({bytecode::OpCode::SLCL, 0, 0, payload});
+                }
+                const auto box = temporary_slot();
+                out.code.push_back(
+                    {bytecode::OpCode::new_object, 0, 0, intern_string(type_code(target)), 2});
+                out.code.push_back({bytecode::OpCode::SLCL, 0, 0, box});
+                out.code.push_back({bytecode::OpCode::LLCL, 0, 0, box});
+                out.constants.emplace_back(!none);
+                out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                    static_cast<std::uint32_t>(out.constants.size() - 1)});
+                out.code.push_back({bytecode::OpCode::store_member, 0, 0, 0});
+                out.code.push_back({bytecode::OpCode::pop});
+                out.code.push_back({bytecode::OpCode::LLCL, 0, 0, box});
+                if (!none)
+                    out.code.push_back({bytecode::OpCode::LLCL, 0, 0, payload});
+                else {
+                    // A typed placeholder keeps native member inference independent of None.
+                    auto base = target.element_type();
+                    if (base.is_custom() || base.is_container())
+                        out.code.push_back(
+                            {bytecode::OpCode::new_object, 0, 0, intern_string(base.name), 0});
+                    else if (base.is_fhandle())
+                        out.code.push_back({bytecode::OpCode::function_ref, 0, 0, 0});
+                    else if (base.is_array())
+                        out.code.push_back(typed_array(out, base.element_type(), 0));
+                    else {
+                        if (base == Type::floating)
+                            out.constants.emplace_back(0.0);
+                        else if (base == Type::boolean)
+                            out.constants.emplace_back(false);
+                        else if (base == Type::string)
+                            out.constants.emplace_back(std::string{});
+                        else
+                            out.constants.emplace_back(std::int64_t{0});
+                        out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                            static_cast<std::uint32_t>(out.constants.size() - 1)});
+                    }
+                }
+                out.code.push_back({bytecode::OpCode::store_member, 0, 0, 1});
+                out.code.push_back({bytecode::OpCode::pop});
+                out.code.push_back({bytecode::OpCode::LLCL, 0, 0, box});
+                return;
+            }
             expr(e);
             if (target.is_container() && !e.inferred.is_container())
                 out.code.push_back(
@@ -6290,7 +6602,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         };
         std::function<void(Expr &, std::uint32_t, const Type &)> expr_to_local =
             [&](Expr &e, std::uint32_t target, const Type &target_type) {
-                if (target_type.is_container() && !e.inferred.is_container()) {
+                if ((target_type.is_nullable() && !e.inferred.is_nullable()) ||
+                    (target_type.is_container() && !e.inferred.is_container())) {
                     expr_for_target(e, target_type);
                     out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
                     return;
@@ -6323,7 +6636,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         if (!callee->inline_function &&
                             std::none_of(callee->parameters.begin(), callee->parameters.end(),
                                          [](const Parameter &p) {
-                                             return p.type.is_container();
+                                             return p.type.is_container() || p.type.is_nullable();
                                          })) {
                             for (auto &argument : cast_116->arguments)
                                 expr(*argument);
@@ -6340,7 +6653,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         if (!callee->inline_function &&
                             std::none_of(callee->parameters.begin(), callee->parameters.end(),
                                          [](const Parameter &p) {
-                                             return p.type.is_container();
+                                             return p.type.is_container() || p.type.is_nullable();
                                          })) {
                             if (!cast_117->static_call)
                                 expr(*cast_117->receiver);
@@ -6805,6 +7118,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             out.minor = std::max<std::uint16_t>(out.minor, 5);
         }
     }
+    if (std::any_of(out.strings.begin(), out.strings.end(), [](const auto &name) {
+            return name.starts_with("__axiom_nullable_");
+        }))
+        out.minor = 9;
     const bool debug_requested =
         !out.debug_records.empty() ||
         std::any_of(units.begin(), units.end(), [](const FunctionAst *fn) {
@@ -8059,6 +8376,15 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             }
             case bytecode::OpCode::load_member: {
                 auto object = object_of(pop());
+                if (i.a == 1 && object->type_name.starts_with("__axiom_nullable_") &&
+                    object->members.size() == 2 && !std::get<bool>(object->members.front())) {
+                    auto error = std::make_shared<ObjectValue>();
+                    error->type_name = "NullReferenceException";
+                    error->base_types.push_back("Error");
+                    error->members.emplace_back(std::string("cannot use None as a value"));
+                    throw SourceError("NullReferenceException: cannot use None as a value", 0, 0,
+                                      std::move(error));
+                }
                 if (i.a >= object->members.size())
                     throw SourceError("object member index out of bounds");
                 if (std::holds_alternative<std::monostate>(object->members[i.a]))
@@ -8617,6 +8943,8 @@ std::vector<std::string> split_type_list(const std::string &text) {
 }
 
 Type symbol_type(std::string text) {
+    if (text.ends_with("?"))
+        return Type::nullable(symbol_type(text.substr(0, text.size() - 1)));
     if (text.starts_with("fhandle<") && text.ends_with(">")) {
         std::vector<Type> signature;
         for (auto &item : split_type_list(text.substr(8, text.size() - 9)))
@@ -8704,6 +9032,8 @@ std::string unhex_text(std::string_view value) {
 }
 
 std::string global_literal(const GlobalAst &global) {
+    if (dynamic_cast<NoneExpr *>(global.initializer.get()))
+        return "n:";
     auto *literal = dynamic_cast<LiteralExpr *>(global.initializer.get());
     if (!literal)
         throw SourceError("exported global const initializer must be a literal: " + global.name,
@@ -8775,6 +9105,13 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
             global.origin = origin;
             global.type = symbol_type(fields[3]);
             global.constant = true;
+            if (metadata[1] == "n:") {
+                if (!global.type.is_nullable())
+                    throw SourceError("None global requires nullable type: " + global.name);
+                global.initializer = std::make_unique<NoneExpr>();
+                module.globals.push_back(std::move(global));
+                continue;
+            }
             auto literal = std::make_unique<LiteralExpr>();
             auto payload = metadata[1].substr(2);
             switch (metadata[1][0]) {

@@ -90,7 +90,7 @@ func main:
 
 ` .axasm 1 ` 的文本格式版本与 ` .program 1 7 ` 的 AXBIN 版本是两件事，
 它们也都不等于 SDK 的 1.11.0 等发行版本。
-当前 AXBIN 校验支持 1.2 到 1.8，实际指令必须满足对应版本要求；
+当前 AXBIN 校验支持 1.2 到 1.9，实际指令必须满足对应版本要求；
 例如移位指令需要 1.7，不能只把 7 改成较小数字来“降级”程序。
 
 flags 不是函数的 flags，也不是指令的 flags；` --library ` 也不表示这里必须填 1。
@@ -265,6 +265,9 @@ axbin-as --lib identity.axasm -o identity.axbin
 * - 12
   - fhandle
   - q 开头、z 结尾，中间保存签名中各类型编码的长度和内容。
+* - 13
+  - 可空类型 T?
+  - __axiom_nullable_ 加基础编码长度、下划线和基础编码；例如 int? 为 __axiom_nullable_1_i。
 
 数字编号只说明类型大类，不包含所有类型信息。
 例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，

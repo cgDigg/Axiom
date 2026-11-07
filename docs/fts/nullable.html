@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>可空类型与 None</h2>
+<h3>声明与单向转换</h3>
+<p>在类型后加 <code>?</code> 表示可空，例如 <code>int?</code>、<code>string?</code>、<code>List&lt;int&gt;?</code>。<br>
+局部变量、成员、全局常量、形参和返回值均使用同一套类型检查。<br>
+<code>None</code> 是空值字面量，不是类型，也不是现有的 <code>null</code> 操作符。</p>
+<pre><code>func find:int?(found:bool) {
+    if found; { return 42; }
+    return None;
+}
+
+func main:int() {
+    value result:int? = find(true);
+    if result != None; { return result.value; }
+    return 0;
+}</code></pre>
+<p>允许 <code>T -&gt; T?</code>、<code>T? -&gt; T?</code> 和 <code>None -&gt; T?</code>。不允许<br>
+<code>T? -&gt; T</code>、<code>None -&gt; T</code> 或不同基础类型之间的转换。<br>
+这些规则也适用于函数实参、返回值和成员赋值。示例：</p>
+<pre><code>value a:int? = 42;
+value b:int? = None;
+// value c:int = a;     // 编译错误，即使 a 当前有值
+// value d:int = None;  // 编译错误
+// value e:float? = a;  // 编译错误</code></pre>
+<p><code>void?</code>、重复的 <code>int??</code> 和 <code>handle&lt;int&gt;?</code> 不合法；后者避免绕过<br>
+handle 的所有权与写权限规则。可空声明仍须初始化，未初始化变量不等于 None。<br>
+<code>List&lt;int?&gt;</code> 的元素可以为空；<code>List&lt;int&gt;?</code> 表示整个列表可以为空。</p>
+<h3>检查、读取和运算</h3>
+<p><code>x == None</code>、<code>x != None</code> 和 <code>x.has_value</code> 只检查是否有值，不会解引用。<br>
+同一基础类型的可空值可以比较：两个空值相等，一个空值和一个实值不等；<br>
+都有值时使用原有的相等运算（包括匹配的重载）。比较的两侧各求值一次。</p>
+<p><code>value</code> 和 <code>has_value</code> 是只读属性。<code>x.value</code> 显式读取基础类型的值，并在运行时检查 None。<br>
+算术、位运算、逻辑运算、下标和实例成员访问会先进行同样的检查，<br>
+然后按基础类型的规则计算；运算结果采用原来的结果类型。<br>
+例如 <code>int? + int</code> 成功时返回 <code>int</code>，空值不会默认为零。<br>
+<code>if x != None</code> 不会改变变量的声明类型，向非可空参数传值时应显式使用 <code>x.value</code>。<br>
+可空数值的自增与复合赋值目前仍按原有的目标类型要求检查，使用<br>
+<code>x = x + 1</code> 可明确表达检查、计算和重新赋值。</p>
+<pre><code>func main:int() {
+    value x:int? = None;
+    try {
+        return x + 1;
+    } catch(NullReferenceException) {
+        // 与其他 catch 一样，错误信息统一从 Error.message 读取。
+        return 0;
+    }
+}</code></pre>
+<p><code>NullReferenceException</code> 是内置 <code>Error</code> 子类，VM 与混合 JIT 可以按类型捕获。<br>
+原生 AOT 的非空路径使用原生指令；空值路径输出 <code>NullReferenceException</code> 并以失败码退出。<br>
+原生 AOT 沿用现有的异常展开限制，不提供 VM 的类型化 catch；<br>
+不能把原生退出当作可以继续执行的异常处理。<code>-O</code> 仍保留空值检查。<br>
+严格 <code>--just-jit</code> 沿用现有的受支持指令限制，可空对象路径使用普通或混合执行模式。</p>
+<h3>与 null、泛型和库的关系</h3>
+<p><code>null</code> 仍表示对应类型的默认值生成操作，可重载；它不代表 None。<br>
+函数签名和符号表保留 <code>?</code>，因此导入后仍会阻止可空值传入非可空形参。<br>
+<code>auto</code> 可以绑定完整的可空类型；不根据裸 <code>None</code> 推断泛型的基础类型。<br>
+动态 C ABI 接口仍只支持既有标量签名，可空值不能直接穿过该接口。</p>
+<p>可空类型的 TypeKind 编号为 <code>13</code>；符号编码为<br>
+<code>__axiom_nullable_</code> 加基础编码的长度、下划线和基础编码，<br>
+例如 <code>int?</code> 是 <code>__axiom_nullable_1_i</code>。这是编译器保留的内部名称前缀。<br>
+运行时使用独立的存在标记和值保存空值，既不占用整数的有效数值，也不混淆未初始化状态。<br>
+包含可空值的程序使用 AXBIN 1.9，旧运行器会拒绝该版本，避免把空值当成占位数据继续计算。</p>
+</body>
+</html>

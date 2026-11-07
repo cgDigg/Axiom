@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>29. 跨平台系统标准库（1.10.0） &#8212; Axiom  documentation</title>
+    <title>30. 跨平台系统标准库（1.10.0） &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="30. 路径标准库 pathlib" href="pathlib.html" />
-    <link rel="prev" title="28. 实体标准库教程" href="entity-standard-library.html" />
+    <link rel="next" title="31. 路径标准库 pathlib" href="pathlib.html" />
+    <link rel="prev" title="29. 实体标准库教程" href="entity-standard-library.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,7 +34,7 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">29. </span>跨平台系统标准库（1.10.0）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">30. </span>跨平台系统标准库（1.10.0）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本版本将 C++ 实体类型、系统功能和 AOT 原生标准库实现统一为一个共享库：
 Windows 为 <code class="docutils literal notranslate"><span class="pre">AxiomStd.dll</span></code>，Linux 为 <code class="docutils literal notranslate"><span class="pre">libAxiomStd.so</span></code>，macOS 为 <code class="docutils literal notranslate"><span class="pre">libAxiomStd.dylib</span></code>。
 不再单独构建 <code class="docutils literal notranslate"><span class="pre">AxiomNative</span></code> 或 <code class="docutils literal notranslate"><span class="pre">AxiomSystem</span></code>，不提供静态标准库实现。
@@ -42,7 +42,7 @@ Windows 的 <code class="docutils literal notranslate"><span class="pre">AxiomSt
 SDK 的编译器、VM/JIT、AOT 编译过程继续使用现有 <code class="docutils literal notranslate"><span class="pre">AxiomCore</span></code> 结构。
 Axiom 封装保留在 <code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间，系统实现通过 C ABI 调用共享库。</p>
 <section id="messagebox">
-<h2><span class="section-number">29.1. </span>MessageBox<a class="headerlink" href="#messagebox" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.1. </span>MessageBox<a class="headerlink" href="#messagebox" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import system;
 func main:int(){
     value result:int=std::MessageBox("Axiom","是否继续？",3);
@@ -64,7 +64,7 @@ Linux 需要图形会话及 <code class="docutils literal notranslate"><span cla
 弹窗是同步调用，用户关闭前会阻塞当前线程；Linux 桌面工具来自用户的 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">29.2. </span>配置文件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.2. </span>配置文件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import system;
 func main:int(){
     value config:std::Config=std::Config("settings.ini");
@@ -95,7 +95,7 @@ func main:int(){
 缺失文件视为空配置，第一次写入创建文件；不会自动创建父目录。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">29.3. </span>格式和安全边界<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.3. </span>格式和安全边界<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>配置采用分节 INI，空节名代表文件开头的默认节，示例：</p>
 <div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span class="k">[app]</span>
 <span class="na">title</span><span class="o">=</span><span class="s">Axiom</span>
@@ -115,7 +115,7 @@ func main:int(){
 独立 C++ <code class="docutils literal notranslate"><span class="pre">Config</span></code> 对象需调用方自行同步；不保证断电后的目录项持久性。</p>
 </section>
 <section id="c">
-<h2><span class="section-number">29.4. </span>C++ 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.4. </span>C++ 接口<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
 <div class="highlight-cpp notranslate"><div class="highlight"><pre><span></span><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;axiom/system.hpp&gt;</span>
 <span class="n">Axiom</span><span class="o">::</span><span class="n">Std</span><span class="o">::</span><span class="n">Config</span><span class="w"> </span><span class="n">config</span><span class="p">;</span>
 <span class="n">config</span><span class="p">.</span><span class="n">load</span><span class="p">(</span><span class="s">"settings.ini"</span><span class="p">);</span>
@@ -131,7 +131,7 @@ func main:int(){
 独立构建 <code class="docutils literal notranslate"><span class="pre">stdlib</span></code> 也只生成同一个共享库；Axiom C ABI 头文件为 <code class="docutils literal notranslate"><span class="pre">AxiomStd.hpp</span></code>。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">29.5. </span>总构建与部署<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">30.5. </span>总构建与部署<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">pwsh</span> <span class="o">-File</span> <span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Jobs</span> <span class="n">8</span>
 </pre></div>
 </div>
@@ -203,48 +203,49 @@ Linux 可使用 <code class="docutils literal notranslate"><span class="pre">LD_
 <li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
 <li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">20. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">21. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">22. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">23. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">24. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">25. 动态导入与显式签名</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">26. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">27. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">28. 实体标准库教程</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">29. 跨平台系统标准库（1.10.0）</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#messagebox">29.1. MessageBox</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">29.2. 配置文件</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">29.3. 格式和安全边界</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#c">29.4. C++ 接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">29.5. 总构建与部署</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">20. 可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">21. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">22. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">23. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">24. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">25. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">29. 实体标准库教程</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">30. 跨平台系统标准库（1.10.0）</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#messagebox">30.1. MessageBox</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">30.2. 配置文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">30.3. 格式和安全边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c">30.4. C++ 接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">30.5. 总构建与部署</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">30. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">31. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">32. 独立编译标准库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="make-build.html">33. 独立 Make 构建与安装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">34. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">35. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">36. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">37. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">38. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">39. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">40. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">41. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">42. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">43. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">44. 保护栈与 C++ 原生 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">45. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">46. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">31. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">32. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">33. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">34. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">35. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">36. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">37. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">38. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">39. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">40. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">41. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">42. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">43. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">44. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">45. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">46. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">47. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="entity-standard-library.html" title="previous chapter"><span class="section-number">28. </span>实体标准库教程</a></li>
-      <li>Next: <a href="pathlib.html" title="next chapter"><span class="section-number">30. </span>路径标准库 pathlib</a></li>
+      <li>Previous: <a href="entity-standard-library.html" title="previous chapter"><span class="section-number">29. </span>实体标准库教程</a></li>
+      <li>Next: <a href="pathlib.html" title="next chapter"><span class="section-number">31. </span>路径标准库 pathlib</a></li>
   </ul></li>
 </ul>
 </div>

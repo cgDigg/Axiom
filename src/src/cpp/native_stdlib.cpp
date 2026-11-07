@@ -1211,6 +1211,11 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_compare(const Argument *args)
     });
 }
 
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_null_reference(const Argument *) noexcept {
+    std::fputs("NullReferenceException: cannot use None as a value\n", stderr);
+    std::exit(EXIT_FAILURE);
+}
+
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_string_at(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
         const auto value = text(args[0]);

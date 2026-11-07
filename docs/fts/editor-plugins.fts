@@ -1,12 +1,6 @@
 编辑器插件
 -----
 
-0.1.6 增加 .axi 接口声明文件的图标、中英名称、签名高亮与编译器检查。
-AXI 只写以分号结束的标量函数签名，不含 export 或函数体；不能直接编译、运行或 AOT。
-检查通过临时导入包装调用 Axiom SDK 1.17+，不要求库/符号存在，不执行代码或写入项目产物。
-VS Code 提供 axi-func 签名片段和 ax-import-axi 导入片段，lib_math$add 调用也有高亮。
-同名 .ax 在应用导入时优先，但不会遮蔽编辑器对 AXI 自身的检查。
-
 :: config{
 backcolor: 248,250,252
 }
@@ -44,17 +38,17 @@ VS Code
 +++++++
 
 
-0.1.5 按最新动态导入与保护栈教程增加 ` dimport ` 接口、运行时 ` import(path, alias) `、
-` @debug `、` @hot `、` @unhot `、` @like `、` @unlike ` 注解的高亮。
-` asm ` 块内识别字节码指令和命名操作数，包括保护局部槽的 ` push `/` pop `；
-块外同名标识符、字符串和注释保持原分类。
-两种编辑器均增加 ` .axasm ` 元数据、公开函数、标签与指令高亮，
-以及 ` .symbol ` 导出类别、完整符号和类型高亮；` .axbin ` 仍是二进制文件。
-这些功能不替代编译器，新语言特性的诊断需要配套版本的 SDK。
-
-VS Code 另外提供 ` ax-dimport `、` ax-import-runtime `、` ax-protect `、` ax-hot-debug `
-四个代码片段，可通过插入代码片段命令选择。
-保护片段需要放在函数内并替换为可见的 int/bool 局部变量，路径和接口签名也应按当前程序调整。
+0.1.6 补齐 ` .axi `（Axiom接口声明文件 / Axiom Interface Declaration）的文件类型、
+资源图标、签名高亮和打开/保存检查。AXI 只含以分号结束的标量函数声明，
+没有 ` export `、函数体、类、全局变量或导入语句；参数最多四个，
+参数类型为 int/float/bool/byte/str，返回值还允许 void。
+插件通过临时 AXI 副本和库模式导入包装调用真实编译器，不加载库，不写项目产物，
+不受同名源码遮蔽；错误行列对应原文件。新检查和构建回归需要 SDK 1.17+，
+旧 SDK 会提示更新或设置 ` axiom.compilerPath `。
+AXI 不能直接编译、运行或 AOT，应构建导入它的 ` .ax ` 应用。
+VS Code 增加 ` axi-func ` 声明片段和 ` ax-import-axi ` 导入片段；
+` lib_math$add ` 来源限定调用也有命名空间/函数高亮。
+Windows 文件关联注册命令现包含 AXI，保留中英名称、完整扩展名显示及原值恢复。
 
 0.1.4 使用各插件 ` resource ` 目录的 PNG/ICO 图标，覆盖插件自身及
 ` .ax `、` .axbin `、` .axasm `、` .symbol ` 文件。

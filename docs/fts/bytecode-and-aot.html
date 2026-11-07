@@ -14,7 +14,8 @@
 单目 <code>!</code> 指令使用 AXBIN 1.6（<code>BITNOT/LBITNOT</code>）。<br>
 移位指令 <code>SHL/SHR/LSHL/LSHR</code> 使用 AXBIN 1.7。<br>
 保护栈指令 <code>push local=槽</code> / <code>pop local=槽</code> 使用 AXBIN 1.8。<br>
-当前工具仍可读取 AXBIN 1.2～1.7；旧版工具不能读取 1.8，<br>
+可空值 <code>T?</code> 与 <code>None</code> 使用 AXBIN 1.9。当前工具仍可读取 AXBIN 1.2～1.8；<br>
+旧版工具不能读取超出自身支持范围的版本，<br>
 因此编译器、VM、AOT 和反汇编器需要一同更新。<br>
 可以使用反汇编器检查函数和指令：</p>
 <pre><code>src\dist\bin\axbin-dump.exe program.axbin</code></pre>

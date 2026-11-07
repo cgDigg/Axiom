@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>20. 可空类型与 None &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="21. 泛型与编译期分支" href="generics.html" />
+    <link rel="prev" title="19. null 空值生成" href="null.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="none">
+<h1><span class="section-number">20. </span>可空类型与 None<a class="headerlink" href="#none" title="Link to this heading">¶</a></h1>
+<section id="id1">
+<h2><span class="section-number">20.1. </span>声明与单向转换<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>在类型后加 <code class="docutils literal notranslate"><span class="pre">?</span></code> 表示可空，例如 <code class="docutils literal notranslate"><span class="pre">int?</span></code>、<code class="docutils literal notranslate"><span class="pre">string?</span></code>、<code class="docutils literal notranslate"><span class="pre">List&lt;int&gt;?</span></code>。
+局部变量、成员、全局常量、形参和返回值均使用同一套类型检查。
+<code class="docutils literal notranslate"><span class="pre">None</span></code> 是空值字面量，不是类型，也不是现有的 <code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func find:int?(found:bool) {
+    if found; { return 42; }
+    return None;
+}
+
+func main:int() {
+    value result:int? = find(true);
+    if result != None; { return result.value; }
+    return 0;
+}
+</pre></div>
+</div>
+<p>允许 <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">-&gt;</span> <span class="pre">T?</span></code>、<code class="docutils literal notranslate"><span class="pre">T?</span> <span class="pre">-&gt;</span> <span class="pre">T?</span></code> 和 <code class="docutils literal notranslate"><span class="pre">None</span> <span class="pre">-&gt;</span> <span class="pre">T?</span></code>。不允许
+<code class="docutils literal notranslate"><span class="pre">T?</span> <span class="pre">-&gt;</span> <span class="pre">T</span></code>、<code class="docutils literal notranslate"><span class="pre">None</span> <span class="pre">-&gt;</span> <span class="pre">T</span></code> 或不同基础类型之间的转换。
+这些规则也适用于函数实参、返回值和成员赋值。示例：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value a:int? = 42;
+value b:int? = None;
+// value c:int = a;     // 编译错误，即使 a 当前有值
+// value d:int = None;  // 编译错误
+// value e:float? = a;  // 编译错误
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">void?</span></code>、重复的 <code class="docutils literal notranslate"><span class="pre">int??</span></code> 和 <code class="docutils literal notranslate"><span class="pre">handle&lt;int&gt;?</span></code> 不合法；后者避免绕过
+handle 的所有权与写权限规则。可空声明仍须初始化，未初始化变量不等于 None。
+<code class="docutils literal notranslate"><span class="pre">List&lt;int?&gt;</span></code> 的元素可以为空；<code class="docutils literal notranslate"><span class="pre">List&lt;int&gt;?</span></code> 表示整个列表可以为空。</p>
+</section>
+<section id="id2">
+<h2><span class="section-number">20.2. </span>检查、读取和运算<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">==</span> <span class="pre">None</span></code>、<code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">!=</span> <span class="pre">None</span></code> 和 <code class="docutils literal notranslate"><span class="pre">x.has_value</span></code> 只检查是否有值，不会解引用。
+同一基础类型的可空值可以比较：两个空值相等，一个空值和一个实值不等；
+都有值时使用原有的相等运算（包括匹配的重载）。比较的两侧各求值一次。</p>
+<p><code class="docutils literal notranslate"><span class="pre">value</span></code> 和 <code class="docutils literal notranslate"><span class="pre">has_value</span></code> 是只读属性。<code class="docutils literal notranslate"><span class="pre">x.value</span></code> 显式读取基础类型的值，并在运行时检查 None。
+算术、位运算、逻辑运算、下标和实例成员访问会先进行同样的检查，
+然后按基础类型的规则计算；运算结果采用原来的结果类型。
+例如 <code class="docutils literal notranslate"><span class="pre">int?</span> <span class="pre">+</span> <span class="pre">int</span></code> 成功时返回 <code class="docutils literal notranslate"><span class="pre">int</span></code>，空值不会默认为零。
+<code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">x</span> <span class="pre">!=</span> <span class="pre">None</span></code> 不会改变变量的声明类型，向非可空参数传值时应显式使用 <code class="docutils literal notranslate"><span class="pre">x.value</span></code>。
+可空数值的自增与复合赋值目前仍按原有的目标类型要求检查，使用
+<code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">=</span> <span class="pre">x</span> <span class="pre">+</span> <span class="pre">1</span></code> 可明确表达检查、计算和重新赋值。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
+    value x:int? = None;
+    try {
+        return x + 1;
+    } catch(NullReferenceException) {
+        // 与其他 catch 一样，错误信息统一从 Error.message 读取。
+        return 0;
+    }
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 是内置 <code class="docutils literal notranslate"><span class="pre">Error</span></code> 子类，VM 与混合 JIT 可以按类型捕获。
+原生 AOT 的非空路径使用原生指令；空值路径输出 <code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 并以失败码退出。
+原生 AOT 沿用现有的异常展开限制，不提供 VM 的类型化 catch；
+不能把原生退出当作可以继续执行的异常处理。<code class="docutils literal notranslate"><span class="pre">-O</span></code> 仍保留空值检查。
+严格 <code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 沿用现有的受支持指令限制，可空对象路径使用普通或混合执行模式。</p>
+</section>
+<section id="null">
+<h2><span class="section-number">20.3. </span>与 null、泛型和库的关系<a class="headerlink" href="#null" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">null</span></code> 仍表示对应类型的默认值生成操作，可重载；它不代表 None。
+函数签名和符号表保留 <code class="docutils literal notranslate"><span class="pre">?</span></code>，因此导入后仍会阻止可空值传入非可空形参。
+<code class="docutils literal notranslate"><span class="pre">auto</span></code> 可以绑定完整的可空类型；不根据裸 <code class="docutils literal notranslate"><span class="pre">None</span></code> 推断泛型的基础类型。
+动态 C ABI 接口仍只支持既有标量签名，可空值不能直接穿过该接口。</p>
+<p>可空类型的 TypeKind 编号为 <code class="docutils literal notranslate"><span class="pre">13</span></code>；符号编码为
+<code class="docutils literal notranslate"><span class="pre">__axiom_nullable_</span></code> 加基础编码的长度、下划线和基础编码，
+例如 <code class="docutils literal notranslate"><span class="pre">int?</span></code> 是 <code class="docutils literal notranslate"><span class="pre">__axiom_nullable_1_i</span></code>。这是编译器保留的内部名称前缀。
+运行时使用独立的存在标记和值保存空值，既不占用整数的有效数值，也不混淆未初始化状态。
+包含可空值的程序使用 AXBIN 1.9，旧运行器会拒绝该版本，避免把空值当成占位数据继续计算。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">2. 编辑器插件</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">4. 运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">5. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">6. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">7. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">8. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">9. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">10. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">11. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">12. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">13. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">14. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">15. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">16. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">20. 可空类型与 None</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">20.1. 声明与单向转换</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">20.2. 检查、读取和运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#null">20.3. 与 null、泛型和库的关系</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">21. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">22. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">23. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">24. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">25. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">29. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">30. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">31. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">32. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">33. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">34. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">35. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">36. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">37. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">38. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">39. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">40. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">41. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">42. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">43. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">44. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">45. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">46. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">47. 实用标准库与进程扩展</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="null.html" title="previous chapter"><span class="section-number">19. </span><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+      <li>Next: <a href="generics.html" title="next chapter"><span class="section-number">21. </span>泛型与编译期分支</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/nullable.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

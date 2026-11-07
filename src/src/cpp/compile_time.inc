@@ -35,7 +35,9 @@ public:
     }
 
     static void children(Expr& expression, const std::function<void(ExprPtr&)>& visit) {
-        if (auto* binary_expr = dynamic_cast<BinaryExpr*>(&expression)) {
+        if (auto* read = dynamic_cast<NullableReadExpr*>(&expression)) {
+            visit(read->value);
+        } else if (auto* binary_expr = dynamic_cast<BinaryExpr*>(&expression)) {
             visit(binary_expr->left);
             visit(binary_expr->right);
         } else if (auto* update_expr = dynamic_cast<UpdateExpr*>(&expression)) {

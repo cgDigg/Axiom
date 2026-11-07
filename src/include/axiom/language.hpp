@@ -104,7 +104,8 @@ enum class TypeKind : std::uint8_t {
     generic,
     handle,
     container,
-    fhandle
+    fhandle,
+    nullable
 };
 
 struct Type {
@@ -128,6 +129,11 @@ struct Type {
     [[nodiscard]] static Type generic(std::vector<std::string> allowed = {});
     [[nodiscard]] static Type handle(Type element);
     [[nodiscard]] static Type container(std::vector<std::string> allowed = {});
+    [[nodiscard]] static Type nullable(Type element);
+
+    [[nodiscard]] bool is_nullable() const noexcept {
+        return kind == TypeKind::nullable;
+    }
 
     [[nodiscard]] bool is_array() const noexcept {
         return kind == TypeKind::array || kind == TypeKind::list;
@@ -194,6 +200,14 @@ struct NullExpr : Expr {
     bool builtin_default{};
 };
 
+struct NoneExpr : Expr {};
+
+// Checked reads never change the declared type of the original expression.
+struct NullableReadExpr : Expr {
+    ExprPtr value;
+    bool presence{};
+};
+
 struct NameExpr : Expr {
     std::string name, qualifier, resolved_origin, resolved_symbol;
     bool global{}, function_address{};
@@ -204,6 +218,7 @@ struct BinaryExpr : Expr {
     std::string op, resolved_symbol;
     ExprPtr left, right;
     bool overloaded{}, receiver_right{};
+    bool nullable_equality{}, none_test{};
 };
 
 struct UpdateExpr : Expr {
