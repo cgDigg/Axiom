@@ -13,6 +13,8 @@
 
 ## 一键构建插件
 
+`build.bat` 使用 Windows PowerShell 5.1，`build.ps1` 也支持 PowerShell 7。两种环境均显式按 UTF-8 读取插件 JSON/XML 清单，避免中文别名因系统 ANSI 编码而损坏。若旧脚本在 `ConvertFrom-Json` 处报错，请更新构建脚本及 `tests/` 后重试；依赖已安装时可传 `-SkipInstall`。
+
 Windows 下在仓库根目录执行：
 
 ```powershell

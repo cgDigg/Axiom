@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 修复 IDEP/build.bat 在 Windows PowerShell 5.1 下按 ANSI 误读中文清单导致 JSON 解析失败：构建和包校验显式指定 UTF-8，新增执行真实清单读取语句的双 PowerShell 回归，保留中文别名并验证 BAT 全流程和失败缓存清理。
+
 - IDE 插件 0.1.7：按 1.18 教程补齐 T?、None、NullReferenceException 与符号表可空签名高亮，修正 .value 成员作用域；新增可空函数和非空检查片段，补真实编译器转换/只读错误、AXI 标量限制及宿主诊断清除回归，更新两端安装包和教程。
 
 - 1.18.0：新增 T? 可空类型与 None，赋值、参数及返回值只允许 T 到 T? 的单向转换；提供只读 value/has_value、空值比较和检查后的基础类型运算。VM/混合 JIT 抛出可捕获的 NullReferenceException，原生 AOT 与 -O 保留空值保护并输出异常名后退出，沿用现有原生异常展开限制；可空程序使用 AXBIN 1.9 防止旧运行器绕过检查，补充符号、序列化、集合及跨平台原生回归与教程。

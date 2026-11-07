@@ -74,6 +74,7 @@ try {
     $locked = $true
     New-Item -ItemType Directory -Path $temporary | Out-Null
     Invoke-BuildTool $node @((Join-Path $PSScriptRoot 'prepare.js'))
+    & (Join-Path $PSScriptRoot 'tests/manifest-encoding.test.ps1')
     & (Join-Path $PSScriptRoot 'tests/file-associations.test.ps1')
     if ($buildVSCode) {
         $env:AXIOM_COMPILER = $compiler
@@ -83,7 +84,7 @@ try {
                 Invoke-BuildTool $npm @('ci', '--no-audit', '--no-fund', '--cache', (Join-Path $temporary 'npm-cache'))
             }
             Invoke-BuildTool $npm @('test')
-            $manifest = Get-Content 'package.json' -Raw | ConvertFrom-Json
+            $manifest = Get-Content -LiteralPath 'package.json' -Encoding UTF8 -Raw | ConvertFrom-Json
             $vscodePackage = "$($manifest.name)-$($manifest.version).vsix"
             Invoke-BuildTool $npm @('run', 'package', '--', '--out', (Join-Path $temporary $vscodePackage))
         } finally { Pop-Location }
@@ -94,7 +95,7 @@ try {
         # Native MSBuild must restore even with -SkipInstall: obj is intentionally cleaned.
         $arguments += @('/restore', "/p:RestorePackagesPath=$(Join-Path $temporary 'nuget')")
         Invoke-BuildTool $msbuild $arguments
-        [xml]$manifest = Get-Content (Join-Path $PSScriptRoot 'visualstudio/source.extension.vsixmanifest') -Raw
+        [xml]$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'visualstudio/source.extension.vsixmanifest') -Encoding UTF8 -Raw
         $visualStudioPackage = "Axiom.VisualStudio-$($manifest.PackageManifest.Metadata.Identity.Version).vsix"
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'visualstudio/bin/Release/Axiom.VisualStudio.vsix') -Destination (Join-Path $temporary $visualStudioPackage)
     }

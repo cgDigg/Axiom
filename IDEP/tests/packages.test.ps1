@@ -5,8 +5,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $taskRoot = Split-Path $PSScriptRoot -Parent
-$taskVSCode = Get-Content (Join-Path $taskRoot 'vscodep/package.json') -Raw | ConvertFrom-Json
-[xml]$taskVS = Get-Content (Join-Path $taskRoot 'visualstudio/source.extension.vsixmanifest') -Raw
+$taskVSCode = Get-Content -LiteralPath (Join-Path $taskRoot 'vscodep/package.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+[xml]$taskVS = Get-Content -LiteralPath (Join-Path $taskRoot 'visualstudio/source.extension.vsixmanifest') -Encoding UTF8 -Raw
 $taskPackages = @()
 if ($Target -in @('All', 'VSCode')) {
     $taskPackages += @{ Name = "$($taskVSCode.name)-$($taskVSCode.version).vsix"; Folder = 'vscodep'; Files = @('extension/package.json', 'extension/package.nls.json', 'extension/package.nls.zh-cn.json', 'extension/out/extension.js', 'extension/server/server.js', 'extension/server/tools.js', 'extension/server/file-types.ps1', 'extension/server/file-types.json', 'extension/resource/SICON.png', 'extension/resource/SICON.ico', 'extension/resource/axiom-icon-theme.json', 'extension/syntaxes/axiom.tmLanguage.json') }

@@ -9,6 +9,11 @@
 一键构建插件
 ------------
 
+``build.bat`` 使用 Windows PowerShell 5.1，``build.ps1`` 同时支持 PowerShell 7。
+构建和包校验均显式按 UTF-8 读取 JSON/XML 清单，避免中文别名因系统 ANSI 编码而损坏。
+旧脚本若在 ``ConvertFrom-Json`` 报错，应更新构建脚本及 ``tests/`` 后重试；
+已安装依赖时可以添加 ``-SkipInstall``，不需要改写清单中的中文。
+
 Windows 下在仓库根目录执行 ``.\IDEP\build.ps1`` 或 ``IDEP\build.bat``。
 默认检查工具、按锁文件安装 npm 依赖、运行编译/lint/自动测试、构建两个 VSIX 并验证包内容。
 产物统一放在 ``IDEP/dist/``，版本读取插件清单；失败时停止，验证通过前不覆盖旧包，最后清理构建缓存。

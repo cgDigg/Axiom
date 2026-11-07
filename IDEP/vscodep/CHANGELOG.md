@@ -1,5 +1,7 @@
 # 0.1.7
 
+- Fix Windows PowerShell 5.1 build/package validation reading localized manifests with ANSI instead of UTF-8.
+
 - Highlight nullable type suffixes, None and NullReferenceException in source files and nullable symbol signatures.
 - Fix member .value highlighting while retaining the value declaration keyword.
 - Add nullable function/check snippets and SDK 1.18 compiler and extension-host regressions.
