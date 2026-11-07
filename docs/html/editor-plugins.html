@@ -62,8 +62,24 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 扩展宿主测试通过 <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">run</span> <span class="pre">test:ide</span></code> 单独运行。
 并发构建由 <code class="docutils literal notranslate"><span class="pre">.build.lock</span></code> 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。</p>
 </section>
+<section id="id3">
+<h2><span class="section-number">2.2. </span>代码补全建议（0.1.8）<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>VS Code 与 Visual Studio 共用 LSP <code class="docutils literal notranslate"><span class="pre">textDocument/completion</span></code>，支持 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> / <code class="docutils literal notranslate"><span class="pre">.axi</span></code>。
+输入标识符会得到按前缀筛选的建议，也可按 <code class="docutils literal notranslate"><span class="pre">Ctrl+Space</span></code> 手动调用（可自定义快捷键）。
+输入 <code class="docutils literal notranslate"><span class="pre">.</span></code>、<code class="docutils literal notranslate"><span class="pre">::</span></code>、<code class="docutils literal notranslate"><span class="pre">$</span></code> 或 <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> 会触发成员、限定名称或注解建议。
+建议包括关键字、类型、语言值、五种注解，以及当前未保存文档的变量、参数、函数、
+类、枚举、命名空间和导入库名；函数附声明签名。
+支持 <code class="docutils literal notranslate"><span class="pre">self.</span></code>、已声明类型的对象成员、命名空间与当前文档 <code class="docutils literal notranslate"><span class="pre">dimport</span></code> 接口成员，
+显式 private/protected 成员不会在外部对象建议中列出。
+可空变量提供只读 <code class="docutils literal notranslate"><span class="pre">value</span></code> / <code class="docutils literal notranslate"><span class="pre">has_value</span></code> 属性说明，AXI 的基础列表仅含 func 与标量类型。</p>
+<p>接受建议会替换当前完整标识符。字符串和注释不提供语言建议，离开的局部块及其他函数的变量不会进入列表。
+补全无需编译器；保存时语义诊断仍由真实编译器提供。
+当前实现只索引当前文档，不读取导入文件或标准库导出，不解析继承、复杂接收者及完整泛型/重载语义；
+auto 只识别直接构造函数形式的对象类型。复杂代码以编译结果为准。
+VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
+</section>
 <section id="vs-code">
-<h2><span class="section-number">2.2. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.3. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
 <p>0.1.7 按 SDK 1.18 教程增加 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 后缀、<code class="docutils literal notranslate"><span class="pre">None</span></code> 和 <code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 高亮，
 并在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 的可空签名中识别 <code class="docutils literal notranslate"><span class="pre">?</span></code>。<code class="docutils literal notranslate"><span class="pre">result.value</span></code>、<code class="docutils literal notranslate"><span class="pre">result.has_value</span></code> 使用成员属性作用域，
 声明语句的 <code class="docutils literal notranslate"><span class="pre">value</span></code> 仍是关键字；字符串、注释和 <code class="docutils literal notranslate"><span class="pre">NoneCount</span></code> 等普通标识符保持原有分类。
@@ -110,7 +126,7 @@ Visual Studio 用户也可运行 <code class="docutils literal notranslate"><spa
 <p>在 VS Code 的扩展菜单选择从 VSIX 安装。未信任工作区不会启动检查。</p>
 </section>
 <section id="aot">
-<h2><span class="section-number">2.3. </span>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.4. </span>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
 <p>0.1.2 的 VS Code 插件增加三个命令：<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Compile</span> <span class="pre">File</span></code>、
 <code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Run</span> <span class="pre">File</span></code>、<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Build</span> <span class="pre">AOT</span></code>，分别查找环境变量 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>
 中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code>。将 SDK 的工具目录加入 PATH 后重启编辑器即可，
@@ -125,7 +141,7 @@ Visual Studio 当前提供高亮和自动诊断，这三个任务命令是 VS Co
 优先级为显式自定义设置、工具环境变量、PATH；保留默认工具名时仍允许环境变量覆盖。</p>
 </section>
 <section id="visual-studio">
-<h2><span class="section-number">2.4. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">2.5. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
 <p>使用 Visual Studio 2022 扩展开发工具、.NET Framework 4.7.2
 targeting pack 和 NuGet 还原依赖后构建：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">node</span> <span class="n">IDEP</span><span class="p">/</span><span class="n">prepare</span><span class="p">.</span><span class="n">js</span>
@@ -138,8 +154,8 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 打开文件夹时也支持 <code class="docutils literal notranslate"><span class="pre">.vs/VSWorkspaceSettings.json</span></code> 中的
 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 和 <code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code>。</p>
 </section>
-<section id="id3">
-<h2><span class="section-number">2.5. </span>检查边界<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id4">
+<h2><span class="section-number">2.6. </span>检查边界<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>编辑后清除旧诊断，保存后重新检查；尚未保存的新文件不检查。
 导入文件使用磁盘内容，修改依赖后需要重新保存使用它的文件。
 检查结果与编译器一致，通常一次报告第一个错误。
@@ -187,10 +203,11 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">2. 编辑器插件</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id2">2.1. 一键构建插件</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#vs-code">2.2. VS Code</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#aot">2.3. 编译、运行和 AOT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.4. Visual Studio</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">2.5. 检查边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">2.2. 代码补全建议（0.1.8）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vs-code">2.3. VS Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot">2.4. 编译、运行和 AOT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.5. Visual Studio</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">2.6. 检查边界</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>

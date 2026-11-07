@@ -9,6 +9,9 @@ backcolor: 248,250,252
 0.1.7 按 SDK 1.18 教程补齐 ` T? ` 后缀、` None `、` NullReferenceException ` 和符号表可空签名高亮。` result.value ` 与 ` result.has_value ` 使用成员属性分类，声明的 ` value ` 仍是关键字。字符串、注释和 NoneCount 等普通标识符不受影响，None 区分大小写，null 保持原有含义。
 VS Code 新增 ` ax-nullable ` 和 ` ax-null-check ` 片段。检查后变量仍为 T?，传给普通参数或返回值时使用只读的 .value。可空语义检查及插件构建回归需要 SDK 1.18+，可用 axiom.compilerPath 或 -CompilerPath 指定编译器；AXI/dimport 动态 C ABI 仍禁止可空签名。
 
+0.1.8 代码补全建议：VS Code 与 Visual Studio 共用 LSP，支持 .ax/.axi，在输入标识符或按 Ctrl+Space 时建议关键字、类型、语言值、注解和当前未保存文档的变量、参数、函数、类、枚举、命名空间及库名。输入 .、::、$、@ 触发对应建议；支持 self、已声明类型的对象成员、当前文档 dimport 接口和可空 value/has_value 属性。显式 private/protected 成员不列入外部建议；AXI 基础列表仅含 func 与标量类型。
+接受建议替换当前标识符；字符串、注释及其他函数或已离开块的局部变量不会混入列表。补全不需要编译器，语义诊断仍由 SDK 决定。当前只索引当前文档，不读取导入文件/标准库导出，不解析继承、复杂接收者和完整泛型/重载，auto 只识别直接构造形式。编辑器单词建议和其他补全提供者可另行贡献列表项。
+
 仓库的 ` IDEP/ ` 提供 VS Code 与 Visual Studio 2022 x64 插件源码。
 两个插件共用 TextMate 高亮和 LSP 服务，识别 ` .ax ` 文件，
 打开或保存时调用 ` axiomc ` 提供编译期语法、类型错误及警告。

@@ -2,7 +2,7 @@
   "name": "vscodep",
   "displayName": "Axiom Language",
   "description": "Axiom syntax highlighting and compiler diagnostics",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "engines": {
     "vscode": "^1.82.0"
   },
@@ -253,7 +253,7 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run prepare-package && npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "node --test ../tests/server.test.js ../tests/grammar.test.js ../tests/tools.test.js ../tests/file-types.test.js",
+    "test": "node --test ../tests/completion.test.js ../tests/server.test.js ../tests/grammar.test.js ../tests/tools.test.js ../tests/file-types.test.js",
     "prepare-package": "node ../prepare.js",
     "package": "npm run prepare-package && vsce package --allow-missing-repository --skip-license",
     "test:ide": "vscode-test",

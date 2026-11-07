@@ -43,8 +43,9 @@ foreach ($taskPackage in $taskPackages) {
         if ($taskServer -cne [IO.File]::ReadAllText((Join-Path $taskRoot 'server/server.js'))) {
             throw 'Packaged server differs from shared source'
         }
-        foreach ($taskShared in @('tools.js', 'file-types.ps1', 'file-types.json')) {
+        foreach ($taskShared in @('completion.js', 'tools.js', 'file-types.ps1', 'file-types.json')) {
             $taskEntry = @($taskZip.Entries | Where-Object FullName -Like "*server/$taskShared")[0]
+            if (-not $taskEntry) { throw "Missing shared file: $taskShared" }
             $taskReader = [IO.StreamReader]::new($taskEntry.Open())
             try { $taskText = $taskReader.ReadToEnd() } finally { $taskReader.Dispose() }
             if ($taskText -cne [IO.File]::ReadAllText((Join-Path $taskRoot "server/$taskShared"))) { throw "Outdated shared file: $taskShared" }

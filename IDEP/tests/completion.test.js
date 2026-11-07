@@ -1,0 +1,73 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { complete } = require('../server/completion');
+
+function at(source, language) {
+  const offset = source.indexOf('§');
+  assert.notEqual(offset, -1);
+  const before = source.slice(0, offset).split('\n');
+  return complete(source.replace('§', ''), { line: before.length - 1, character: before.at(-1).length }, language);
+}
+const labels = items => items.map(item => item.label);
+
+test('completion suggests prefix-filtered keywords, types, literals and annotations', () => {
+  assert.deepEqual(labels(at('ret§')), ['return']);
+  assert.ok(labels(at('value x:Li§')).includes('List'));
+  assert.deepEqual(labels(at('No§')), ['None']);
+  assert.deepEqual(labels(at('@ho§')), ['hot']);
+  const axi = labels(at('§', 'axiom-interface'));
+  assert.ok(axi.includes('func') && axi.includes('int') && axi.includes('void'));
+  for (const forbidden of ['class', 'None', 'List', 'dimport', 'value']) assert.ok(!axi.includes(forbidden));
+});
+
+test('buffer index respects local blocks and both parameter syntaxes', () => {
+  const source = 'func hidden:void() { value secret:int=1; }\nfunc answer:int(left:int, List<int?> right) { value total:int=left; {value expired:int=1;}\n§\nvalue future:int=2; return total; }';
+  const items = at(source);
+  for (const name of ['left', 'right', 'total', 'answer', 'hidden']) assert.ok(labels(items).includes(name), name);
+  for (const name of ['secret', 'expired', 'future']) assert.ok(!labels(items).includes(name), name);
+  assert.match(items.find(x => x.label === 'right').detail, /List<int\?>/);
+  assert.equal(at('func run:void() {value result:int=1; res§}')[0].kind, 6);
+});
+
+test('class and namespace members use receiver type and preserve access visibility', () => {
+  const declarations = 'class Box { value count:public int; value secret:private int; func read:public int(){return self.count;} func change:private void(){} func test:void(){ self.§ } }';
+  const self = labels(at(declarations));
+  for (const name of ['count', 'secret', 'read', 'change']) assert.ok(self.includes(name));
+  const external = declarations.replace('self.§', 'self.count;') + '\nfunc main:void(){value box:Box=Box(); box.§}';
+  assert.deepEqual(labels(at(external)), ['count', 'read', 'test']);
+  assert.deepEqual(labels(at('namespace math {func add:int(a:int,b:int){return a+b;} }\nmath::ad§')), ['add']);
+  assert.deepEqual(labels(at('value unknown:auto=1; unknown.§')), []);
+});
+
+test('nullable members use nearest variable and keep language values distinct', () => {
+  const source = 'value result:Box=Box(); func main:void(){ value result:int?=None; result.§ }';
+  assert.deepEqual(labels(at(source)), ['has_value', 'value']);
+  assert.match(at(source).find(x => x.label === 'value').detail, /readonly int/);
+  assert.deepEqual(labels(at('value result:List<int>?=None; result.has_§')), ['has_value']);
+});
+
+test('strings and comments suppress completion without masking floor assignment', () => {
+  for (const source of ['"ret§urn"', "'ret§urn'", '"multi\nret§', '// ret§', '# ret§', '"escaped \\" ret§"']) {
+    assert.deepEqual(at(source), [], source);
+  }
+  assert.deepEqual(labels(at('value n:int=4; n //= 2; ret§')), ['return']);
+  assert.ok(!labels(at('"func fake:int() {}"; // value invented:int\n§')).includes('fake'));
+});
+
+test('text edits replace a whole identifier with UTF-16 and CRLF positions', () => {
+  const items = at('// 😀\r\nfunc main:int(){value result:int=0; res§ult;}');
+  const result = items.find(x => x.label === 'result');
+  assert.ok(result);
+  const line = 'func main:int(){value result:int=0; result;}';
+  assert.deepEqual(result.textEdit, { range: { start: { line: 1, character: line.lastIndexOf('result') },
+    end: { line: 1, character: line.lastIndexOf('result') + 6 } }, newText: 'result' });
+  assert.deepEqual(complete('', { line: 2, character: 0 }), []);
+});
+
+test('import aliases are module suggestions without executing or loading libraries', () => {
+  assert.deepEqual(labels(at('from local import math;\nlib_ma§')), ['lib_math']);
+  assert.deepEqual(labels(at('dimport plugin="missing.dll" {func add:int(a:int,b:int);}\nplu§')), ['plugin']);
+  assert.deepEqual(labels(at('dimport plugin="missing.dll" {func add:int(a:int,b:int);}\nplugin::ad§')), ['add']);
+  assert.deepEqual(labels(at('dimport plugin {func add:int(a:int,b:int);}\nlib_plugin$ad§')), ['add']);
+});

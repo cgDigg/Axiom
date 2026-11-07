@@ -1,3 +1,10 @@
+# 0.1.8
+
+- Add shared LSP completion in VS Code and Visual Studio for keywords, types, annotations and current-buffer declarations.
+- Suggest local variables, parameters, functions, namespaces, typed class members and dimport interfaces.
+- Add nullable property suggestions, prefix text edits, scope and string/comment filtering, AXI scalar suggestions.
+- Validate unsaved-buffer suggestions through LSP and the VS Code extension host; include the shared provider in both VSIX packages.
+
 # 0.1.7
 
 - Fix Windows PowerShell 5.1 build/package validation reading localized manifests with ANSI instead of UTF-8.

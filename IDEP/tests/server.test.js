@@ -91,7 +91,9 @@ test('stdio framing, open/save diagnostics, change/close clearing and shutdown',
   }
   try {
     send({ id: 1, method: 'initialize', params: { initializationOptions: { compilerPath: process.env.AXIOM_COMPILER } } }, true);
-    assert.equal((await next(m => m.id === 1)).result.capabilities.textDocumentSync.change, 1);
+    const capabilities = (await next(m => m.id === 1)).result.capabilities;
+    assert.equal(capabilities.textDocumentSync.change, 1);
+    assert.ok(capabilities.completionProvider.triggerCharacters.includes('.'));
     send({ method: 'textDocument/didOpen', params: { textDocument: { uri, version: 1, text } } });
     assert.equal((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics[0].severity, 1);
     const fixed = 'func main:int() { return 0; }';
@@ -100,11 +102,19 @@ test('stdio framing, open/save diagnostics, change/close clearing and shutdown',
     fs.writeFileSync(file, fixed);
     send({ method: 'textDocument/didSave', params: { textDocument: { uri } } });
     assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    // Suggestions must use the dirty buffer, without invoking the compiler or saving.
+    const unsaved = 'func main:int(){value current:int?=None; current.ha}';
+    send({ method: 'textDocument/didChange', params: { textDocument: { uri, version: 3 }, contentChanges: [{ text: unsaved }] } });
+    assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    send({ id: 4, method: 'textDocument/completion', params: { textDocument: { uri }, position: { line: 0, character: unsaved.indexOf('.ha') + 3 } } });
+    assert.deepEqual((await next(m => m.id === 4)).result.map(x => x.label), ['has_value']);
     send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
     assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
+    send({ id: 5, method: 'textDocument/completion', params: { textDocument: { uri }, position: { line: 0, character: 0 } } });
+    assert.deepEqual((await next(m => m.id === 5)).result, []);
     // A compile started immediately before close must never republish stale errors.
     fs.writeFileSync(file, text);
-    send({ method: 'textDocument/didOpen', params: { textDocument: { uri, version: 3, text } } });
+    send({ method: 'textDocument/didOpen', params: { textDocument: { uri, version: 4, text } } });
     send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
     assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
     await new Promise(resolve => setTimeout(resolve, 200));

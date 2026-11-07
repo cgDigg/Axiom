@@ -93,6 +93,17 @@ suite('Axiom extension', () => {
             }
             assert.deepStrictEqual(vscode.languages.getDiagnostics(uri), []);
             await vscode.window.showTextDocument(document);
+            const suggestionSource = 'func main:int(){value result:int?=42; result.ha}';
+            const suggestionEdit = new vscode.WorkspaceEdit();
+            suggestionEdit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), suggestionSource);
+            await vscode.workspace.applyEdit(suggestionEdit);
+            assert.ok(document.isDirty, 'Completion must work without saving');
+            const suggestions = await vscode.commands.executeCommand<vscode.CompletionList>(
+                'vscode.executeCompletionItemProvider', uri, new vscode.Position(0, suggestionSource.indexOf('.ha') + 3), '.');
+            assert.ok(suggestions?.items.some(item => item.label === 'has_value' && item.kind === vscode.CompletionItemKind.Property));
+            const suggestionFix = new vscode.WorkspaceEdit();
+            suggestionFix.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int(){value result:int?=0; return result.value;}');
+            await vscode.workspace.applyEdit(suggestionFix);
             const oldCompiler = process.env.AXIOM_COMPILER;
             const pathKey = Object.keys(process.env).find(key => key.toUpperCase() === 'PATH') ?? 'PATH';
             const oldPath = process.env[pathKey];

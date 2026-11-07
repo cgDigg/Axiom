@@ -6,6 +6,7 @@ const path = require('node:path');
 const { fileURLToPath } = require('node:url');
 const { execFile } = require('node:child_process');
 const { resolveTool, isLibrary } = require('./tools');
+const { complete } = require('./completion');
 
 function parseDiagnostics(output, file, text) {
   const lines = text.split(/\r?\n/);
@@ -80,14 +81,19 @@ function serve() {
     switch (message.method) {
       case 'initialize':
         settings = p.initializationOptions || {};
-        send({ id: message.id, result: { capabilities: { textDocumentSync: { openClose: true, change: 1, save: true } }, serverInfo: { name: 'Axiom', version: '0.1.0' } } });
+        send({ id: message.id, result: { capabilities: {
+          textDocumentSync: { openClose: true, change: 1, save: true },
+          completionProvider: { resolveProvider: false, triggerCharacters: ['.', ':', '$', '@'] }
+        }, serverInfo: { name: 'Axiom', version: '0.1.8' } } });
         break;
       case 'workspace/didChangeConfiguration':
         settings = p.settings?.axiom || p.settings || {};
         for (const uri of documents.keys()) void validate(uri);
         break;
       case 'textDocument/didOpen':
-        documents.set(p.textDocument.uri, { text: p.textDocument.text, version: p.textDocument.version, generation: 0 });
+        documents.set(p.textDocument.uri, { text: p.textDocument.text,
+          languageId: p.textDocument.languageId || (/\.axi$/i.test(p.textDocument.uri) ? 'axiom-interface' : 'axiom'),
+          version: p.textDocument.version, generation: 0 });
         void validate(p.textDocument.uri);
         break;
       case 'textDocument/didChange': {
@@ -105,6 +111,11 @@ function serve() {
         documents.delete(p.textDocument.uri);
         publish(p.textDocument.uri, []);
         break;
+      case 'textDocument/completion': {
+        const state = documents.get(p.textDocument?.uri);
+        send({ id: message.id, result: state ? complete(state.text, p.position, state.languageId) : [] });
+        break;
+      }
       case 'shutdown': shutdown = true; send({ id: message.id, result: null }); break;
       case 'exit': process.exit(shutdown ? 0 : 1); break;
       default:
