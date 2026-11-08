@@ -1,3 +1,9 @@
+# 0.1.10
+
+- Complete remaining function modifiers before or after the return type, avoiding repeated modifiers and incompatible visibility suggestions.
+- Keep AXI/dimport scalar-only headers; cover all 120 orders of public/static/inline/const/int for highlighting and signature/parameter suggestions.
+- Validate return-type-first header suggestions in the VS Code extension host.
+
 # 0.1.9
 
 - Highlight $"text{expression}text" with source scopes inside expressions in both editors.

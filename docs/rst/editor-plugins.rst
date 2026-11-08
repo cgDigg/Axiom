@@ -54,6 +54,14 @@ VS Code 自身单词建议和其他提供者仍可另外贡献列表项。
 VS Code
 -------
 
+0.1.10 同步当前教程的函数声明顺序：冒号后、参数表前的实际返回类型与
+public/static/inline/const 可以任意排列。例如
+``func digit:int const public inline static(number:int) { return number; }``
+与 ``func digit:public static inline const int(number:int) { return number; }`` 等价（示例分别使用）。
+插件在函数头建议尚未使用的修饰符，已有完整返回类型后不推荐第二种类型。
+public/private/override 不混用，static 不与 private/override 组合；AXI/dimport 仍仅建议标量类型。
+两端高亮、函数签名和参数补全通过五项全部 120 种排列回归；编译能力仍由实际 SDK 决定。
+
 0.1.9 增加字符串内插的编辑支持：``$"xxx{表达式}xxx"`` 的文本按字符串高亮，
 ``{...}`` 内复用源代码高亮，并提供变量、函数及成员等当前文档建议。
 例如声明 ``value result:int?=42;`` 后，在 ``$"result={result.ha}"`` 中可补全 ``has_value``。

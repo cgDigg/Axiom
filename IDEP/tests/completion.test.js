@@ -11,6 +11,37 @@ function at(source, language) {
 }
 const labels = items => items.map(item => item.label);
 
+test('function headers suggest remaining modifiers around the return type', () => {
+  for (const source of ['func digit:public int §', 'func digit:int public §', 'function digit:const int public §']) {
+    const suggestions = labels(at(source));
+    for (const modifier of ['inline', 'static']) assert.ok(suggestions.includes(modifier), source);
+    for (const duplicate of ['int', 'float', 'public', 'private', 'override', 'return']) assert.ok(!suggestions.includes(duplicate), source);
+  }
+  assert.ok(labels(at('func digit:inline public const §')).includes('str'));
+  assert.ok(!labels(at('func digit:private int §')).includes('static'));
+  assert.ok(!labels(at('func digit:static int §')).includes('private'));
+  assert.ok(labels(at('func digit:static int §')).includes('public'));
+  assert.ok(!labels(at('func digit:const int §')).includes('const'));
+  assert.ok(labels(at('class Box{} func make:public §')).includes('Box'));
+  assert.ok(labels(at('func make:List<§')).includes('int'));
+  assert.ok(!labels(at('func make:List<§')).includes('inline'));
+  assert.deepEqual(labels(at('func make:§', 'axiom-interface')), ['bool', 'byte', 'float', 'int', 'str', 'void']);
+  assert.ok(!labels(at('dimport math {func make:§}')).includes('static'));
+});
+
+test('all 120 modifier/type orders retain callable signatures and parameters', () => {
+  function permutations(items) {
+    return items.length ? items.flatMap((item, i) => permutations(items.filter((_, n) => n !== i)).map(rest => [item, ...rest])) : [[]];
+  }
+  for (const order of permutations(['public', 'static', 'inline', 'const', 'int'])) {
+    const signature = 'digit:' + order.join(' ') + '(number:int)';
+    const result = at('func ' + signature + '{num§}');
+    assert.equal(result.find(x => x.label === 'number')?.detail, 'parameter number: int', signature);
+    const call = at('func ' + signature + '{return number;}\ndig§');
+    assert.ok(call[0].detail.includes(order.join(' ')), signature);
+  }
+});
+
 test('completion suggests prefix-filtered keywords, types, literals and annotations', () => {
   assert.deepEqual(labels(at('ret§')), ['return']);
   assert.ok(labels(at('value x:Li§')).includes('List'));

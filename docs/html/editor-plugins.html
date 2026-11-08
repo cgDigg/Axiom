@@ -80,6 +80,13 @@ VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 </section>
 <section id="vs-code">
 <h2><span class="section-number">2.3. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<p>0.1.10 同步当前教程的函数声明顺序：冒号后、参数表前的实际返回类型与
+public/static/inline/const 可以任意排列。例如
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:int</span> <span class="pre">const</span> <span class="pre">public</span> <span class="pre">inline</span> <span class="pre">static(number:int)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">number;</span> <span class="pre">}</span></code>
+与 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:public</span> <span class="pre">static</span> <span class="pre">inline</span> <span class="pre">const</span> <span class="pre">int(number:int)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">number;</span> <span class="pre">}</span></code> 等价（示例分别使用）。
+插件在函数头建议尚未使用的修饰符，已有完整返回类型后不推荐第二种类型。
+public/private/override 不混用，static 不与 private/override 组合；AXI/dimport 仍仅建议标量类型。
+两端高亮、函数签名和参数补全通过五项全部 120 种排列回归；编译能力仍由实际 SDK 决定。</p>
 <p>0.1.9 增加字符串内插的编辑支持：<code class="docutils literal notranslate"><span class="pre">$&quot;xxx{表达式}xxx&quot;</span></code> 的文本按字符串高亮，
 <code class="docutils literal notranslate"><span class="pre">{...}</span></code> 内复用源代码高亮，并提供变量、函数及成员等当前文档建议。
 例如声明 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">result:int?=42;</span></code> 后，在 <code class="docutils literal notranslate"><span class="pre">$&quot;result={result.ha}&quot;</span></code> 中可补全 <code class="docutils literal notranslate"><span class="pre">has_value</span></code>。

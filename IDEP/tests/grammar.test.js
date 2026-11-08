@@ -38,6 +38,18 @@ function hasToken(result, text, scope) {
   assert.ok(result.some(token => token.text === text && token.scopes.includes(scope)), `${text} must have ${scope}: ${JSON.stringify(result)}`);
 }
 
+test('function modifiers and return type highlight in all 120 orders', async () => {
+  function permutations(items) {
+    return items.length ? items.flatMap((item, i) => permutations(items.filter((_, n) => n !== i)).map(rest => [item, ...rest])) : [[]];
+  }
+  for (const order of permutations(['public', 'static', 'inline', 'const', 'int'])) {
+    const result = await tokens('func digit:' + order.join(' ') + '(number:int){return number;}');
+    for (const modifier of ['public', 'static', 'inline', 'const']) hasToken(result, modifier, 'keyword.control.axiom');
+    hasToken(result, 'int', 'storage.type.axiom');
+    hasToken(result, 'digit', 'entity.name.function.axiom');
+  }
+});
+
 test('TextMate classifies declarations, variables, members and generic calls', async () => {
   const result = await tokens('func add:int(left:int, int right) {\nvalue total:int = left + right;\nself.total = add(total, 1);\nself.execute(); items.append<int>(total);\nreturn choose<int>(total);\n}\nfunction main:int() {}\nmethod run:void() {}\nclass Widget {}\nenum Color {}');
   for (const name of ['add', 'choose', 'main', 'run', 'execute', 'append']) hasToken(result, name, 'entity.name.function.axiom');

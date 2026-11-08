@@ -101,6 +101,15 @@ suite('Axiom extension', () => {
             const suggestions = await vscode.commands.executeCommand<vscode.CompletionList>(
                 'vscode.executeCompletionItemProvider', uri, new vscode.Position(0, suggestionSource.indexOf('.ha') + 3), '.');
             assert.ok(suggestions?.items.some(item => item.label === 'has_value' && item.kind === vscode.CompletionItemKind.Property));
+            const headerSource = 'func digit:int public ';
+            const headerEdit = new vscode.WorkspaceEdit();
+            headerEdit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), headerSource);
+            await vscode.workspace.applyEdit(headerEdit);
+            const headerSuggestions = await vscode.commands.executeCommand<vscode.CompletionList>(
+                'vscode.executeCompletionItemProvider', uri, new vscode.Position(0, headerSource.length));
+            for (const label of ['inline', 'static', 'const']) {
+                assert.ok(headerSuggestions?.items.some(item => item.label === label && item.detail === 'Function modifier (any order)'));
+            }
             const suggestionFix = new vscode.WorkspaceEdit();
             suggestionFix.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), 'func main:int(){value result:int?=0; return result.value;}');
             await vscode.workspace.applyEdit(suggestionFix);

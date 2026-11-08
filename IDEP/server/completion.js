@@ -5,6 +5,38 @@ const keywords = 'func value const static inline class enum namespace import dim
 const types = 'int float bool byte str string void auto List handle fhandle container'.split(' ');
 const modifiers = new Set('public private protected const static inline override'.split(' '));
 const word = text => /^[A-Za-z_][A-Za-z_0-9]*$/.test(text || '');
+const functionModifiers = ['public', 'private', 'override', 'static', 'inline', 'const', 'operator'];
+
+function headerSuggestions(prior, visible, scalarOnly) {
+  let begin = prior.length - 1;
+  while (begin >= 0 && ![';', '{', '}', '(', ')'].includes(prior[begin].text)) --begin;
+  const statement = prior.slice(begin + 1);
+  const declaration = statement.findIndex(t => ['func', 'function', 'method'].includes(t.text));
+  if (declaration < 0) return null;
+  const colon = statement.findIndex((t, i) => i > declaration && t.text === ':');
+  if (colon < 0) return null;
+  const header = statement.slice(colon + 1).map(t => t.text);
+  const used = new Set(header.filter(t => functionModifiers.includes(t)));
+  const typeTokens = header.filter(t => !used.has(t));
+  const inGeneric = typeTokens.filter(t => t === '<').length > typeTokens.filter(t => t === '>').length;
+  const result = [];
+  if (!inGeneric && !scalarOnly) {
+    const hasAccess = ['public', 'private', 'override'].some(t => used.has(t));
+    for (const label of functionModifiers) {
+      if (used.has(label)) continue;
+      if (['public', 'private', 'override'].includes(label) && hasAccess) continue;
+      if (['private', 'override'].includes(label) && used.has('static')) continue;
+      if (label === 'static' && (used.has('private') || used.has('override'))) continue;
+      result.push({ label, kind: 14, detail: 'Function modifier (any order)' });
+    }
+  }
+  if (!typeTokens.length || inGeneric) {
+    result.push(...(scalarOnly ? ['int', 'float', 'bool', 'byte', 'str', 'void'] : types.filter(t => t !== 'auto'))
+      .map(label => ({ label, kind: 7, detail: 'Function return type' })));
+    if (!scalarOnly) result.push(...visible.filter(s => s.kind === 7 || s.kind === 13));
+  }
+  return result;
+}
 
 function lex(text) {
   const tokens = [], opaque = [];
@@ -150,8 +182,10 @@ function complete(text, position, languageId = 'axiom') {
   const ancestors = new Set();
   for (let s = current; s; s = s.parent) ancestors.add(s);
   const visible = symbols.filter(s => ancestors.has(s.scope) && (s.scope.kind !== 'function' && s.scope.kind !== undefined || s.start < start));
+  const header = headerSuggestions(prior, visible, languageId === 'axiom-interface' || [...ancestors].some(s => s.kind === 'library'));
   let candidates;
-  if (separator === '.' || separator === '::' || separator === '$') {
+  if (header !== null) candidates = header;
+  else if (separator === '.' || separator === '::' || separator === '$') {
     candidates = [];
     const variable = visible.filter(s => s.label === receiver && s.type).sort((a, b) => b.scope.depth - a.scope.depth || b.start - a.start)[0];
     if (separator === '.' && variable?.type.endsWith('?')) {

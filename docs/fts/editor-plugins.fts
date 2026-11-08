@@ -14,6 +14,8 @@ VS Code 新增 ` ax-nullable ` 和 ` ax-null-check ` 片段。检查后变量仍
 
 0.1.9 字符串内插编辑支持：识别 $"xxx{表达式}xxx"，文本使用字符串高亮，表达式内复用源代码高亮和当前文档补全，例如 result.ha 可建议 has_value。编辑规则支持反斜杠转义、{{ / }} 字面括号、内层字符串、嵌套括号及未完成表达式；文本、普通/内层字符串及注释不提供语言补全。本次只改插件，不实现编译器解析、转换和执行，SDK 仍可能在保存/编译时报错，着色或建议不代表可以编译。
 
+0.1.10 函数声明同步：实际返回类型与 public/static/inline/const 在冒号后、参数表前可任意排列，例如 func digit:int const public inline static(number:int) 与 func digit:public static inline const int(number:int)。函数头建议排除重复修饰符、重复返回类型和权限冲突；public/private/override 不混用，static 不与 private/override 组合，AXI/dimport 继续限制标量接口。高亮和签名/参数索引覆盖全部 120 种排列，编译能力由所用 SDK 决定。
+
 仓库的 ` IDEP/ ` 提供 VS Code 与 Visual Studio 2022 x64 插件源码。
 两个插件共用 TextMate 高亮和 LSP 服务，识别 ` .ax ` 文件，
 打开或保存时调用 ` axiomc ` 提供编译期语法、类型错误及警告。

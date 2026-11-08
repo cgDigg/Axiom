@@ -47,6 +47,19 @@ Visual Studio 构建还会还原 NuGet 包；MSBuild 不在 PATH 时，通过 vs
 
 ## 编辑器使用
 
+### 函数修饰符与返回类型顺序（0.1.10）
+
+按当前编译器教程，函数冒号后、参数表前的 `public`、`static`、`inline`、`const` 与实际返回类型可任意排列，例如：
+
+```axiom
+func digit:public static inline const int(number:int) { return number; }
+func digit:int const public inline static(number:int) { return number; }
+```
+
+两种声明的修饰符含义相同（示例分别使用）。返回类型可以在首尾或修饰符之间，仍必须且只能出现一个完整类型。插件在函数头中只建议尚未使用的修饰符；已有完整返回类型后不再推荐第二种类型。仍保留重复和权限冲突规则：public/private/override 不混用，static 不与 private/override 组合；AXI/dimport 继续按纯标量接口处理。
+
+关键字与类型高亮、函数签名建议和参数索引不依赖排列顺序，回归覆盖这五项的全部 120 种排列。编译支持由实际使用的 SDK 决定；本次同步插件，不改写工作区已有的编译器实现。
+
 ### 字符串内插编辑支持（0.1.9）
 
 两个插件识别 `$"xxx{表达式}xxx"`：文本部分按字符串高亮，`{...}` 中使用源代码的变量、成员、函数、类型和运算符高亮，并提供当前文档的补全。比如已有 `value result:int?=42;` 时，在 `$"result={result.ha}"` 中输入 `ha` 可建议 `has_value`。
