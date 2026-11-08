@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>源码实验：从错误到修复 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="编辑器插件" href="editor-plugins.html" />
+    <link rel="prev" title="开始使用" href="getting-started.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>源码实验：从错误到修复<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="id2">
+<h2>实验约定<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>本章包含 21 组、42 个完整 UTF-8 源文件，位于 <code class="docutils literal notranslate"><span class="pre">docs/labs</span></code>。每组分别提供错误版和修复版。
+错误版用于观察诊断，不应作为正确用法复制到生产代码中；修复版注明预期退出码。
+阅读顺序是：先预测结果，再运行错误版，记录第一条诊断，最后比较修复版。</p>
+<p>从仓库根目录运行自动实验（需要 Python 3 和已构建的 SDK；Python 只用于测试，不是 SDK 运行依赖）：</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">python tools/docs/run_labs.py --bin src/dist/bin --mode vm</span>
+<span class="go">python tools/docs/run_labs.py --bin src/dist/bin --mode mixed</span>
+<span class="go">python tools/docs/run_labs.py --bin src/dist/bin --mode mixed --aot-assembly</span>
+<span class="go">python tools/docs/run_labs.py --bin src/dist/bin --case R03</span>
+</pre></div>
+</div>
+<p>测试器使用临时输出目录，检查编译/运行阶段、诊断片段和退出码；编译失败后不运行旧产物。
+每个子进程有超时限制。退出码 42 是这些实验的成功结果，不是工具失败。
+<code class="docutils literal notranslate"><span class="pre">--aot-assembly</span></code> 另外检查清单中允许的 19 个修复版能否生成原生汇编；
+它不执行汇编器或链接器，也不代表已运行原生程序。含 catch 的两个修复版按当前后端限制跳过该阶段。</p>
+<p>不用 Python 也可手动复现。以下命令按仓库根目录执行：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">dist</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">docs</span><span class="p">/</span><span class="n">labs</span><span class="p">/</span><span class="n">C01_bad</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">C01</span><span class="p">.</span><span class="n">axbin</span>
+<span class="nv">$LASTEXITCODE</span>  <span class="c"># 预期为 1；此时停止，不执行 C01.axbin</span>
+<span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">dist</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">docs</span><span class="p">/</span><span class="n">labs</span><span class="p">/</span><span class="n">C01_fixed</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">C01</span><span class="p">.</span><span class="n">axbin</span>
+<span class="k">if</span> <span class="p">(</span><span class="nv">$LASTEXITCODE</span> <span class="o">-eq</span> <span class="n">0</span><span class="p">)</span> <span class="p">{</span> <span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">dist</span><span class="p">/</span><span class="n">bin</span><span class="p">/</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-vm</span> <span class="n">C01</span><span class="p">.</span><span class="n">axbin</span> <span class="p">}</span>
+<span class="nv">$LASTEXITCODE</span>  <span class="c"># 预期为 42</span>
+</pre></div>
+</div>
+<p>Linux/macOS 使用同名无 .exe 后缀工具，并在每次命令后用 <code class="docutils literal notranslate"><span class="pre">echo</span> <span class="pre">$?</span></code> 查看状态。
+本章默认使用 VM 观察可捕获的语言错误。AOT 的保护终止与 catch 限制见 <a class="reference internal" href="errors.html"><span class="doc">错误与异常</span></a>；
+不能将 VM 的错误实验直接当作原生 AOT 必须接受的程序。</p>
+</section>
+<section id="c01">
+<h2>C01：赋值类型不一致<a class="headerlink" href="#c01" title="Link to this heading">¶</a></h2>
+<p>bool 不能直接赋给 int。</p>
+<p>处理：让初始化表达式和声明类型一致。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C01_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">initializer</span> <span class="pre">type</span> <span class="pre">mismatch</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C01 赋值类型不一致 — 错误版：预期失败。
+func main:int() {
+    value answer:int=true;
+    return answer;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C01_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C01 赋值类型不一致 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}
+</pre></div>
+</div>
+</section>
+<section id="c02">
+<h2>C02：名称不在作用域内<a class="headerlink" href="#c02" title="Link to this heading">¶</a></h2>
+<p>当前函数没有定义或导入 answer。</p>
+<p>处理：在使用前声明变量，或使用正确的来源限定符。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C02_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">undefined</span> <span class="pre">variable</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C02 名称不在作用域内 — 错误版：预期失败。
+func main:int() {
+    return answer;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C02_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C02 名称不在作用域内 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}
+</pre></div>
+</div>
+</section>
+<section id="c03">
+<h2>C03：读取未初始化变量<a class="headerlink" href="#c03" title="Link to this heading">¶</a></h2>
+<p>类型声明不等于已经写入有效值。</p>
+<p>处理：保证所有读取路径先完成赋值。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C03_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">uninitialized</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C03 读取未初始化变量 — 错误版：预期失败。
+func main:int() {
+    value answer:int;
+    return answer;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C03_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C03 读取未初始化变量 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int;
+    answer=42;
+    return answer;
+}
+</pre></div>
+</div>
+</section>
+<section id="c04">
+<h2>C04：修改只读变量<a class="headerlink" href="#c04" title="Link to this heading">¶</a></h2>
+<p>const 禁止对变量重新赋值。</p>
+<p>处理：确实需要更新时使用可变局部变量，或创建新常量。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C04_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">cannot</span> <span class="pre">assign</span> <span class="pre">const</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C04 修改只读变量 — 错误版：预期失败。
+func main:int() {
+    value answer:const int=40;
+    answer=42;
+    return answer;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C04_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C04 修改只读变量 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=40;
+    answer=42;
+    return answer;
+}
+</pre></div>
+</div>
+</section>
+<section id="c05">
+<h2>C05：可空值直接赋给非可空类型<a class="headerlink" href="#c05" title="Link to this heading">¶</a></h2>
+<p>即使当前有值，int? 仍不能隐式变成 int。</p>
+<p>处理：检查 has_value 后显式读取 value。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C05_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">initializer</span> <span class="pre">type</span> <span class="pre">mismatch</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C05 可空值直接赋给非可空类型 — 错误版：预期失败。
+func main:int() {
+    value maybe:int?=42;
+    value answer:int=maybe;
+    return answer;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C05_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C05 可空值直接赋给非可空类型 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value maybe:int?=42;
+    if maybe.has_value; {
+        return maybe.value;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+<section id="c06">
+<h2>C06：没有匹配的重载<a class="headerlink" href="#c06" title="Link to this heading">¶</a></h2>
+<p>choose 只声明了整数形参。</p>
+<p>处理：对照 selected/candidates 调整实参，或声明所需重载。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C06_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">matching</span> <span class="pre">function</span> <span class="pre">overload</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C06 没有匹配的重载 — 错误版：预期失败。
+func choose:int(value:int) {
+    return value;
+}
+func main:int() {
+    return choose(true);
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C06_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C06 没有匹配的重载 — 修复版：按 manifest.json 核对退出码。
+func choose:int(value:int) {
+    return value;
+}
+func main:int() {
+    return choose(42);
+}
+</pre></div>
+</div>
+</section>
+<section id="c07-const">
+<h2>C07：const 调用外部资源<a class="headerlink" href="#c07-const" title="Link to this heading">¶</a></h2>
+<p>平台查询是运行时资源，不可在 const 函数中调用。</p>
+<p>处理：把依赖环境的函数声明为普通函数。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C07_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">function</span> <span class="pre">may</span> <span class="pre">only</span> <span class="pre">call</span> <span class="pre">const</span> <span class="pre">functions</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C07 const 调用外部资源 — 错误版：预期失败。
+import os;
+func platform:const str() {
+    return os::platform();
+}
+func main:int() {
+    value name:str=platform();
+    return 42;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C07_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C07 const 调用外部资源 — 修复版：按 manifest.json 核对退出码。
+import os;
+func platform:str() {
+    return os::platform();
+}
+func main:int() {
+    value name:str=platform();
+    return 42;
+}
+</pre></div>
+</div>
+</section>
+<section id="c08">
+<h2>C08：泛型约束不匹配<a class="headerlink" href="#c08" title="Link to this heading">¶</a></h2>
+<p>auto&lt;int&gt; 的允许集合不包含 bool。</p>
+<p>处理：传入允许的类型，或依据实际设计扩展约束。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C08_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">matching</span> <span class="pre">function</span> <span class="pre">overload</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C08 泛型约束不匹配 — 错误版：预期失败。
+func identity:auto&lt;int&gt;(value:auto&lt;int&gt;) {
+    return value;
+}
+func main:int() {
+    value result:bool=identity(true);
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C08_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C08 泛型约束不匹配 — 修复版：按 manifest.json 核对退出码。
+func identity:auto&lt;int&gt;(value:auto&lt;int&gt;) {
+    return value;
+}
+func main:int() {
+    return identity(42);
+}
+</pre></div>
+</div>
+</section>
+<section id="c09">
+<h2>C09：抛出的不是错误对象<a class="headerlink" href="#c09" title="Link to this heading">¶</a></h2>
+<p>throw 只接受 Error 或派生类实例。</p>
+<p>处理：创建错误对象，并在适当边界捕获。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C09_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">throw</span> <span class="pre">expression</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">Error</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C09 抛出的不是错误对象 — 错误版：预期失败。
+func main:int() {
+    throw "failed";
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C09_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C09 抛出的不是错误对象 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    try {
+        throw Error("expected");
+    }
+    catch(Error) {
+        return 42;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+<section id="c10">
+<h2>C10：访问私有成员<a class="headerlink" href="#c10" title="Link to this heading">¶</a></h2>
+<p>外部函数不能直接读取 Box 的私有成员。</p>
+<p>处理：通过公开方法读取，不移除封装边界。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C10_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">private</span> <span class="pre">member</span> <span class="pre">access</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C10 访问私有成员 — 错误版：预期失败。
+class Box {
+    value number:private int=42;
+    func init:public void() {
+    }
+}
+func main:int() {
+    value box:Box=Box();
+    return box.number;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C10_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C10 访问私有成员 — 修复版：按 manifest.json 核对退出码。
+class Box {
+    value number:private int=42;
+    func init:public void() {
+    }
+    func get:public int() {
+        return self.number;
+    }
+}
+func main:int() {
+    value box:Box=Box();
+    return box.get();
+}
+</pre></div>
+</div>
+</section>
+<section id="c11">
+<h2>C11：内插花括号不完整<a class="headerlink" href="#c11" title="Link to this heading">¶</a></h2>
+<p>文字右花括号必须用 }} 转义。</p>
+<p>处理：用双花括号表示文字，用单花括号包住表达式。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C11_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">unescaped</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C11 内插花括号不完整 — 错误版：预期失败。
+func main:int() {
+    value text:str=$"answer=}";
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C11_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C11 内插花括号不完整 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    if $"{{{answer}}}"=="{42}"; {
+        return 42;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+<section id="c12">
+<h2>C12：重复修饰符<a class="headerlink" href="#c12" title="Link to this heading">¶</a></h2>
+<p>顺序可以变化，但 inline 不能重复出现。</p>
+<p>处理：每个修饰符只声明一次，保留唯一返回类型。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C12_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">duplicate</span> <span class="pre">function</span> <span class="pre">modifier</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C12 重复修饰符 — 错误版：预期失败。
+func digit:const public inline inline str() {
+    return "0123456789";
+}
+func main:int() {
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C12_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C12 重复修饰符 — 修复版：按 manifest.json 核对退出码。
+func digit:const public inline str() {
+    return "0123456789";
+}
+func main:int() {
+    if $"{digit()}"=="0123456789"; {
+        return 42;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+<section id="c13">
+<h2>C13：返回类型不一致<a class="headerlink" href="#c13" title="Link to this heading">¶</a></h2>
+<p>文本字面量不是整数值。</p>
+<p>处理：返回所声明的类型，或显式执行受支持的转换。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C13_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">return</span> <span class="pre">type</span> <span class="pre">mismatch</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C13 返回类型不一致 — 错误版：预期失败。
+func answer:int() {
+    return "42";
+}
+func main:int() {
+    return answer();
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C13_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C13 返回类型不一致 — 修复版：按 manifest.json 核对退出码。
+func answer:int() {
+    return 42;
+}
+func main:int() {
+    return answer();
+}
+</pre></div>
+</div>
+</section>
+<section id="c14">
+<h2>C14：缺少分号<a class="headerlink" href="#c14" title="Link to this heading">¶</a></h2>
+<p>变量声明没有以分号结束。</p>
+<p>处理：先检查定位处的前一条语句，补齐分号。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C14_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">expected</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C14 缺少分号 — 错误版：预期失败。
+func main:int() {
+    value answer:int=42 return answer;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C14_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C14 缺少分号 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}
+</pre></div>
+</div>
+</section>
+<section id="c15-list">
+<h2>C15：嵌套 List<a class="headerlink" href="#c15-list" title="Link to this heading">¶</a></h2>
+<p>当前语言禁止直接嵌套 List。</p>
+<p>处理：使用单层 List，或用类显式组织一组元素。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C15_bad.ax</span></code>。预期编译失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">nested</span> <span class="pre">List</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C15 嵌套 List — 错误版：预期失败。
+import cpp;
+func main:int() {
+    value items:List&lt;List&lt;int&gt;&gt;=List&lt;List&lt;int&gt;&gt;();
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/C15_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// C15 嵌套 List — 修复版：按 manifest.json 核对退出码。
+import cpp;
+func main:int() {
+    value items:List&lt;int&gt;=List&lt;int&gt;();
+    items.new(42);
+    return items[0];
+}
+</pre></div>
+</div>
+</section>
+<section id="r01">
+<h2>R01：除数为零<a class="headerlink" href="#r01" title="Link to this heading">¶</a></h2>
+<p>编译时类型正确不代表运行时除数必定非零。</p>
+<p>处理：在运算前检查除数。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R01_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">division</span> <span class="pre">by</span> <span class="pre">zero</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R01 除数为零 — 错误版：预期失败。
+func divide:float(value:int) {
+    return 10/value;
+}
+func main:int() {
+    value result:float=divide(0);
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R01_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R01 除数为零 — 修复版：按 manifest.json 核对退出码。
+func divide:float(value:int) {
+    return 10/value;
+}
+func main:int() {
+    if divide(2)==5.0; {
+        return 42;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+<section id="r02">
+<h2>R02：数组越界<a class="headerlink" href="#r02" title="Link to this heading">¶</a></h2>
+<p>长度为 2 的数组只有下标 0 和 1。</p>
+<p>处理：采用从零开始的索引，并校验 index &lt; size。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R02_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">array</span> <span class="pre">index</span> <span class="pre">out</span> <span class="pre">of</span> <span class="pre">bounds</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R02 数组越界 — 错误版：预期失败。
+func read:int(index:int) {
+    value items:int[2]= {
+        20,22
+    };
+    return items[index];
+}
+func main:int() {
+    return read(2);
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R02_fixed.ax</span></code>。预期正常运行，退出码 22。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R02 数组越界 — 修复版：按 manifest.json 核对退出码。
+func read:int(index:int) {
+    value items:int[2]= {
+        20,22
+    };
+    return items[index];
+}
+func main:int() {
+    return read(1);
+}
+</pre></div>
+</div>
+</section>
+<section id="r03-none">
+<h2>R03：读取 None<a class="headerlink" href="#r03-none" title="Link to this heading">¶</a></h2>
+<p>可空值的基础值在当前路径上不存在。</p>
+<p>处理：先检查 has_value，或在 VM 中捕获 NullReferenceException。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R03_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R03 读取 None — 错误版：预期失败。
+func main:int() {
+    value answer:int?=None;
+    return answer.value;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R03_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R03 读取 None — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int?=None;
+    if answer.has_value; {
+        return answer.value;
+    }
+    return 42;
+}
+</pre></div>
+</div>
+</section>
+<section id="r04">
+<h2>R04：整数结果越界<a class="headerlink" href="#r04" title="Link to this heading">¶</a></h2>
+<p>int 的最大值加一超出语言范围。</p>
+<p>处理：约束输入并在边界处采用明确的替代处理。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R04_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">value</span> <span class="pre">out</span> <span class="pre">of</span> <span class="pre">range</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R04 整数结果越界 — 错误版：预期失败。
+func next:int(value:int) {
+    return value+1;
+}
+func main:int() {
+    return next(4294967296);
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R04_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R04 整数结果越界 — 修复版：按 manifest.json 核对退出码。
+func next:int(value:int) {
+    return value+1;
+}
+func main:int() {
+    return next(41);
+}
+</pre></div>
+</div>
+</section>
+<section id="r05">
+<h2>R05：运行时文本超过容量<a class="headerlink" href="#r05" title="Link to this heading">¶</a></h2>
+<p>两个合法的 300 字节片段拼接成了超长 str。</p>
+<p>处理：分块处理文本，检查拼接后的总字节数。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R05_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">str</span> <span class="pre">value</span> <span class="pre">exceeds</span> <span class="pre">512</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R05 运行时文本超过容量 — 错误版：预期失败。
+func repeat:str(count:int) {
+    value result:str = "";
+    while count &gt; 0; {
+        result = result + "x";
+        count--;
+    }
+    return result;
+}
+func join:str(a:str, b:str) {
+    return a + b;
+}
+func main:int() {
+    value part:str = repeat(300);
+    value result:str = join(part, part);
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R05_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
+func join:str(a:str,b:str) {
+    return a+b;
+}
+func main:int() {
+    if join("Ax","iom")=="Axiom"; {
+        return 42;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+<section id="r06">
+<h2>R06：错误沿调用链传播<a class="headerlink" href="#r06" title="Link to this heading">¶</a></h2>
+<p>错误没有在内部函数处理，逐层传播到入口。</p>
+<p>处理：在能够决定恢复策略的边界捕获，并用 Error.message 读取消息。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R06_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">lab</span> <span class="pre">failure</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R06 错误沿调用链传播 — 错误版：预期失败。
+func fail:void() {
+    throw Error("lab failure");
+}
+func middle:void() {
+    fail();
+}
+func main:int() {
+    middle();
+    return 0;
+}
+</pre></div>
+</div>
+<p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R06_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R06 错误沿调用链传播 — 修复版：按 manifest.json 核对退出码。
+func fail:void() {
+    throw Error("lab failure");
+}
+func middle:void() {
+    fail();
+}
+func main:int() {
+    try {
+        middle();
+    }
+    catch(Error) {
+        if Error.message=="lab failure"; {
+            return 42;
+        }
+        return 1;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">源码实验：从错误到修复</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">实验约定</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c01">C01：赋值类型不一致</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c02">C02：名称不在作用域内</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c03">C03：读取未初始化变量</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c04">C04：修改只读变量</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c05">C05：可空值直接赋给非可空类型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c06">C06：没有匹配的重载</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c07-const">C07：const 调用外部资源</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c08">C08：泛型约束不匹配</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c09">C09：抛出的不是错误对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c10">C10：访问私有成员</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c11">C11：内插花括号不完整</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c12">C12：重复修饰符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c13">C13：返回类型不一致</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c14">C14：缺少分号</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c15-list">C15：嵌套 List</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r01">R01：除数为零</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r02">R02：数组越界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r03-none">R03：读取 None</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r04">R04：整数结果越界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r05">R05：运行时文本超过容量</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r06">R06：错误沿调用链传播</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="getting-started.html" title="previous chapter">开始使用</a></li>
+      <li>Next: <a href="editor-plugins.html" title="next chapter">编辑器插件</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/source-labs.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

@@ -1,0 +1,4 @@
+// C14 缺少分号 — 错误版：预期失败。
+func main:int() {
+    value answer:int=42 return answer;
+}

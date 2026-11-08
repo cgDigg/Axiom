@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>标准库与 C++ 包装</h2>
+<p>本章区分虚拟标准库接口、Axiom 实体包装和 C++ 动态库实现。先确认当前使用哪一层，再查相应导入语法、类型和部署文件。</p>
 <p><code>std</code>、<code>cpp</code> 和 <code>os</code> 是运行时直接提供的原生库，不需要外部 <code>.ax</code> 文件。<br>
 <code>src/std</code> 另外提供位于 <code>std</code> 命名空间中的 Axiom 实体包装，详见<br>
 <a href="entity-standard-library.html">entity-standard-library</a>。操作系统参数和平台信息参见 <a href="os-library.html">os-library</a>。</p>
@@ -49,7 +50,7 @@ func main:int() {
 字符串后缀和 <code>string::int_str(int)</code> 继续可用。新结果不是内置 <code>str</code>。<br>
 <code>bool</code> 和 <code>float</code> 不会隐式转换来匹配整数构造重载。<br>
 VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，不改变旧入口编号，<br>
-部署时需要一起更新编译器、VM、AOT 与 <code>AxiomNative.dll</code>。<br>
+部署时需要一起更新编译器、VM、AOT 与 <code>AxiomStd.dll</code>。<br>
 <code>string_integer_constructor</code> 与 <code>string_integer_aot_execution</code> 测试零、负数、<br>
 上下界、运行时参数、重新初始化和已有文本构造行为。</p>
 <p><code>string</code> 还提供以下实例成员：</p>
@@ -189,7 +190,7 @@ Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致�
 <p>VM 和原生汇编 AOT 均支持。新 ID 按顺序追加为 69..79：<br>
 69..73 对应 <code>int/float/bool/byte/str_bytes</code>，74..79 对应<br>
 <code>bytes_int/float/bool/byte/str/string</code>；已有 <code>string_bytes</code> 仍用 ID 68。<br>
-旧 ID 不变，AOT 需部署新版 AxiomNative，入口为 <code>axiom_native_builtin_69</code> 到 <code>axiom_native_builtin_79</code>。<br>
+旧 ID 不变，AOT 需部署新版 AxiomStd，入口为 <code>axiom_native_builtin_69</code> 到 <code>axiom_native_builtin_79</code>。<br>
 <code>binary_byte_conversions</code> 与 <code>binary_bytes_aot_execution</code> 测试验证格式、边界、<br>
 双向往返、浮点原始位和真实 VM <em>原生 EXE</em> 动态库执行。</p>
 <h3>CRC32 与字符串字节转换</h3>
@@ -224,7 +225,7 @@ CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作�
 新增内置 ID 67 为 CRC32、68 为字符串字节转换，原有 ID 不变。<br>
 简记符号分别为 <code>_NI_Ccpp_____Fcrc32yli</code>、<code>_Cstring_____Fbytesyl</code>，<br>
 转换空间的别名为 <code>_NI_Cobject_____Fstring_bytesstringyl</code>。<br>
-部署 AOT 产物需要新版 <code>AxiomNative.dll</code> <em><code>.so</code></em> <code>.dylib</code>，<br>
+部署 AOT 产物需要新版 <code>AxiomStd.dll</code> <em><code>.so</code></em> <code>.dylib</code>，<br>
 实体入口为 <code>axiom_native_builtin_67</code> 与 <code>axiom_native_builtin_68</code>。</p>
 <p><code>crc32_and_string_bytes</code> 和 <code>crc32_aot_execution</code> 覆盖标准向量、空输入、<br>
 高位字节、内嵌 NUL、UTF-8、65536 字节边界、列表独立性、参数检查、<br>

@@ -1,0 +1,5 @@
+// C14 缺少分号 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}

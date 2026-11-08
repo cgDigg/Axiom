@@ -6,9 +6,11 @@ backcolor: 248,250,252
 }
 
 
+本章介绍原生 string 对象的构造、文本操作与转换。先与有容量限制的 str 区分，再用实验 R05 理解文本长度按字节校验的边界。
+
 本章介绍 ` import std ` 提供的原生字符串对象 ` string `，不是
 ` src/std/string.ax ` 中的实体包装。虚拟标准库无需查找该源码文件；
-VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomNative 动态库。
+VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomStd 动态库。
 
 创建与初始化
 ++++++

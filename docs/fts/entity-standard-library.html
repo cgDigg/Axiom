@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>实体标准库教程</h2>
+<p>本章保留实体包装的设计与接口示例。当前默认构建清单只包含 pathlib、text、numbers、encoding、hash；core、file、list 等包装需要相应源码，不能假定每个安装包都提供它们。</p>
 <p><code>src/std</code> 提供用 Axiom 源码实现的实体标准库。安装工具链时，这些 <code>.ax</code> 文件会被<br>
 复制到 <code>bin/std</code>，应用通过 <code>from std import ...;</code> 导入。所有公开实体和函数都位于<br>
 <code>std</code> 命名空间，不会把 <code>Int</code>、<code>File</code> 等名称放进应用的全局空间。</p>

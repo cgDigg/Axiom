@@ -6,6 +6,8 @@ backcolor: 248,250,252
 }
 
 
+本章是可选接口与进程扩展的参考资料。当前默认模块清单不包含 collections、process，且对应可选测试处于禁用状态；只有补齐配套源码和扩展后，相关示例才可运行。当前实用模块见 [ utility-libraries & utility-libraries.html ]。
+
 本章介绍 ` src/std/ ` 中新增的 ` text.ax `、` numbers.ax `、
 ` collections.ax ` 和 ` process.ax `。所有公开包装都位于
 ` std ` 命名空间。前三个模块用 Axiom 编写，可以由 VM 或原生汇编 AOT

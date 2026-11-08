@@ -1,6 +1,8 @@
 跨平台系统标准库（1.10.0）
 ============================================================
 
+本章说明系统能力的 Axiom 包装、C ABI 与共享库部署。运行时需要完整的 AxiomStd；可选 Axiom 包装是否安装仍由源码和模块清单决定。
+
 本版本将 C++ 实体类型、系统功能和 AOT 原生标准库实现统一为一个共享库：
 Windows 为 ``AxiomStd.dll``，Linux 为 ``libAxiomStd.so``，macOS 为 ``libAxiomStd.dylib``。
 不再单独构建 ``AxiomNative`` 或 ``AxiomSystem``，不提供静态标准库实现。

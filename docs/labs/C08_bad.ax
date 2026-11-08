@@ -1,0 +1,8 @@
+// C08 泛型约束不匹配 — 错误版：预期失败。
+func identity:auto<int>(value:auto<int>) {
+    return value;
+}
+func main:int() {
+    value result:bool=identity(true);
+    return 0;
+}

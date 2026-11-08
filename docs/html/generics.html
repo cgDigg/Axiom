@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>21. 泛型与编译期分支 &#8212; Axiom  documentation</title>
+    <title>泛型与编译期分支 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,29 +14,30 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="22. 调用者限定符" href="caller-qualifiers.html" />
-    <link rel="prev" title="20. 可空类型与 None" href="nullable.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
+    <link rel="next" title="操作符重载" href="operator-overloading.html" />
+    <link rel="prev" title="枚举" href="enums.html" />
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
-<h1><span class="section-number">21. </span>泛型与编译期分支<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1>泛型与编译期分支<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本章说明 auto 如何在编译期具体化，以及 compif 如何选择可确定的分支。先用实验 C08 检查约束，再观察实例化诊断中的实际类型。</p>
 <section id="auto">
-<h2><span class="section-number">21.1. </span><code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型<a class="headerlink" href="#auto" title="Link to this heading">¶</a></h2>
+<h2><code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型<a class="headerlink" href="#auto" title="Link to this heading">¶</a></h2>
 <p>在函数或方法的参数、返回类型中使用 <code class="docutils literal notranslate"><span class="pre">auto</span></code>，会把声明变成泛型模板：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func identity:auto(auto value) {
     return value;
@@ -61,7 +62,7 @@ func main:int() {
 泛型参数的绑定为准。查询其他参数应使用 <code class="docutils literal notranslate"><span class="pre">Type(right)</span></code> 或 <code class="docutils literal notranslate"><span class="pre">right.Type()</span></code>。</p>
 </section>
 <section id="id2">
-<h2><span class="section-number">21.2. </span>允许类型集合<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2>允许类型集合<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">auto&lt;a,b,...&gt;</span></code> 限制泛型可以绑定的类型：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func add:auto&lt;int,float&gt;(auto&lt;int,float&gt; left,
                          auto&lt;int,float&gt; right) {
@@ -76,7 +77,7 @@ func main:int() {
 遵守 <code class="docutils literal notranslate"><span class="pre">init</span></code> 的可见性和继承规则。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">21.3. </span>变量类型推断<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2>变量类型推断<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>局部变量、全局常量和成员变量也可以用 <code class="docutils literal notranslate"><span class="pre">auto</span></code>，但必须有初始化器：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value count:auto = 42;
 value ratio:auto&lt;int,float&gt; = 1.5;
@@ -85,7 +86,7 @@ value ratio:auto&lt;int,float&gt; = 1.5;
 <p>初始化器类型必须属于 <code class="docutils literal notranslate"><span class="pre">auto&lt;...&gt;</span></code> 的允许集合。全局变量仍只能声明为 <code class="docutils literal notranslate"><span class="pre">const</span></code>。</p>
 </section>
 <section id="compif">
-<h2><span class="section-number">21.4. </span><code class="docutils literal notranslate"><span class="pre">compif</span></code><a class="headerlink" href="#compif" title="Link to this heading">¶</a></h2>
+<h2><code class="docutils literal notranslate"><span class="pre">compif</span></code><a class="headerlink" href="#compif" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">compif</span></code> 是编译期条件分支。条件必须能在编译期求值为 <code class="docutils literal notranslate"><span class="pre">bool</span></code>；否则编译失败。
 只有被选中的分支会接受类型检查并进入生成代码，另一分支会被彻底删除：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func increase:auto&lt;int,float&gt;(auto&lt;int,float&gt; value) {
@@ -102,7 +103,7 @@ value ratio:auto&lt;int,float&gt; = 1.5;
 直接选择真分支。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">21.5. </span>类型查询<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2>类型查询<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>泛型的每个具体版本都可以在 <code class="docutils literal notranslate"><span class="pre">compif</span></code> 中查询类型：</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Type()</span></code>：当前泛型绑定的类型。</p></li>
@@ -113,7 +114,7 @@ value ratio:auto&lt;int,float&gt; = 1.5;
 建议使用 <code class="docutils literal notranslate"><span class="pre">Type</span></code>。这些查询只存在于编译期，不能作为普通运行时函数调用。</p>
 </section>
 <section id="id5">
-<h2><span class="section-number">21.6. </span>模板可见性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<h2>模板可见性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>单态化需要模板的函数体，因此调用方必须能看到泛型源码。预编译符号文件只描述已经
 生成的具体函数，不携带泛型模板函数体。跨库使用时，应在库中显式使用所需类型以导出
 对应具体版本，或者把模板放在调用方会一同编译的源码中。</p>
@@ -122,7 +123,7 @@ value ratio:auto&lt;int,float&gt; = 1.5;
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -146,72 +147,87 @@ value ratio:auto&lt;int,float&gt; = 1.5;
     </div>
 </search>
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
-<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">2. 编辑器插件</a></li>
-<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
-<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">4. 运行时源码与分阶段构建</a></li>
-<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">5. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="containers.html">6. container 动态值容器</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">7. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">8. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">9. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">10. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">11. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">12. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">13. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">14. inline 与 const 函数教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">15. 注解、调试映射与 AsmJit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">16. 自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="nullable.html">20. 可空类型与 None</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">21. 泛型与编译期分支</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#auto">21.1. <code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">21.2. 允许类型集合</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">21.3. 变量类型推断</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#compif">21.4. <code class="docutils literal notranslate"><span class="pre">compif</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">21.5. 类型查询</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">21.6. 模板可见性</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">泛型与编译期分支</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#auto"><code class="docutils literal notranslate"><span class="pre">auto</span></code> 泛型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">允许类型集合</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">变量类型推断</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#compif"><code class="docutils literal notranslate"><span class="pre">compif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">类型查询</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">模板可见性</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">22. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">23. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">24. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">25. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">29. 字符串内插</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">30. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">31. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">32. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">33. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">34. 独立编译标准库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="make-build.html">35. 独立 Make 构建与安装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">36. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">37. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">38. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">39. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">40. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">41. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">42. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">43. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">44. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">45. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">46. 保护栈与 C++ 原生 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">47. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">48. 实用标准库与进程扩展</a></li>
-<li class="toctree-l1"><a class="reference internal" href="license.html">49. 许可证与分发</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="nullable.html" title="previous chapter"><span class="section-number">20. </span>可空类型与 None</a></li>
-      <li>Next: <a href="caller-qualifiers.html" title="next chapter"><span class="section-number">22. </span>调用者限定符</a></li>
+      <li>Previous: <a href="enums.html" title="previous chapter">枚举</a></li>
+      <li>Next: <a href="operator-overloading.html" title="next chapter">操作符重载</a></li>
   </ul></li>
 </ul>
 </div>
@@ -229,18 +245,18 @@ value ratio:auto&lt;int,float&gt; = 1.5;
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/generics.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

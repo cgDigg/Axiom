@@ -1,0 +1,5 @@
+// R03 读取 None — 错误版：预期失败。
+func main:int() {
+    value answer:int?=None;
+    return answer.value;
+}

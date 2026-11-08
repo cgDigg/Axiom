@@ -8,9 +8,10 @@
 </head>
 <body>
 <h2>虚拟标准库 string</h2>
+<p>本章介绍原生 string 对象的构造、文本操作与转换。先与有容量限制的 str 区分，再用实验 R05 理解文本长度按字节校验的边界。</p>
 <p>本章介绍 <code>import std</code> 提供的原生字符串对象 <code>string</code>，不是<br>
 <code>src/std/string.ax</code> 中的实体包装。虚拟标准库无需查找该源码文件；<br>
-VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomNative 动态库。</p>
+VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomStd 动态库。</p>
 <h3>创建与初始化</h3>
 <pre><code>import std;
 func main:int() {

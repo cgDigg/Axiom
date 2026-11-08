@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2><code>os</code> 操作系统库</h2>
+<p>本章说明参数、平台信息、命令、随机数和休眠接口。它们依赖运行时环境；实验 C07 展示了为什么不能在 const 函数中查询这些资源。</p>
 <p><code>os</code> 是非类型空间，使用前需要导入：</p>
 <pre><code>import os;
 
@@ -36,7 +37,7 @@ func main:int() {
 <h3><code>os::command(command:str): int</code></h3>
 <p>执行系统 shell 命令，等待命令结束并返回退出码。只需 <code>import os;</code>，<br>
 不需要导入 <code>std</code>、<code>process</code> 或部署 axiom_process 扩展。VM 和原生汇编 AOT<br>
-均支持此接口；AOT 仍需按普通内置库规则部署 AxiomNative.dll 或对应的 .so/.dylib。</p>
+均支持此接口；AOT 仍需按普通内置库规则部署 AxiomStd.dll 或对应的 .so/.dylib。</p>
 <pre><code>import os;
 
 func main:int() {
@@ -58,7 +59,7 @@ func main:int() {
 <code>std::Process::start</code>，其部署和支持范围见 <a href="practical-standard-library.html">practical-standard-library</a>。</p>
 <p>新增内置调用 ID 为 64，已有 ID 保持不变；简记符号为<br>
 <code>_NI_Cos_____Fcommandsi</code>。执行包含此调用的字节码或 AOT 产物需要更新运行器或<br>
-实体标准库，旧版 AxiomNative 不提供 <code>axiom_native_builtin_64</code>。</p>
+实体标准库，旧版 AxiomStd 不提供 <code>axiom_native_builtin_64</code>。</p>
 <p><code>os_command_builtin</code> 与 <code>os_command_aot_execution</code> 回归测试覆盖退出码、<br>
 空命令、嵌入 NUL、空格/UTF-8 路径以及实际 VM、原生 EXE 和动态库执行。<br>
 测试仅执行 shell 内置 exit 和专用探针，不启动用户的软件。</p>
@@ -103,7 +104,7 @@ VM 抛出带范围说明的 <code>SourceError</code>；实体 AOT 按已有运�
 新增内置调用 ID 为 65，已有 ID 62<em>63</em>64 等保持不变，简记符号为<br>
 <code>_NI_Cos_____Fradomii</code>。AOT 调用实体运行库的 <code>axiom_native_builtin_65</code>，<br>
 不使用 VM 模拟；运行包含此调用的产物需要新版运行器和<br>
-<code>AxiomNative.dll</code> <em><code>.so</code></em> <code>.dylib</code>。</p>
+<code>AxiomStd.dll</code> <em><code>.so</code></em> <code>.dylib</code>。</p>
 <p><code>os_radom_builtin</code> 和 <code>os_radom_aot_execution</code> 测试覆盖 SplitMix64 固定向量、<br>
 拒绝采样、64 位高位、32 位上界、并发状态、类型错误、无效范围、<br>
 字节码往返、旧调用 ID，以及真实 VM、原生 EXE 和动态库执行。<br>
@@ -131,7 +132,7 @@ func main:int() {
 新增内置 ID 为 66，原有 62<em>63</em>64/65 等 ID 不变；简记符号为<br>
 <code>_NI_Cos_____Fsleepiv</code>，实体入口为 <code>axiom_native_builtin_66</code>。<br>
 AOT 使用真实调用而非 VM 模拟，部署时需要新版<br>
-<code>AxiomNative.dll</code> <em><code>.so</code></em> <code>.dylib</code>。</p>
+<code>AxiomStd.dll</code> <em><code>.so</code></em> <code>.dylib</code>。</p>
 <p><code>os_sleep_builtin</code> 和 <code>os_sleep_aot_execution</code> 覆盖毫秒计时、<code>void</code> 返回值、<br>
 零等待、负数和越界保护、64 位时长转换、类型检查、字节码往返、<br>
 旧内置 ID，以及真实 VM、原生 EXE 和动态库执行。</p>

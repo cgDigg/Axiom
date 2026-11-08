@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>路径标准库 pathlib</h2>
+<p>本章说明路径文本操作与文件系统存在检查的区别。路径拼接成功并不表示目标存在；部署时同时核对 Axiom 包装和 AxiomStd 依赖。</p>
 <p><code>pathlib</code> 是随 SDK 构建、安装的实体标准库，所有函数位于 <code>std::pathlib</code>。<br>
 实现位于现有 AxiomStd 动态库，不增加独立 DLL，也不静态链接标准库。</p>
 <pre><code>from std import pathlib;

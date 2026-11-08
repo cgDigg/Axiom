@@ -1,0 +1,13 @@
+// C10 访问私有成员 — 修复版：按 manifest.json 核对退出码。
+class Box {
+    value number:private int=42;
+    func init:public void() {
+    }
+    func get:public int() {
+        return self.number;
+    }
+}
+func main:int() {
+    value box:Box=Box();
+    return box.get();
+}

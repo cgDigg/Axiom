@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>泛型与编译期分支</h2>
+<p>本章说明 auto 如何在编译期具体化，以及 compif 如何选择可确定的分支。先用实验 C08 检查约束，再观察实例化诊断中的实际类型。</p>
 <h3><code>auto</code> 泛型</h3>
 <p>在函数或方法的参数、返回类型中使用 <code>auto</code>，会把声明变成泛型模板：</p>
 <pre><code>func identity:auto(auto value) {

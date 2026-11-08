@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>保护栈与 C++ 原生 AOT</h2>
+<p>本章解释局部槽保护栈和 C++ 伴随汇编输出。阅读时分别核对字节码语义、平台汇编方式和原生异常展开限制。</p>
 <h3>保护局部变量槽</h3>
 <p>Axiom 1.14.0 新增 AXBIN 1.8 指令，编号 68 为 push，69 为 pop_local。<br>
 字节码文本将它们显示为 <code>push local=9</code>、<code>pop local=9</code>。<br>

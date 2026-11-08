@@ -1,0 +1,11 @@
+// R06 错误沿调用链传播 — 错误版：预期失败。
+func fail:void() {
+    throw Error("lab failure");
+}
+func middle:void() {
+    fail();
+}
+func main:int() {
+    middle();
+    return 0;
+}

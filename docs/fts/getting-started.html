@@ -9,11 +9,17 @@
 <body>
 <h2>开始使用</h2>
 <h3>构建工具链</h3>
-<p>在 Windows PowerShell 中进入仓库根目录，然后运行：</p>
-<pre><code>src\build.bat --check
-src\build.bat</code></pre>
-<p>构建成功后，可执行文件位于 <code>src/dist/bin/</code>。要求 CMake 3.24 或更高版本，<br>
-并安装支持 C++20 的编译器；Windows 推荐 Visual Studio 2022 Build Tools 或更新版本。</p>
+<p>使用 PowerShell 7，在仓库根目录先检查环境，再构建 Release SDK：</p>
+<pre><code>./build.ps1 --release -j 4 -Check
+./build.ps1 --release -j 4</code></pre>
+<p>Linux/macOS 使用 Bash 入口：</p>
+<pre><code>bash build.sh --release -j 4 --check
+bash build.sh --release -j 4</code></pre>
+<p>构建成功后，可执行文件位于 <code>src/dist/bin/</code>。需要支持 C++20 的编译器，<br>
+Windows 可使用 Visual Studio 2022 Build Tools 或更新版本。<br>
+总构建优先选择 CMake/CTest，独立 Make 备用方案和依赖要求见 <a href="make-build.html">make-build</a>。<br>
+<code>-j 4</code> 表示最多使用四个并行构建任务，可根据机器资源调整。<br>
+<code>-Check</code>/<code>--check</code> 只检查环境，不执行编译和安装；第二条命令才开始实际构建。</p>
 <h3>第一个程序</h3>
 <p>新建 <code>hello.ax</code>：</p>
 <pre><code>func main:int() {
@@ -21,11 +27,15 @@ src\build.bat</code></pre>
     return answer;
 }</code></pre>
 <p>编译并运行：</p>
-<pre><code>src\dist\bin\axiomc.exe hello.ax -o hello.axbin
-src\dist\bin\axiom.exe hello.axbin
-$LASTEXITCODE</code></pre>
+<pre><code>./src/dist/bin/axiomc.exe hello.ax -o hello.axbin
+if ($LASTEXITCODE -eq 0) { ./src/dist/bin/axiom.exe --vm hello.axbin }
+$LASTEXITCODE  # 预期为 42</code></pre>
 <p><code>main</code> 是程序入口。它返回的 <code>int</code> 或 <code>byte</code> 会成为进程退出码；<br>
 <code>void</code> 对应退出码 0。上面的程序因此以 42 退出。</p>
+<p>编译器的非零退出码表示本次编译未完成，不能继续运行同名旧产物。<br>
+运行器的模式选项位于输入文件之前；文件之后的选项会作为程序参数传入。<br>
+Linux/macOS 使用相同的无 <code>.exe</code> 后缀工具，并用 <code>echo $?</code> 查看退出码。<br>
+接着运行 <a href="source-labs.html">source-labs</a> 中的 C01：先观察类型错误，再运行修复版。</p>
 <h3>源码基本规则</h3>
 <ul>
 <li>源文件采用 UTF-8 编码，但标识符只能使用 ASCII 字母、数字和下划线。</li>

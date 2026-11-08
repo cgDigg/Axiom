@@ -1,0 +1,383 @@
+{
+  "schema": 1,
+  "cases": [
+    {
+      "id": "C01",
+      "title": "赋值类型不一致",
+      "explanation": "bool 不能直接赋给 int。",
+      "fix": "让初始化表达式和声明类型一致。",
+      "bad": {
+        "file": "C01_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "initializer type mismatch"
+      },
+      "fixed": {
+        "file": "C01_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C02",
+      "title": "名称不在作用域内",
+      "explanation": "当前函数没有定义或导入 answer。",
+      "fix": "在使用前声明变量，或使用正确的来源限定符。",
+      "bad": {
+        "file": "C02_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "undefined variable"
+      },
+      "fixed": {
+        "file": "C02_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C03",
+      "title": "读取未初始化变量",
+      "explanation": "类型声明不等于已经写入有效值。",
+      "fix": "保证所有读取路径先完成赋值。",
+      "bad": {
+        "file": "C03_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "uninitialized"
+      },
+      "fixed": {
+        "file": "C03_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C04",
+      "title": "修改只读变量",
+      "explanation": "const 禁止对变量重新赋值。",
+      "fix": "确实需要更新时使用可变局部变量，或创建新常量。",
+      "bad": {
+        "file": "C04_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "cannot assign const"
+      },
+      "fixed": {
+        "file": "C04_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C05",
+      "title": "可空值直接赋给非可空类型",
+      "explanation": "即使当前有值，int? 仍不能隐式变成 int。",
+      "fix": "检查 has_value 后显式读取 value。",
+      "bad": {
+        "file": "C05_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "initializer type mismatch"
+      },
+      "fixed": {
+        "file": "C05_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C06",
+      "title": "没有匹配的重载",
+      "explanation": "choose 只声明了整数形参。",
+      "fix": "对照 selected/candidates 调整实参，或声明所需重载。",
+      "bad": {
+        "file": "C06_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "no matching function overload"
+      },
+      "fixed": {
+        "file": "C06_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C07",
+      "title": "const 调用外部资源",
+      "explanation": "平台查询是运行时资源，不可在 const 函数中调用。",
+      "fix": "把依赖环境的函数声明为普通函数。",
+      "bad": {
+        "file": "C07_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "const function may only call const functions"
+      },
+      "fixed": {
+        "file": "C07_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C08",
+      "title": "泛型约束不匹配",
+      "explanation": "auto<int> 的允许集合不包含 bool。",
+      "fix": "传入允许的类型，或依据实际设计扩展约束。",
+      "bad": {
+        "file": "C08_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "no matching function overload"
+      },
+      "fixed": {
+        "file": "C08_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C09",
+      "title": "抛出的不是错误对象",
+      "explanation": "throw 只接受 Error 或派生类实例。",
+      "fix": "创建错误对象，并在适当边界捕获。",
+      "bad": {
+        "file": "C09_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "throw expression must be Error"
+      },
+      "fixed": {
+        "file": "C09_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": false
+      }
+    },
+    {
+      "id": "C10",
+      "title": "访问私有成员",
+      "explanation": "外部函数不能直接读取 Box 的私有成员。",
+      "fix": "通过公开方法读取，不移除封装边界。",
+      "bad": {
+        "file": "C10_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "private member access"
+      },
+      "fixed": {
+        "file": "C10_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C11",
+      "title": "内插花括号不完整",
+      "explanation": "文字右花括号必须用 }} 转义。",
+      "fix": "用双花括号表示文字，用单花括号包住表达式。",
+      "bad": {
+        "file": "C11_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "unescaped"
+      },
+      "fixed": {
+        "file": "C11_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C12",
+      "title": "重复修饰符",
+      "explanation": "顺序可以变化，但 inline 不能重复出现。",
+      "fix": "每个修饰符只声明一次，保留唯一返回类型。",
+      "bad": {
+        "file": "C12_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "duplicate function modifier"
+      },
+      "fixed": {
+        "file": "C12_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C13",
+      "title": "返回类型不一致",
+      "explanation": "文本字面量不是整数值。",
+      "fix": "返回所声明的类型，或显式执行受支持的转换。",
+      "bad": {
+        "file": "C13_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "return type mismatch"
+      },
+      "fixed": {
+        "file": "C13_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C14",
+      "title": "缺少分号",
+      "explanation": "变量声明没有以分号结束。",
+      "fix": "先检查定位处的前一条语句，补齐分号。",
+      "bad": {
+        "file": "C14_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "expected"
+      },
+      "fixed": {
+        "file": "C14_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "C15",
+      "title": "嵌套 List",
+      "explanation": "当前语言禁止直接嵌套 List。",
+      "fix": "使用单层 List，或用类显式组织一组元素。",
+      "bad": {
+        "file": "C15_bad.ax",
+        "stage": "compile",
+        "exit": 1,
+        "message": "nested List"
+      },
+      "fixed": {
+        "file": "C15_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "R01",
+      "title": "除数为零",
+      "explanation": "编译时类型正确不代表运行时除数必定非零。",
+      "fix": "在运算前检查除数。",
+      "bad": {
+        "file": "R01_bad.ax",
+        "stage": "run",
+        "exit": 1,
+        "message": "division by zero"
+      },
+      "fixed": {
+        "file": "R01_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "R02",
+      "title": "数组越界",
+      "explanation": "长度为 2 的数组只有下标 0 和 1。",
+      "fix": "采用从零开始的索引，并校验 index < size。",
+      "bad": {
+        "file": "R02_bad.ax",
+        "stage": "run",
+        "exit": 1,
+        "message": "array index out of bounds"
+      },
+      "fixed": {
+        "file": "R02_fixed.ax",
+        "stage": "run",
+        "exit": 22,
+        "native": true
+      }
+    },
+    {
+      "id": "R03",
+      "title": "读取 None",
+      "explanation": "可空值的基础值在当前路径上不存在。",
+      "fix": "先检查 has_value，或在 VM 中捕获 NullReferenceException。",
+      "bad": {
+        "file": "R03_bad.ax",
+        "stage": "run",
+        "exit": 1,
+        "message": "NullReferenceException"
+      },
+      "fixed": {
+        "file": "R03_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "R04",
+      "title": "整数结果越界",
+      "explanation": "int 的最大值加一超出语言范围。",
+      "fix": "约束输入并在边界处采用明确的替代处理。",
+      "bad": {
+        "file": "R04_bad.ax",
+        "stage": "run",
+        "exit": 1,
+        "message": "int value out of range"
+      },
+      "fixed": {
+        "file": "R04_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "R05",
+      "title": "运行时文本超过容量",
+      "explanation": "两个合法的 300 字节片段拼接成了超长 str。",
+      "fix": "分块处理文本，检查拼接后的总字节数。",
+      "bad": {
+        "file": "R05_bad.ax",
+        "stage": "run",
+        "exit": 1,
+        "message": "str value exceeds 512"
+      },
+      "fixed": {
+        "file": "R05_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": true
+      }
+    },
+    {
+      "id": "R06",
+      "title": "错误沿调用链传播",
+      "explanation": "错误没有在内部函数处理，逐层传播到入口。",
+      "fix": "在能够决定恢复策略的边界捕获，并用 Error.message 读取消息。",
+      "bad": {
+        "file": "R06_bad.ax",
+        "stage": "run",
+        "exit": 1,
+        "message": "lab failure"
+      },
+      "fixed": {
+        "file": "R06_fixed.ax",
+        "stage": "run",
+        "exit": 42,
+        "native": false
+      }
+    }
+  ]
+}

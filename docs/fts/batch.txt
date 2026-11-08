@@ -7,6 +7,7 @@ classes.fts
 containers.fts
 control-flow.fts
 cpp-style.fts
+diagnostic-reference.fts
 dynamic-import.fts
 dynamic-library.fts
 editor-plugins.fts
@@ -38,9 +39,11 @@ performance-vm-aot-jit-20261011.fts
 performance.fts
 practical-standard-library.fts
 protection-and-cpp-aot.fts
+reading-guide.fts
 README.fts
 register-allocation.fts
 runtime-build.fts
+source-labs.fts
 standard-library-build.fts
 standard-library.fts
 string-interpolation.fts

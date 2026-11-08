@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>动态导入与显式签名</h2>
+<p>本章按“声明签名、选择库、运行时加载”解释延迟导入。编译成功只说明声明与调用匹配，不能据此保证运行机器上存在对应库。</p>
 <p><code>dimport</code> 声明调用接口，编译器不查找库文件，也不读取其源码、头文件、AXBIN 或符号表。<br>
 <code>import(path)</code> 和 <code>import(path, alias)</code> 是运行时函数，执行到调用时才加载库。<br>
 普通 <code>import name;</code> 仍按原有方式在编译时导入声明。</p>

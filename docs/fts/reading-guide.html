@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>阅读指南与实验方法</h2>
+<h3>从一个可验证的结果开始</h3>
+<p>这套教程以配套 SDK 1.19.0 的源码与实验为依据，文档校订号为 2026.11.08。<br>
+建议先完成 <a href="getting-started.html">getting-started</a>，确认一次“编译成功、运行返回 42”的完整流程，<br>
+再进入 <a href="source-labs.html">source-labs</a> 比较错误代码和修复代码。遇到错误时先读 <a href="errors.html">errors</a>，<br>
+再按英文消息检索 <a href="diagnostic-reference.html">diagnostic-reference</a>。</p>
+<h3>三条阅读路线</h3>
+<ul>
+<li>初学语言：开始使用 → 值与类型 → 条件与控制流 → 函数 → 类 → 错误与异常。</li>
+<li>使用 SDK：运行模式 → 库与动态导入 → 标准库 → AxiomCore C ABI → 构建和打包。</li>
+<li>研究实现：字节码与汇编 → JIT/AOT → 寄存器分配 → 带日期的历史性能报告。</li>
+</ul>
+<h3>先分清四种材料</h3>
+<p>完整实验包含 <code>main</code> 或明确的库入口、导入语句、运行命令和预期结果，<br>
+可在 <code>docs/labs</code> 找到对应文件。错误实验有意失败，清单同时提供修复版。<br>
+教程中的局部片段只演示一条规则，例如单独一行 <code>return</code>；它需要放入相应函数，<br>
+不能将所有片段都当作独立源文件运行。</p>
+<p>历史报告保留测试日期、硬件、版本和原始数据。其数字只能说明记录的实验，<br>
+不能直接承诺当前机器上的速度。可选标准库示例还需要核对实际源码和<br>
+<code>tools/stdlib-modules.txt</code>，不应把未打包模块视为安装后必然可用的 API。</p>
+<h3>术语约定</h3>
+<p>.. list-table:: 从源码到执行<br>
+:header-rows: 1</p>
+<p>* - 名称<br>
+- 含义与判断方法<br>
+* - 源码<br>
+- .ax 文件，包含需要编译检查的语言程序；.axi 只提供接口声明。<br>
+* - 编译<br>
+- 检查语法、类型、访问权限和可确定的编译期计算，成功后生成 .axbin。<br>
+* - VM<br>
+- 按字节码执行，并可提供语言级错误和调用链。<br>
+* - 混合 JIT<br>
+- 默认执行模式，对支持的热点生成机器码，其余部分由 VM 执行。<br>
+* - 严格 JIT<br>
+- --just-jit/--jit-only；不接受的指令或函数会报错，不以 VM 隐式完成执行。<br>
+* - AOT<br>
+- 从字节码生成原生汇编，再汇编、链接成目标文件、程序或库。<br>
+* - 退出码<br>
+- 工具或程序返回给操作系统的整数；实验程序返回 42 是预期成功结果。</p>
+<h3>可复现的排查步骤</h3>
+<p>1. 记录 SDK 版本、平台、完整命令和原始诊断。先确认是编译失败还是执行失败。<br>
+2. 删除与问题无关的代码，只保留一个输入和一条触发路径；不要删除必要的初始化或导入。<br>
+3. 编译成功后才运行本次产物。更换输出文件名可以避免误运行旧的 .axbin。<br>
+4. 对运行问题先使用 <code>axiom --vm file.axbin</code>，再与默认模式比较。<br>
+5. 若问题只在原生 AOT 出现，核对后端支持范围和工具链，不假定语言级 catch 可以捕获原生保护终止。</p>
+<p>章节中的“必须”描述语法或安全约束，“建议”描述可替换的实践方式。<br>
+错误码、诊断片段、文件名和预期退出码按实验清单核对；英文消息中的实际名称和路径会变化。</p>
+<h3>维护与校验</h3>
+<p>维护者从 <code>docs/rst</code> 修改正文，同步 Sphinx HTML 和 FTS；RTF 许可证阅读版继续与许可证章节核对。<br>
+错误索引由 <code>tools/docs/diagnostics.py</code> 提取显式发出点，配套 JSON 保存来源与稳定索引编号。<br>
+校验命令见 <a href="diagnostic-reference.html">diagnostic-reference</a> 和 <a href="source-labs.html">source-labs</a>，测试不依赖人为判断“看起来正常”。</p>
+<p>本次校订记录见仓库 <code>docs/version/docs-2026.11.08.md</code>；记录区分实际执行的源码实验、<br>
+只进行汇编生成的检查，以及静态诊断索引的覆盖范围。</p>
+</body>
+</html>

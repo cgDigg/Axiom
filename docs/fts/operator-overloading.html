@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>操作符重载</h2>
+<p>本章先给出运算优先级，再说明如何按完整签名选择重载。请同时核对返回类型的 operator 标记、参数个数以及成员 self 的位置。</p>
 <p>Axiom 允许在类、文件顶层或命名空间中定义二元操作符。操作符本身就是函数名，返回<br>
 类型前必须写 <code>operator</code> 标记：</p>
 <pre><code>class Number {
@@ -308,7 +309,7 @@ flags 分别表示 int=0、byte=1、float=2、bool=3、str=4。<br>
 VM、常量折叠和编译期求值共用同一移位规则。<br>
 汇编 AOT 的数值类型使用真实 <code>shl/shr</code> 并检查计数，避免 x86 自动按低 6 位取模；<br>
 str 使用实体标准库 <code>axiom_native_str_shl/shr</code>，不通过 VM 模拟。<br>
-需要同步更新编译器、VM、AOT 和 <code>AxiomNative</code> 实体库。</p>
+需要同步更新编译器、VM、AOT 和 <code>AxiomStd</code> 实体库。</p>
 <p><code>shift_operators</code> / <code>shift_aot_execution</code> 验证五类输入、丢位、位模式、优先级、<br>
 过大/负计数、泛型警告、警告位置、槽形式与真实原生执行。<br>
 语言功能标签为 <code>1.6.0</code>，最新字节码为 <code>AXBIN 1.7</code>，旧版 1.2～1.6 仍可读取。</p>

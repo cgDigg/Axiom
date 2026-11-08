@@ -1,6 +1,8 @@
 运行时源码与分阶段构建
 ======================
 
+本章面向修改 SDK 运行时的开发者。先区分引导工具、Axiom 内核目标文件和最终 SDK，避免用上一轮构建产物验证本轮修改。
+
 总构建优先使用 CMake/CTest，保留独立 GNU Make/NMake 备用入口，详见 :doc:`make-build`。
 可以设置 AXIOM_BUILD_SYSTEM=make 强制使用独立 Make；未安装 CMake 时自动使用它。
 

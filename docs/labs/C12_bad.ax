@@ -1,0 +1,7 @@
+// C12 重复修饰符 — 错误版：预期失败。
+func digit:const public inline inline str() {
+    return "0123456789";
+}
+func main:int() {
+    return 0;
+}

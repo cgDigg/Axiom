@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>全局常量</h2>
+<p>本章说明模块级状态的初始化与只读规则。全局 const 与局部 const 都约束写入，但只有满足编译期求值条件的函数调用才能提前计算。</p>
 <h3>声明</h3>
 <p>模块顶层可以声明全局变量，但必须使用 <code>const</code> 并立即初始化：</p>
 <pre><code>value answer:const int = 42;

@@ -1,76 +1,132 @@
-Axiom 教程
---------
+Axiom 教程与参考
+-----------
 
 :: config{
 backcolor: 248,250,252
 }
 
 
-Axiom 是一门静态类型语言。源文件使用 ` .ax ` 扩展名，编译器生成
-` .axbin ` 字节码，再由虚拟机运行。工具链以 C++20 实现，部分 Release 运行时内核由 Axiom AOT 编译。
+Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行字节码，也可以通过 JIT 或 AOT 使用本机机器码。
+初学者从阅读指南和源码实验开始；需要排错时，直接进入错误与异常或诊断逐条索引。
+本文档按学习、使用、排错和实现分层组织。完整实验包含命令和预期结果，局部片段需要放入相应上下文。
 
-这套教程以可以直接编译的短程序为主，建议按目录顺序阅读。
+快速入口
+++++
+
+
+:: list{
+第一次运行：[ getting-started & getting-started.html ]。
+观察错误并修复：[ source-labs & source-labs.html ]。
+查询报错原文：[ diagnostic-reference & diagnostic-reference.html ]。
+了解当前可用模块：[ utility-libraries & utility-libraries.html ] 和 [ standard-library-build & standard-library-build.html ]。
+}
+
+
+开始学习
+++++
+
 
 :: numlist{
+[ 阅读指南与实验方法 & reading-guide.html ]
 [ 开始使用 & getting-started.html ]
+[ 源码实验：从错误到修复 & source-labs.html ]
 [ 编辑器插件 & editor-plugins.html ]
-[ C++ 源码格式 & cpp-style.html ]
-[ 运行时源码与分阶段构建 & runtime-build.html ]
+}
+
+语言与类型
++++++
+
+
+:: numlist{
 [ 值、类型与数组 & values-and-types.html ]
-[ container 动态值容器 & containers.html ]
-[ 受控引用 ` handle ` & handles.html ]
-[ 类型限定符 & type-qualifiers.html ]
-[ 全局常量 & global-constants.html ]
-[ 动态列表 ` List<T> ` & lists.html ]
-[ 枚举 & enums.html ]
 [ 条件与控制流 & control-flow.html ]
 [ 函数 & functions.html ]
 [ inline 与 const 函数教程 & inline-and-const.html ]
-[ 注解、调试映射与 AsmJit & annotations-and-jit.html ]
-[ 自适应热点 JIT（1.8.0） & adaptive-jit.html ]
-[ JIT 和 AOT 的局部寄存器优化（1.9.0） & register-allocation.html ]
+[ 类、成员与继承 & classes.html ]
+[ 全局常量 & global-constants.html ]
+[ 调用者限定符 & caller-qualifiers.html ]
+[ 类型限定符 & type-qualifiers.html ]
+[ 枚举 & enums.html ]
+[ 泛型与编译期分支 & generics.html ]
 [ 操作符重载 & operator-overloading.html ]
+[ 动态列表 ` List<T> ` & lists.html ]
+[ container 动态值容器 & containers.html ]
+[ 受控引用 ` handle ` & handles.html ]
 [ ` null ` 空值生成 & null.html ]
 [ 可空类型与 None & nullable.html ]
-[ 泛型与编译期分支 & generics.html ]
-[ 调用者限定符 & caller-qualifiers.html ]
-[ 类、成员与继承 & classes.html ]
+[ 字符串内插 & string-interpolation.html ]
 [ 错误与异常 & errors.html ]
+[ 编译与运行诊断逐条索引 & diagnostic-reference.html ]
+}
+
+库与系统接口
+++++++
+
+
+:: numlist{
 [ 创建和使用库 & libraries.html ]
 [ 动态导入与显式签名 & dynamic-import.html ]
 [ 标准库与 C++ 包装 & standard-library.html ]
 [ 虚拟标准库 string & string.html ]
-[ 字符串内插 & string-interpolation.html ]
-[ 实体标准库教程 & entity-standard-library.html ]
-[ 跨平台系统标准库（1.10.0） & system-library.html ]
-[ 路径标准库 pathlib & pathlib.html ]
 [ 实用标准库（1.13.0） & utility-libraries.html ]
-[ 独立编译标准库 & standard-library-build.html ]
-[ 独立 Make 构建与安装 & make-build.html ]
-[ 运行时内核筛选（2026-10-24） & performance-runtime-kernels-20261024.html ]
-[ 轻量 INI 配置封装 & ini-library.html ]
+[ 路径标准库 pathlib & pathlib.html ]
 [ ` os ` 操作系统库 & os-library.html ]
+[ 跨平台系统标准库（1.10.0） & system-library.html ]
+[ 实体标准库教程 & entity-standard-library.html ]
+[ 实用标准库与进程扩展 & practical-standard-library.html ]
+[ 轻量 INI 配置封装 & ini-library.html ]
+}
+
+编译、运行与 SDK 集成
++++++++++++++
+
+
+:: numlist{
+[ 字节码、反汇编与 AOT & bytecode-and-aot.html ]
+[ 字节码汇编与内联 asm & bytecode-assembly.html ]
+[ 保护栈与 C++ 原生 AOT & protection-and-cpp-aot.html ]
+[ 注解、调试映射与 AsmJit & annotations-and-jit.html ]
+[ 自适应热点 JIT（1.8.0） & adaptive-jit.html ]
+[ JIT 和 AOT 的局部寄存器优化（1.9.0） & register-allocation.html ]
+[ AxiomCore 动态链接库 & dynamic-library.html ]
+}
+
+构建与源码维护
++++++++
+
+
+:: numlist{
+[ 独立 Make 构建与安装 & make-build.html ]
+[ 运行时源码与分阶段构建 & runtime-build.html ]
+[ 独立编译标准库 & standard-library-build.html ]
+[ C++ 源码格式 & cpp-style.html ]
+}
+
+历史性能实验
+++++++
+
+
+:: numlist{
 [ Axiom 汇编 AOT 性能测试与分析 & performance.html ]
 [ VM、AOT 与 JIT 性能比较（2026-10-11） & performance-vm-aot-jit-20261011.html ]
 [ 自适应 JIT 性能分析（2026-10-14） & performance-adaptive-jit-20261014.html ]
 [ 后台 JIT 与 xn 循环分析（2026-10-16） & performance-background-jit-20261016.html ]
 [ 寄存器优化性能对照（2026-10-16） & performance-register-allocation-20261016.html ]
-[ 字节码、反汇编与 AOT & bytecode-and-aot.html ]
-[ 字节码汇编与内联 asm & bytecode-assembly.html ]
-[ 保护栈与 C++ 原生 AOT & protection-and-cpp-aot.html ]
-[ AxiomCore 动态链接库 & dynamic-library.html ]
-[ 实用标准库与进程扩展 & practical-standard-library.html ]
+[ 运行时内核筛选（2026-10-24） & performance-runtime-kernels-20261024.html ]
+}
+
+许可证
++++
+
+
+:: numlist{
 [ 许可证与分发 & license.html ]
 }
 
-快速索引
+命令约定
 ++++
 
 
-:: list{
-编译源码：` axiomc program.ax -o program.axbin `
-运行字节码：` axiom program.axbin `
-查看反汇编：` axbin-dump program.axbin `
-生成汇编并构建 AOT 产物：` axiom-aot program.axbin -o program.exe `
-完整语言规范仍可在仓库的 ` md/ ` 目录中查阅。
-}
+示例路径默认以仓库根目录为工作目录。Windows 工具带 .exe 后缀，Linux/macOS 使用同名无后缀工具。
+运行模式选项写在输入文件之前；编译失败后停止，不运行旧产物。
+具体 SDK 与平台支持范围以相应章节及配套源码为依据，历史性能报告按原始环境阅读。

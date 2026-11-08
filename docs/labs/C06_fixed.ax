@@ -1,0 +1,7 @@
+// C06 没有匹配的重载 — 修复版：按 manifest.json 核对退出码。
+func choose:int(value:int) {
+    return value;
+}
+func main:int() {
+    return choose(42);
+}

@@ -6,6 +6,8 @@ backcolor: 248,250,252
 }
 
 
+本章按“字节码检查 → 原生汇编 → 目标文件 → 链接产物”说明 AOT 流程。遇到失败时，先确认停止在哪个阶段，再核对该阶段需要的输入和工具。
+
 查看 AXBIN
 ++++++++
 
@@ -290,10 +292,10 @@ os、cpp、std 的原生实体库
   ` overwrite `、` size `、` binary `、` bread `、` bwrite `、` boverwrite `。
   二进制读写使用 ` List<byte> `，字节范围为 0 到 255。
 
-这些函数调用独立的 ` AxiomNative ` 实体库，每个函数生成普通 CPU ` call `，
+这些函数调用独立的 ` AxiomStd ` 实体库，每个函数生成普通 CPU ` call `，
 不嵌入字节码，不依赖 ` AxiomCore ` 或 VM 指令分派。
-Windows 发布时将 ` AxiomNative.dll ` 和 ` AxiomNative.lib ` 放在 ` axiom-aot.exe `
-旁；Linux/macOS 分别使用 ` libAxiomNative.so ` / ` libAxiomNative.dylib `。
+Windows 发布时将 ` AxiomStd.dll ` 和 ` AxiomStd.lib ` 放在 ` axiom-aot.exe `
+旁；Linux/macOS 分别使用 ` libAxiomStd.so ` / ` libAxiomStd.dylib `。
 系统工具链自动链接实体库，并将运行库复制到输出 EXE/DLL 旁。部署产物时必须携带
 对应实体库；不使用实体库函数的纯计算程序不增加此依赖。
 实体库在项目构建时编译，使用者无需安装 C++ SDK 来运行它。

@@ -1,0 +1,5 @@
+// C03 读取未初始化变量 — 错误版：预期失败。
+func main:int() {
+    value answer:int;
+    return answer;
+}

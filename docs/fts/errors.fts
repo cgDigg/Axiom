@@ -6,6 +6,39 @@ backcolor: 248,250,252
 }
 
 
+本章解释诊断格式、失败阶段和异常传播。逐条错误原文、源码位置、原因与处理方法
+见 [ diagnostic-reference & diagnostic-reference.html ]；可运行的错误/修复对照见 [ source-labs & source-labs.html ]。
+
+先确认失败阶段
++++++++
+
+
+.. list-table:: 失败阶段与第一步
+:header-rows: 1
+
+* - 现象
+  - 意味着什么
+  - 首先检查
+* - axiomc 返回 1
+  - 编译检查或输出失败，本次产物不能视为有效。
+  - 第一条 error、标记前一行的语法、实际类型和导入路径。
+* - axiom 输出 runtime error
+  - 程序已开始执行，某条路径触发错误。
+  - 最内层原因、调用链、实际输入；先以 --vm 作对照。
+* - AOT error
+  - 生成、汇编或链接阶段失败。
+  - 函数与指令位置、原生支持范围、工具路径及依赖。
+* - AXBIN/AXDB 校验失败
+  - 文件、版本、指纹或元数据不匹配。
+  - 重新生成配套产物；不要手改版本号来规避校验。
+* - strict JIT 拒绝函数
+  - 当前函数不在严格 JIT 的支持子集中。
+  - 使用默认混合模式或仅采用已支持的指令。
+
+程序退出码与工具失败要分开判断。实验程序返回 42 是正常的约定结果，
+编译错误的实验则要求编译器返回 1，并匹配清单中的诊断片段。
+不要只搜索最后一行；后续错误可能由第一处语法或类型问题连锁产生。
+
 源码诊断
 ++++
 
@@ -28,7 +61,7 @@ candidates:
 展开的实际参数类型，并把标记定位到失败的操作符，而不是整个 ` return ` 语句：
 
 :: codebox{
-CS.ax:3:13: error: in function a<string,string>, binary instruction '+': invalid operand types: string and string
+CS.ax:3:13: error: in function combine<int,bool>, binary instruction '+': invalid operand types: int and bool
   |
 3 |     return b+c;
   | ------------~
@@ -39,6 +72,11 @@ CS.ax:3:13: error: in function a<string,string>, binary instruction '+': invalid
 
 未被 ` catch ` 处理的运行错误会附加调用链。每一帧包含函数名、完整简记符号以及
 发生错误的字节码 ` pc `，从实际出错函数一直列到入口函数。
+
+警告表示编译器发现了需要检查的情况，不等于当前输入已经被拒绝。
+例如可确定的超位宽移位会提示警告，处理方法应按诊断对应规则判断。
+字节码 ` pc ` 是指令位置，不是源码行号；有配套 AXDB 和源码时可使用
+` axiom-debug --source ` 查看映射。用实验 R06 观察错误从 fail 经 middle 传播到 main。
 
 抛出 Error
 ++++++++
@@ -96,6 +134,21 @@ try {
 
 这些异常语法由字节码编译器和 VM 支持；原生 AOT 尚不支持异常执行，遇到异常
 指令仍明确报错，不会退回 VM 模拟。
+
+原生终止与语言异常
++++++++++
+
+
+原生 AOT 的受保护检查可能跳转到 ` axiom_native_trap ` 并执行 ` ud2 `。
+此时操作系统报告的是进程异常终止，不一定存在一条 ` runtime error ` 文本，
+也不会形成 VM 的 ` Error.message ` 或调用链。溢出、除零、下标和对象布局检查
+可能经过这条路径，应回到对应函数、汇编注释和输入边界检查，而不是继续执行损坏状态。
+
+` AOT runtime error: ... ` 表示 AxiomStd 的原生操作拒绝了输入；
+可空读取还会输出 ` NullReferenceException ` 并退出。
+这些路径与普通程序主动 ` return 1 ` 不能仅凭同一个整数退出码区分，
+因此排查时应同时保存 stderr、完整命令和产物。
+` -O ` 省略的是规定范围内的保守整数检查，不应作为修复非法输入的方法。
 
 自定义错误
 +++++

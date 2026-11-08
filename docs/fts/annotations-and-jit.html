@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>注解、调试映射与 AsmJit</h2>
+<p>本章区分优化提示与实际执行行为，并说明调试记录如何关联源码。注解不会自动使不受支持的代码变成可执行的 JIT 程序。</p>
 <p>注解写在紧随其后的函数、<code>if</code>、<code>while</code> 或语句块之前。<br>
 同一位置可组合多种注解；未知名称、重复名称、<code>@like @unlike</code> 和<br>
 <code>@hot @unhot</code> 冲突会报告带行列位置的编译错误。<br>

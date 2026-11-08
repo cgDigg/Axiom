@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>2. 编辑器插件 &#8212; Axiom  documentation</title>
+    <title>编辑器插件 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,33 +14,34 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="3. C++ 源码格式" href="cpp-style.html" />
-    <link rel="prev" title="1. 开始使用" href="getting-started.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
+    <link rel="next" title="值、类型与数组" href="values-and-types.html" />
+    <link rel="prev" title="源码实验：从错误到修复" href="source-labs.html" />
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
-<h1><span class="section-number">2. </span>编辑器插件<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1>编辑器插件<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本章说明编辑器提示、实际编译检查和运行工具的职责。补全与高亮帮助书写；实际可用语法由正在调用的 SDK 决定。</p>
 <p>仓库的 <code class="docutils literal notranslate"><span class="pre">IDEP/</span></code> 提供 VS Code 与 Visual Studio 2022 x64 插件源码。
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件，
 打开或保存时调用 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 提供编译期语法、类型错误及警告。
 检查不会运行用户程序，临时编译产物在检查结束后删除。</p>
 <section id="id2">
-<h2><span class="section-number">2.1. </span>一键构建插件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2>一键构建插件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">build.bat</span></code> 使用 Windows PowerShell 5.1，<code class="docutils literal notranslate"><span class="pre">build.ps1</span></code> 同时支持 PowerShell 7。
 构建和包校验均显式按 UTF-8 读取 JSON/XML 清单，避免中文别名因系统 ANSI 编码而损坏。
 旧脚本若在 <code class="docutils literal notranslate"><span class="pre">ConvertFrom-Json</span></code> 报错，应更新构建脚本及 <code class="docutils literal notranslate"><span class="pre">tests/</span></code> 后重试；
@@ -63,7 +64,7 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 并发构建由 <code class="docutils literal notranslate"><span class="pre">.build.lock</span></code> 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">2.2. </span>代码补全建议（0.1.8）<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2>代码补全建议（0.1.8）<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>VS Code 与 Visual Studio 共用 LSP <code class="docutils literal notranslate"><span class="pre">textDocument/completion</span></code>，支持 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> / <code class="docutils literal notranslate"><span class="pre">.axi</span></code>。
 输入标识符会得到按前缀筛选的建议，也可按 <code class="docutils literal notranslate"><span class="pre">Ctrl+Space</span></code> 手动调用（可自定义快捷键）。
 输入 <code class="docutils literal notranslate"><span class="pre">.</span></code>、<code class="docutils literal notranslate"><span class="pre">::</span></code>、<code class="docutils literal notranslate"><span class="pre">$</span></code> 或 <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> 会触发成员、限定名称或注解建议。
@@ -79,7 +80,7 @@ auto 只识别直接构造函数形式的对象类型。复杂代码以编译结
 VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 </section>
 <section id="vs-code">
-<h2><span class="section-number">2.3. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<h2>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
 <p>0.1.10 同步当前教程的函数声明顺序：冒号后、参数表前的实际返回类型与
 public/static/inline/const 可以任意排列。例如
 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:int</span> <span class="pre">const</span> <span class="pre">public</span> <span class="pre">inline</span> <span class="pre">static(number:int)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">number;</span> <span class="pre">}</span></code>
@@ -92,7 +93,7 @@ public/private/override 不混用，static 不与 private/override 组合；AXI/
 例如声明 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">result:int?=42;</span></code> 后，在 <code class="docutils literal notranslate"><span class="pre">$&quot;result={result.ha}&quot;</span></code> 中可补全 <code class="docutils literal notranslate"><span class="pre">has_value</span></code>。
 编辑规则识别反斜杠转义、<code class="docutils literal notranslate"><span class="pre">{{</span></code> / <code class="docutils literal notranslate"><span class="pre">}}</span></code> 字面括号、内层字符串与嵌套括号，
 也支持未完成的 <code class="docutils literal notranslate"><span class="pre">{表达式</span></code> 补全；文本、注释、普通或内层字符串保持无语言补全。
-本次仅实现插件高亮和补全，未实现编译器的内插解析、类型转换或执行。
+插件提供高亮和补全；SDK 1.19.0 起提供内插解析、类型检查和执行，语义见 <a class="reference internal" href="string-interpolation.html"><span class="doc">字符串内插</span></a>。
 已有 SDK 仍可能在保存/编译时报错；着色或建议并不表示该语法可以编译。</p>
 <p>0.1.7 按 SDK 1.18 教程增加 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 后缀、<code class="docutils literal notranslate"><span class="pre">None</span></code> 和 <code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 高亮，
 并在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 的可空签名中识别 <code class="docutils literal notranslate"><span class="pre">?</span></code>。<code class="docutils literal notranslate"><span class="pre">result.value</span></code>、<code class="docutils literal notranslate"><span class="pre">result.has_value</span></code> 使用成员属性作用域，
@@ -140,7 +141,7 @@ Visual Studio 用户也可运行 <code class="docutils literal notranslate"><spa
 <p>在 VS Code 的扩展菜单选择从 VSIX 安装。未信任工作区不会启动检查。</p>
 </section>
 <section id="aot">
-<h2><span class="section-number">2.4. </span>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
+<h2>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
 <p>0.1.2 的 VS Code 插件增加三个命令：<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Compile</span> <span class="pre">File</span></code>、
 <code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Run</span> <span class="pre">File</span></code>、<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Build</span> <span class="pre">AOT</span></code>，分别查找环境变量 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>
 中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code>。将 SDK 的工具目录加入 PATH 后重启编辑器即可，
@@ -155,7 +156,7 @@ Visual Studio 当前提供高亮和自动诊断，这三个任务命令是 VS Co
 优先级为显式自定义设置、工具环境变量、PATH；保留默认工具名时仍允许环境变量覆盖。</p>
 </section>
 <section id="visual-studio">
-<h2><span class="section-number">2.5. </span>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
+<h2>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
 <p>使用 Visual Studio 2022 扩展开发工具、.NET Framework 4.7.2
 targeting pack 和 NuGet 还原依赖后构建：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">node</span> <span class="n">IDEP</span><span class="p">/</span><span class="n">prepare</span><span class="p">.</span><span class="n">js</span>
@@ -169,7 +170,7 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 和 <code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code>。</p>
 </section>
 <section id="id4">
-<h2><span class="section-number">2.6. </span>检查边界<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2>检查边界<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>编辑后清除旧诊断，保存后重新检查；尚未保存的新文件不检查。
 导入文件使用磁盘内容，修改依赖后需要重新保存使用它的文件。
 检查结果与编译器一致，通常一次报告第一个错误。
@@ -189,7 +190,7 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -214,71 +215,86 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
 </search>
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
 <ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">2. 编辑器插件</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">2.1. 一键构建插件</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">2.2. 代码补全建议（0.1.8）</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#vs-code">2.3. VS Code</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#aot">2.4. 编译、运行和 AOT</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#visual-studio">2.5. Visual Studio</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">2.6. 检查边界</a></li>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">编辑器插件</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">一键构建插件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">代码补全建议（0.1.8）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vs-code">VS Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot">编译、运行和 AOT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#visual-studio">Visual Studio</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">检查边界</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
-<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">4. 运行时源码与分阶段构建</a></li>
-<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">5. 值、类型与数组</a></li>
-<li class="toctree-l1"><a class="reference internal" href="containers.html">6. container 动态值容器</a></li>
-<li class="toctree-l1"><a class="reference internal" href="handles.html">7. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">8. 类型限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="global-constants.html">9. 全局常量</a></li>
-<li class="toctree-l1"><a class="reference internal" href="lists.html">10. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
-<li class="toctree-l1"><a class="reference internal" href="enums.html">11. 枚举</a></li>
-<li class="toctree-l1"><a class="reference internal" href="control-flow.html">12. 条件与控制流</a></li>
-<li class="toctree-l1"><a class="reference internal" href="functions.html">13. 函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">14. inline 与 const 函数教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">15. 注解、调试映射与 AsmJit</a></li>
-<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">16. 自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
-<li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
-<li class="toctree-l1"><a class="reference internal" href="nullable.html">20. 可空类型与 None</a></li>
-<li class="toctree-l1"><a class="reference internal" href="generics.html">21. 泛型与编译期分支</a></li>
-<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">22. 调用者限定符</a></li>
-<li class="toctree-l1"><a class="reference internal" href="classes.html">23. 类、成员与继承</a></li>
-<li class="toctree-l1"><a class="reference internal" href="errors.html">24. 错误与异常</a></li>
-<li class="toctree-l1"><a class="reference internal" href="libraries.html">25. 创建和使用库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">29. 字符串内插</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">30. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">31. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">32. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">33. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">34. 独立编译标准库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="make-build.html">35. 独立 Make 构建与安装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">36. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">37. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">38. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">39. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">40. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">41. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">42. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">43. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">44. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">45. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">46. 保护栈与 C++ 原生 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">47. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">48. 实用标准库与进程扩展</a></li>
-<li class="toctree-l1"><a class="reference internal" href="license.html">49. 许可证与分发</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="getting-started.html" title="previous chapter"><span class="section-number">1. </span>开始使用</a></li>
-      <li>Next: <a href="cpp-style.html" title="next chapter"><span class="section-number">3. </span>C++ 源码格式</a></li>
+      <li>Previous: <a href="source-labs.html" title="previous chapter">源码实验：从错误到修复</a></li>
+      <li>Next: <a href="values-and-types.html" title="next chapter">值、类型与数组</a></li>
   </ul></li>
 </ul>
 </div>
@@ -296,18 +312,18 @@ targeting pack 和 NuGet 还原依赖后构建：</p>
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/editor-plugins.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

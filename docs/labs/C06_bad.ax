@@ -1,0 +1,7 @@
+// C06 没有匹配的重载 — 错误版：预期失败。
+func choose:int(value:int) {
+    return value;
+}
+func main:int() {
+    return choose(true);
+}

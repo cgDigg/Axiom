@@ -6,6 +6,8 @@ backcolor: 248,250,252
 }
 
 
+本章介绍可选 INI 包装的解析策略与边界。当前源码目录提供 ini.axasm；使用本章 ini.ax 接口前应先核对所用版本及构建产物，而不是假定该源码已随默认清单安装。
+
 ` src/std/ini.ax ` 是使用 Axiom 实现的平面键值配置库，类型为 ` std::Config `。
 它与原生 AxiomStd 系统扩展的同名 Config 是两套不同接口，不应同时导入。
 

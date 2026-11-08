@@ -12,6 +12,15 @@ try {
     }
 
     $rstCount = (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..\rst') -Filter '*.rst' -File).Count
+    $diagnosticData = Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot '../diagnostics.json') | ConvertFrom-Json
+    $diagnosticHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'diagnostic-reference.html'))
+    foreach ($entry in $diagnosticData.entries) {
+        if (-not $diagnosticHtml.Contains($entry.id)) { throw "Missing rendered diagnostic: $($entry.id)" }
+    }
+    $experiments = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'source-labs.html'))
+    foreach ($topic in @('C01_bad.ax','C15_fixed.ax','R06_fixed.ax','42','--aot-assembly','编译失败')) {
+        if (-not $experiments.Contains($topic)) { throw "Missing experiment topic: $topic" }
+    }
     $license = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'license.html'))
     foreach ($required in @('LGPLv3', 'GPLv3', 'LICENSE', 'Application', 'Combined Work',
         '4(d)(1)', '4(d)(0)', '源代码', '版权', '后续版本', 'lgpl-3.0.html', 'gpl-3.0.html')) {
@@ -49,7 +58,7 @@ try {
         throw 'Member inline/null tutorial is missing'
     }
     $stringHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'string.html'))
-    foreach ($required in @('string(-37)', 'index(index:int):str', 'cut(separator:string):List', '65536', 'AxiomNative', 'null:string')) {
+    foreach ($required in @('string(-37)', 'index(index:int):str', 'cut(separator:string):List', '65536', 'AxiomStd', 'null:string')) {
         if (-not $stringHtml.Contains($required)) {
             throw "Virtual string tutorial is missing: $required"
         }
@@ -177,7 +186,7 @@ try {
         -not $aotHtml.Contains('bytecode_post_generation_optimizer')) {
         throw 'Post-generation optimization or bytecode version documentation is missing'
     }
-    if (-not $aotHtml.Contains('AxiomNative.dll') -or
+    if (-not $aotHtml.Contains('AxiomStd.dll') -or
         -not $aotHtml.Contains('dlvsym') -or
         -not $aotHtml.Contains('List&lt;byte&gt;')) {
         throw 'Native standard-library deployment or ABI documentation is missing'

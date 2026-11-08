@@ -1,0 +1,10 @@
+// C12 重复修饰符 — 修复版：按 manifest.json 核对退出码。
+func digit:const public inline str() {
+    return "0123456789";
+}
+func main:int() {
+    if $"{digit()}"=="0123456789"; {
+        return 42;
+    }
+    return 0;
+}

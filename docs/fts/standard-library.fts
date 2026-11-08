@@ -6,6 +6,8 @@ backcolor: 248,250,252
 }
 
 
+本章区分虚拟标准库接口、Axiom 实体包装和 C++ 动态库实现。先确认当前使用哪一层，再查相应导入语法、类型和部署文件。
+
 ` std `、` cpp ` 和 ` os ` 是运行时直接提供的原生库，不需要外部 ` .ax ` 文件。
 ` src/std ` 另外提供位于 ` std ` 命名空间中的 Axiom 实体包装，详见
 [ entity-standard-library & entity-standard-library.html ]。操作系统参数和平台信息参见 [ os-library & os-library.html ]。
@@ -68,7 +70,7 @@ func main:int() {
 字符串后缀和 ` string::int_str(int) ` 继续可用。新结果不是内置 ` str `。
 ` bool ` 和 ` float ` 不会隐式转换来匹配整数构造重载。
 VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，不改变旧入口编号，
-部署时需要一起更新编译器、VM、AOT 与 ` AxiomNative.dll `。
+部署时需要一起更新编译器、VM、AOT 与 ` AxiomStd.dll `。
 ` string_integer_constructor ` 与 ` string_integer_aot_execution ` 测试零、负数、
 上下界、运行时参数、重新初始化和已有文本构造行为。
 
@@ -281,7 +283,7 @@ Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致�
 VM 和原生汇编 AOT 均支持。新 ID 按顺序追加为 69..79：
 69..73 对应 ` int/float/bool/byte/str_bytes `，74..79 对应
 ` bytes_int/float/bool/byte/str/string `；已有 ` string_bytes ` 仍用 ID 68。
-旧 ID 不变，AOT 需部署新版 AxiomNative，入口为 ` axiom_native_builtin_69 ` 到 ` axiom_native_builtin_79 `。
+旧 ID 不变，AOT 需部署新版 AxiomStd，入口为 ` axiom_native_builtin_69 ` 到 ` axiom_native_builtin_79 `。
 ` binary_byte_conversions ` 与 ` binary_bytes_aot_execution ` 测试验证格式、边界、
 双向往返、浮点原始位和真实 VM / 原生 EXE / 动态库执行。
 
@@ -327,7 +329,7 @@ VM 和汇编 AOT 共享 CRC32 实现，不依赖额外 zlib 安装，也不使�
 新增内置 ID 67 为 CRC32、68 为字符串字节转换，原有 ID 不变。
 简记符号分别为 ` _NI_Ccpp_____Fcrc32yli `、` _Cstring_____Fbytesyl `，
 转换空间的别名为 ` _NI_Cobject_____Fstring_bytesstringyl `。
-部署 AOT 产物需要新版 ` AxiomNative.dll ` / ` .so ` / ` .dylib `，
+部署 AOT 产物需要新版 ` AxiomStd.dll ` / ` .so ` / ` .dylib `，
 实体入口为 ` axiom_native_builtin_67 ` 与 ` axiom_native_builtin_68 `。
 
 ` crc32_and_string_bytes ` 和 ` crc32_aot_execution ` 覆盖标准向量、空输入、

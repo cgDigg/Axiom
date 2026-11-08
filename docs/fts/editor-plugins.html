@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>编辑器插件</h2>
+<p>本章说明编辑器提示、实际编译检查和运行工具的职责。补全与高亮帮助书写；实际可用语法由正在调用的 SDK 决定。</p>
 <p>仓库的 <code>IDEP/</code> 提供 VS Code 与 Visual Studio 2022 x64 插件源码。<br>
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code>.ax</code> 文件，<br>
 打开或保存时调用 <code>axiomc</code> 提供编译期语法、类型错误及警告。<br>
@@ -58,7 +59,7 @@ public<em>private</em>override 不混用，static 不与 private<em>override 组
 例如声明 <code>value result:int?=42;</code> 后，在 <code>$"result={result.ha}"</code> 中可补全 <code>has_value</code>。<br>
 编辑规则识别反斜杠转义、<code>{{</code> / <code>}}</code> 字面括号、内层字符串与嵌套括号，<br>
 也支持未完成的 <code>{表达式</code> 补全；文本、注释、普通或内层字符串保持无语言补全。<br>
-本次仅实现插件高亮和补全，未实现编译器的内插解析、类型转换或执行。<br>
+插件提供高亮和补全；SDK 1.19.0 起提供内插解析、类型检查和执行，语义见 <a href="string-interpolation.html">string-interpolation</a>。<br>
 已有 SDK 仍可能在保存/编译时报错；着色或建议并不表示该语法可以编译。</p>
 <p>0.1.7 按 SDK 1.18 教程增加 <code>T?</code> 后缀、<code>None</code> 和 <code>NullReferenceException</code> 高亮，<br>
 并在 <code>.symbol</code> 的可空签名中识别 <code>?</code>。<code>result.value</code>、<code>result.has_value</code> 使用成员属性作用域，<br>

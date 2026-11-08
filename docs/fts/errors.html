@@ -8,6 +8,32 @@
 </head>
 <body>
 <h2>错误与异常</h2>
+<p>本章解释诊断格式、失败阶段和异常传播。逐条错误原文、源码位置、原因与处理方法<br>
+见 <a href="diagnostic-reference.html">diagnostic-reference</a>；可运行的错误/修复对照见 <a href="source-labs.html">source-labs</a>。</p>
+<h3>先确认失败阶段</h3>
+<p>.. list-table:: 失败阶段与第一步<br>
+:header-rows: 1</p>
+<p>* - 现象<br>
+- 意味着什么<br>
+- 首先检查<br>
+* - axiomc 返回 1<br>
+- 编译检查或输出失败，本次产物不能视为有效。<br>
+- 第一条 error、标记前一行的语法、实际类型和导入路径。<br>
+* - axiom 输出 runtime error<br>
+- 程序已开始执行，某条路径触发错误。<br>
+- 最内层原因、调用链、实际输入；先以 --vm 作对照。<br>
+* - AOT error<br>
+- 生成、汇编或链接阶段失败。<br>
+- 函数与指令位置、原生支持范围、工具路径及依赖。<br>
+* - AXBIN/AXDB 校验失败<br>
+- 文件、版本、指纹或元数据不匹配。<br>
+- 重新生成配套产物；不要手改版本号来规避校验。<br>
+* - strict JIT 拒绝函数<br>
+- 当前函数不在严格 JIT 的支持子集中。<br>
+- 使用默认混合模式或仅采用已支持的指令。</p>
+<p>程序退出码与工具失败要分开判断。实验程序返回 42 是正常的约定结果，<br>
+编译错误的实验则要求编译器返回 1，并匹配清单中的诊断片段。<br>
+不要只搜索最后一行；后续错误可能由第一处语法或类型问题连锁产生。</p>
 <h3>源码诊断</h3>
 <p><code>axiomc</code> 会输出文件、行列、出错源码和范围标记。<code>-</code> 表示定位点之前的正常源码，<br>
 <code>^</code> 用于警告范围，<code>~</code> 用于错误范围：</p>
@@ -21,7 +47,7 @@ candidates:
   | -----------~~~~~~</code></pre>
 <p>表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 <code>auto</code><br>
 展开的实际参数类型，并把标记定位到失败的操作符，而不是整个 <code>return</code> 语句：</p>
-<pre><code>CS.ax:3:13: error: in function a&lt;string,string&gt;, binary instruction '+': invalid operand types: string and string
+<pre><code>CS.ax:3:13: error: in function combine&lt;int,bool&gt;, binary instruction '+': invalid operand types: int and bool
   |
 3 |     return b+c;
   | ------------~</code></pre>
@@ -29,6 +55,10 @@ candidates:
 列出可见候选、返回类型、泛型标记以及参数数量不匹配信息。</p>
 <p>未被 <code>catch</code> 处理的运行错误会附加调用链。每一帧包含函数名、完整简记符号以及<br>
 发生错误的字节码 <code>pc</code>，从实际出错函数一直列到入口函数。</p>
+<p>警告表示编译器发现了需要检查的情况，不等于当前输入已经被拒绝。<br>
+例如可确定的超位宽移位会提示警告，处理方法应按诊断对应规则判断。<br>
+字节码 <code>pc</code> 是指令位置，不是源码行号；有配套 AXDB 和源码时可使用<br>
+<code>axiom-debug --source</code> 查看映射。用实验 R06 观察错误从 fail 经 middle 传播到 main。</p>
 <h3>抛出 Error</h3>
 <p><code>throw</code> 只接受内置 <code>Error</code> 类或其派生类的对象。不能直接抛出 <code>str</code>：</p>
 <pre><code>func fail:void() {
@@ -65,6 +95,16 @@ VM 运行错误和受保护 FFI 调用故障按 <code>Error</code> 匹配，不�
 }</code></pre>
 <p>这些异常语法由字节码编译器和 VM 支持；原生 AOT 尚不支持异常执行，遇到异常<br>
 指令仍明确报错，不会退回 VM 模拟。</p>
+<h3>原生终止与语言异常</h3>
+<p>原生 AOT 的受保护检查可能跳转到 <code>axiom_native_trap</code> 并执行 <code>ud2</code>。<br>
+此时操作系统报告的是进程异常终止，不一定存在一条 <code>runtime error</code> 文本，<br>
+也不会形成 VM 的 <code>Error.message</code> 或调用链。溢出、除零、下标和对象布局检查<br>
+可能经过这条路径，应回到对应函数、汇编注释和输入边界检查，而不是继续执行损坏状态。</p>
+<p><code>AOT runtime error: ...</code> 表示 AxiomStd 的原生操作拒绝了输入；<br>
+可空读取还会输出 <code>NullReferenceException</code> 并退出。<br>
+这些路径与普通程序主动 <code>return 1</code> 不能仅凭同一个整数退出码区分，<br>
+因此排查时应同时保存 stderr、完整命令和产物。<br>
+<code>-O</code> 省略的是规定范围内的保守整数检查，不应作为修复非法输入的方法。</p>
 <h3>自定义错误</h3>
 <p>错误子类必须声明自己的 <code>init</code>，因为初始化方法不能继承：</p>
 <pre><code>class ParseError {

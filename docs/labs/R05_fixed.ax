@@ -1,0 +1,10 @@
+// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
+func join:str(a:str,b:str) {
+    return a+b;
+}
+func main:int() {
+    if join("Ax","iom")=="Axiom"; {
+        return 42;
+    }
+    return 0;
+}

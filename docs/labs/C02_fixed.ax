@@ -1,0 +1,5 @@
+// C02 名称不在作用域内 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}

@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>独立编译标准库</h2>
+<p>本章说明如何在 SDK 已可用的前提下独立更新标准库。默认模块以 tools/stdlib-modules.txt 为准，构建和分发应核对同一份清单。</p>
 <p>标准库编译脚本统一放在仓库根目录的 <code>tools</code>，<code>src/std</code> 只存放库源码。<br>
 PowerShell 和 Bash 共用 <code>stdlib-modules.txt</code> 清单，直接调用编译器，不依赖 CMake。<br>
 独立编译需要已经构建好的 SDK，以及对应平台的 AxiomStd 动态库。<br>

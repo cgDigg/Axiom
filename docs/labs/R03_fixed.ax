@@ -1,0 +1,8 @@
+// R03 读取 None — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int?=None;
+    if answer.has_value; {
+        return answer.value;
+    }
+    return 42;
+}

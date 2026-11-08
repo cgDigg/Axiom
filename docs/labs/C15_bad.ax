@@ -1,0 +1,6 @@
+// C15 嵌套 List — 错误版：预期失败。
+import cpp;
+func main:int() {
+    value items:List<List<int>>=List<List<int>>();
+    return 0;
+}

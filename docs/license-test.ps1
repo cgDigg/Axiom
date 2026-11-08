@@ -13,7 +13,13 @@ if ($lgpl -lt 0 -or $gpl -le $lgpl -or
 
 foreach ($relativeConfig in @('src/build.json', 'src/src.json')) {
     $config = Get-Content -Raw -LiteralPath (Join-Path $root $relativeConfig) | ConvertFrom-Json
-    if ($config.setting.lisense.lisense -cne '$../LICENSE') {
+    if ($relativeConfig -eq 'src/src.json' -and $config.setting.lisense.lisense -ceq 'license.rtf') {
+        $installerRtf = [IO.File]::ReadAllBytes((Join-Path $root 'src/license.rtf'))
+        $documentRtf = [IO.File]::ReadAllBytes((Join-Path $root 'docs/license.rtf'))
+        if ([Convert]::ToBase64String($installerRtf) -cne [Convert]::ToBase64String($documentRtf)) {
+            throw 'Source installer RTF must match the documented license reading copy'
+        }
+    } elseif ($config.setting.lisense.lisense -cne '$../LICENSE') {
         throw "$relativeConfig must display the repository LICENSE"
     }
 }

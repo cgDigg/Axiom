@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>字节码、反汇编与 AOT</h2>
+<p>本章按“字节码检查 → 原生汇编 → 目标文件 → 链接产物”说明 AOT 流程。遇到失败时，先确认停止在哪个阶段，再核对该阶段需要的输入和工具。</p>
 <h3>查看 AXBIN</h3>
 <p><code>axiomc</code> 通常生成 AXBIN 1.3，包含函数指针指令时生成 AXBIN 1.4，<br>
 包含动态二元位运算指令时生成 AXBIN 1.5（含 16 槽版本），<br>
@@ -196,10 +197,10 @@ VM 错误消息。<code>try</code>/<code>catch</code>、未初始化的定长数
 <code>ioput/oiput.printf</code>、<code>input</code> 和文件全部成员：<code>init</code>、<code>read</code>、<code>write</code>、<br>
 <code>overwrite</code>、<code>size</code>、<code>binary</code>、<code>bread</code>、<code>bwrite</code>、<code>boverwrite</code>。<br>
 二进制读写使用 <code>List&lt;byte&gt;</code>，字节范围为 0 到 255。</p>
-<p>这些函数调用独立的 <code>AxiomNative</code> 实体库，每个函数生成普通 CPU <code>call</code>，<br>
+<p>这些函数调用独立的 <code>AxiomStd</code> 实体库，每个函数生成普通 CPU <code>call</code>，<br>
 不嵌入字节码，不依赖 <code>AxiomCore</code> 或 VM 指令分派。<br>
-Windows 发布时将 <code>AxiomNative.dll</code> 和 <code>AxiomNative.lib</code> 放在 <code>axiom-aot.exe</code><br>
-旁；Linux<em>macOS 分别使用 <code>libAxiomNative.so</code></em> <code>libAxiomNative.dylib</code>。<br>
+Windows 发布时将 <code>AxiomStd.dll</code> 和 <code>AxiomStd.lib</code> 放在 <code>axiom-aot.exe</code><br>
+旁；Linux<em>macOS 分别使用 <code>libAxiomStd.so</code></em> <code>libAxiomStd.dylib</code>。<br>
 系统工具链自动链接实体库，并将运行库复制到输出 EXE/DLL 旁。部署产物时必须携带<br>
 对应实体库；不使用实体库函数的纯计算程序不增加此依赖。<br>
 实体库在项目构建时编译，使用者无需安装 C++ SDK 来运行它。</p>

@@ -8,6 +8,7 @@
 </head>
 <body>
 <h2>函数</h2>
+<p>本章从函数签名解释调用、重载、inline、const 和函数句柄。配套实验 C06、C07、C08、C12、C13 展示了这些规则如何在错误输入上生效。</p>
 <p><code>inline</code> 展开与 <code>const</code> 编译期求值的完整示例、只读实例规则和常见报错，<br>
 参见 <a href="inline-and-const.html">inline-and-const</a>。</p>
 <h3>声明与调用</h3>
@@ -37,9 +38,9 @@ func twice:float(value:float) {
     return value * 2;
 }</code></pre>
 <p>数组和自定义类也可以作为参数类型。数组参数仍需写明长度，例如 <code>int[4]</code>。</p>
-<h3>inline 自由函数</h3>
-<p><code>inline</code> 写在冒号之后、返回类型之前；可见性修饰符在它之前。<br>
-它只用于自由函数，不能用于类方法。编译器将函数体展开到调用处，<br>
+<h3>inline 函数</h3>
+<p>冒号之后、参数表之前，<code>inline</code>、其他修饰符与返回类型可任意排列。<br>
+它支持自由函数、成员函数、初始化方法和成员操作符。编译器将函数体展开到调用处，<br>
 该调用不生成 <code>CALL</code> 或 <code>LCALL</code>，VM 和汇编 AOT 使用相同的展开结果。<br>
 实参可以是运行时的值，按从左到右的顺序各求值一次；参数和局部变量拥有<br>
 独立的槽，提前 <code>return</code> 只结束这次展开，不结束调用者。</p>
