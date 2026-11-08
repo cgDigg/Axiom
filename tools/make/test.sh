@@ -72,7 +72,7 @@ if bash "$script_dir/../compile-stdlib.sh" --compiler "$bin/axiomc" --library-di
 
 # Exercise the same installer against an isolated prefix before publishing dist.
 run bash "$script_dir/install.sh" "$build_dir" "$work/package with spaces"
-for file in include/Axiom_Core.h include/axiom/runtime.h bin/include/AxiomStd.hpp bin/std/pathlib.axbin bin/std/pathlib.symbol; do
+for file in include/Axiom_Core.h include/axiom/runtime.h bin/LICENSE bin/include/AxiomStd.hpp bin/std/pathlib.axbin bin/std/pathlib.symbol; do
     [[ -f "$work/package with spaces/$file" ]] || { printf 'Missing installed file: %s\n' "$file" >&2; exit 1; }
 done
 run "$work/package with spaces/bin/axiomc" "$source_dir/tools/tests/dump_program.ax" -o "$work/package-test.axbin"

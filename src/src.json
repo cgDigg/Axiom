@@ -22,7 +22,7 @@
         "//3": "软件默认安装位置,null就是默认原来的",
         "lisense": {
             "setting": true,
-            "lisense": "$README.md",
+            "lisense": "license.rtf",
             "//4": "软件的许可证，如果开头是$那么是显示的是指定文件的内容"
         },
         "password": {

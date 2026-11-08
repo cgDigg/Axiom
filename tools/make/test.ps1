@@ -95,7 +95,7 @@ foreach ($manifestText in @("pathlib`npathlib",'../pathlib','missing_module','# 
 }
 $package = Join-Path $work 'package with spaces'
 & (Join-Path $PSScriptRoot 'windows.ps1') -Action Install -Build $Build -Prefix $package
-foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/include/AxiomStd.hpp','bin/std/pathlib.axbin','bin/std/pathlib.symbol')) {
+foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/LICENSE','bin/include/AxiomStd.hpp','bin/std/pathlib.axbin','bin/std/pathlib.symbol')) {
     if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { throw "Installed file missing: $file" }
 }
 Run "$package/bin/axiomc.exe" @("$source/tools/tests/dump_program.ax",'-o',"$work/package-test.axbin")

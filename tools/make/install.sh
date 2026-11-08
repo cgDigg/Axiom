@@ -19,6 +19,7 @@ for library in "$bin"/libAxiomStd.so "$bin"/libAxiomStd.dylib; do [[ -f "$librar
 cp -R -- "$source_dir/include/." "$source_dir/../stdlib/include/." "$prefix/include/"
 cp -R -- "$source_dir/header/." "$prefix/include/axiom/"
 cp -R -- "$source_dir/../stdlib/include/." "$source_dir/Clib/include/." "$prefix/bin/include/"
+cp -- "$source_dir/../LICENSE" "$prefix/bin/LICENSE"
 cp -- "$source_dir/std/"*.ax "$prefix/bin/std/"
 for declaration in "$source_dir/std/"*.axi; do
     if [[ -f "$declaration" ]]; then cp -- "$declaration" "$prefix/bin/std/"; fi

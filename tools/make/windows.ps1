@@ -61,6 +61,7 @@ if ($Action -eq 'Install') {
     Copy-Item -Path "$root/stdlib/include/*" -Destination (Join-Path $destination 'include') -Recurse -Force
     Copy-Item -Path "$root/stdlib/include/*" -Destination (Join-Path $destination 'bin/include') -Recurse -Force
     Copy-Item -Path "$source/Clib/include/*" -Destination (Join-Path $destination 'bin/include') -Force
+    Copy-Item -LiteralPath "$root/LICENSE" -Destination (Join-Path $destination 'bin/LICENSE') -Force
     Copy-Item -Path "$source/std/*.ax" -Destination (Join-Path $destination 'bin/std') -Force
     Get-ChildItem -LiteralPath "$source/std" -Filter '*.axi' -File | Copy-Item -Destination (Join-Path $destination 'bin/std') -Force
     foreach ($suffix in @('axbin','symbol','axdb')) {

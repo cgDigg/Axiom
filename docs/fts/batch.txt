@@ -22,6 +22,7 @@ index.fts
 ini-library.fts
 inline-and-const.fts
 libraries.fts
+license.fts
 lists.fts
 make-build.fts
 null.fts

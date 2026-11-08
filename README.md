@@ -81,3 +81,9 @@ tools\dist\bin\axiom-dump.exe basic.axiom
 看教程可以到这两个地方：
 - [html版](docs/html/index.html)
 - [rst版](docs/rst/index.rst)
+
+## 许可证
+
+Axiom 按 GNU Lesser General Public License v3.0（LGPLv3）发布。完整的
+LGPLv3 附加条款及其并入的 GNU General Public License v3.0 正文见
+[LICENSE](LICENSE)。

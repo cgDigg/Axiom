@@ -513,6 +513,7 @@ install(TARGETS axiom_bytecode axiom_core axbin-dump axiomc axiom axiom-aot samp
 install(TARGETS axiom_asmjit ARCHIVE DESTINATION lib)
 install(TARGETS axiom-as axiom-ld RUNTIME DESTINATION bin/tools)
 install(FILES Clib/include/object.hpp Clib/include/sample.hpp DESTINATION bin/include)
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" DESTINATION bin)
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY header/ DESTINATION include/axiom)
 install(DIRECTORY std/ DESTINATION bin/std FILES_MATCHING PATTERN "*.ax" PATTERN "*.axi")

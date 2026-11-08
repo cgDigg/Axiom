@@ -1,6 +1,6 @@
 {
     "software name": "Axiom",
-    "software version": "1.0.10",
+    "software version": "1.0.14",
     "software file": {
         "rootpath": "dist/bin/",
         "//0": "搜索根目录，相对 build.json；空表示 build.json 所在目录。安装包内的目录结构相对此目录",
@@ -27,7 +27,7 @@
         "//3": "软件默认安装位置,null就是默认原来的",
         "lisense": {
             "setting": true,
-            "lisense": "$README.md",
+            "lisense": "$../LICENSE",
             "//4": "软件的许可证，如果开头是$那么是显示的是指定文件的内容"
         },
         "password": {
@@ -41,26 +41,17 @@
         "dependents": [],
         "//8": "依赖（具体名称）",
         "GUID": {
-            "ProductCode": "C99A7F60-88F1-46CF-A5EB-0D272BA6BC40",
+            "ProductCode": "F4B07CCA-98B3-4131-9948-10459E3D2286",
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode": "5A2E4F2D-AE66-4262-B84A-E38C0870B349",
             "//10": "版本号，空就会自动生成并填入此json",
-            "ProductCodeDigitalVersion": 0
+            "ProductCodeDigitalVersion": 4
         }
     },
     "CA": {
-        "ChooseInstall": [
-            {
-                "text": "",
-                "//0": "安装界面与“补充下载”界面上显示的选项名称",
-                "install": [],
-                "//1": "勾选后安装的文件，规则相对 rootpath，只能匹配 software file 已添加的文件",
-                "download": [],
-                "//2": "勾选后下载的文件，如 {\"url\":\"https://host/x.dll\",\"to\":\"bin\\x.dll\"}"
-            }
-        ],
+        "ChooseInstall": [],
         "//0": "可选安装组件；配置后重新运行安装包会多出“补充下载（More Install）”入口"
     },
-    "software digital version": 0,
+    "software digital version": 4,
     "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }

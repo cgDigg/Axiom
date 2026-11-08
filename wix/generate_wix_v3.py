@@ -103,17 +103,19 @@ def load_config(path: Path) -> dict:
     return data
 
 
+# MSI: major <= 255, minor/build <= 65535. Encode one monotonic integer into
+# those three fields while retaining ordering for MajorUpgrade.
+MSI_DIGITAL_MAX = 256 * 65536 * 65536 - 1
+
+
 def get_digital_version(config: dict) -> int:
     value = config.get("software digital version", 0)
     if value is None:
         return 0
     if isinstance(value, bool) or not isinstance(value, int):
         raise ValueError("software digital version 必须是大于等于 0 的整数或 null")
-    # MSI: major <= 255, minor/build <= 65535. Encode one monotonic integer
-    # into those three fields while retaining ordering for MajorUpgrade.
-    maximum = 256 * 65536 * 65536 - 1
-    if value < 0 or value > maximum:
-        raise ValueError(f"software digital version 必须在 0 到 {maximum} 之间")
+    if value < 0 or value > MSI_DIGITAL_MAX:
+        raise ValueError(f"software digital version 必须在 0 到 {MSI_DIGITAL_MAX} 之间")
     return value
 
 
@@ -438,6 +440,67 @@ def ensure_product_guids(config: dict, path: Path) -> tuple[str, str, bool]:
     if changed:
         path.write_text(json.dumps(config, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
     return product_code, upgrade_code, changed
+
+
+def bump_display_version(version: str) -> str:
+    """Raise the last numeric part of the display version, e.g. 1.2.9 -> 1.2.10."""
+    major, minor, build = (int(part) for part in version.split("."))
+    return f"{major}.{minor}.{build + 1}"
+
+
+def apply_update(
+    config: dict, path: Path, bump_version: bool, upgrade_code: str | None
+) -> dict:
+    """Prepare the config for a new release that can upgrade the previous one.
+
+    A working MajorUpgrade needs exactly three things: a higher MSI ProductVersion,
+    a different ProductCode, and an unchanged UpgradeCode. Updating the upgrade
+    code itself would make Windows Installer treat the package as another product,
+    so it is only ever set explicitly (``--upgrade-code``).
+    """
+    settings = config.setdefault("setting", {})
+    guid_config = settings.setdefault("GUID", {})
+    info = {
+        "display_before": str(config["software version"]).strip(),
+        "digital_before": get_digital_version(config),
+        "product_before": normalize_guid(guid_config.get("ProductCode"), "GUID.ProductCode"),
+        "upgrade_before": normalize_guid(
+            guid_config.get("GradeCode", guid_config.get("UpgradeCode")), "GUID.GradeCode"
+        ),
+    }
+
+    if bump_version:
+        if info["product_before"] is None:
+            print("警告: 当前没有已发布的 ProductCode，本次按首个版本处理", file=sys.stderr)
+        if info["upgrade_before"] is None:
+            print(
+                "警告: 当前没有升级码。如果旧版本安装包用的是别的升级码，"
+                "请用 --upgrade-code 指定旧包的升级码，否则无法升级",
+                file=sys.stderr,
+            )
+        new_digital = info["digital_before"] + 1
+        if new_digital > MSI_DIGITAL_MAX:
+            raise ValueError(f"software digital version 已达上限 {MSI_DIGITAL_MAX}，无法继续递增")
+        display_after = bump_display_version(info["display_before"])
+        config["software version"] = display_after
+        config["software digital version"] = new_digital
+        guid_config["ProductCode"] = str(uuid.uuid4()).upper()
+        guid_config["ProductCodeDigitalVersion"] = new_digital
+        info["display_after"] = display_after
+        info["digital_after"] = new_digital
+        info["product_after"] = guid_config["ProductCode"]
+
+    if upgrade_code:
+        normalized = normalize_guid(upgrade_code, "--upgrade-code")
+        if normalized is None:
+            raise ValueError("--upgrade-code 不能为空")
+        guid_config["GradeCode"] = normalized
+        info["upgrade_after"] = normalized
+    else:
+        info["upgrade_after"] = info["upgrade_before"]
+
+    path.write_text(json.dumps(config, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+    return info
 
 
 def validate_dependencies(config: dict, files: list[Path]) -> None:
@@ -823,11 +886,28 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="从 build.json 生成 WiX Toolset v3 源代码")
     parser.add_argument("config", nargs="?", default="build.json", help="模板路径（默认 build.json）")
     parser.add_argument("-o", "--output", default="installer.wxs", help="输出 .wxs 路径")
+    parser.add_argument(
+        "-u",
+        "--update",
+        action="store_true",
+        help="生成新版本：递增 software version 与 software digital version，并轮换 ProductCode，"
+        "升级码保持不变，使新安装包可以覆盖升级已装的旧版本",
+    )
+    parser.add_argument(
+        "--upgrade-code",
+        default=None,
+        metavar="GUID",
+        help="显式指定升级码（GUID.GradeCode / UpgradeCode）；仅在接管已有产品线时使用，"
+        "同一产品线的所有版本必须一致",
+    )
     args = parser.parse_args()
     config_path = Path(args.config).resolve()
     output = Path(args.output).resolve()
     try:
         config = load_config(config_path)
+        update_info = None
+        if args.update or args.upgrade_code:
+            update_info = apply_update(config, config_path, args.update, args.upgrade_code)
         product_code, upgrade_code, guids_changed = ensure_product_guids(config, config_path)
         base = config_path.parent
         rootpath, patterns = normalize_file_spec(config)
@@ -850,6 +930,29 @@ def main() -> int:
         print(f"错误: {exc}", file=sys.stderr)
         return 1
     print(f"已生成: {output}（{len(files)} 个文件）")
+    if update_info is not None:
+        if args.update:
+            before_display = update_info["display_before"]
+            before_digital = update_info["digital_before"]
+            after_display = update_info["display_after"]
+            after_digital = update_info["digital_after"]
+            print(
+                f"版本已提升: {before_display} → {after_display}，"
+                f"数字版本 {before_digital} → {after_digital}"
+                f"（MSI {msi_version_from_digital(before_digital)} → "
+                f"{msi_version_from_digital(after_digital)}）"
+            )
+            product_before = update_info["product_before"] or "（无）"
+            print(f"ProductCode 已轮换: {product_before} → {update_info['product_after']}")
+            if not args.upgrade_code:
+                # upgrade_code is the value after ensure_product_guids() has run,
+                # so a first build prints the newly generated code instead of None.
+                print(f"升级码保持不变: {upgrade_code}")
+        if args.upgrade_code:
+            print(
+                f"升级码已设置: {update_info['upgrade_before'] or '（无）'} → "
+                f"{update_info['upgrade_after']}（同一产品线所有版本必须一致）"
+            )
     print(f"搜索根目录: {root}（安装布局相对该目录）")
     if add_path_enabled:
         print(f"写入系统 PATH: {path_value}")

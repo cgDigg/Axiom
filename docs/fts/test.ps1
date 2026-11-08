@@ -12,6 +12,13 @@ try {
     }
 
     $rstCount = (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..\rst') -Filter '*.rst' -File).Count
+    $license = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'license.html'))
+    foreach ($required in @('LGPLv3', 'GPLv3', 'LICENSE', 'Application', 'Combined Work',
+        '4(d)(1)', '4(d)(0)', '源代码', '版权', '后续版本', 'lgpl-3.0.html', 'gpl-3.0.html')) {
+        if (-not $license.Contains($required)) { throw "Missing license topic: $required" }
+    }
+    $licenseIndex = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'index.html'))
+    if (-not $licenseIndex.Contains('href="license.html"')) { throw 'License tutorial is not linked' }
     $ftsCount = (Get-ChildItem -LiteralPath $temporaryDirectory -Filter '*.fts' -File).Count
     $htmlCount = (Get-ChildItem -LiteralPath $temporaryDirectory -Filter '*.html' -File).Count
     if ($ftsCount -ne $rstCount -or $htmlCount -ne $rstCount) {

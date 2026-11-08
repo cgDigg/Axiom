@@ -45,6 +45,43 @@ light.exe -nologo -ext WixUIExtension -cultures:zh-cn `
 - `app.license.rtf`：使用 `$文本文件` 许可证语法时自动生成
 - `app.download.js`：配置了 `CA.ChooseInstall` 且含 `download` 时生成，编译时必须与 `.wxs` 放在同一目录
 
+### 命令行参数
+
+| 参数 | 说明 |
+|---|---|
+| `config` | 模板路径，默认 `build.json` |
+| `-o` / `--output` | 输出 `.wxs` 路径，默认 `installer.wxs` |
+| `-u` / `--update` | 生成新版本：自动递增版本号并轮换 `ProductCode`，升级码保持不变 |
+| `--upgrade-code GUID` | 显式指定升级码（`GUID.GradeCode`），仅在接管已有产品线时使用 |
+
+第一次发布和之后的升级发布：
+
+```powershell
+# 第一次发布
+py -3 generate_wix_v3.py build.json -o dist/wix/app.wxs
+
+# 之后每次发布新版本
+py -3 generate_wix_v3.py build.json -o dist/wix/app.wxs --update
+```
+
+`--update` 会直接改写 `build.json`：
+
+```text
+版本已提升: 1.0.0 → 1.0.1，数字版本 0 → 1（MSI 0.0.0 → 0.0.1）
+ProductCode 已轮换: 71A355EC-... → 9EB05351-...
+升级码保持不变: 244E65DD-...
+```
+
+即一次性完成三件事：`software version` 末段 +1、`software digital version` +1、`ProductCode` 换成新的 GUID，而 `GradeCode`（升级码）保持原值。这正是 MSI 重大升级需要的组合，生成的安装包可以直接覆盖升级已装的旧版本。
+
+**为什么 `--update` 不改升级码**：`GradeCode` 就是 WiX 的 `UpgradeCode`，它必须**整条产品线始终一致**。改了它，Windows Installer 会把新包当成另一个产品，结果是并存安装（控制面板里出现两个条目），而不是升级。需要换升级码只有一种情况：要接管旧包用的是另一个 `UpgradeCode`，此时显式指定即可：
+
+```powershell
+py -3 generate_wix_v3.py --upgrade-code 244E65DD-08AA-42E4-8FCF-0DDDA17EAEAE
+```
+
+`--update` 只递增版本号，不会清理旧的 `.msi`。每次发布建议输出到带版本号的目录或文件名，方便回滚。
+
 ## 3. 完整配置示例
 
 ```json
@@ -487,28 +524,43 @@ msiexec /i app.msi /L*v install.log
 
 ## 7. 升级示例
 
-第一次发布：
+第一次发布，`build.json` 里的版本字段：
 
 ```json
 "software version": "1.0.0",
 "software digital version": 0
 ```
 
-下一次发布：
+按正常方式生成并编译，安装包为 `0.0.0`，此时 `GUID` 中会回写 `ProductCode` 和 `GradeCode`。
 
-```json
-"software version": "1.1.0",
-"software digital version": 1
+下一次发布时，只要加 `--update`：
+
+```powershell
+py -3 generate_wix_v3.py build.json -o dist/wix/app.wxs --update
 ```
 
-再次运行生成器时：
+生成器会把 `build.json` 改写成：
+
+```json
+"software version": "1.0.1",
+"software digital version": 1,
+"GUID": {
+    "ProductCode": "9EB05351-F9DB-4C3D-AAAC-9646350B3BCB",
+    "GradeCode": "244E65DD-08AA-42E4-8FCF-0DDDA17EAEAE",
+    "ProductCodeDigitalVersion": 1
+}
+```
+
+于是：
 
 1. `GradeCode` 保持不变。
-2. `ProductCode` 自动更新。
+2. `ProductCode` 换成新 GUID。
 3. MSI ProductVersion 从 `0.0.0` 变为 `0.0.1`。
-4. 安装新 MSI 时，WiX `MajorUpgrade` 检测并移除旧 MSI。
+4. 安装新 MSI 时，WiX `MajorUpgrade` 检测到同 `GradeCode` 的旧版本并先卸载它。
 
-每次正式发布时都应递增 `software digital version`。只修改展示版本而不修改数字版本，不会被 Windows Installer 识别为新的重大升级。
+手工等效做法（不想用 `--update` 时）：同时修改 `software version` 与 `software digital version`，`ProductCode` 留旧值即可——数字版本变化时生成器会自动轮换 `ProductCode`。
+
+每次正式发布时 `software digital version` 都必须递增。只修改展示版本而不修改数字版本，不会被 Windows Installer 识别为新的重大升级。版本号只能升不能降，除非把 `AgreeLowerInstall` 设为 `true`。
 
 ## 8. 常见错误
 
@@ -564,19 +616,21 @@ Language="2052" Codepage="936"
 
 检查以下内容：
 
-- 新包的 `software digital version` 是否更高。
-- 新旧包的 `GradeCode` 是否相同。
+- 新包的 `software digital version` 是否更高（用 `--update` 时会自动 +1）。
+- 新旧包的 `GradeCode` 是否相同。如果旧包是别的配置/别人打的，升级码很可能不同，用 `--upgrade-code` 指定旧包的值。
 - 新旧包的 `ProductCode` 是否不同。
 - 是否重新运行了生成器、`candle.exe` 和 `light.exe`。
+
+如果控制面板里出现了两个条目，说明两个包的 `UpgradeCode` 不同：Windows Installer 把它们当成两个独立产品，只会并存安装，永远不会互相升级。
 
 ## 9. 推荐发布流程
 
 1. 构建程序文件。
-2. 更新 `software version`。
-3. 递增 `software digital version`。
-4. 确认 `GradeCode` 未改变。
-5. 运行 `generate_wix_v3.py`。
-6. 执行生成器打印的 `candle.exe` 命令（`.download.js` 与 `.wxs` 同目录）。
-7. 执行生成器打印的 `light.exe` 命令。
-8. 在干净的 Windows 环境中测试全新安装、补充下载、升级、卸载及 PATH 清理。
+2. 生成新版本：
+   - 首次发布：`py -3 generate_wix_v3.py build.json -o dist/wix/app.wxs`
+   - 后续发布：`py -3 generate_wix_v3.py build.json -o dist/wix/app.wxs --update`
+3. 确认输出里的版本提升行符合预期，且 `升级码保持不变`。
+4. 执行生成器打印的 `candle.exe` 命令（`.download.js` 与 `.wxs` 同目录）。
+5. 执行生成器打印的 `light.exe` 命令。
+6. 在干净的 Windows 环境中测试全新安装、补充下载、升级、卸载及 PATH 清理。
 
