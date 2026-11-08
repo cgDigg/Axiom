@@ -71,3 +71,23 @@ test('import aliases are module suggestions without executing or loading librari
   assert.deepEqual(labels(at('dimport plugin="missing.dll" {func add:int(a:int,b:int);}\nplugin::ad§')), ['add']);
   assert.deepEqual(labels(at('dimport plugin {func add:int(a:int,b:int);}\nlib_plugin$ad§')), ['add']);
 });
+
+test('interpolated strings complete expressions and nullable members in the dirty buffer', () => {
+  assert.deepEqual(labels(at('func main:void(){value result:int?=None; value text:str=$"value={result.ha§}";}')), ['has_value']);
+  assert.deepEqual(labels(at('func main:void(){value total:int=1; value text:str=$"sum={tot§}";}')), ['total']);
+  assert.deepEqual(labels(at('value result:int?=None; value text:str=$"unclosed {result.ha§')), ['has_value']);
+  assert.deepEqual(labels(at('value result:int?=None; $"outer {$"inner {result.ha§}"}"')), ['has_value']);
+  const item = at('// 😀\r\nvalue result:int?=None; $"中={result.ha§}"')[0];
+  assert.equal(item.textEdit.range.start.line, 1);
+  assert.equal(item.textEdit.range.end.character - item.textEdit.range.start.character, 2);
+});
+
+test('interpolation text, escaped braces and inner strings stay opaque', () => {
+  for (const source of ['$"literal ret§"', '$"{{ret§}}"', '$"{{{1}}} ret§"', '$"\\{ret§}"',
+    '$"{format("ret§")}"', '$"{1 // ret§\n}"', '$"{1 # ret§\n}"', '"{ret§}"']) {
+    assert.deepEqual(at(source), [], source);
+  }
+  assert.deepEqual(labels(at('$"literal func fake:int(){}"; ret§')), ['return']);
+  assert.deepEqual(labels(at('value result:int?=None; $"{call({result.value})} text {result.ha§}"')), ['has_value']);
+  assert.deepEqual(labels(at('value result:int?=None; $"{format("}")} {result.ha§}"')), ['has_value']);
+});

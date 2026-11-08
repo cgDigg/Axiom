@@ -103,7 +103,7 @@ test('stdio framing, open/save diagnostics, change/close clearing and shutdown',
     send({ method: 'textDocument/didSave', params: { textDocument: { uri } } });
     assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
     // Suggestions must use the dirty buffer, without invoking the compiler or saving.
-    const unsaved = 'func main:int(){value current:int?=None; current.ha}';
+    const unsaved = 'func main:int(){value current:int?=None; value text:str=$"item={current.ha}";}';
     send({ method: 'textDocument/didChange', params: { textDocument: { uri, version: 3 }, contentChanges: [{ text: unsaved }] } });
     assert.deepEqual((await next(m => m.method === 'textDocument/publishDiagnostics')).params.diagnostics, []);
     send({ id: 4, method: 'textDocument/completion', params: { textDocument: { uri }, position: { line: 0, character: unsaved.indexOf('.ha') + 3 } } });

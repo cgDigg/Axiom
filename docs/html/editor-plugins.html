@@ -80,6 +80,13 @@ VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 </section>
 <section id="vs-code">
 <h2><span class="section-number">2.3. </span>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<p>0.1.9 增加字符串内插的编辑支持：<code class="docutils literal notranslate"><span class="pre">$&quot;xxx{表达式}xxx&quot;</span></code> 的文本按字符串高亮，
+<code class="docutils literal notranslate"><span class="pre">{...}</span></code> 内复用源代码高亮，并提供变量、函数及成员等当前文档建议。
+例如声明 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">result:int?=42;</span></code> 后，在 <code class="docutils literal notranslate"><span class="pre">$&quot;result={result.ha}&quot;</span></code> 中可补全 <code class="docutils literal notranslate"><span class="pre">has_value</span></code>。
+编辑规则识别反斜杠转义、<code class="docutils literal notranslate"><span class="pre">{{</span></code> / <code class="docutils literal notranslate"><span class="pre">}}</span></code> 字面括号、内层字符串与嵌套括号，
+也支持未完成的 <code class="docutils literal notranslate"><span class="pre">{表达式</span></code> 补全；文本、注释、普通或内层字符串保持无语言补全。
+本次仅实现插件高亮和补全，未实现编译器的内插解析、类型转换或执行。
+已有 SDK 仍可能在保存/编译时报错；着色或建议并不表示该语法可以编译。</p>
 <p>0.1.7 按 SDK 1.18 教程增加 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 后缀、<code class="docutils literal notranslate"><span class="pre">None</span></code> 和 <code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 高亮，
 并在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 的可空签名中识别 <code class="docutils literal notranslate"><span class="pre">?</span></code>。<code class="docutils literal notranslate"><span class="pre">result.value</span></code>、<code class="docutils literal notranslate"><span class="pre">result.has_value</span></code> 使用成员属性作用域，
 声明语句的 <code class="docutils literal notranslate"><span class="pre">value</span></code> 仍是关键字；字符串、注释和 <code class="docutils literal notranslate"><span class="pre">NoneCount</span></code> 等普通标识符保持原有分类。

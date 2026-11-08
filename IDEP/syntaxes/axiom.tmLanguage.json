@@ -14,6 +14,55 @@
       "match": "#.*$|//(?!=).*$"
     },
     {
+      "name": "meta.interpolated-string.axiom",
+      "begin": "\\$\"",
+      "beginCaptures": {
+        "0": {
+          "name": "string.quoted.double.axiom"
+        }
+      },
+      "end": "\"[sS]?",
+      "endCaptures": {
+        "0": {
+          "name": "string.quoted.double.axiom"
+        }
+      },
+      "patterns": [
+        {
+          "name": "constant.character.escape.axiom",
+          "match": "\\\\.|\\{\\{|\\}\\}"
+        },
+        {
+          "name": "meta.interpolation.axiom",
+          "contentName": "source.axiom.embedded",
+          "begin": "\\{",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.section.interpolation.begin.axiom"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.interpolation.end.axiom"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#interpolation-braces"
+            },
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.double.axiom",
+          "match": "[^\"\\\\{}]+|\\}(?!\\})|\\\\$"
+        }
+      ]
+    },
+    {
       "name": "string.quoted.double.axiom",
       "begin": "\"",
       "end": "\"[sS]?",
@@ -191,5 +240,30 @@
       "name": "punctuation.axiom",
       "match": "[{}()\\[\\],;:.]"
     }
-  ]
+  ],
+  "repository": {
+    "interpolation-braces": {
+      "name": "meta.braces.axiom",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.section.block.begin.axiom"
+        }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.section.block.end.axiom"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#interpolation-braces"
+        },
+        {
+          "include": "$self"
+        }
+      ]
+    }
+  }
 }

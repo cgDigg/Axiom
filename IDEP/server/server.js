@@ -84,7 +84,7 @@ function serve() {
         send({ id: message.id, result: { capabilities: {
           textDocumentSync: { openClose: true, change: 1, save: true },
           completionProvider: { resolveProvider: false, triggerCharacters: ['.', ':', '$', '@'] }
-        }, serverInfo: { name: 'Axiom', version: '0.1.8' } } });
+        }, serverInfo: { name: 'Axiom', version: '0.1.9' } } });
         break;
       case 'workspace/didChangeConfiguration':
         settings = p.settings?.axiom || p.settings || {};

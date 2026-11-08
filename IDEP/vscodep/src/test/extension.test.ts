@@ -93,7 +93,7 @@ suite('Axiom extension', () => {
             }
             assert.deepStrictEqual(vscode.languages.getDiagnostics(uri), []);
             await vscode.window.showTextDocument(document);
-            const suggestionSource = 'func main:int(){value result:int?=42; result.ha}';
+            const suggestionSource = 'func main:int(){value result:int?=42; value text:str=$"item={result.ha}";}';
             const suggestionEdit = new vscode.WorkspaceEdit();
             suggestionEdit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), suggestionSource);
             await vscode.workspace.applyEdit(suggestionEdit);

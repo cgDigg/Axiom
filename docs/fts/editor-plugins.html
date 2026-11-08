@@ -12,6 +12,7 @@
 VS Code 新增 <code>ax-nullable</code> 和 <code>ax-null-check</code> 片段。检查后变量仍为 T?，传给普通参数或返回值时使用只读的 .value。可空语义检查及插件构建回归需要 SDK 1.18+，可用 axiom.compilerPath 或 -CompilerPath 指定编译器；AXI/dimport 动态 C ABI 仍禁止可空签名。</p>
 <p>0.1.8 代码补全建议：VS Code 与 Visual Studio 共用 LSP，支持 .ax<em>.axi，在输入标识符或按 Ctrl+Space 时建议关键字、类型、语言值、注解和当前未保存文档的变量、参数、函数、类、枚举、命名空间及库名。输入 .、::、$、@ 触发对应建议；支持 self、已声明类型的对象成员、当前文档 dimport 接口和可空 value</em>has_value 属性。显式 private/protected 成员不列入外部建议；AXI 基础列表仅含 func 与标量类型。<br>
 接受建议替换当前标识符；字符串、注释及其他函数或已离开块的局部变量不会混入列表。补全不需要编译器，语义诊断仍由 SDK 决定。当前只索引当前文档，不读取导入文件<em>标准库导出，不解析继承、复杂接收者和完整泛型</em>重载，auto 只识别直接构造形式。编辑器单词建议和其他补全提供者可另行贡献列表项。</p>
+<p>0.1.9 字符串内插编辑支持：识别 $"xxx{表达式}xxx"，文本使用字符串高亮，表达式内复用源代码高亮和当前文档补全，例如 result.ha 可建议 has_value。编辑规则支持反斜杠转义、{{ <em>}} 字面括号、内层字符串、嵌套括号及未完成表达式；文本、普通</em>内层字符串及注释不提供语言补全。本次只改插件，不实现编译器解析、转换和执行，SDK 仍可能在保存/编译时报错，着色或建议不代表可以编译。</p>
 <p>仓库的 <code>IDEP/</code> 提供 VS Code 与 Visual Studio 2022 x64 插件源码。<br>
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code>.ax</code> 文件，<br>
 打开或保存时调用 <code>axiomc</code> 提供编译期语法、类型错误及警告。<br>

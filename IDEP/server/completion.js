@@ -8,30 +8,53 @@ const word = text => /^[A-Za-z_][A-Za-z_0-9]*$/.test(text || '');
 
 function lex(text) {
   const tokens = [], opaque = [];
-  for (let i = 0; i < text.length;) {
-    const start = i, c = text[i];
-    if (/\s/.test(c)) { ++i; continue; }
-    if (c === '#' || (text.startsWith('//', i) && text[i + 2] !== '=')) {
-      while (i < text.length && text[i] !== '\n') ++i;
-      opaque.push({ start, end: i, open: true });
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      ++i;
-      let closed = false;
-      while (i < text.length) {
-        if (text[i] === '\\') { i = Math.min(i + 2, text.length); continue; }
-        if (text[i++] === c) { closed = true; break; }
+  let i = 0;
+  function string(interpolated) {
+    const start = i, quote = interpolated ? '"' : text[i];
+    i += interpolated ? 2 : 1;
+    tokens.push({ text: '<string>', start, end: i });
+    let segment = start;
+    while (i < text.length) {
+      if (text[i] === '\\') { i = Math.min(i + 2, text.length); continue; }
+      if (text[i] === quote) {
+        opaque.push({ start: segment, end: ++i, open: false });
+        return;
       }
-      opaque.push({ start, end: i, open: !closed });
-      // Keep a placeholder so quoted keywords cannot join declaration tokens.
-      tokens.push({ text: '<string>', start, end: i });
-      continue;
+      if (interpolated && (text.startsWith('{{', i) || text.startsWith('}}', i))) { i += 2; continue; }
+      if (interpolated && text[i] === '{') {
+        opaque.push({ start: segment, end: ++i, open: false });
+        if (!code(true)) return;
+        segment = i;
+        tokens.push({ text: '<interpolation-end>', start: i, end: i + 1 });
+        ++i;
+        continue;
+      }
+      ++i;
     }
-    const match = /^(?:[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?|::|\/\/=)/.exec(text.slice(i));
-    i += match ? match[0].length : 1;
-    tokens.push({ text: text.slice(start, i), start, end: i });
+    opaque.push({ start: segment, end: i, open: true });
   }
+  function code(expression = false) {
+    let braces = 0;
+    while (i < text.length) {
+      const start = i, c = text[i];
+      if (expression && c === '}' && braces === 0) return true;
+      if (/\s/.test(c)) { ++i; continue; }
+      if (c === '#' || (text.startsWith('//', i) && text[i + 2] !== '=')) {
+        while (i < text.length && text[i] !== '\n') ++i;
+        opaque.push({ start, end: i, open: true });
+        continue;
+      }
+      if (text.startsWith('$"', i)) { string(true); continue; }
+      if (c === '"' || c === "'") { string(false); continue; }
+      if (c === '{') ++braces;
+      if (c === '}') --braces;
+      const match = /^(?:[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?|::|\/\/=)/.exec(text.slice(i));
+      i += match ? match[0].length : 1;
+      tokens.push({ text: text.slice(start, i), start, end: i });
+    }
+    return false;
+  }
+  code();
   return { tokens, opaque };
 }
 

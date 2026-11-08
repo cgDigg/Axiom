@@ -1,3 +1,10 @@
+# 0.1.9
+
+- Highlight $"text{expression}text" with source scopes inside expressions in both editors.
+- Complete variables and members inside interpolation expressions, including unsaved and unfinished input.
+- Preserve literal/escaped brace, nested string, comment and balanced-brace boundaries; validate LSP and host suggestions.
+- Editor support only: compiler interpolation parsing, conversion and execution are not implemented by this update.
+
 # 0.1.8
 
 - Add shared LSP completion in VS Code and Visual Studio for keywords, types, annotations and current-buffer declarations.

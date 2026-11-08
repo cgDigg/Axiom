@@ -109,6 +109,28 @@ test('nullable declarations, literal, properties and exception follow the 1.18 t
   hasToken(symbols, '_Ffind__axiom_nullable_1_i', 'entity.name.function.symbol.axiom');
 });
 
+test('interpolated strings highlight literal text and source expressions separately', async () => {
+  const result = await tokens('value text:str = $"hello {user.name} sum={add(total, 2)} nullable={result.has_value} {None}";\n$"{{escaped}} {call({total})} {format("}")} {$"inner {total}"}";\n"plain {total}"; // $"{fake}"');
+  for (const text of ['hello ', ' sum=', ' nullable=', 'inner ']) hasToken(result, text, 'string.quoted.double.axiom');
+  for (const name of ['user', 'total', 'result']) hasToken(result, name, 'variable.other.readwrite.axiom');
+  for (const name of ['add', 'call', 'format']) hasToken(result, name, 'entity.name.function.axiom');
+  for (const name of ['name', 'has_value']) hasToken(result, name, 'variable.other.property.axiom');
+  hasToken(result, 'None', 'constant.language.axiom');
+  hasToken(result, '{', 'punctuation.section.interpolation.begin.axiom');
+  hasToken(result, '}', 'punctuation.section.interpolation.end.axiom');
+  for (const escape of ['{{', '}}']) hasToken(result, escape, 'constant.character.escape.axiom');
+  hasToken(result, 'plain {total}', 'string.quoted.double.axiom');
+  hasToken(result, '// $"{fake}"', 'comment.line.axiom');
+});
+
+test('interpolation preserves escapes, multiline expression state and nested delimiters', async () => {
+  const result = await tokens(String.raw`$"escaped \" \{ {{text}} {add("{quoted}", total)}\ntext {` + '\nresult.value}\nend";\nreturn 0;');
+  for (const escape of ['\\"', '\\{', '{{', '}}']) hasToken(result, escape, 'constant.character.escape.axiom');
+  hasToken(result, '{quoted}', 'string.quoted.double.axiom');
+  hasToken(result, 'value', 'variable.other.property.axiom');
+  hasToken(result, 'return', 'keyword.control.axiom');
+});
+
 test('documented dynamic interfaces and five annotations have source scopes', async () => {
   const result = await tokens('dimport plugin = "math.dll" {\nfunc add:int(a:int, b:int);\n}\n@debug @hot @unhot @like @unlike\nfunc main:int() { import(path, "plugin"); return plugin::add(20, 22); }\ndimported; @hotter;');
   hasToken(result, 'dimport', 'keyword.control.axiom');
