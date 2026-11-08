@@ -9,9 +9,14 @@ inline 与 const 函数教程
 声明位置
 --------
 
-修饰符写在冒号之后、返回类型之前；若有可见性修饰符，先写可见性。
-例如 ``func add:public inline int(...)``、``func sum:const int(...)``、
-``func get:public const int(...)``。可以组合 ``inline const``，但不能重复同一修饰符。
+冒号之后、参数表之前，返回类型和 ``public``、``inline``、``const``、``static``
+等函数修饰符可以任意排列。例如 ``func digit:const public inline str()``、
+``func digit:str inline public const()`` 与 ``func digit:public const inline str()`` 等价。
+这里的“类型”是实际返回类型，也支持 ``List<int>``、``type$int`` 等完整类型写法，
+并不是新增一个单独的 ``type`` 修饰符。必须且只能声明一个返回类型；重复修饰符会报错。
+``public static`` 与 ``static public`` 均可用，表示公开静态方法；
+``public/private/override`` 不能重复或混用，``static`` 不能与 ``private`` 或 ``override`` 组合，
+以免混淆当前的访问权限和继承规则。可以组合 ``inline const``。
 ``function`` 关键字和 ``int number`` 形式的参数同样可用。
 
 * ``inline``：支持自由函数、命名空间函数、成员函数和操作符；实例成员函数可以使用 ``self``。

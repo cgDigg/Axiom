@@ -785,7 +785,36 @@ void install_os(ModuleAst &module) {
     }
 }
 
+std::string interpolation_text(const Value &value) {
+    if (const auto *text = std::get_if<std::string>(&value))
+        return *text;
+    if (const auto *integer = std::get_if<std::int64_t>(&value))
+        return std::to_string(*integer);
+    if (const auto *floating = std::get_if<double>(&value))
+        return std::to_string(*floating);
+    if (const auto *boolean = std::get_if<bool>(&value))
+        return *boolean ? "true" : "false";
+    if (const auto *object = std::get_if<std::shared_ptr<ObjectValue>>(&value);
+        object && *object && (*object)->type_name == "string")
+        return (*object)->native_state;
+    throw SourceError("interpolation requires int, float, bool, byte, str or string");
+}
+
 void install_core(ModuleAst &module) {
+    for (const auto *name : {"int", "float", "bool", "byte", "string"}) {
+        if (std::string_view(name) == "string" &&
+            std::none_of(module.spaces.begin(), module.spaces.end(), [](const auto &space) {
+                return space.name == "string";
+            }))
+            continue;
+        FunctionAst function;
+        function.name = "$interpolate";
+        function.result = Type::string;
+        function.visibility = Visibility::private_access;
+        function.parameters.push_back({"value", named_type(name)});
+        function.native_name = std::string("object.convert.") + name + ".str";
+        module.functions.push_back(std::move(function));
+    }
     for (const auto count : {1u, 2u}) {
         FunctionAst function;
         function.name = "import";
@@ -837,6 +866,68 @@ std::vector<Token> Lexer::scan() {
             ++column_;
         return c;
     };
+    // Find hole boundaries without treating braces in strings or comments as syntax.
+    std::function<void(unsigned)> skip_hole, skip_interpolation;
+    auto skip_quoted = [&]() {
+        const auto line = line_, column = column_;
+        const char quote = advance();
+        while (position_ < source_.size()) {
+            const auto character = advance();
+            if (character == quote)
+                return;
+            if (character == '\\' && position_ < source_.size())
+                advance();
+        }
+        throw SourceError("unterminated string in interpolation", line, column);
+    };
+    skip_interpolation = [&](unsigned depth) {
+        if (depth > 64)
+            throw SourceError("interpolation nesting exceeds 64", line_, column_);
+        advance(); // $
+        advance(); // "
+        while (position_ < source_.size()) {
+            const auto character = advance();
+            if (character == '"')
+                return;
+            if (character == '\\' && position_ < source_.size()) {
+                advance();
+                continue;
+            }
+            if ((character == '{' || character == '}') && position_ < source_.size() &&
+                source_[position_] == character) {
+                advance();
+                continue;
+            }
+            if (character == '{')
+                skip_hole(depth + 1);
+            else if (character == '}')
+                throw SourceError("unescaped '}' in interpolation", line_, column_ - 1);
+        }
+        throw SourceError("unterminated interpolated string", line_, column_);
+    };
+    skip_hole = [&](unsigned depth) {
+        if (depth > 64)
+            throw SourceError("interpolation nesting exceeds 64", line_, column_);
+        while (position_ < source_.size()) {
+            const char character = source_[position_];
+            if (character == '$' && source_.substr(position_, 2) == "$\"")
+                skip_interpolation(depth + 1);
+            else if (character == '"' || character == '\'')
+                skip_quoted();
+            else if (character == '#' || (source_.substr(position_, 2) == "//" &&
+                                          source_.substr(position_, 3) != "//=")) {
+                while (position_ < source_.size() && source_[position_] != '\n')
+                    advance();
+            } else {
+                advance();
+                if (character == '}')
+                    return;
+                if (character == '{')
+                    skip_hole(depth + 1);
+            }
+        }
+        throw SourceError("unterminated interpolation expression", line_, column_);
+    };
     while (position_ < source_.size()) {
         char c = source_[position_];
         if (c == '/') {
@@ -859,6 +950,94 @@ std::vector<Token> Lexer::scan() {
             continue;
         }
         auto line = line_, column = column_;
+        if (source_.substr(position_, 2) == "$\"") {
+            advance();
+            advance();
+            const auto begin = out.size();
+            add(TokenKind::symbol, "(", line, column);
+            std::string literal;
+            auto flush = [&]() {
+                if (literal.size() > axiom_str_max)
+                    throw SourceError("interpolation text exceeds 512 bytes", line, column);
+                add(TokenKind::string, std::move(literal), line, column);
+                literal.clear();
+            };
+            bool closed{};
+            while (position_ < source_.size()) {
+                const char character = advance();
+                if (character == '"') {
+                    closed = true;
+                    break;
+                }
+                if (character == '\\' && position_ < source_.size()) {
+                    const char escaped = advance();
+                    literal += escaped == 'n'   ? '\n'
+                               : escaped == 'r' ? '\r'
+                               : escaped == 't' ? '\t'
+                               : escaped == '0' ? '\0'
+                                                : escaped;
+                    continue;
+                }
+                if ((character == '{' || character == '}') && position_ < source_.size() &&
+                    source_[position_] == character) {
+                    advance();
+                    literal += character;
+                    continue;
+                }
+                if (character == '}')
+                    throw SourceError("unescaped '}' in interpolation", line_, column_ - 1);
+                if (character != '{') {
+                    literal += character;
+                    continue;
+                }
+                flush();
+                const auto hole = position_;
+                const auto hole_line = line_, hole_column = column_;
+                skip_hole(1);
+                std::vector<Token> tokens;
+                try {
+                    tokens = Lexer(source_.substr(hole, position_ - hole - 1)).scan();
+                } catch (const SourceError &error) {
+                    if (!error.has_location())
+                        throw;
+                    throw SourceError(error.message(), hole_line + error.line() - 1,
+                                      error.column() + (error.line() == 1 ? hole_column - 1 : 0));
+                }
+                if (tokens.size() == 1)
+                    throw SourceError("interpolation expression cannot be empty", hole_line,
+                                      hole_column);
+                add(TokenKind::symbol, "+", hole_line, hole_column);
+                add(TokenKind::identifier, "$interpolate", hole_line, hole_column);
+                add(TokenKind::symbol, "(", hole_line, hole_column);
+                for (auto &token : tokens) {
+                    if (token.kind == TokenKind::end)
+                        break;
+                    if (token.line == 1)
+                        token.column += hole_column - 1;
+                    token.line += hole_line - 1;
+                    out.push_back(std::move(token));
+                }
+                add(TokenKind::symbol, ")", line_, column_ - 1);
+                add(TokenKind::symbol, "+", line_, column_);
+            }
+            if (!closed)
+                throw SourceError("unterminated interpolated string", line, column);
+            flush();
+            add(TokenKind::symbol, ")", line_, column_);
+            if (position_ < source_.size() &&
+                (source_[position_] == 'S' || source_[position_] == 's') &&
+                (position_ + 1 == source_.size() || !identifier_part(source_[position_ + 1]))) {
+                if (advance() == 'S') {
+                    out.insert(out.begin() + static_cast<std::ptrdiff_t>(begin),
+                               {{TokenKind::identifier, "class", line, column},
+                                {TokenKind::symbol, "$", line, column},
+                                {TokenKind::identifier, "string", line, column},
+                                {TokenKind::symbol, "(", line, column}});
+                    add(TokenKind::symbol, ")", line_, column_);
+                }
+            }
+            continue;
+        }
         if (c == '/' && source_.substr(position_, 3) == "//=") {
             advance();
             advance();
@@ -1523,20 +1702,40 @@ FunctionAst Parser::function(bool declaration) {
     else
         error("expected function name or operator");
     if (accept(":")) {
-        if (tokens_[current_].text == "public" || tokens_[current_].text == "private" ||
-            tokens_[current_].text == "static" || tokens_[current_].text == "override")
-            f.visibility = visibility();
-        while (tokens_[current_].text == "inline" || tokens_[current_].text == "const" ||
-               tokens_[current_].text == "operator") {
-            auto modifier = tokens_[current_++].text;
-            auto &flag = modifier == "inline"  ? f.inline_function
-                         : modifier == "const" ? f.const_function
-                                               : f.operator_result;
-            if (flag)
-                error("duplicate function modifier: " + modifier);
-            flag = true;
+        std::optional<Visibility> access;
+        bool static_method{}, result_seen{};
+        while (tokens_[current_].text != "(") {
+            const auto token = tokens_[current_];
+            const auto &modifier = token.text;
+            if (modifier == "public" || modifier == "private" || modifier == "override") {
+                if (access)
+                    throw SourceError("duplicate or conflicting function visibility: " + modifier,
+                                      token.line, token.column);
+                access = visibility();
+            } else if (modifier == "static" || modifier == "inline" || modifier == "const" ||
+                       modifier == "operator") {
+                auto &flag = modifier == "static"   ? static_method
+                             : modifier == "inline" ? f.inline_function
+                             : modifier == "const"  ? f.const_function
+                                                    : f.operator_result;
+                if (flag)
+                    throw SourceError("duplicate function modifier: " + modifier, token.line,
+                                      token.column);
+                flag = true;
+                ++current_;
+            } else {
+                if (result_seen)
+                    error("expected a function modifier or '(' after return type");
+                f.result = type();
+                result_seen = true;
+            }
         }
-        f.result = type();
+        if (!result_seen)
+            error("function return type is required after ':'");
+        if (static_method && access && *access != Visibility::public_access)
+            error("static cannot be combined with private or override");
+        f.visibility =
+            static_method ? Visibility::static_access : access.value_or(Visibility::public_access);
     } else
         f.result = Type::integer;
     expect("(");
@@ -2626,6 +2825,17 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                      next_static_slot++);
     }
     std::function<Type(Expr &)> initializer_type = [&](Expr &e) -> Type {
+        if (auto *call = dynamic_cast<CallExpr *>(&e); call && call->name == "$interpolate") {
+            if (call->arguments.size() != 1)
+                throw SourceError("interpolation requires exactly one expression", e.line,
+                                  e.column);
+            const auto type = initializer_type(*call->arguments.at(0));
+            if (type != Type::integer && type != Type::floating && type != Type::boolean &&
+                type != Type::byte && type != Type::string && type != Type::custom("string"))
+                throw SourceError("unsupported interpolation value type: " + type.display(), e.line,
+                                  e.column);
+            return e.inferred = Type::string;
+        }
         if (dynamic_cast<NoneExpr *>(&e))
             return e.inferred = Type::custom("$None");
         if (auto *literal = dynamic_cast<LiteralExpr *>(&e)) {
@@ -3408,6 +3618,29 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = owner.element_type();
             }
             if (auto *x = dynamic_cast<CallExpr *>(&e)) {
+                if (x->name == "$interpolate") {
+                    if (x->arguments.size() != 1)
+                        throw SourceError("interpolation requires exactly one expression", e.line,
+                                          e.column);
+                    const auto type = [&]() {
+                        try {
+                            return checked_read(x->arguments.at(0));
+                        } catch (const SourceError &error) {
+                            if (error.has_location())
+                                throw;
+                            const auto &argument = *x->arguments.front();
+                            throw SourceError(error.message(), argument.line, argument.column);
+                        }
+                    }();
+                    if (type == Type::string) {
+                        x->resolved_symbol = "$interpolate.identity";
+                        return e.inferred = Type::string;
+                    }
+                    if (type != Type::integer && type != Type::floating && type != Type::boolean &&
+                        type != Type::byte && type != Type::custom("string"))
+                        throw SourceError("unsupported interpolation value type: " + type.display(),
+                                          e.line, e.column);
+                }
                 const auto source_name = x->name;
                 const auto lowered_name = lower_namespace_name(source_name);
                 if (x->qualifier == "type")
@@ -5228,9 +5461,23 @@ void optimize_expression(ExprPtr &expression, ConstantEnvironment &constants) {
         for (auto &value : values)
             optimize_expression(value, constants);
     };
-    if (auto *cast_32 = dynamic_cast<CallExpr *>(expression.get()))
+    if (auto *cast_32 = dynamic_cast<CallExpr *>(expression.get())) {
         optimize_many(cast_32->arguments);
-    else if (auto *cast_33 = dynamic_cast<MethodCallExpr *>(expression.get())) {
+        if (cast_32->name == "$interpolate")
+            if (const auto *literal = dynamic_cast<LiteralExpr *>(cast_32->arguments.at(0).get())) {
+                auto replacement = std::make_unique<LiteralExpr>();
+                const auto value = std::visit(
+                    [](const auto &item) -> Value {
+                        return item;
+                    },
+                    literal->value);
+                replacement->value = interpolation_text(value);
+                replacement->inferred = Type::string;
+                replacement->line = expression->line;
+                replacement->column = expression->column;
+                expression = std::move(replacement);
+            }
+    } else if (auto *cast_33 = dynamic_cast<MethodCallExpr *>(expression.get())) {
         optimize_expression(cast_33->receiver, constants);
         optimize_many(cast_33->arguments);
     } else if (auto *cast_34 = dynamic_cast<HandleExpr *>(expression.get()))
@@ -6191,6 +6438,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 return;
             }
             if (auto *x = dynamic_cast<CallExpr *>(&e)) {
+                if (x->name == "$interpolate" && x->arguments.at(0)->inferred == Type::string) {
+                    expr(*x->arguments.front());
+                    return;
+                }
                 if (x->constructs_space) {
                     auto temporary = static_cast<std::uint32_t>(locals.size());
                     locals["$object" + std::to_string(temporary)] = temporary;

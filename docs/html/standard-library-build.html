@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>33. 独立编译标准库 &#8212; Axiom  documentation</title>
+    <title>34. 独立编译标准库 &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -14,8 +14,8 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="34. 独立 Make 构建与安装" href="make-build.html" />
-    <link rel="prev" title="32. 实用标准库（1.13.0）" href="utility-libraries.html" />
+    <link rel="next" title="35. 独立 Make 构建与安装" href="make-build.html" />
+    <link rel="prev" title="33. 实用标准库（1.13.0）" href="utility-libraries.html" />
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
   
@@ -34,7 +34,7 @@
           <div class="body" role="main">
             
   <section id="id1">
-<h1><span class="section-number">33. </span>独立编译标准库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<h1><span class="section-number">34. </span>独立编译标准库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>标准库编译脚本统一放在仓库根目录的 <code class="docutils literal notranslate"><span class="pre">tools</span></code>，<code class="docutils literal notranslate"><span class="pre">src/std</span></code> 只存放库源码。
 PowerShell 和 Bash 共用 <code class="docutils literal notranslate"><span class="pre">stdlib-modules.txt</span></code> 清单，直接调用编译器，不依赖 CMake。
 独立编译需要已经构建好的 SDK，以及对应平台的 AxiomStd 动态库。
@@ -53,7 +53,7 @@ PowerShell 和 Bash 共用 <code class="docutils literal notranslate"><span clas
 脚本自身的位置不依赖当前工作目录；显式传入的相对路径以调用目录为准。
 带空格的路径需要使用引号。</p>
 <section id="id2">
-<h2><span class="section-number">33.1. </span>模块与安全检查<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">34.1. </span>模块与安全检查<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">tools/stdlib-modules.txt</span></code> 每行一个模块名，按依赖顺序编译，默认包含
 <code class="docutils literal notranslate"><span class="pre">pathlib</span></code>、<code class="docutils literal notranslate"><span class="pre">text</span></code>、<code class="docutils literal notranslate"><span class="pre">numbers</span></code>、<code class="docutils literal notranslate"><span class="pre">encoding</span></code>、<code class="docutils literal notranslate"><span class="pre">hash</span></code>。
 空行和以 <code class="docutils literal notranslate"><span class="pre">#</span></code> 开头的行会被忽略。重复、非法名称、缺少源码和空清单会报错。
@@ -72,7 +72,7 @@ PowerShell 可使用 <code class="docutils literal notranslate"><span class="pre
 成功后只清理本次临时目录，以及相应模块已过期的调试文件，不删除其他模块。</p>
 </section>
 <section id="id3">
-<h2><span class="section-number">33.2. </span>总构建与打包<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">34.2. </span>总构建与打包<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>总构建在全部原生 SDK、工具和测试程序完成后调用对应平台的独立脚本，
 不再调用 <code class="docutils literal notranslate"><span class="pre">src/std/compile.ps1</span></code>，也不要求 Linux 安装 PowerShell。
 Make 使用 <code class="docutils literal notranslate"><span class="pre">stdlib</span></code> 目标；CMake 的 <code class="docutils literal notranslate"><span class="pre">axiom_system_library</span></code> 和
@@ -80,7 +80,7 @@ Make 使用 <code class="docutils literal notranslate"><span class="pre">stdlib<
 标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。</p>
 </section>
 <section id="windows">
-<h2><span class="section-number">33.3. </span>Windows 软件图标<a class="headerlink" href="#windows" title="Link to this heading">¶</a></h2>
+<h2><span class="section-number">34.3. </span>Windows 软件图标<a class="headerlink" href="#windows" title="Link to this heading">¶</a></h2>
 <p>Windows 总构建使用 <code class="docutils literal notranslate"><span class="pre">src/resource/axiom.rc</span></code>，将 <code class="docutils literal notranslate"><span class="pre">src/resource/SICON.ico</span></code>
 嵌入 axiom、axiomc、axiom-aot、axiom-debug、axbin-dump、axbin-as、axiom-as
 和 axiom-ld。替换 ICO 后重新构建即可更新图标；资源编号为 1。
@@ -145,38 +145,39 @@ Windows 回归检查每个工具的图标组及全部图像数据与原 ICO 一�
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">29. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">30. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">31. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">32. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">33. 独立编译标准库</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">33.1. 模块与安全检查</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">33.2. 总构建与打包</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#windows">33.3. Windows 软件图标</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">29. 字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">30. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">31. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">32. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">33. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">34. 独立编译标准库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">34.1. 模块与安全检查</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">34.2. 总构建与打包</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows">34.3. Windows 软件图标</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="make-build.html">34. 独立 Make 构建与安装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">35. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">36. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">37. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">38. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">39. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">40. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">41. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">42. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">43. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">44. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">45. 保护栈与 C++ 原生 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">46. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">47. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">35. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">36. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">37. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">38. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">39. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">40. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">41. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">42. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">43. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">44. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">45. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">46. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">47. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">48. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="utility-libraries.html" title="previous chapter"><span class="section-number">32. </span>实用标准库（1.13.0）</a></li>
-      <li>Next: <a href="make-build.html" title="next chapter"><span class="section-number">34. </span>独立 Make 构建与安装</a></li>
+      <li>Previous: <a href="utility-libraries.html" title="previous chapter"><span class="section-number">33. </span>实用标准库（1.13.0）</a></li>
+      <li>Next: <a href="make-build.html" title="next chapter"><span class="section-number">35. </span>独立 Make 构建与安装</a></li>
   </ul></li>
 </ul>
 </div>

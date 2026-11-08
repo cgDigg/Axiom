@@ -13,9 +13,14 @@
 <code>const</code> 必须在编译期算出调用结果，不能退回运行时。<br>
 本章所有完整程序示例的 <code>main</code> 都返回 42。</p>
 <h3>声明位置</h3>
-<p>修饰符写在冒号之后、返回类型之前；若有可见性修饰符，先写可见性。<br>
-例如 <code>func add:public inline int(...)</code>、<code>func sum:const int(...)</code>、<br>
-<code>func get:public const int(...)</code>。可以组合 <code>inline const</code>，但不能重复同一修饰符。<br>
+<p>冒号之后、参数表之前，返回类型和 <code>public</code>、<code>inline</code>、<code>const</code>、<code>static</code><br>
+等函数修饰符可以任意排列。例如 <code>func digit:const public inline str()</code>、<br>
+<code>func digit:str inline public const()</code> 与 <code>func digit:public const inline str()</code> 等价。<br>
+这里的“类型”是实际返回类型，也支持 <code>List&lt;int&gt;</code>、<code>type$int</code> 等完整类型写法，<br>
+并不是新增一个单独的 <code>type</code> 修饰符。必须且只能声明一个返回类型；重复修饰符会报错。<br>
+<code>public static</code> 与 <code>static public</code> 均可用，表示公开静态方法；<br>
+<code>public/private/override</code> 不能重复或混用，<code>static</code> 不能与 <code>private</code> 或 <code>override</code> 组合，<br>
+以免混淆当前的访问权限和继承规则。可以组合 <code>inline const</code>。<br>
 <code>function</code> 关键字和 <code>int number</code> 形式的参数同样可用。</p>
 <ul>
 <li><code>inline</code>：支持自由函数、命名空间函数、成员函数和操作符；实例成员函数可以使用 <code>self</code>。</li>

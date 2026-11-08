@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>29. 字符串内插 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="30. 实体标准库教程" href="entity-standard-library.html" />
+    <link rel="prev" title="28. 虚拟标准库 string" href="string.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1><span class="section-number">29. </span>字符串内插<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="id2">
+<h2><span class="section-number">29.1. </span>基本用法<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>在双引号前加 <code class="docutils literal notranslate"><span class="pre">$</span></code>，用 <code class="docutils literal notranslate"><span class="pre">{表达式}</span></code> 将值插入文本：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
+
+func main:int() {
+    value name:str = "Axiom";
+    value answer:int = 40;
+    value text:str = $"Hello {name}, answer={answer + 2}";
+    ioput::printf($"{text}\n"S);
+    return 0;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;s</span></code> 返回内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不需要导入标准库。
+<code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;S</span></code> 将构建好的文本转换为 <code class="docutils literal notranslate"><span class="pre">string</span></code>，与普通 <code class="docutils literal notranslate"><span class="pre">string</span></code> 用法一样需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code>。
+内插文本先按 <code class="docutils literal notranslate"><span class="pre">str</span></code> 规则构建，因此即使用 <code class="docutils literal notranslate"><span class="pre">S</span></code> 后缀，构建结果也最多为 512 字节。
+文字片段超过限制在编译期报错，运行时构建超长文本会报错。</p>
+</section>
+<section id="id3">
+<h2><span class="section-number">29.2. </span>支持的值与顺序<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>插入值支持 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code> 和虚拟标准库的 <code class="docutils literal notranslate"><span class="pre">string</span></code>：</p>
+<ul class="simple">
+<li><p>整数使用十进制；<code class="docutils literal notranslate"><span class="pre">byte</span></code> 也输出十进制整数，而不是字符。</p></li>
+<li><p>布尔值输出 <code class="docutils literal notranslate"><span class="pre">true</span></code> 或 <code class="docutils literal notranslate"><span class="pre">false</span></code>。</p></li>
+<li><p>浮点数沿用现有数值转文本规则，例如 <code class="docutils literal notranslate"><span class="pre">3.5</span></code> 输出 <code class="docutils literal notranslate"><span class="pre">3.500000</span></code>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">str</span></code> 和 <code class="docutils literal notranslate"><span class="pre">string</span></code> 插入文本内容，不增加引号。</p></li>
+</ul>
+<p>每个表达式从左到右恰好求值一次。可以调用函数、读取成员、使用下标和嵌套内插，
+并保留表达式自己的括号边界：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value text:str = $"first={counter.next()}, second={counter.next()}";
+value nested:str = $"outer {$"inner {answer}"}";
+value quoted:str = $"result={echo("}")}";
+</pre></div>
+</div>
+<p>泛型实例化后按照具体类型检查；不支持的类、集合、handle 等值会在编译期报错，
+应先显式转换为支持的类型。内插不提供格式说明符或对齐参数，
+例如 <code class="docutils literal notranslate"><span class="pre">{number:04d}</span></code> 不属于当前语法。</p>
+<p>可空值使用与普通运算相同的检查：有值时插入基础值，None 时抛出
+<code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code>。裸 <code class="docutils literal notranslate"><span class="pre">None</span></code> 没有基础类型，不能直接插入。
+原生 AOT 沿用 <a class="reference internal" href="nullable.html"><span class="doc">可空类型与 None</span></a> 中的空值失败与异常展开限制。</p>
+</section>
+<section id="id4">
+<h2><span class="section-number">29.3. </span>花括号与转义<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">{{</span></code> 输出 <code class="docutils literal notranslate"><span class="pre">{</span></code>，<code class="docutils literal notranslate"><span class="pre">}}</span></code> 输出 <code class="docutils literal notranslate"><span class="pre">}</span></code>；单独的右花括号、空表达式或缺失的结束括号会报错。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value number:int = 42;
+value text:str = $"{{{number}}}"; // 结果为 {42}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code>、<code class="docutils literal notranslate"><span class="pre">\0</span></code>、<code class="docutils literal notranslate"><span class="pre">\&quot;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">\\</span></code> 沿用普通字符串的转义规则。
+表达式内的字符串与注释不会提前结束花括号。普通 <code class="docutils literal notranslate"><span class="pre">&quot;{name}&quot;</span></code> 不进行内插。
+当前只支持 <code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;</span></code> 前缀，不提供单引号内插字符串。</p>
+</section>
+<section id="id5">
+<h2><span class="section-number">29.4. </span>编译与执行<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>内插在编译时展开为已有的字符串拼接和类型转换，不引入新的字节码指令或 native ID。
+常量部分可以折叠；<code class="docutils literal notranslate"><span class="pre">const</span></code> 函数可以使用内插，但其中调用的其他函数仍须满足
+编译期求值和禁止外部资源的规则。<code class="docutils literal notranslate"><span class="pre">inline</span></code> 函数可以插入运行时参数。</p>
+<p>VM、混合 JIT 和原生 AOT 使用同样的转换规则。原生 AOT 调用现有 AxiomStd 文本转换，
+不嵌入 VM；<code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 继续遵守现有纯 JIT 的受支持指令限制。
+表达式的诊断行列指向原始源码中的位置，而不是展开后的虚构代码。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">1. 开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">2. 编辑器插件</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">3. C++ 源码格式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">4. 运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">5. 值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">6. container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">7. 受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">8. 类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">9. 全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">10. 动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">11. 枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">12. 条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">13. 函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">14. inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">15. 注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">16. 自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">17. JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">18. 操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html">19. <code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">20. 可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">21. 泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">22. 调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">23. 类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">24. 错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">25. 创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">29. 字符串内插</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">29.1. 基本用法</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">29.2. 支持的值与顺序</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">29.3. 花括号与转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">29.4. 编译与执行</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">30. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">31. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">32. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">33. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">34. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">35. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">36. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">37. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">38. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">39. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">40. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">41. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">42. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">43. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">44. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">45. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">46. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">47. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">48. 实用标准库与进程扩展</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="string.html" title="previous chapter"><span class="section-number">28. </span>虚拟标准库 string</a></li>
+      <li>Next: <a href="entity-standard-library.html" title="next chapter"><span class="section-number">30. </span>实体标准库教程</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/string-interpolation.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

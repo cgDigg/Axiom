@@ -183,6 +183,11 @@ bool supported_builtin(const bytecode::Function &function) {
                 const auto source = types[source_index];
                 const auto target = types[target_index];
                 if (source != target && code++ == id) {
+                    if (target == "str" && function.parameter_count == 1 &&
+                        function.return_type == static_cast<unsigned>(TypeKind::string) &&
+                        function.symbol ==
+                            "_F$interpolate" + std::string(codes[source_index]) + "s")
+                        return true;
                     const auto suffix = "_F" + std::string(source) + "_" + std::string(target) +
                                         std::string(codes[source_index]) +
                                         std::string(codes[target_index]);

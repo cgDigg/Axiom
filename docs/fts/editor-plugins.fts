@@ -6,16 +6,6 @@ backcolor: 248,250,252
 }
 
 
-0.1.7 按 SDK 1.18 教程补齐 ` T? ` 后缀、` None `、` NullReferenceException ` 和符号表可空签名高亮。` result.value ` 与 ` result.has_value ` 使用成员属性分类，声明的 ` value ` 仍是关键字。字符串、注释和 NoneCount 等普通标识符不受影响，None 区分大小写，null 保持原有含义。
-VS Code 新增 ` ax-nullable ` 和 ` ax-null-check ` 片段。检查后变量仍为 T?，传给普通参数或返回值时使用只读的 .value。可空语义检查及插件构建回归需要 SDK 1.18+，可用 axiom.compilerPath 或 -CompilerPath 指定编译器；AXI/dimport 动态 C ABI 仍禁止可空签名。
-
-0.1.8 代码补全建议：VS Code 与 Visual Studio 共用 LSP，支持 .ax/.axi，在输入标识符或按 Ctrl+Space 时建议关键字、类型、语言值、注解和当前未保存文档的变量、参数、函数、类、枚举、命名空间及库名。输入 .、::、$、@ 触发对应建议；支持 self、已声明类型的对象成员、当前文档 dimport 接口和可空 value/has_value 属性。显式 private/protected 成员不列入外部建议；AXI 基础列表仅含 func 与标量类型。
-接受建议替换当前标识符；字符串、注释及其他函数或已离开块的局部变量不会混入列表。补全不需要编译器，语义诊断仍由 SDK 决定。当前只索引当前文档，不读取导入文件/标准库导出，不解析继承、复杂接收者和完整泛型/重载，auto 只识别直接构造形式。编辑器单词建议和其他补全提供者可另行贡献列表项。
-
-0.1.9 字符串内插编辑支持：识别 $"xxx{表达式}xxx"，文本使用字符串高亮，表达式内复用源代码高亮和当前文档补全，例如 result.ha 可建议 has_value。编辑规则支持反斜杠转义、{{ / }} 字面括号、内层字符串、嵌套括号及未完成表达式；文本、普通/内层字符串及注释不提供语言补全。本次只改插件，不实现编译器解析、转换和执行，SDK 仍可能在保存/编译时报错，着色或建议不代表可以编译。
-
-0.1.10 函数声明同步：实际返回类型与 public/static/inline/const 在冒号后、参数表前可任意排列，例如 func digit:int const public inline static(number:int) 与 func digit:public static inline const int(number:int)。函数头建议排除重复修饰符、重复返回类型和权限冲突；public/private/override 不混用，static 不与 private/override 组合，AXI/dimport 继续限制标量接口。高亮和签名/参数索引覆盖全部 120 种排列，编译能力由所用 SDK 决定。
-
 仓库的 ` IDEP/ ` 提供 VS Code 与 Visual Studio 2022 x64 插件源码。
 两个插件共用 TextMate 高亮和 LSP 服务，识别 ` .ax ` 文件，
 打开或保存时调用 ` axiomc ` 提供编译期语法、类型错误及警告。
@@ -25,7 +15,10 @@ VS Code 新增 ` ax-nullable ` 和 ` ax-null-check ` 片段。检查后变量仍
 ++++++
 
 
-build.bat 使用 Windows PowerShell 5.1，build.ps1 同时支持 PowerShell 7。构建和包校验显式按 UTF-8 读取 JSON/XML 清单，避免中文别名被系统 ANSI 编码损坏。旧脚本若在 ConvertFrom-Json 报错，更新构建脚本及 tests/ 后重试；已安装依赖时可加 -SkipInstall，不需要修改中文清单。
+` build.bat ` 使用 Windows PowerShell 5.1，` build.ps1 ` 同时支持 PowerShell 7。
+构建和包校验均显式按 UTF-8 读取 JSON/XML 清单，避免中文别名因系统 ANSI 编码而损坏。
+旧脚本若在 ` ConvertFrom-Json ` 报错，应更新构建脚本及 ` tests/ ` 后重试；
+已安装依赖时可以添加 ` -SkipInstall `，不需要改写清单中的中文。
 
 Windows 下在仓库根目录执行 ` .\IDEP\build.ps1 ` 或 ` IDEP\build.bat `。
 默认检查工具、按锁文件安装 npm 依赖、运行编译/lint/自动测试、构建两个 VSIX 并验证包内容。
@@ -46,9 +39,53 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 ` -MS
 扩展宿主测试通过 ` npm run test:ide ` 单独运行。
 并发构建由 ` .build.lock ` 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。
 
+代码补全建议（0.1.8）
++++++++++++++
+
+
+VS Code 与 Visual Studio 共用 LSP ` textDocument/completion `，支持 ` .ax ` / ` .axi `。
+输入标识符会得到按前缀筛选的建议，也可按 ` Ctrl+Space ` 手动调用（可自定义快捷键）。
+输入 ` . `、` :: `、` $ ` 或 ` @ ` 会触发成员、限定名称或注解建议。
+建议包括关键字、类型、语言值、五种注解，以及当前未保存文档的变量、参数、函数、
+类、枚举、命名空间和导入库名；函数附声明签名。
+支持 ` self. `、已声明类型的对象成员、命名空间与当前文档 ` dimport ` 接口成员，
+显式 private/protected 成员不会在外部对象建议中列出。
+可空变量提供只读 ` value ` / ` has_value ` 属性说明，AXI 的基础列表仅含 func 与标量类型。
+
+接受建议会替换当前完整标识符。字符串和注释不提供语言建议，离开的局部块及其他函数的变量不会进入列表。
+补全无需编译器；保存时语义诊断仍由真实编译器提供。
+当前实现只索引当前文档，不读取导入文件或标准库导出，不解析继承、复杂接收者及完整泛型/重载语义；
+auto 只识别直接构造函数形式的对象类型。复杂代码以编译结果为准。
+VS Code 自身单词建议和其他提供者仍可另外贡献列表项。
+
 VS Code
 +++++++
 
+
+0.1.10 同步当前教程的函数声明顺序：冒号后、参数表前的实际返回类型与
+public/static/inline/const 可以任意排列。例如
+` func digit:int const public inline static(number:int) { return number; } `
+与 ` func digit:public static inline const int(number:int) { return number; } ` 等价（示例分别使用）。
+插件在函数头建议尚未使用的修饰符，已有完整返回类型后不推荐第二种类型。
+public/private/override 不混用，static 不与 private/override 组合；AXI/dimport 仍仅建议标量类型。
+两端高亮、函数签名和参数补全通过五项全部 120 种排列回归；编译能力仍由实际 SDK 决定。
+
+0.1.9 增加字符串内插的编辑支持：` $"xxx{表达式}xxx" ` 的文本按字符串高亮，
+` {...} ` 内复用源代码高亮，并提供变量、函数及成员等当前文档建议。
+例如声明 ` value result:int?=42; ` 后，在 ` $"result={result.ha}" ` 中可补全 ` has_value `。
+编辑规则识别反斜杠转义、` {{ ` / ` }} ` 字面括号、内层字符串与嵌套括号，
+也支持未完成的 ` {表达式 ` 补全；文本、注释、普通或内层字符串保持无语言补全。
+本次仅实现插件高亮和补全，未实现编译器的内插解析、类型转换或执行。
+已有 SDK 仍可能在保存/编译时报错；着色或建议并不表示该语法可以编译。
+
+0.1.7 按 SDK 1.18 教程增加 ` T? ` 后缀、` None ` 和 ` NullReferenceException ` 高亮，
+并在 ` .symbol ` 的可空签名中识别 ` ? `。` result.value `、` result.has_value ` 使用成员属性作用域，
+声明语句的 ` value ` 仍是关键字；字符串、注释和 ` NoneCount ` 等普通标识符保持原有分类。
+VS Code 新增 ` ax-nullable ` 可空结果函数和 ` ax-null-check ` 非空检查/读取片段。
+检查不会把变量从 ` T? ` 改成 ` T `，向普通参数或返回值传值应显式使用只读的 ` .value `。
+` None ` 区分大小写，并与既有 ` null ` 操作符不同。
+可空语义检查和插件构建回归要求 SDK 1.18+，可通过 ` axiom.compilerPath ` 或构建脚本
+` -CompilerPath ` 选择新编译器。AXI/dimport 动态 C ABI 仍禁止可空签名。
 
 0.1.6 补齐 ` .axi `（Axiom接口声明文件 / Axiom Interface Declaration）的文件类型、
 资源图标、签名高亮和打开/保存检查。AXI 只含以分号结束的标量函数声明，

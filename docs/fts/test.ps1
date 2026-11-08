@@ -121,6 +121,19 @@ try {
     $functionsHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'functions.html'))
     $inlineConstFts = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'inline-and-const.fts'))
     $inlineConstHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'inline-and-const.html'))
+    $interpolationHtml = [IO.File]::ReadAllText((Join-Path $temporaryDirectory 'string-interpolation.html'))
+    if (-not $indexHtml.Contains('href="string-interpolation.html"')) {
+        throw 'String interpolation tutorial is missing from the index'
+    }
+    foreach ($required in @('表达式', '512', 'NullReferenceException', 'const', 'AxiomStd', '{{', '}}')) {
+        if (-not $interpolationHtml.Contains($required)) {
+            throw "Missing interpolation documentation topic: $required"
+        }
+    }
+    if (-not $inlineConstHtml.Contains('func digit:const public inline str()') -or
+        -not $inlineConstHtml.Contains('任意排列')) {
+        throw 'Flexible function modifier order is not documented'
+    }
     if (-not $indexHtml.Contains('href="inline-and-const.html"') -or
         -not $functionsHtml.Contains('inline-and-const.html') -or
         -not $inlineConstFts.Contains('func answer:inline const int()') -or

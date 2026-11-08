@@ -42,6 +42,7 @@ register-allocation.fts
 runtime-build.fts
 standard-library-build.fts
 standard-library.fts
+string-interpolation.fts
 string.fts
 system-library.fts
 type-qualifiers.fts

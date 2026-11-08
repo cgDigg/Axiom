@@ -269,7 +269,9 @@ private:
                 (dynamic_cast<NullExpr*>(&expression) && !static_cast<NullExpr&>(expression).builtin_default);
             if (calls) {
                 auto* callee = target(expression);
-                if (!callee || !callee->const_function || !callee->native_name.empty() || !callee->external_library.empty())
+                const auto* interpolation = dynamic_cast<CallExpr*>(&expression);
+                if ((!interpolation || interpolation->name != "$interpolate") &&
+                    (!callee || !callee->const_function || !callee->native_name.empty() || !callee->external_library.empty()))
                     throw SourceError("const function may only call const functions; external resources are forbidden");
             }
             if (dynamic_cast<HandleExpr*>(&expression) || dynamic_cast<DerefExpr*>(&expression))
@@ -438,6 +440,8 @@ private:
             return update_expr->postfix ? previous : result;
         }
         if (auto* call_expr = dynamic_cast<CallExpr*>(&expression)) {
+            if (call_expr->name == "$interpolate")
+                return interpolation_text(eval(*call_expr->arguments.at(0), environment, caller, constructing));
             if (call_expr->constructs_space || (call_expr->resolved_symbol.empty() && std::any_of(module_.spaces.begin(), module_.spaces.end(), [&](const SpaceAst& s) { return s.name == call_expr->name; }))) {
                 if (caller && caller->const_function) throw SourceError("const function may only call const functions");
                 return construct(call_expr->name, call_expr->resolved_symbol, call_expr->arguments, environment, caller);

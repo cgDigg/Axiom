@@ -41,9 +41,14 @@
 本章所有完整程序示例的 <code class="docutils literal notranslate"><span class="pre">main</span></code> 都返回 42。</p>
 <section id="id1">
 <h2><span class="section-number">14.1. </span>声明位置<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
-<p>修饰符写在冒号之后、返回类型之前；若有可见性修饰符，先写可见性。
-例如 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">add:public</span> <span class="pre">inline</span> <span class="pre">int(...)</span></code>、<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">sum:const</span> <span class="pre">int(...)</span></code>、
-<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">get:public</span> <span class="pre">const</span> <span class="pre">int(...)</span></code>。可以组合 <code class="docutils literal notranslate"><span class="pre">inline</span> <span class="pre">const</span></code>，但不能重复同一修饰符。
+<p>冒号之后、参数表之前，返回类型和 <code class="docutils literal notranslate"><span class="pre">public</span></code>、<code class="docutils literal notranslate"><span class="pre">inline</span></code>、<code class="docutils literal notranslate"><span class="pre">const</span></code>、<code class="docutils literal notranslate"><span class="pre">static</span></code>
+等函数修饰符可以任意排列。例如 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:const</span> <span class="pre">public</span> <span class="pre">inline</span> <span class="pre">str()</span></code>、
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:str</span> <span class="pre">inline</span> <span class="pre">public</span> <span class="pre">const()</span></code> 与 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:public</span> <span class="pre">const</span> <span class="pre">inline</span> <span class="pre">str()</span></code> 等价。
+这里的“类型”是实际返回类型，也支持 <code class="docutils literal notranslate"><span class="pre">List&lt;int&gt;</span></code>、<code class="docutils literal notranslate"><span class="pre">type$int</span></code> 等完整类型写法，
+并不是新增一个单独的 <code class="docutils literal notranslate"><span class="pre">type</span></code> 修饰符。必须且只能声明一个返回类型；重复修饰符会报错。
+<code class="docutils literal notranslate"><span class="pre">public</span> <span class="pre">static</span></code> 与 <code class="docutils literal notranslate"><span class="pre">static</span> <span class="pre">public</span></code> 均可用，表示公开静态方法；
+<code class="docutils literal notranslate"><span class="pre">public/private/override</span></code> 不能重复或混用，<code class="docutils literal notranslate"><span class="pre">static</span></code> 不能与 <code class="docutils literal notranslate"><span class="pre">private</span></code> 或 <code class="docutils literal notranslate"><span class="pre">override</span></code> 组合，
+以免混淆当前的访问权限和继承规则。可以组合 <code class="docutils literal notranslate"><span class="pre">inline</span> <span class="pre">const</span></code>。
 <code class="docutils literal notranslate"><span class="pre">function</span></code> 关键字和 <code class="docutils literal notranslate"><span class="pre">int</span> <span class="pre">number</span></code> 形式的参数同样可用。</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">inline</span></code>：支持自由函数、命名空间函数、成员函数和操作符；实例成员函数可以使用 <code class="docutils literal notranslate"><span class="pre">self</span></code>。</p></li>
@@ -303,25 +308,26 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">26. 动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">27. 标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="string.html">28. 虚拟标准库 string</a></li>
-<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">29. 实体标准库教程</a></li>
-<li class="toctree-l1"><a class="reference internal" href="system-library.html">30. 跨平台系统标准库（1.10.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="pathlib.html">31. 路径标准库 pathlib</a></li>
-<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">32. 实用标准库（1.13.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">33. 独立编译标准库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="make-build.html">34. 独立 Make 构建与安装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">35. 运行时内核筛选（2026-10-24）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="ini-library.html">36. 轻量 INI 配置封装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="os-library.html">37. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance.html">38. Axiom 汇编 AOT 性能测试与分析</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">39. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">40. 自适应 JIT 性能分析（2026-10-14）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">41. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">42. 寄存器优化性能对照（2026-10-16）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">43. 字节码、反汇编与 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">44. 字节码汇编与内联 asm</a></li>
-<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">45. 保护栈与 C++ 原生 AOT</a></li>
-<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">46. AxiomCore 动态链接库</a></li>
-<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">47. 实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">29. 字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">30. 实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">31. 跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">32. 路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">33. 实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">34. 独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">35. 独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">36. 运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">37. 轻量 INI 配置封装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html">38. <code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">39. Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">40. VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">41. 自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">42. 后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">43. 寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">44. 字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">45. 字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">46. 保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">47. AxiomCore 动态链接库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">48. 实用标准库与进程扩展</a></li>
 </ul>
 
 <div class="relations">
