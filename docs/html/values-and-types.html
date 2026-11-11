@@ -52,6 +52,25 @@ value flag:byte = 255;
 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
 <p>浮点字面量可以省略小数点一侧的零。<code class="docutils literal notranslate"><span class="pre">.5</span></code> 等价于 <code class="docutils literal notranslate"><span class="pre">0.5</span></code>，<code class="docutils literal notranslate"><span class="pre">2.</span></code> 等价于
 <code class="docutils literal notranslate"><span class="pre">2.0</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">.</span></code> 仍然是成员访问符，因此 <code class="docutils literal notranslate"><span class="pre">item.value</span></code> 的含义不变。</p>
+</section>
+<section id="id3">
+<h2>整数字面量的进制<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>普通整数使用十进制。用 <code class="docutils literal notranslate"><span class="pre">0x</span></code> 或 <code class="docutils literal notranslate"><span class="pre">0X</span></code> 开头表示十六进制，可使用
+<code class="docutils literal notranslate"><span class="pre">0</span></code> 至 <code class="docutils literal notranslate"><span class="pre">9</span></code> 和大小写 <code class="docutils literal notranslate"><span class="pre">A</span></code> 至 <code class="docutils literal notranslate"><span class="pre">F</span></code>。多位整数以 <code class="docutils literal notranslate"><span class="pre">0</span></code> 开头时使用八进制，
+可使用 <code class="docutils literal notranslate"><span class="pre">0</span></code> 至 <code class="docutils literal notranslate"><span class="pre">7</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">0</span></code> 表示零。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value color:int = 0xAAA;     # 十进制 2730
+value permissions:int = 0755; # 十进制 493
+value offset:int = -0x10;   # 十进制 -16
+value items:int[0x2] = {010, 0X10}; # 长度为 2，元素为 8 和 16
+</pre></div>
+</div>
+<p>这些写法也适用于枚举的显式整数值。三种进制使用相同的整数范围检查。
+<code class="docutils literal notranslate"><span class="pre">0x</span></code> 缺少数字，<code class="docutils literal notranslate"><span class="pre">0x1G</span></code> 包含非法十六进制数字，<code class="docutils literal notranslate"><span class="pre">089</span></code> 包含非法八进制数字，
+都会在编译时指出字面量的位置。需要十进制整数时请省略前导零，例如将
+<code class="docutils literal notranslate"><span class="pre">010</span></code> 写成 <code class="docutils literal notranslate"><span class="pre">10</span></code>。带小数点的 <code class="docutils literal notranslate"><span class="pre">010.5</span></code> 仍是十进制浮点数 <code class="docutils literal notranslate"><span class="pre">10.5</span></code>。</p>
+</section>
+<section id="id4">
+<h2>初始化与读取<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>变量可以先声明后赋值，但读取之前必须在所有可能的控制流路径上完成初始化：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value answer:int;
 answer = 42;
@@ -59,8 +78,8 @@ return answer;
 </pre></div>
 </div>
 </section>
-<section id="id3">
-<h2>常量与释放<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2>常量与释放<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">const</span></code> 变量必须立即初始化，之后不能重新赋值：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value limit:const int = 10;
 </pre></div>
@@ -74,8 +93,8 @@ value buffer:int = 42;
 <p>模块顶层也可以声明变量，但只能是立即初始化的 <code class="docutils literal notranslate"><span class="pre">const</span></code>。完整规则参见
 <a class="reference internal" href="global-constants.html"><span class="doc">全局常量</span></a>。</p>
 </section>
-<section id="id4">
-<h2>定长数组<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>定长数组<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>源码中的数组必须写明大于零的固定长度：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value numbers:int[4] = {10, 20, 30, 40};
 value second:int = numbers[1];
@@ -91,15 +110,15 @@ pair[1] = 2;
 </div>
 <p>使用变量下标读取时，编译器要求数组的所有元素都已初始化。</p>
 </section>
-<section id="id5">
-<h2>字符串转义<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2>字符串转义<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>字符串转义 <code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\0</span></code> 分别生成换行、制表符、回车和
 NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code>。例如
 <code class="docutils literal notranslate"><span class="pre">&quot;A\0B&quot;</span></code> 的长度为 3，不会把 NUL 当成字符串结束位置；向系统 C 字符串接口
 传递时必须进行相应检查，<code class="docutils literal notranslate"><span class="pre">os::command</span></code> 会拒绝含 NUL 的命令并返回 -1。</p>
 </section>
-<section id="id6">
-<h2>运算<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id8">
+<h2>运算<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <p>数值支持 <code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code> 和 <code class="docutils literal notranslate"><span class="pre">%</span></code>。<code class="docutils literal notranslate"><span class="pre">int</span></code> 与 <code class="docutils literal notranslate"><span class="pre">float</span></code> 可以混合
 参与数值运算，除法结果总是 <code class="docutils literal notranslate"><span class="pre">float</span></code>。两个 <code class="docutils literal notranslate"><span class="pre">str</span></code> 可以使用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，
 但不会把数字隐式转换成字符串。</p>
@@ -143,10 +162,12 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">值、类型与数组</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id2">变量声明</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">常量与释放</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">定长数组</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">字符串转义</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">整数字面量的进制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">初始化与读取</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">常量与释放</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">定长数组</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">运算</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>

@@ -42,6 +42,38 @@ template <class Action> void expect_error(Action action, const std::string &reas
 } // namespace
 
 int main() {
+    {
+        axiom::VirtualMachine vm(axiom::compile_source(R"(
+enum Code { Start=0X10, Next, End=023, Negative=-0x1, Sixteen=16, Seventeen=17, Nineteen=19, MinusOne=-1 }
+func main:int() {
+    value hexArray:int[0x2]={0xaaa,0755};
+    value octalArray:int[02]={0,000};
+    if Code::Start!=Code::Sixteen or Code::Next!=Code::Seventeen;{return 1;}
+    if Code::End!=Code::Nineteen;{return 2;}
+    if Code::Negative!=Code::MinusOne;{return 3;}
+    if 0x100000000!=4294967296 or -040000000000!=-4294967296;{return 4;}
+    if 08.5!=8.5 or 010.!=10.0 or .5!=0.5;{return 5;}
+    if hexArray[0]!=2730 or hexArray[1]!=493 or octalArray[1]!=0;{return 6;}
+    return 42;
+}
+)"));
+        check(std::get<std::int64_t>(vm.call("main")) == 42, "integer literal radix mismatch");
+    }
+    for (const auto *literal : {"0x", "0xG", "0x1g", "0x1_2", "0Xz"}) {
+        expect_error([&] {
+            (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal + ";\n}");
+        }, 2, 12, std::string("invalid hexadecimal integer literal: ") + literal);
+    }
+    for (const auto *literal : {"08", "019", "0009"}) {
+        expect_error([&] {
+            (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal + ";\n}");
+        }, 2, 12, std::string("invalid octal integer literal: ") + literal);
+    }
+    for (const auto *literal : {"0x100000001", "040000000001", "0xFFFFFFFFFFFFFFFFFFF"}) {
+        expect_error([&] {
+            (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal + ";\n}");
+        }, 2, 12, std::string("int literal out of range: ") + literal);
+    }
     expect_error(
         [] {
             (void)axiom::compile_source("value count:int=1;func main:int(){return count;}");

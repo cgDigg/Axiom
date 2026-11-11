@@ -73,6 +73,7 @@ struct Token {
     TokenKind kind{};
     std::string text;
     std::uint32_t line{}, column{};
+    std::int64_t integer_value{};
 };
 
 struct Annotation {

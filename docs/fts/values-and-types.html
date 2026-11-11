@@ -22,6 +22,19 @@ value flag:byte = 255;</code></pre>
 <a href="type-qualifiers.html">type-qualifiers</a>。</p>
 <p>浮点字面量可以省略小数点一侧的零。<code>.5</code> 等价于 <code>0.5</code>，<code>2.</code> 等价于<br>
 <code>2.0</code>。单独的 <code>.</code> 仍然是成员访问符，因此 <code>item.value</code> 的含义不变。</p>
+<h3>整数字面量的进制</h3>
+<p>普通整数使用十进制。用 <code>0x</code> 或 <code>0X</code> 开头表示十六进制，可使用<br>
+<code>0</code> 至 <code>9</code> 和大小写 <code>A</code> 至 <code>F</code>。多位整数以 <code>0</code> 开头时使用八进制，<br>
+可使用 <code>0</code> 至 <code>7</code>。单独的 <code>0</code> 表示零。</p>
+<pre><code>value color:int = 0xAAA;     # 十进制 2730
+value permissions:int = 0755; # 十进制 493
+value offset:int = -0x10;   # 十进制 -16
+value items:int[0x2] = {010, 0X10}; # 长度为 2，元素为 8 和 16</code></pre>
+<p>这些写法也适用于枚举的显式整数值。三种进制使用相同的整数范围检查。<br>
+<code>0x</code> 缺少数字，<code>0x1G</code> 包含非法十六进制数字，<code>089</code> 包含非法八进制数字，<br>
+都会在编译时指出字面量的位置。需要十进制整数时请省略前导零，例如将<br>
+<code>010</code> 写成 <code>10</code>。带小数点的 <code>010.5</code> 仍是十进制浮点数 <code>10.5</code>。</p>
+<h3>初始化与读取</h3>
 <p>变量可以先声明后赋值，但读取之前必须在所有可能的控制流路径上完成初始化：</p>
 <pre><code>value answer:int;
 answer = 42;

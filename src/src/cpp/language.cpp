@@ -1062,7 +1062,12 @@ std::vector<Token> Lexer::scan() {
             (c == '.' && position_ + 1 < source_.size() && ascii_digit(source_[position_ + 1]))) {
             std::string s;
             bool f = false;
-            if (c == '.') {
+            const bool hex = c == '0' && position_ + 1 < source_.size() &&
+                             (source_[position_ + 1] == 'x' || source_[position_ + 1] == 'X');
+            if (hex) {
+                while (position_ < source_.size() && identifier_part(source_[position_]))
+                    s += advance();
+            } else if (c == '.') {
                 f = true;
                 s = "0";
                 s += advance();
@@ -1086,15 +1091,23 @@ std::vector<Token> Lexer::scan() {
                     s += advance();
                 throw SourceError("identifier cannot start with a digit: " + s, line, column);
             }
-            if (!f) {
-                try {
-                    if (std::stoull(s) > static_cast<unsigned long long>(axiom_int_max))
-                        throw SourceError("int literal out of range: " + s, line, column);
-                } catch (const std::out_of_range &) {
-                    throw SourceError("int literal out of range: " + s, line, column);
-                }
+            if (f) {
+                add(TokenKind::floating, std::move(s), line, column);
+                continue;
             }
-            add(f ? TokenKind::floating : TokenKind::integer, std::move(s), line, column);
+            const bool octal = !hex && s.size() > 1 && s.front() == '0';
+            const int base = hex ? 16 : octal ? 8 : 10;
+            const auto end = s.data() + s.size();
+            std::int64_t value{};
+            const auto result = std::from_chars(s.data() + (hex ? 2 : 0), end, value, base);
+            if (result.ptr != end || result.ec == std::errc::invalid_argument) {
+                if (hex)
+                    throw SourceError("invalid hexadecimal integer literal: " + s, line, column);
+                throw SourceError("invalid octal integer literal: " + s, line, column);
+            }
+            if (result.ec == std::errc::result_out_of_range || value > axiom_int_max)
+                throw SourceError("int literal out of range: " + s, line, column);
+            out.push_back({TokenKind::integer, std::move(s), line, column, value});
             continue;
         }
         if (c == '"' || c == '\'') {
@@ -1309,7 +1322,7 @@ Type Parser::type() {
         if (tokens_[current_].kind != TokenKind::integer) {
             error("array length is required");
         }
-        const auto raw = std::stoull(tokens_[current_++].text);
+        const auto raw = tokens_[current_++].integer_value;
         if (raw == 0 || raw > std::numeric_limits<std::uint32_t>::max()) {
             error("invalid array length");
         }
@@ -1453,7 +1466,7 @@ SpaceAst Parser::enumeration() {
             const bool negative = accept("-");
             if (tokens_[current_].kind != TokenKind::integer)
                 error("enum value must be an integer literal");
-            value = std::stoll(tokens_[current_++].text);
+            value = tokens_[current_++].integer_value;
             if (negative)
                 value = -value;
         }
@@ -2057,7 +2070,7 @@ ExprPtr Parser::primary() {
         const auto token = tokens_[current_++];
         if (token.kind == TokenKind::integer) {
             auto e = std::make_unique<LiteralExpr>();
-            e->value = std::stoll(token.text);
+            e->value = token.integer_value;
             result = std::move(e);
         } else if (token.kind == TokenKind::floating) {
             auto e = std::make_unique<LiteralExpr>();

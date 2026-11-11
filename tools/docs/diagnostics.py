@@ -169,6 +169,8 @@ RULES = [
     (r"import|library|symbol|dependency|export|dynamic|\.axi|AXI|shorthand", "导入与链接", "声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。", "核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。"),
     (r"file|directory|path|stream|input|output|read|write|open|command|process|platform|dialog|config", "文件与系统资源", "路径、访问权限、输入格式或外部资源状态不能满足请求。", "检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。"),
     (r"allocation|memory|capacity|limit|depth|budget|too (large|many)", "资源与预算", "请求超过内存、容量、递归深度或执行预算。", "减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。"),
+    (r"invalid hexadecimal integer literal", "语法与约定", "十六进制整数在 0x 或 0X 后缺少数字，或含有不属于十六进制的字符。", "在前缀后填写至少一位 0–9、a–f 或 A–F，例如 0x2A。"),
+    (r"invalid octal integer literal", "语法与约定", "带前导零的多位整数按八进制读取，但字面量含有 8 或 9。", "八进制整数只能使用 0–7。若要表示十进制，去掉前导零。"),
     (r"expected|unterminated|unexpected|identifier|literal|syntax|parse|requires|invalid|unknown|unsupported", "语法与约定", "输入不符合诊断中明确指出的语法、名称或接口约定。", "逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。"),
 ]
 
