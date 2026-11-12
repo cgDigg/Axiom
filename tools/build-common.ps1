@@ -8,6 +8,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 try {
     $requestedModes = @()
+    $noTest = $false
     for ($modeIndex = 0; $modeIndex -lt $ModeArguments.Count; ++$modeIndex) {
         $argument = $ModeArguments[$modeIndex]
         switch ($argument) {
@@ -19,6 +20,7 @@ try {
             }
             '--debug' { $requestedModes += 'Debug' }
             '--release' { $requestedModes += 'Release' }
+            '--notest' { $noTest = $true }
             default { throw "Unknown build argument: $argument" }
         }
     }
@@ -39,11 +41,12 @@ try {
     }
     if ($Jobs -lt 1) { throw 'Jobs must be positive' }
     if ($useMake -and $sdk) {
-        & (Join-Path $PSScriptRoot 'make/build.ps1') -SourceDirectory $source -Check:$Check -Jobs $Jobs -Configuration $Configuration -InstallDirectory $InstallDirectory
+        & (Join-Path $PSScriptRoot 'make/build.ps1') -SourceDirectory $source -Check:$Check -NoTest:$noTest -Jobs $Jobs -Configuration $Configuration -InstallDirectory $InstallDirectory
         exit $LASTEXITCODE
     }
     # A failed CMake build is an error; only tool absence selects the fallback.
-    foreach ($command in @('cmake', 'ctest')) { Get-Command $command -ErrorAction Stop | Out-Null }
+    Get-Command cmake -ErrorAction Stop | Out-Null
+    if (-not $noTest) { Get-Command ctest -ErrorAction Stop | Out-Null }
     if ($Check) { Write-Host "CMake build environment ready; configuration=$Configuration; parallel jobs=$Jobs"; exit 0 }
     $buildPath = [IO.Path]::GetFullPath($BuildDirectory)
     $expected = if ($sdk) { Join-Path $source "build-cmake/$Configuration" } else { Join-Path $source 'build-pwsh' }
@@ -90,8 +93,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
         & cmake --build $buildPath --config $Configuration --parallel $Jobs
         if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
-        & ctest --test-dir $buildPath -C $Configuration --output-on-failure
-        if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+        if (-not $noTest) {
+            & ctest --test-dir $buildPath -C $Configuration --output-on-failure
+            if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+        }
         & cmake --install $buildPath --config $Configuration --prefix $InstallDirectory
         if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
         foreach ($cache in @((Split-Path $buildPath -Parent),$buildPath)) {

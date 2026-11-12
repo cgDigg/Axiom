@@ -81,9 +81,12 @@ return answer;
 <section id="id5">
 <h2>常量与释放<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">const</span></code> 变量必须立即初始化，之后不能重新赋值：</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value limit:const int = 10;
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const limit:int = 10;
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">名称:类型</span></code> 适用于局部、全局、命名空间和类成员声明。类成员仍可在
+冒号后指定可见性，例如 <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">limit:public</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">10;</span></code>。已有源码中的
+<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">limit:const</span> <span class="pre">int</span></code> 仍可编译。</p>
 <p><code class="docutils literal notranslate"><span class="pre">free</span></code> 显式结束局部变量的生命周期。释放后不能继续读写，但可以重新声明同名变量：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value buffer:byte[3] = {1, 2, 3};
 free buffer;
@@ -208,7 +211,7 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
 </ul>
 <ul>

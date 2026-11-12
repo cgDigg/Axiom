@@ -9,9 +9,11 @@ jobs="${AXIOM_BUILD_JOBS:-2}"
 mode=Debug
 mode_flag=
 check=0
+no_test=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) check=1; shift ;;
+        --notest) no_test=1; shift ;;
         -j) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }; jobs="$2"; shift 2 ;;
         -j*) jobs="${1#-j}"; [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }; shift ;;
         --debug|--release)
@@ -44,6 +46,6 @@ if [[ "$mode" == Release ]]; then
     runtime="$source_dir/build-make/bootstrap/runtime/primitives.o"
 fi
 "$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" all
-"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=${AXIOM_INSTALL_PREFIX:-$source_dir/dist}" install
+"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=${AXIOM_INSTALL_PREFIX:-$source_dir/dist}" "NOTEST=$no_test" install
 bash "$source_dir/../tools/make/clean.sh" "$source_dir/build-make/$mode"
 if [[ "$mode" == Release ]]; then bash "$source_dir/../tools/make/clean.sh" "$source_dir/build-make/bootstrap"; fi

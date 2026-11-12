@@ -87,7 +87,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
 [ 保护栈与 C++ 原生 AOT & protection-and-cpp-aot.html ]
 [ 注解、调试映射与 AsmJit & annotations-and-jit.html ]
 [ 自适应热点 JIT（1.8.0） & adaptive-jit.html ]
-[ JIT 和 AOT 的局部寄存器优化（1.9.0） & register-allocation.html ]
+[ JIT 和 AOT 的局部寄存器优化 & register-allocation.html ]
 [ AxiomCore 动态链接库 & dynamic-library.html ]
 }
 

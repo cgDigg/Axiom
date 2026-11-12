@@ -74,7 +74,7 @@ stdlib: native
 	@bash ../tools/compile-stdlib.sh --compiler "$(abspath $(BIN))/axiomc" --library-directory "$(abspath $(BIN))" --output "$(abspath $(BIN))/std"
 test: stdlib
 	@bash ../tools/make/test.sh "$(abspath $(BUILD))"
-install: test
+install: $(if $(filter 1,$(NOTEST)),stdlib,test)
 	@bash ../tools/make/install.sh "$(abspath $(BUILD))" "$(PREFIX)"
 clean:
 	@bash ../tools/make/clean.sh "$(abspath $(BUILD))"

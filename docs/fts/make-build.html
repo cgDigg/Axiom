@@ -43,14 +43,18 @@ bash build.sh -j8 --release
 bash build.sh --config Release --check
 AXIOM_BUILD_SYSTEM=make MAKE=gmake CXX=clang++ bash build.sh 4 --release</code></pre>
 <p>根目录和 src 下的入口等价。保留 --debug、--release、--config 及正整数并发数，<br>
-冲突或非法参数会失败。<code>-Check</code>/<code>--check</code> 只检查环境，不编译和安装。<br>
+冲突或非法参数会失败。<code>-Check</code>/<code>--check</code> 只检查环境，不编译和安装。</p>
+<p>需要只编译和安装时，使用 <code>pwsh -File build.ps1 --release --notest</code> 或<br>
+<code>bash build.sh --release --notest</code>。CMake、GNU Make 与 NMake 都会跳过测试执行，<br>
+仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给<br>
+<code>install</code> 目标传入 <code>NOTEST=1</code>。<br>
 PowerShell 的 <code>-j 8</code> 是 <code>-Jobs 8</code> 的别名；Bash 支持 <code>-j 8</code>、<code>-j8</code>，<br>
 并保留原有位置数字写法。并行数必须是正整数。<br>
 默认是 Debug；<code>AXIOM_BUILD_JOBS</code> 可设置默认并发数。<br>
 也兼容旧的 CMAKE_BUILD_PARALLEL_LEVEL 环境变量名。</p>
 <p>AXIOM_BUILD_SYSTEM 默认为 auto：发现 cmake 时使用 CMake 和 CTest，<br>
 没有 cmake 时回退 GNU Make/NMake。设为 cmake 或 make 可以显式指定后端。<br>
-发现 CMake 但缺少 CTest、配置失败、编译失败或测试失败时会停止，不会悄悄切换后端。<br>
+配置、编译或测试失败时，脚本会停止。启用测试时需要 CTest。<br>
 CMake 编译使用 --parallel 传递并行数；Make 后端保留 -j 和 MSVC /MP。<br>
 CMake 缓存单独存放在 src<em>build-cmake</em>Debug 或 Release，成功后清理，<br>
 并与 Bash/PowerShell 共用目录锁；拒绝把符号链接或目录联接当作缓存。<br>

@@ -1,6 +1,7 @@
 #include "axiom/jit_profile.hpp"
 #include "axiom/register_allocation.hpp"
-#include <asmjit/x86.h>
+#include "jit_local_registers.hpp"
+#include "jit_superinstructions.hpp"
 #include <algorithm>
 #include <array>
 #include <mutex>
@@ -32,7 +33,7 @@ struct Region {
     using Native = std::uint32_t (*)(std::int64_t *, std::int64_t *, std::uint64_t *);
     std::uint32_t start{};
     Shape input;
-    std::vector<Shape> states;
+    std::uint32_t exit_pc{};
     std::unordered_map<std::uint32_t, Shape> resumes;
     bool whole_loop{};
     std::size_t register_locals{};
@@ -304,7 +305,6 @@ struct AdaptiveJit::Impl {
         Region result;
         result.start = start;
         result.input = input;
-        result.states.push_back(input);
 #if defined(_M_X64) || defined(__x86_64__)
         using namespace asmjit;
         if (input.locals.size() > 128 || input.stack.size() > 64 ||
@@ -339,15 +339,24 @@ struct AdaptiveJit::Impl {
             eligible[n] = input.locals[n] != 0;
         // OSR exposes the full local state to the VM. Keep distinct cached slots
         // distinct, including dead debug values, until the next region exit.
-        const auto allocation = allocate_local_registers(program, f, eligible, 5, true);
+        const auto allocation = allocate_local_registers(program, f, eligible,
+                                                         JitLocalRegisters::capacity, true);
         result.register_locals = allocation.assigned;
-        const x86::Gp saved[] = {x86::rbx, x86::r12, x86::r13, x86::r14, x86::r15};
-        for (std::size_t n = 0; n < allocation.registers; ++n)
-            a.push(saved[n]);
-        for (std::size_t n = 0; n < allocation.slots.size(); ++n)
-            if (allocation.slots[n] >= 0)
-                a.mov(saved[allocation.slots[n]],
-                      x86::qword_ptr(local_base, static_cast<int>(n * 8)));
+        const JitLocalRegisters registers(a, allocation.registers);
+        registers.save();
+        auto backing_slot = [&](std::size_t n) {
+            return x86::qword_ptr(local_base, static_cast<int>(n * 8));
+        };
+        auto local = [&](std::size_t n) {
+            const int index = allocation.analyzed ? allocation.slots[n] : -1;
+            return registers.slot(index, backing_slot(n));
+        };
+        for (std::size_t n = 0; n < allocation.slots.size(); ++n) {
+            if (allocation.slots[n] >= 0) {
+                a.mov(x86::rax, backing_slot(n));
+                registers.store(local(n), x86::rax);
+            }
+        }
         const auto epilogue = a.new_label();
         std::vector<Label> labels;
         if (loop) {
@@ -365,11 +374,6 @@ struct AdaptiveJit::Impl {
             result.whole_loop = true;
         }
         std::vector<std::pair<Label, std::uint32_t>> failures;
-        auto local = [&](std::uint32_t n) -> Operand {
-            if (allocation.slots[n] >= 0)
-                return saved[allocation.slots[n]];
-            return x86::qword_ptr(local_base, n * 8);
-        };
         auto operand = [&](std::size_t n) {
             return x86::qword_ptr(stack_base, static_cast<int>(n * 8));
         };
@@ -388,6 +392,15 @@ struct AdaptiveJit::Impl {
             else
                 a.setge(x86::al);
             a.movzx(x86::eax, x86::al);
+        };
+        auto bounds = [&](const Label &failed) {
+            a.jo(failed);
+            a.mov(x86::r9, 4294967296ll);
+            a.cmp(x86::rax, x86::r9);
+            a.jg(failed);
+            a.neg(x86::r9);
+            a.cmp(x86::rax, x86::r9);
+            a.jl(failed);
         };
         auto pc = begin;
         for (; pc < end && (loop || pc - start < 64); ++pc) {
@@ -412,6 +425,36 @@ struct AdaptiveJit::Impl {
             result.resumes.emplace(pc, state);
             const auto &i = program.code[pc];
             const auto depth = state.stack.size();
+            // A region can be entered at start even when the loop header is earlier.
+            const auto fusion_end = loop ? (pc < start ? start : end) : start + std::min(end - start, 64u);
+            const auto fused = match_local_binary(program, pc, fusion_end, leaders);
+            if (fused && depth + 2 <= (loop ? 63u : 64u) &&
+                state.locals[fused->left] != 0 &&
+                state.locals[fused->left] == state.locals[fused->right] &&
+                (!fused->arithmetic() || state.locals[fused->left] == 1)) {
+                registers.load(x86::rax, local(fused->left));
+                registers.load(x86::r8, local(fused->right));
+                if (fused->arithmetic()) {
+                    // On failure, the original slots and stack are intact.
+                    // Resume at the first load to let the VM report the fault.
+                    const auto failed = a.new_label();
+                    failures.emplace_back(failed, pc);
+                    if (fused->operation == O::ADD)
+                        a.add(x86::rax, x86::r8);
+                    else
+                        a.imul(x86::rax, x86::r8);
+                    bounds(failed);
+                } else {
+                    compare(fused->operation);
+                }
+                registers.store(local(fused->destination), x86::rax);
+                state.locals[fused->destination] = fused->arithmetic() ? 1 : 2;
+                if (loop)
+                    for (unsigned offset = 1; offset <= 3; ++offset)
+                        a.bind(labels[pc + offset - begin]);
+                pc += 3;
+                continue;
+            }
             const bool binary = i.opcode == O::ADD || i.opcode == O::multiply;
             const bool cmp = i.opcode == O::equal || i.opcode == O::not_equal ||
                              i.opcode == O::less || i.opcode == O::less_equal ||
@@ -457,15 +500,6 @@ struct AdaptiveJit::Impl {
                 break;
             auto failed = a.new_label();
             failures.emplace_back(failed, pc);
-            auto bounds = [&] {
-                a.jo(failed);
-                a.mov(x86::r9, 4294967296ll);
-                a.cmp(x86::rax, x86::r9);
-                a.jg(failed);
-                a.neg(x86::r9);
-                a.cmp(x86::rax, x86::r9);
-                a.jl(failed);
-            };
             auto transfer = [&](std::uint32_t target) {
                 if (target >= begin && target < end) {
                     edges.emplace_back(target, state);
@@ -485,7 +519,7 @@ struct AdaptiveJit::Impl {
                     a.mov(x86::rax, operand(depth - 1));
                     state.stack.pop_back();
                 } else
-                    a.emit(x86::Inst::kIdMov, x86::rax, local(i.a));
+                    registers.load(x86::rax, local(i.a));
                 const auto yes = a.new_label();
                 a.test(x86::rax, x86::rax);
                 a.jnz(yes);
@@ -507,12 +541,12 @@ struct AdaptiveJit::Impl {
                 a.mov(operand(depth), x86::rax);
                 state.stack.push_back(boolean ? 2 : 1);
             } else if (i.opcode == O::LLCL) {
-                a.emit(x86::Inst::kIdMov, x86::rax, local(i.a));
+                registers.load(x86::rax, local(i.a));
                 a.mov(operand(depth), x86::rax);
                 state.stack.push_back(state.locals[i.a]);
             } else if (i.opcode == O::SLCL) {
                 a.mov(x86::rax, operand(depth - 1));
-                a.emit(x86::Inst::kIdMov, local(i.a), x86::rax);
+                registers.store(local(i.a), x86::rax);
                 state.locals[i.a] = state.stack.back();
                 if (!(i.flags & bytecode::local_store_keep_flag))
                     state.stack.pop_back();
@@ -521,7 +555,7 @@ struct AdaptiveJit::Impl {
             else if (i.opcode == O::negate) {
                 a.mov(x86::rax, operand(depth - 1));
                 a.neg(x86::rax);
-                bounds();
+                bounds(failed);
                 a.mov(operand(depth - 1), x86::rax);
             } else if (binary || cmp) {
                 a.mov(x86::rax, operand(depth - 2));
@@ -533,14 +567,14 @@ struct AdaptiveJit::Impl {
                         a.add(x86::rax, x86::r8);
                     else
                         a.imul(x86::rax, x86::r8);
-                    bounds();
+                    bounds(failed);
                 }
                 a.mov(operand(depth - 2), x86::rax);
                 state.stack.pop_back();
                 state.stack.back() = cmp ? 2 : 1;
             } else if (slot_binary || slot_cmp) {
-                a.emit(x86::Inst::kIdMov, x86::rax, local(i.a));
-                a.emit(x86::Inst::kIdMov, x86::r8, local(i.b));
+                registers.load(x86::rax, local(i.a));
+                registers.load(x86::r8, local(i.b));
                 if (slot_cmp)
                     compare(i.opcode);
                 else {
@@ -550,12 +584,11 @@ struct AdaptiveJit::Impl {
                         a.sub(x86::rax, x86::r8);
                     else
                         a.imul(x86::rax, x86::r8);
-                    bounds();
+                    bounds(failed);
                 }
-                a.emit(x86::Inst::kIdMov, local(i.c), x86::rax);
+                registers.store(local(i.c), x86::rax);
                 state.locals[i.c] = slot_cmp ? 2 : 1;
             }
-            result.states.push_back(state);
         }
         if (loop && (pc != end || state.locals != input.locals || !state.stack.empty()))
             return result;
@@ -570,6 +603,7 @@ struct AdaptiveJit::Impl {
         }
         if (pc == start)
             return result;
+        result.exit_pc = pc;
         result.resumes.emplace(pc, state);
         a.mov(x86::eax, pc);
         a.jmp(epilogue);
@@ -579,12 +613,13 @@ struct AdaptiveJit::Impl {
             a.jmp(epilogue);
         }
         a.bind(epilogue);
-        for (std::size_t n = 0; n < allocation.slots.size(); ++n)
-            if (allocation.slots[n] >= 0)
-                a.mov(x86::qword_ptr(local_base, static_cast<int>(n * 8)),
-                      saved[allocation.slots[n]]);
-        for (std::size_t n = allocation.registers; n-- > 0;)
-            a.pop(saved[n]);
+        for (std::size_t n = 0; n < allocation.slots.size(); ++n) {
+            if (allocation.slots[n] >= 0) {
+                registers.load(x86::r8, local(n));
+                a.mov(backing_slot(n), x86::r8);
+            }
+        }
+        registers.restore();
         a.ret();
         if (errors.failed)
             return result;
@@ -735,7 +770,7 @@ struct AdaptiveJit::Impl {
                     static_cast<long double>(condition.stats.observations) * 0.2L)
                     release(condition);
             }
-        } else if (next - pc + 1 < found->states.size())
+        } else if (next < found->exit_pc)
             ++site.stats.failures;
         const auto &output = found->resumes.at(next);
         // Publish only successfully completed instructions. The failing instruction

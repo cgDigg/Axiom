@@ -1407,9 +1407,11 @@ SpaceAst Parser::space(Visibility access) {
             result.friends.push_back(std::move(item));
             continue;
         }
-        if (tokens_[current_].text == "value") {
+        if (tokens_[current_].text == "value" || tokens_[current_].text == "const") {
             const auto member_start = tokens_[current_];
-            accept("value");
+            const bool prefix_const = accept("const");
+            if (!prefix_const)
+                expect("value");
             SpaceMember member;
             member.line = member_start.line;
             member.column = member_start.column;
@@ -1419,7 +1421,7 @@ SpaceAst Parser::space(Visibility access) {
                 tokens_[current_].text == "static" || tokens_[current_].text == "override") {
                 member.visibility = visibility();
             }
-            member.constant = accept("const");
+            member.constant = prefix_const || accept("const");
             member.type = type();
             if (accept("=")) {
                 member.initializer = expression();
@@ -1571,15 +1573,17 @@ ModuleAst Parser::parse() {
                 expect("}");
                 continue;
             }
-            if (tokens_[current_].text == "value") {
+            if (tokens_[current_].text == "value" || tokens_[current_].text == "const") {
                 const auto start = tokens_[current_];
-                accept("value");
+                const bool prefix_const = accept("const");
+                if (!prefix_const)
+                    expect("value");
                 GlobalAst global;
                 global.line = start.line;
                 global.column = start.column;
                 global.name = identifier();
                 expect(":");
-                global.constant = accept("const");
+                global.constant = prefix_const || accept("const");
                 if (!global.constant)
                     error("global variable must be const");
                 global.type = type();
@@ -1846,11 +1850,12 @@ StmtPtr Parser::statement() {
         statement->then_body = block();
         return located(std::move(statement));
     }
-    if (accept("value")) {
+    const bool prefix_const = accept("const");
+    if (prefix_const || accept("value")) {
         auto s = std::make_unique<VariableStmt>();
         s->name = identifier();
         expect(":");
-        s->constant = accept("const");
+        s->constant = prefix_const || accept("const");
         s->type = type();
         if (accept("="))
             s->initializer = expression();

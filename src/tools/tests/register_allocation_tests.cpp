@@ -1,7 +1,9 @@
 #include "axiom/register_allocation.hpp"
 #include "axiom/jit.hpp"
 #include "axiom/aot.hpp"
+#include "../../src/cpp/jit_superinstructions.hpp"
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 
 namespace {
@@ -31,19 +33,46 @@ axiom::bytecode::Program sequential() {
 axiom::bytecode::Program pressure() {
     using O = axiom::bytecode::OpCode;
     auto p = sequential();
+    p.functions[0].local_count = 17;
     p.code.clear();
     p.constants.clear();
-    for (unsigned n = 0; n < 8; ++n) {
+    for (unsigned n = 0; n < 17; ++n) {
         p.constants.emplace_back(static_cast<std::int64_t>(n + 1));
         p.code.push_back({O::constant, 0, 0, n});
         p.code.push_back({O::SLCL, 0, 0, n});
     }
     p.code.push_back({O::LLCL, 0, 0, 0});
-    for (unsigned n = 1; n < 8; ++n) {
+    for (unsigned n = 1; n < 17; ++n) {
         p.code.push_back({O::LLCL, 0, 0, n});
         p.code.push_back({O::ADD});
+        if (n == 1) {
+            p.code.push_back({O::SLCL, 0, 0, 0});
+            p.code.push_back({O::LLCL, 0, 0, 0});
+        }
     }
     p.code.push_back({O::RET, 0, 0, 1});
+    p.functions[0].code_count = static_cast<unsigned>(p.code.size());
+    axiom::bytecode::verify(p);
+    return p;
+}
+
+axiom::bytecode::Program fusion_loop(std::int64_t initial) {
+    using O = axiom::bytecode::OpCode;
+    auto p = sequential();
+    p.functions[0].local_count = 4;
+    p.constants = {std::int64_t{0}, std::int64_t{100}, initial, std::int64_t{1}};
+    p.code.clear();
+    for (unsigned n = 0; n < 4; ++n) {
+        p.code.push_back({O::constant, 0, 0, n});
+        p.code.push_back({O::SLCL, 0, 0, n});
+    }
+    const axiom::bytecode::Instruction loop[] = {
+        {O::LLCL, 0, 0, 0}, {O::LLCL, 0, 0, 1}, {O::less}, {O::BR, 0, 0, 12, 21},
+        {O::LLCL, 0, 0, 2}, {O::LLCL, 0, 0, 3}, {O::ADD}, {O::SLCL, 0, 0, 2},
+        {O::LLCL, 0, 0, 0}, {O::LLCL, 0, 0, 3}, {O::ADD}, {O::SLCL, 0, 0, 0},
+        {O::jump, 0, 0, 8}, {O::LLCL, 0, 0, 2}, {O::RET, 0, 0, 1},
+    };
+    p.code.insert(p.code.end(), std::begin(loop), std::end(loop));
     p.functions[0].code_count = static_cast<unsigned>(p.code.size());
     axiom::bytecode::verify(p);
     return p;
@@ -58,8 +87,15 @@ int main() {
         require(reused.assigned == 8 && reused.registers == 1,
                 "non-overlapping locals did not share a register");
         const auto limited = pressure();
+        const auto fused = axiom::match_local_binary(limited, 34,
+                                                     limited.functions[0].code_count, {});
+        require(fused && fused->arithmetic() && fused->left == 0 &&
+                    fused->right == 1 && fused->destination == 0,
+                "four-instruction local addition did not fuse");
+        require(!axiom::match_local_binary(limited, 34, limited.functions[0].code_count, {36}),
+                "fusion swallowed a jump target");
         const auto spilled = axiom::allocate_local_registers(limited, limited.functions[0],
-                                                             std::vector<bool>(8, true), 2);
+                                                             std::vector<bool>(17, true), 2);
         require(spilled.assigned == 2 && spilled.registers == 2,
                 "overlapping live values did not spill");
         auto disabled =
@@ -108,19 +144,45 @@ int main() {
             require(jit.call("main") == vm.call("main") && jit.last_call_native(),
                     "register JIT disagrees with VM");
         }
-        auto loop = axiom::compile_source(
-            "func main:int(){value i:int=0;value sum:int=0;while i<100;{sum+=i;i++;}return sum;}");
+        std::string loop_source = "func main:int(){value i:int=0;value sum:int=0;";
+        for (int n = 1; n <= 14; ++n)
+            loop_source += "value v" + std::to_string(n) + ":int=" + std::to_string(n) + ";";
+        loop_source += "while i<100;{sum+=i;i++;}return sum";
+        for (int n = 1; n <= 14; ++n)
+            loop_source += "+v" + std::to_string(n);
+        loop_source += ";}";
+        auto loop = axiom::compile_source(loop_source);
         axiom::ExecutionEngine engine(loop, dir, {}, false, [] {
             return std::chrono::steady_clock::time_point{};
         });
-        require(std::get<std::int64_t>(engine.call("main")) == 4950,
+        require(std::get<std::int64_t>(engine.call("main")) == 5055,
                 "OSR register locals corrupted loop result");
         const auto profiles = engine.jit_profiles();
         require(std::any_of(profiles.begin(), profiles.end(),
                             [](const auto &s) {
-                                return s.loop && s.register_locals > 0;
+                                return s.loop && s.register_locals == 16 && s.native_entries > 0;
                             }),
-                "adaptive JIT did not cache active locals in registers");
+                "adaptive JIT did not execute with sixteen register locals");
+        for (const auto initial : {0ll, 4294967296ll - 60}) {
+            auto test = fusion_loop(initial);
+            axiom::VirtualMachine vm(test);
+            axiom::ExecutionEngine jit(test, dir, {}, false, [] {
+                return std::chrono::steady_clock::time_point{};
+            });
+            auto outcome = [](auto &runner) {
+                try {
+                    return std::to_string(std::get<std::int64_t>(runner.call("main")));
+                } catch (const axiom::SourceError &error) {
+                    return error.message();
+                }
+            };
+            require(outcome(jit) == outcome(vm), "fused region disagrees with VM");
+            const auto fused_profiles = jit.jit_profiles();
+            require(std::any_of(fused_profiles.begin(), fused_profiles.end(), [&](const auto &s) {
+                        return s.loop && s.native_entries && (!initial || s.failures);
+                    }),
+                    "fused loop did not enter native code or report the overflow fallback");
+        }
 #endif
         std::cout << "register reuse, pressure, OSR and AOT allocation tests passed\n";
         return 0;

@@ -1,6 +1,7 @@
 #include "axiom/jit.hpp"
 #include "axiom/register_allocation.hpp"
-#include <asmjit/x86.h>
+#include "jit_local_registers.hpp"
+#include "jit_superinstructions.hpp"
 #include <algorithm>
 #include <unordered_map>
 #include <set>
@@ -217,7 +218,7 @@ struct ExecutionEngine::Impl {
         std::vector<bool> eligible(f.local_count);
         for (unsigned n = 0; n < f.local_count; ++n)
             eligible[n] = locals[n] != 0;
-        const auto allocation = allocate_local_registers(program, f, eligible);
+        const auto allocation = allocate_local_registers(program, f, eligible, JitLocalRegisters::capacity);
         // This backend has no parameters or VM state at entry. Any old local
         // value required by a CFG path would be an uninitialized read.
         if (!allocation.analyzed || std::any_of(allocation.entry_reads.begin(),
@@ -225,9 +226,8 @@ struct ExecutionEngine::Impl {
                                                     return value;
                                                 }))
             return nullptr;
-        const x86::Gp saved[] = {x86::rbx, x86::r12, x86::r13, x86::r14, x86::r15};
-        for (std::size_t n = 0; n < allocation.registers; ++n)
-            a.push(saved[n]);
+        const JitLocalRegisters registers(a, allocation.registers);
+        registers.save();
         auto failed = a.new_label(), done = a.new_label();
         std::vector<Label> labels;
         for (auto pc = f.code_offset; pc < end; ++pc)
@@ -237,10 +237,8 @@ struct ExecutionEngine::Impl {
         a.sub(x86::rsp, frame);
         a.lea(x86::r10, x86::ptr(x86::rsp, f.local_count * 8));
         a.mov(x86::r11, jit_only ? INT64_MAX : 1000000);
-        auto slot = [&](unsigned n) -> Operand {
-            if (allocation.slots[n] >= 0)
-                return saved[allocation.slots[n]];
-            return x86::qword_ptr(x86::rsp, n * 8);
+        auto slot = [&](unsigned n) {
+            return registers.slot(allocation.slots[n], x86::qword_ptr(x86::rsp, n * 8));
         };
         auto push = [&]() {
             a.lea(x86::r9, x86::ptr(x86::rsp, (f.local_count + 63) * 8));
@@ -281,6 +279,35 @@ struct ExecutionEngine::Impl {
                 a.setge(x86::al);
             a.movzx(x86::eax, x86::al);
         };
+        auto arithmetic = [&](O op) {
+            if (op == O::ADD || op == O::LADD)
+                a.add(x86::rax, x86::r8);
+            else if (op == O::LSUB)
+                a.sub(x86::rax, x86::r8);
+            else
+                a.imul(x86::rax, x86::r8);
+            bounds();
+        };
+        auto fuse_local_binary = [&](std::uint32_t pc) {
+            const auto fused = match_local_binary(program, pc, end, leaders);
+            if (!fused)
+                return false;
+            // The original sequence pushes twice. Keep its stack-limit check
+            // and budget charge even though the operands never touch the stack.
+            a.lea(x86::r9, x86::ptr(x86::rsp, (f.local_count + 62) * 8));
+            a.cmp(x86::r10, x86::r9);
+            a.ja(failed);
+            registers.load(x86::rax, slot(fused->left));
+            registers.load(x86::r8, slot(fused->right));
+            if (fused->arithmetic())
+                arithmetic(fused->operation);
+            else
+                compare(fused->operation);
+            registers.store(slot(fused->destination), x86::rax);
+            for (unsigned offset = 1; offset <= 3; ++offset)
+                a.bind(labels[pc + offset - f.code_offset]);
+            return true;
+        };
         for (auto pc = f.code_offset; pc < end; ++pc) {
             const auto &i = program.code[pc];
             a.bind(labels[pc - f.code_offset]);
@@ -290,6 +317,10 @@ struct ExecutionEngine::Impl {
                 auto stop = next == leaders.end() ? end : *next;
                 a.sub(x86::r11, stop - pc);
                 a.jle(failed);
+            }
+            if (fuse_local_binary(pc)) {
+                pc += 3;
+                continue;
             }
             // A same-slot load/store has no effect unless another edge enters the store.
             if (i.opcode == O::LLCL && pc + 1 < end) {
@@ -314,11 +345,11 @@ struct ExecutionEngine::Impl {
                 break;
             }
             case O::LLCL:
-                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
+                registers.load(x86::rax, slot(i.a));
                 push();
                 break;
             case O::push_local:
-                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
+                registers.load(x86::rax, slot(i.a));
                 a.mov(
                     x86::qword_ptr(x86::rsp,
                                    (f.local_count + 64 + protection_depth[pc - f.code_offset]) * 8),
@@ -329,14 +360,14 @@ struct ExecutionEngine::Impl {
                       x86::qword_ptr(
                           x86::rsp,
                           (f.local_count + 64 + protection_depth[pc - f.code_offset] - 1) * 8));
-                a.emit(x86::Inst::kIdMov, slot(i.a), x86::rax);
+                registers.store(slot(i.a), x86::rax);
                 break;
             case O::SLCL:
                 if (i.flags & bytecode::local_store_keep_flag)
                     a.mov(x86::rax, x86::qword_ptr(x86::r10, -8));
                 else
                     load(x86::rax);
-                a.emit(x86::Inst::kIdMov, slot(i.a), x86::rax);
+                registers.store(slot(i.a), x86::rax);
                 break;
             case O::pop:
                 a.sub(x86::r10, 8);
@@ -345,11 +376,7 @@ struct ExecutionEngine::Impl {
             case O::multiply:
                 load(x86::r8);
                 load(x86::rax);
-                if (i.opcode == O::ADD)
-                    a.add(x86::rax, x86::r8);
-                else
-                    a.imul(x86::rax, x86::r8);
-                bounds();
+                arithmetic(i.opcode);
                 push();
                 break;
             case O::negate:
@@ -372,16 +399,10 @@ struct ExecutionEngine::Impl {
             case O::LADD:
             case O::LSUB:
             case O::LMUL:
-                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
-                a.emit(x86::Inst::kIdMov, x86::r8, slot(i.b));
-                if (i.opcode == O::LADD)
-                    a.add(x86::rax, x86::r8);
-                else if (i.opcode == O::LSUB)
-                    a.sub(x86::rax, x86::r8);
-                else
-                    a.imul(x86::rax, x86::r8);
-                bounds();
-                a.emit(x86::Inst::kIdMov, slot(i.c), x86::rax);
+                registers.load(x86::rax, slot(i.a));
+                registers.load(x86::r8, slot(i.b));
+                arithmetic(i.opcode);
+                registers.store(slot(i.c), x86::rax);
                 break;
             case O::LEQ:
             case O::LNE:
@@ -389,10 +410,10 @@ struct ExecutionEngine::Impl {
             case O::LLE:
             case O::LGT:
             case O::LGE:
-                a.emit(x86::Inst::kIdMov, x86::rax, slot(i.a));
-                a.emit(x86::Inst::kIdMov, x86::r8, slot(i.b));
+                registers.load(x86::rax, slot(i.a));
+                registers.load(x86::r8, slot(i.b));
                 compare(i.opcode);
-                a.emit(x86::Inst::kIdMov, slot(i.c), x86::rax);
+                registers.store(slot(i.c), x86::rax);
                 break;
             case O::jump:
                 if (i.a != pc + 1)
@@ -410,7 +431,8 @@ struct ExecutionEngine::Impl {
                 }
                 break;
             case O::LIFJUMP:
-                a.emit(x86::Inst::kIdCmp, slot(i.a), Imm(0));
+                registers.load(x86::rax, slot(i.a));
+                a.test(x86::rax, x86::rax);
                 if (i.b == pc + 1)
                     a.je(labels[i.c - f.code_offset]);
                 else {
@@ -437,8 +459,7 @@ struct ExecutionEngine::Impl {
         a.xor_(x86::eax, x86::eax);
         a.bind(done);
         a.add(x86::rsp, frame);
-        for (std::size_t n = allocation.registers; n-- > 0;)
-            a.pop(saved[n]);
+        registers.restore();
         a.ret();
         if (errors.failed)
             return nullptr;

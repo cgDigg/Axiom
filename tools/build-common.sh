@@ -8,14 +8,15 @@ if [[ "$backend" == make ]] || { [[ "$backend" == auto ]] && ! command -v cmake 
     exec bash "$script_dir/make/build.sh" "$@"
 fi
 command -v cmake >/dev/null
-command -v ctest >/dev/null
 jobs="${AXIOM_BUILD_JOBS:-${CMAKE_BUILD_PARALLEL_LEVEL:-2}}"
 mode=Debug
 mode_flag=
 check=0
+no_test=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) check=1; shift ;;
+        --notest) no_test=1; shift ;;
         -j) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }; jobs="$2"; shift 2 ;;
         -j*) jobs="${1#-j}"; [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2; shift ;;
         --debug|--release)
@@ -29,6 +30,7 @@ done
 [[ "$mode_flag" != --release ]] || mode=Release
 [[ "$mode" == Debug || "$mode" == Release ]] || exit 2
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2
+if [[ "$no_test" == 0 ]]; then command -v ctest >/dev/null; fi
 if [[ "$check" == 1 ]]; then printf 'CMake build environment ready; configuration=%s; parallel jobs=%s\n' "$mode" "$jobs"; exit 0; fi
 build="$source_dir/build-cmake/$mode"
 [[ ! -L "$source_dir/build-cmake" && ! -L "$build" && ! -L "$build/bootstrap" ]] || { printf 'Build cache must not be a symbolic link\n' >&2; exit 2; }
@@ -49,7 +51,9 @@ fi
 if [[ "$multi_config" == 0 ]]; then configure+=("-DCMAKE_BUILD_TYPE=$mode"); fi
 cmake "${configure[@]}"
 cmake --build "$build" --config "$mode" --parallel "$jobs"
-ctest --test-dir "$build" -C "$mode" --output-on-failure
+if [[ "$no_test" == 0 ]]; then
+    ctest --test-dir "$build" -C "$mode" --output-on-failure
+fi
 cmake --install "$build" --config "$mode" --prefix "${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
 target="$(cd -- "$build" && pwd -P)"
 [[ "$target" == "$source_dir/build-cmake/$mode" ]] || { printf 'Unsafe CMake cache cleanup\n' >&2; exit 1; }

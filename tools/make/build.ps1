@@ -1,7 +1,7 @@
 #requires -Version 7.0
 param([Parameter(Mandatory)][string]$SourceDirectory,
       [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
-      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check)
+      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check, [switch]$NoTest)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -10,6 +10,7 @@ $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
 if (-not $IsWindows) {
     $arguments = @((Join-Path $PSScriptRoot 'build.sh'),"$Jobs",'--config',$Configuration)
     if ($Check) { $arguments += '--check' }
+    if ($NoTest) { $arguments += '--notest' }
     if ($InstallDirectory) { $env:AXIOM_INSTALL_PREFIX = [IO.Path]::GetFullPath($InstallDirectory) }
     & bash @arguments
     exit $LASTEXITCODE
@@ -44,9 +45,10 @@ try {
     $options = @('/nologo','/f','Makefile.msvc',"MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime")
     & nmake @options all
     if ($LASTEXITCODE -ne 0) { throw 'NMake compilation failed' }
-    & nmake @options "PREFIX=$InstallDirectory" install
+    $noTestFlag = if ($NoTest) { 1 } else { 0 }
+    & nmake @options "PREFIX=$InstallDirectory" "NOTEST=$noTestFlag" install
     if ($LASTEXITCODE -ne 0) { throw 'Tests or installation failed' }
     & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build "build-nmake/$Configuration"
     if ($Configuration -eq 'Release') { & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build 'build-nmake/bootstrap' }
 } finally { Set-Location $previous; $lock.Dispose() }
-Write-Host 'NMake build, tests and installation completed'
+Write-Host 'NMake build and installation completed'

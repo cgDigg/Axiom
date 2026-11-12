@@ -41,7 +41,10 @@ answer = 42;
 return answer;</code></pre>
 <h3>常量与释放</h3>
 <p><code>const</code> 变量必须立即初始化，之后不能重新赋值：</p>
-<pre><code>value limit:const int = 10;</code></pre>
+<pre><code>const limit:int = 10;</code></pre>
+<p><code>const 名称:类型</code> 适用于局部、全局、命名空间和类成员声明。类成员仍可在<br>
+冒号后指定可见性，例如 <code>const limit:public int = 10;</code>。已有源码中的<br>
+<code>value limit:const int</code> 仍可编译。</p>
 <p><code>free</code> 显式结束局部变量的生命周期。释放后不能继续读写，但可以重新声明同名变量：</p>
 <pre><code>value buffer:byte[3] = {1, 2, 3};
 free buffer;

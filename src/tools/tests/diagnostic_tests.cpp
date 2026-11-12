@@ -44,6 +44,31 @@ template <class Action> void expect_error(Action action, const std::string &reas
 int main() {
     {
         axiom::VirtualMachine vm(axiom::compile_source(R"(
+const base:int = 20;
+namespace example {
+    const extra:int = 2;
+    func get:int(){return namespace$extra;}
+}
+class Settings { const offset:static int = 20; }
+func main:int() {
+    const result:int = base + example::get() + Settings::offset;
+    return result;
+}
+)"));
+        check(std::get<std::int64_t>(vm.call("main")) == 42, "prefix const declarations failed");
+    }
+    expect_error(
+        [] {
+            (void)axiom::compile_source("func main:int(){const result:int=42;result=0;return result;}");
+        },
+        "cannot assign const: result");
+    expect_error(
+        [] {
+            (void)axiom::compile_source("const result:int;func main:int(){return 0;}");
+        },
+        "global const requires initializer");
+    {
+        axiom::VirtualMachine vm(axiom::compile_source(R"(
 enum Code { Start=0X10, Next, End=023, Negative=-0x1, Sixteen=16, Seventeen=17, Nineteen=19, MinusOne=-1 }
 func main:int() {
     value hexArray:int[0x2]={0xaaa,0755};

@@ -61,7 +61,11 @@
 
 .. code-block:: text
 
-   value limit:const int = 10;
+   const limit:int = 10;
+
+``const 名称:类型`` 适用于局部、全局、命名空间和类成员声明。类成员仍可在
+冒号后指定可见性，例如 ``const limit:public int = 10;``。已有源码中的
+``value limit:const int`` 仍可编译。
 
 ``free`` 显式结束局部变量的生命周期。释放后不能继续读写，但可以重新声明同名变量：
 

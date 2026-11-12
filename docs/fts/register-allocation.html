@@ -7,7 +7,7 @@
 <style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
 </head>
 <body>
-<h2>JIT 和 AOT 的局部寄存器优化（1.9.0）</h2>
+<h2>JIT 和 AOT 的局部寄存器优化</h2>
 <p>本章说明活跃性分析怎样减少局部槽与寄存器之间的搬运。优化只覆盖适合的类型与路径，不能把某个汇编片段中的寄存器使用推广为所有值都常驻寄存器。</p>
 <p>标量局部变量不再总是从栈槽读取、计算后再写回栈。<br>
 两个原生后端都会分析局部变量的读写和后续使用，将适合的活跃值保存在寄存器中。<br>
@@ -22,7 +22,11 @@
 <p>例如先完成 <code>a</code> 的最后一次使用，再定义并使用 <code>b</code>，两者可以复用寄存器。<br>
 如果 <code>a</code> 在 <code>b</code> 计算后还要使用，两者必须分开保存，或者其中之一使用栈。<br>
 超过寄存器容量时直接保留栈槽，不将活跃值丢弃。<br>
-目前使用 <code>rbx</code>、<code>r12</code>、<code>r13</code>、<code>r14</code>、<code>r15</code>，最多五个通用寄存器。</p>
+AOT 使用 <code>rbx</code>、<code>r12</code>、<code>r13</code>、<code>r14</code>、<code>r15</code> 五个通用寄存器。<br>
+从 1.20.0 起，x86-64 JIT 在这五个通用寄存器之外使用 <code>xmm0</code> 至<br>
+<code>xmm10</code>，最多同时容纳 16 个整数或布尔槽。每个 XMM 槽使用低 64 位，<br>
+整数运算通过 <code>movq</code> 取到通用寄存器执行。Windows x64 会保存并恢复实际用到的<br>
+非易失 XMM 寄存器。</p>
 <h3>完整函数和区域 JIT</h3>
 <p>整函数 JIT 与原生 AOT 可以按活跃区间复用寄存器。<br>
 函数入口保存实际使用的被调用者保存寄存器，返回前恢复，遵守 Windows x64 和 Linux x86-64 ABI。<br>
@@ -30,11 +34,17 @@
 AOT 形参仍在原来的槽中完成传参和校验；局部的整数/布尔候选再使用寄存器。<br>
 生成汇编的 <code>local[N] register=...</code> 注释可以查看真实映射。</p>
 <p>自适应 JIT 需要从 VM 中途进入并随时准确退出，因此采用更保守的分配：<br>
-最多缓存五个互不别名的标量槽，其他槽留在规范状态缓冲区。<br>
+最多缓存 16 个互不别名、进入区域时已持有标量值的槽，其他槽留在规范状态缓冲区。<br>
 进入时加载当前值，机器循环内直接使用寄存器；正常退出、预算到期和检查失败时，<br>
 统一同步已经完成的局部操作，再恢复调用者寄存器，从正确字节码位置继续 VM。<br>
 不把同一时刻的多个局部状态压到同一寄存器后丢失调试/回退值。<br>
 <code>jit_profiles()</code> 的 <code>register_locals</code> 记录该热点已编译区域的最大驻留局部数量。</p>
+<h3>JIT 超级指令</h3>
+<p>完整函数和热点区域都会识别同一基本块中的 <code>LLCL LLCL 运算 SLCL</code>。<br>
+当运算为整数加法、整数乘法或已支持的标量比较，且 <code>SLCL</code> 不保留栈顶时，<br>
+JIT 直接读取两个局部槽，将结果写入目标槽，省去中间表达式栈读写。<br>
+有跳转进入序列中间时，保留独立翻译。整数检查失败时，区域 JIT 从序列开头交回 VM，<br>
+此时目标槽尚未写入，表达式栈仍是进入序列时的状态。</p>
 <h3>AOT 基本块内的表达式操作数转发</h3>
 <p>仅把局部变量分配到寄存器，还不能消除表达式栈的读写。<br>
 原生 AOT 现在会在基本块内转发整数/布尔常量和已分配寄存器的局部值，<br>
@@ -65,7 +75,8 @@ JIT 后端不受这项 AOT 表达式转发改动影响。</p>
 新增保存区会越过 AOT 原有 4096 字节栈帧限制时，同样放弃该函数的寄存器优化。</p>
 <h3>测试</h3>
 <p><code>native_register_allocation</code> 检查不重叠局部复用一个寄存器、活跃值超额时溢出、<br>
-不合资格类型和非法输入、JIT/VM 结果一致，以及区域 JIT 真正使用寄存器。<br>
+不合资格类型和非法输入、17 个同时活跃的槽在 JIT/VM 中结果一致，<br>
+以及区域 JIT 确实用 16 个寄存器槽执行。<br>
 <code>aot_native_execution</code> 用真实生成的原生库检查调用保护、寄存器压力、真假分支合流，<br>
 现有 VM<em>JIT</em>AOT 回归继续检查循环、浮点、对象、异常和安全失败路径。</p>
 </body>

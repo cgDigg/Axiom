@@ -39,8 +39,8 @@
 <section id="id2">
 <h2>声明<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>模块顶层可以声明全局变量，但必须使用 <code class="docutils literal notranslate"><span class="pre">const</span></code> 并立即初始化：</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value answer:const int = 42;
-value names:const str[2] = {"Axiom", "Lang"};
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const answer:int = 42;
+const names:str[2] = {"Axiom", "Lang"};
 
 func main:int() {
     return answer;
@@ -69,8 +69,8 @@ func main:int() {
 </ul>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
 
-value limit:const int = 40 + 2;
-value empty:const List&lt;int&gt; = List&lt;int&gt;();
+const limit:int = 40 + 2;
+const empty:List&lt;int&gt; = List&lt;int&gt;();
 
 func main:int() {
     return limit + empty.size();
@@ -157,7 +157,7 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
-<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化（1.9.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
 </ul>
 <ul>

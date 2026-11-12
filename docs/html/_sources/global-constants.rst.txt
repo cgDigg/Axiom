@@ -10,8 +10,8 @@
 
 .. code-block:: text
 
-   value answer:const int = 42;
-   value names:const str[2] = {"Axiom", "Lang"};
+   const answer:int = 42;
+   const names:str[2] = {"Axiom", "Lang"};
 
    func main:int() {
        return answer;
@@ -43,8 +43,8 @@
 
    import cpp;
 
-   value limit:const int = 40 + 2;
-   value empty:const List<int> = List<int>();
+   const limit:int = 40 + 2;
+   const empty:List<int> = List<int>();
 
    func main:int() {
        return limit + empty.size();

@@ -150,6 +150,7 @@ Save 'core-objects.rsp' (($coreObjects | ForEach-Object { '"' + $_ + '"' }) -joi
 Save 'jit-objects.rsp' (($jit | ForEach-Object { '"' + "$buildPath/obj/jit/$([IO.Path]::GetFileNameWithoutExtension($_)).obj" + '"' }) -join "`n")
 Save 'stdlib-objects.rsp' (($entity | ForEach-Object { '"' + "$buildPath/obj/stdlib/$([IO.Path]::GetFileNameWithoutExtension($_)).obj" + '"' }) -join "`n")
 $headers = @(Get-ChildItem "$source/include","$source/../stdlib/include" -Recurse -File | ForEach-Object { '"' + $_.FullName.Replace('\','/') + '"' }) -join ' '
+$headers += ' ' + ((Get-ChildItem "$source/src/cpp" -Filter '*.hpp' -File | ForEach-Object { '"' + $_.FullName.Replace('\','/') + '"' }) -join ' ')
 $headers += " `"$buildPath/flags.txt`""
 $coreLib = "$bin/axiom_bytecode.lib"
 $runtimeDependency = if ($Rewrite -eq 1) { ' "' + [IO.Path]::GetFullPath($RuntimeObject).Replace('\','/') + '"' } else { '' }
@@ -163,7 +164,7 @@ $rules.Add('all: stdlib')
 $rules.Add('native: ' + (($executables.Values | Sort-Object | ForEach-Object { '"' + $_ + '"' }) -join ' ') + " `"$bin/run_list_c_test.exe`" `"$bin/sample.dll`" `"$bin/include/AxiomStd.hpp`"")
 $rules.Add("stdlib: native`n`tpwsh -NoProfile -File `"$root/tools/compile-stdlib.ps1`" -Compiler `"$bin/axiomc.exe`" -LibraryDirectory `"$bin`" -OutputDirectory `"$bin/std`"")
 $rules.Add("test: stdlib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Test -Build `"$buildPath`" -Mode $Mode")
-$rules.Add("install: test`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Install -Build `"$buildPath`" -Prefix `"`$(PREFIX)`"")
+$rules.Add("install: `$(INSTALL_CHECK)`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Install -Build `"$buildPath`" -Prefix `"`$(PREFIX)`"")
 $rules.Add("clean:`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Clean -Build `"$buildPath`"")
 $rules.Add("`"$std`": " + (($entity | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags /MP$Jobs /DAXIOM_STDLIB_BUILD /c /Fo`"$buildPath/obj/stdlib/`" @`"$buildPath/stdlib.rsp`"`n`tlink /nologo /DLL /OUT:`"$std`" /IMPLIB:`"$bin/AxiomStd.lib`" @`"$buildPath/stdlib-objects.rsp`" user32.lib shell32.lib kernel32.lib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
 $rules.Add("`"$jitLib`": `"$buildPath/flags.txt`" " + (($jit | ForEach-Object { '"' + $_ + '"' }) -join ' ') + "`n`tcl $($flags.Replace('/W4 /WX','/W0')) /MP$Jobs /c /Fo`"$buildPath/obj/jit/`" @`"$buildPath/jit.rsp`"`n`tlib /nologo /OUT:`"$jitLib`" @`"$buildPath/jit-objects.rsp`"")

@@ -15,8 +15,8 @@ backcolor: 248,250,252
 模块顶层可以声明全局变量，但必须使用 ` const ` 并立即初始化：
 
 :: codebox{
-value answer:const int = 42;
-value names:const str[2] = {"Axiom", "Lang"};
+const answer:int = 42;
+const names:str[2] = {"Axiom", "Lang"};
 
 func main:int() {
     return answer;
@@ -53,8 +53,8 @@ func main:int() {
 :: codebox{
 import cpp;
 
-value limit:const int = 40 + 2;
-value empty:const List<int> = List<int>();
+const limit:int = 40 + 2;
+const empty:List<int> = List<int>();
 
 func main:int() {
     return limit + empty.size();
