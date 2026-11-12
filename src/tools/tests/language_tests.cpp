@@ -104,13 +104,21 @@ int main() {
         // String literals never act as operators or keywords, even when their
         // content equals one.
         auto operator_string = axiom::compile_source(
-            "func main:int(){value a:string=\"x\"S;value b:string=a+\"::\"S;if b==\"x::\"S;{return 7;}return 0;}");
+            "import std;func main:int(){value a:string=\"x\"S;value b:string=a+\"::\"S;if b==\"x::\"S;{return 7;}return 0;}");
         assert(std::get<std::int64_t>(
                    axiom::VirtualMachine(std::move(operator_string)).call("main")) == 7);
         auto plain_operator_string =
             axiom::compile_source("func main:int(){value b:str=\"::\";if b==\"::\";{return 9;}return 0;}");
         assert(std::get<std::int64_t>(
                    axiom::VirtualMachine(std::move(plain_operator_string)).call("main")) == 9);
+        // switch must compare through the value type's == operator, so matching
+        // std string cases compares contents instead of raw object slots.
+        auto string_switch = axiom::compile_source(
+            "import std;func pick:string(text:string){switch(text){case \"a\"S{return \"A\"S;}"
+            "case \"b\"S{return \"B\"S;}case default{break;}}return \"?\"S;}"
+            "func main:int(){if pick(\"b\"S)==\"B\"S;{return 42;}return 0;}");
+        assert(std::get<std::int64_t>(
+                   axiom::VirtualMachine(std::move(string_switch)).call("main")) == 42);
         auto program = axiom::compile_source(R"(
         value base:const int = 40;
         value offsets:const int[2] = {1, 2};

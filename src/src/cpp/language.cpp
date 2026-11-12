@@ -2522,6 +2522,7 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete) {
     else if (auto *switch_statement = dynamic_cast<const SwitchStmt *>(&source)) {
         auto node = std::make_unique<SwitchStmt>();
         node->value = clone_expression(switch_statement->value.get(), &concrete);
+        node->equality_symbol = switch_statement->equality_symbol;
         for (const auto &item : switch_statement->cases) {
             SwitchCase entry;
             entry.value = clone_expression(item.value.get(), &concrete);
@@ -5200,6 +5201,40 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         auto choice = expr(*cast_31->value);
                         if (choice == Type::void_type)
                             throw SourceError("switch value cannot be void");
+                        // Compare cases exactly like the == operator: string switches
+                        // must use string.equal instead of the raw scalar opcode.
+                        cast_31->equality_symbol.clear();
+                        for (const auto &function : module.functions) {
+                            if (function.generic_template || function.parameters.size() != 2)
+                                continue;
+                            if (binary_operator_spelling(function.name) != "==")
+                                continue;
+                            if (function.parameters[0].type != choice ||
+                                function.parameters[1].type != choice)
+                                continue;
+                            cast_31->equality_symbol = ast_function_symbol(function);
+                            break;
+                        }
+                        if (cast_31->equality_symbol.empty() && choice.is_custom() &&
+                            spaces.contains(choice.name)) {
+                            for (auto *owner = spaces.at(choice.name); owner;
+                                 owner = owner->base_name.empty()
+                                             ? nullptr
+                                             : spaces.at(owner->base_name)) {
+                                for (const auto &method : owner->methods) {
+                                    if (method.generic_template || !method.self_parameter_index ||
+                                        method.parameters.size() != 1 ||
+                                        method.parameters[0].type != choice ||
+                                        binary_operator_spelling(method.name) != "==" ||
+                                        method.visibility == Visibility::private_access)
+                                        continue;
+                                    cast_31->equality_symbol = ast_function_symbol(method);
+                                    break;
+                                }
+                                if (!cast_31->equality_symbol.empty())
+                                    break;
+                            }
+                        }
                         auto before = initialized;
                         auto before_arrays = array_initialized;
                         for (auto &item : cast_31->cases) {
@@ -7319,7 +7354,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     for (auto &item : cast_127->cases) {
                         out.code.push_back({bytecode::OpCode::LLCL, 0, 0, slot});
                         expr(*item.value);
-                        out.code.push_back({bytecode::OpCode::equal});
+                        if (!cast_127->equality_symbol.empty())
+                            emit_call(fn_index.at(cast_127->equality_symbol), 2);
+                        else
+                            out.code.push_back({bytecode::OpCode::equal});
                         auto branch = out.code.size();
                         out.code.push_back(
                             {bytecode::OpCode::BR, 0, 0, static_cast<std::uint32_t>(branch + 1)});

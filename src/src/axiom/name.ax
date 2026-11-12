@@ -60,13 +60,29 @@ func generic_argument:string(text:string,head:string) {
 // normalized space name. fhandle, container and auto<...> have no code.
 func type_code:string(text:string) {
     value name:string=trim(text);
-    if name==""S;{throw Error("empty type name");}
-    if name=="int"S;{return "i"S;}
-    if name=="float"S;{return "f"S;}
-    if name=="str"S;{return "s"S;}
-    if name=="bool"S;{return "b"S;}
-    if name=="byte"S;{return "y"S;}
-    if name=="void"S;{return "v"S;}
+    // if chains instead of switch: switch compares raw values, and comparing two
+    // std string objects is not supported by every runtime build.
+    if name==""S;{
+        throw Error("empty type name");
+    }
+    if name=="int"S;{
+        return "i"S;
+    }
+    if name=="float"S;{
+        return "f"S;
+    }
+    if name=="str"S;{
+        return "s"S;
+    }
+    if name=="bool"S;{
+        return "b"S;
+    }
+    if name=="byte"S;{
+        return "y"S;
+    }
+    if name=="void"S;{
+        return "v"S;
+    }
     value size:int=name.size();
     if name.index(size-1)=="]"s;{
         return type_code(trim(name.cut("["S)[0]))+"a"S;

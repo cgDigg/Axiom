@@ -86,6 +86,22 @@ pass 不读取或修改变量，不结束循环或函数，不等同于 break、
 
 每个 ``case`` 的类型必须与 ``switch`` 值一致。
 
+值类型重载了 ``==`` 运算符时（例如标准 ``string`` 类），``case`` 通过该运算符
+比较，因此可以直接匹配 ``"..."S`` 文本内容：
+
+.. code-block:: text
+
+   func describe:string(name:string) {
+       switch(name) {
+           case "int"S { return "integer"S; }
+           case "str"S { return "text"S; }
+           case default { return "other"S; }
+       }
+       return ""S;
+   }
+
+没有 ``==`` 重载的类型按标量值比较。
+
 自增、自减与复合赋值
 --------------------
 

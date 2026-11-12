@@ -356,6 +356,9 @@ struct SwitchStmt : Statement {
     ExprPtr value;
     std::vector<SwitchCase> cases;
     std::vector<StmtPtr> default_body;
+    // Resolved "==" operator when the switch value type overloads equality, so
+    // cases compare with the same semantics as an explicit == expression.
+    std::string equality_symbol;
 };
 
 struct CatchClause {

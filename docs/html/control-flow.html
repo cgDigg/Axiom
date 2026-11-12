@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="函数" href="functions.html" />
     <link rel="prev" title="值、类型与数组" href="values-and-types.html" />
-
+   
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
 
-
-
-
+  
+  
 
   </head><body>
-
+  
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-
+          
 
           <div class="body" role="main">
-
+            
   <section id="id1">
 <h1>条件与控制流<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章说明条件、分支、循环与空语句的执行顺序。先写出各条路径的返回值，再用实验 C03 检查初始化是否覆盖所有读取路径。</p>
@@ -106,6 +106,19 @@ while index &lt; 10; {
 </pre></div>
 </div>
 <p>每个 <code class="docutils literal notranslate"><span class="pre">case</span></code> 的类型必须与 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 值一致。</p>
+<p>值类型重载了 <code class="docutils literal notranslate"><span class="pre">==</span></code> 运算符时（例如标准 <code class="docutils literal notranslate"><span class="pre">string</span></code> 类），<code class="docutils literal notranslate"><span class="pre">case</span></code> 通过该运算符
+比较，因此可以直接匹配 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code> 文本内容：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func describe:string(name:string) {
+    switch(name) {
+        case "int"S { return "integer"S; }
+        case "str"S { return "text"S; }
+        case default { return "other"S; }
+    }
+    return ""S;
+}
+</pre></div>
+</div>
+<p>没有 <code class="docutils literal notranslate"><span class="pre">==</span></code> 重载的类型按标量值比较。</p>
 </section>
 <section id="id6">
 <h2>自增、自减与复合赋值<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
@@ -143,7 +156,7 @@ VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍�
 
 
           </div>
-
+          
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -265,18 +278,18 @@ VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍�
     </div>
     <div class="footer">
       &#169;2026, LEM.
-
+      
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-
+      
       |
       <a href="_sources/control-flow.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
+    
 
-
-
+    
   </body>
 </html>
