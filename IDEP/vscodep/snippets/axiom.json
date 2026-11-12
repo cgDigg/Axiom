@@ -58,6 +58,11 @@
       "$0"
     ]
   },
+  "Readonly constant declaration": {
+    "prefix": "ax-const",
+    "description": "Declare and initialize a read-only constant (SDK 1.20+).",
+    "body": ["const ${1:limit}:${2:int} = ${3:42};", "$0"]
+  },
   "Read nullable result": {
     "prefix": "ax-null-check",
     "description": "SDK 1.18+: check has_value before explicitly reading value; enclosing function must accept the base return type.",

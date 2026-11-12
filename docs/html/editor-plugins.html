@@ -81,6 +81,11 @@ VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 </section>
 <section id="vs-code">
 <h2>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<p>0.1.11 同步 SDK 1.20 的前置 <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">名称:类型</span></code> 声明和十六进制、八进制整数字面量。
+常量名独立高亮并进入对应作用域的补全，旧 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">名称:const</span> <span class="pre">类型</span></code> 仍可补全；
+VS Code 新增 <code class="docutils literal notranslate"><span class="pre">ax-const</span></code> 片段。<code class="docutils literal notranslate"><span class="pre">0x2A</span></code> 和 <code class="docutils literal notranslate"><span class="pre">0755</span></code> 使用不同数字作用域，
+<code class="docutils literal notranslate"><span class="pre">010.5</span></code> 仍是十进制浮点；非法数字不作为变量名建议。颜色取决于主题，诊断由 SDK 提供。
+新语法的检查和插件构建回归需要 SDK 1.20+，可用 <code class="docutils literal notranslate"><span class="pre">-CompilerPath</span></code> 指定编译器。</p>
 <p>0.1.10 同步当前教程的函数声明顺序：冒号后、参数表前的实际返回类型与
 public/static/inline/const 可以任意排列。例如
 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:int</span> <span class="pre">const</span> <span class="pre">public</span> <span class="pre">inline</span> <span class="pre">static(number:int)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">number;</span> <span class="pre">}</span></code>

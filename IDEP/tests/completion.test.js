@@ -11,6 +11,26 @@ function at(source, language) {
 }
 const labels = items => items.map(item => item.label);
 
+test('prefix const declarations are indexed with the same scope and type as legacy constants', () => {
+  const source = 'const limit:int=0X2A; value legacy:const int=0755; func main:int(){ const local:int?=None; {const gone:int=0;} § }';
+  const items = at(source);
+  for (const [name, type] of [['limit', 'int'], ['legacy', 'int'], ['local', 'int?']]) {
+    assert.equal(items.find(x => x.label === name)?.kind, 21);
+    assert.equal(items.find(x => x.label === name)?.detail, `const ${name}: ${type}`);
+  }
+  assert.ok(!labels(items).includes('gone'));
+  assert.deepEqual(labels(at('const count:int?=None; count.ha§')), ['has_value']);
+  assert.deepEqual(labels(at('namespace config {const mode:int=0755;} config::mo§')), ['mode']);
+  assert.deepEqual(labels(at('class Box {const size:public int=0x10;} value b:Box=Box(); b.si§')), ['size']);
+});
+
+test('integer and float literals do not leak identifier completion prefixes', () => {
+  for (const literal of ['0x§', '0xF§F', '0XFA§', '0x1G§', '075§5', '089§', '010.5§', '.5§', '2.§']) {
+    assert.deepEqual(at('const FF:int=1; const data:int=' + literal), [], literal);
+  }
+  assert.deepEqual(labels(at('const mode:int=0755; $"mode={mo§}"')), ['mode']);
+});
+
 test('function headers suggest remaining modifiers around the return type', () => {
   for (const source of ['func digit:public int §', 'func digit:int public §', 'function digit:const int public §']) {
     const suggestions = labels(at(source));

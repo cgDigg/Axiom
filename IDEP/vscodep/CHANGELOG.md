@@ -1,3 +1,9 @@
+# 0.1.11
+
+- Highlight prefix const declarations and index both const spellings for completion.
+- Highlight hexadecimal and octal integers, preserve decimal floats, and suppress identifier suggestions inside numeric literals.
+- Add the ax-const snippet and SDK 1.20 diagnostic regressions.
+
 # 0.1.10
 
 - Complete remaining function modifiers before or after the return type, avoiding repeated modifiers and incompatible visibility suggestions.

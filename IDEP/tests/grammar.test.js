@@ -38,6 +38,18 @@ function hasToken(result, text, scope) {
   assert.ok(result.some(token => token.text === text && token.scopes.includes(scope)), `${text} must have ${scope}: ${JSON.stringify(result)}`);
 }
 
+test('prefix const and integer bases use distinct scopes without changing floats or strings', async () => {
+  const result = await tokens('const color:int=0xAAA;\nconst items:int[0X2]={010, -0X10};\nconst ratio:float=010.5;\n.5; 2.; 0; 42; 0755; 089; 0x1G; 0x;\nvalue old:const int=1; func test:const int(){return 0;}\n"const secret:int=0xAA"; # 0xAA 0755\n$"{0xFF + 077}"');
+  for (const name of ['color', 'items', 'ratio']) hasToken(result, name, 'variable.other.constant.axiom');
+  for (const literal of ['0xAAA', '0X2', '0X10', '0xFF']) hasToken(result, literal, 'constant.numeric.hexadecimal.axiom');
+  for (const literal of ['010', '0755', '077']) hasToken(result, literal, 'constant.numeric.octal.axiom');
+  for (const literal of ['010.5', '.5', '2.', '0', '42']) hasToken(result, literal, 'constant.numeric.axiom');
+  for (const literal of ['089', '0x1G', '0x']) hasToken(result, literal, 'invalid.illegal.numeric.axiom');
+  hasToken(result, 'old', 'variable.other.readwrite.axiom');
+  hasToken(result, 'const secret:int=0xAA', 'string.quoted.double.axiom');
+  hasToken(result, '# 0xAA 0755', 'comment.line.axiom');
+});
+
 test('function modifiers and return type highlight in all 120 orders', async () => {
   function permutations(items) {
     return items.length ? items.flatMap((item, i) => permutations(items.filter((_, n) => n !== i)).map(rest => [item, ...rest])) : [[]];

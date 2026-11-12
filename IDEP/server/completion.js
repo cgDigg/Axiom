@@ -80,7 +80,15 @@ function lex(text) {
       if (c === '"' || c === "'") { string(false); continue; }
       if (c === '{') ++braces;
       if (c === '}') --braces;
-      const match = /^(?:[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\.[0-9]+)?|::|\/\/=)/.exec(text.slice(i));
+      const number = /^(?:0[xX][A-Za-z_0-9]*|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)[A-Za-z_0-9]*)/.exec(text.slice(i));
+      if (number) {
+        i += number[0].length;
+        tokens.push({ text: number[0], start, end: i });
+        // Even a half-written or malformed literal is not an identifier prefix.
+        opaque.push({ start, end: i, open: true });
+        continue;
+      }
+      const match = /^(?:[A-Za-z_][A-Za-z_0-9]*|::|\/\/=)/.exec(text.slice(i));
       i += match ? match[0].length : 1;
       tokens.push({ text: text.slice(start, i), start, end: i });
     }
@@ -151,12 +159,14 @@ function index(tokens, length) {
         begin = j + 1;
       }
     }
-    if (t.text === 'value' && word(name?.text) && tokens[i + 2]?.text === ':') {
+    if (['value', 'const'].includes(t.text) && word(name?.text) && tokens[i + 2]?.text === ':') {
       let end = i + 3;
       while (tokens[end] && !['=', ';', '{', '}'].includes(tokens[end].text)) ++end;
       const declaration = tokens.slice(i + 3, end), declaredType = type(declaration);
       const inferred = declaredType === 'auto' && word(tokens[end + 1]?.text) && tokens[end + 2]?.text === '(' ? tokens[end + 1].text : declaredType;
-      add(name, t.scope.kind === 'class' ? 5 : 6, `${name.text}: ${declaredType}`, t.scope, {
+      const constant = t.text === 'const' || declaration.some(x => x.text === 'const');
+      add(name, constant ? 21 : t.scope.kind === 'class' ? 5 : 6,
+        `${constant ? 'const ' : ''}${name.text}: ${declaredType}`, t.scope, {
         type: inferred, access: declaration.find(x => ['private', 'protected'].includes(x.text))?.text
       });
     }

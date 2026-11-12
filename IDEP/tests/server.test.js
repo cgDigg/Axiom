@@ -8,6 +8,29 @@ const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { check, parseDiagnostics } = require('../server/server');
 
+test('SDK diagnostics accept the const snippet and valid bases, and locate malformed literals', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiom-const-ide-'));
+  const file = path.join(root, 'constants.ax');
+  const compilerPath = process.env.AXIOM_COMPILER;
+  async function diagnose(text) {
+    fs.writeFileSync(file, text);
+    return check(file, text, { compilerPath });
+  }
+  try {
+    const snippet = require('../vscodep/snippets/axiom.json')['Readonly constant declaration'];
+    assert.equal(snippet.prefix, 'ax-const');
+    const declaration = snippet.body.join('\n').replace(/\$\{\d+:([^}]*)\}/g, '$1').replace(/\$\d+/g, '');
+    assert.deepEqual(await diagnose(declaration + 'func main:int(){ const modes:int[0x2]={010,0X10}; value ratio:const float=010.5; return limit + modes[0]; }'), []);
+    for (const [literal, base] of [['0x', 'hexadecimal'], ['0x1G', 'hexadecimal'], ['089', 'octal']]) {
+      const diagnostics = await diagnose(`func main:int(){\n  const bad:int=${literal};\n  return bad;\n}`);
+      assert.equal(diagnostics[0]?.severity, 1);
+      assert.equal(diagnostics[0]?.range.start.line, 1);
+      assert.match(diagnostics[0]?.message, new RegExp(`invalid ${base} integer literal`));
+    }
+    assert.deepEqual(fs.readdirSync(root), ['constants.ax']);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
 test('diagnostic parsing handles Windows paths, warnings and UTF-8 columns', () => {
   const diagnostics = parseDiagnostics('C:\\项目\\a.ax:2:4: warning: shift\r\n  | ^\r\nC:\\项目\\a.ax:1:1: error: bad\n', '', 'abc\n中+x');
   assert.equal(diagnostics.length, 2);

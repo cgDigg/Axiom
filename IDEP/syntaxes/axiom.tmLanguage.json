@@ -182,8 +182,35 @@
       }
     },
     {
+      "match": "\\b(const)\\s+([A-Za-z_][A-Za-z_0-9]*)(?=\\s*:)",
+      "captures": {
+        "1": {
+          "name": "keyword.control.axiom"
+        },
+        "2": {
+          "name": "variable.other.constant.axiom"
+        }
+      }
+    },
+    {
+      "name": "constant.numeric.hexadecimal.axiom",
+      "match": "(?<![\\w.])0[xX][0-9A-Fa-f]+(?!\\w)"
+    },
+    {
       "name": "constant.numeric.axiom",
-      "match": "(?<![\\w.])(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?!\\w)"
+      "match": "(?<![\\w.])(?:[0-9]+\\.[0-9]*|\\.[0-9]+)(?!\\w)"
+    },
+    {
+      "name": "constant.numeric.octal.axiom",
+      "match": "(?<![\\w.])0[0-7]+(?![\\w.])"
+    },
+    {
+      "name": "invalid.illegal.numeric.axiom",
+      "match": "(?<![\\w.])(?:0[xX][A-Za-z_0-9]*|0[0-9]+)(?![\\w.])"
+    },
+    {
+      "name": "constant.numeric.axiom",
+      "match": "(?<![\\w.])(?:0|[1-9][0-9]*)(?![\\w.])"
     },
     {
       "name": "constant.language.axiom",
