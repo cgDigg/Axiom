@@ -801,7 +801,7 @@ VirtualMachine::ExecutionHooks AdaptiveJit::hooks() {
             },
             [this](auto fi, auto pc, auto taken) {
                 impl_->branch(fi, pc, taken);
-            }, {}, {}, {}};
+            }, {}, {}, {}, {}};
 }
 
 std::vector<JitProfile> AdaptiveJit::profiles() const {

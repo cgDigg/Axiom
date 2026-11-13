@@ -107,7 +107,16 @@ axiom-debug example.axbin --source example.ax --line 6
 在第一条字节码执行前暂停。文件名后的参数传给被调试程序。
 命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">[counts]</span></code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">[counts]</span></code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。
+每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，
+包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">opcode</span> <span class="pre">[operands...]</span></code> 在暂停帧手动执行一条字节码，原程序地址不前进。
+例如 <code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">LLCL</span> <span class="pre">0</span></code> 将槽 0 压栈，<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">pop</span></code> 弹出栈顶，
+<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">constant</span> <span class="pre">0</span></code> 将常量 0 压栈，<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">LADD</span> <span class="pre">0</span> <span class="pre">1</span> <span class="pre">2</span></code> 将槽 0 和槽 1
+相加后写入槽 2。操作数使用十进制索引，助记符不区分大小写。
+手动执行支持上述槽和栈操作、<code class="docutils literal notranslate"><span class="pre">SLCL</span></code>、<code class="docutils literal notranslate"><span class="pre">nop</span></code>、普通算术及比较。
+成功的操作会改变当前帧。失败会恢复原槽和求值栈，由调试器报告错误。
+跳转、调用、返回、抛出和异常处理指令不可手动执行。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">track</span></code> 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，
 布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">slot</span> <span class="pre">[slot]</span></code> 查看当前帧的局部变量槽。</p></li>

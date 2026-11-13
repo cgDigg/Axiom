@@ -2,6 +2,7 @@
 #include "axiom/language.hpp"
 #include <bit>
 #include <bitset>
+#include <cctype>
 #include <charconv>
 #include <fstream>
 #include <iostream>
@@ -44,6 +45,48 @@ bool parse_number(const std::string &text, std::size_t &value) {
     const auto end = text.data() + text.size();
     const auto parsed = std::from_chars(text.data(), end, value);
     return parsed.ec == std::errc{} && parsed.ptr == end;
+}
+
+std::optional<axiom::bytecode::Instruction>
+manual_instruction(std::string name, std::istringstream &input, std::size_t slots,
+                   std::size_t constants) {
+    using O = axiom::bytecode::OpCode;
+    for (char &c : name)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    struct Command {
+        std::string_view name;
+        O opcode;
+        unsigned operands;
+    };
+    static constexpr Command commands[] = {
+        {"nop", O::nop, 0}, {"constant", O::constant, 1}, {"llcl", O::LLCL, 1},
+        {"slcl", O::SLCL, 1}, {"pop", O::pop, 0}, {"add", O::ADD, 0},
+        {"multiply", O::multiply, 0}, {"divide", O::divide, 0}, {"modulo", O::modulo, 0},
+        {"negate", O::negate, 0}, {"equal", O::equal, 0}, {"not_equal", O::not_equal, 0},
+        {"less", O::less, 0}, {"less_equal", O::less_equal, 0}, {"greater", O::greater, 0},
+        {"greater_equal", O::greater_equal, 0}, {"ladd", O::LADD, 3}, {"lsub", O::LSUB, 3},
+        {"lmul", O::LMUL, 3}, {"ldiv", O::LDIV, 3}, {"lmod", O::LMOD, 3},
+        {"leq", O::LEQ, 3}, {"lne", O::LNE, 3}, {"llt", O::LLT, 3},
+        {"lle", O::LLE, 3}, {"lgt", O::LGT, 3}, {"lge", O::LGE, 3},
+    };
+    for (const auto &command : commands) {
+        if (command.name != name)
+            continue;
+        axiom::bytecode::Instruction instruction{command.opcode};
+        std::uint32_t *fields[]{&instruction.a, &instruction.b, &instruction.c};
+        const auto limit = command.opcode == O::constant ? constants : slots;
+        std::string argument;
+        for (unsigned n = 0; n < command.operands; ++n) {
+            std::size_t index{};
+            if (!(input >> argument) || !parse_number(argument, index) || index >= limit)
+                return std::nullopt;
+            *fields[n] = static_cast<std::uint32_t>(index);
+        }
+        if (input >> argument)
+            return std::nullopt;
+        return instruction;
+    }
+    return std::nullopt;
 }
 
 int run_debugger(const std::filesystem::path &path, std::vector<std::string> args) {
@@ -98,9 +141,55 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
         }
         std::cout << std::flush;
     };
-    hooks.instruction = [&](const auto &active, auto, auto pc, const auto &slots, const auto &stack) {
+    hooks.instruction_result = [](const auto &instruction, auto next, const auto &slots,
+                                  const auto &stack, const axiom::Value *returned,
+                                  const std::exception *error) {
+        using O = axiom::bytecode::OpCode;
+        std::cout << "result " << axiom::bytecode::opcode_name(instruction.opcode) << ": ";
+        if (error) {
+            std::cout << "error: " << error->what() << '\n';
+            return;
+        }
+        if (returned) {
+            std::cout << "return=";
+            show_binary(*returned);
+            std::cout << '\n';
+            return;
+        }
+        std::cout << "next=" << next << " stack=" << stack.size();
+        if (!stack.empty()) {
+            std::cout << " top=";
+            show_binary(stack.back());
+        }
+        const auto opcode = instruction.opcode;
+        std::optional<std::uint32_t> written;
+        if (opcode == O::SLCL || opcode == O::pop_local || opcode == O::free_local)
+            written = instruction.a;
+        else if ((opcode >= O::LADD && opcode <= O::LOR) || opcode == O::LCALL ||
+                 opcode == O::LBITAND || opcode == O::LBITOR || opcode == O::LBITXOR ||
+                 opcode == O::LSHL || opcode == O::LSHR)
+            written = opcode == O::LNEG ? instruction.b : instruction.c;
+        else if (opcode == O::LBITNOT)
+            written = instruction.b;
+        if (written && *written < slots.size()) {
+            std::cout << " slot[" << *written << "]=";
+            show_binary(slots[*written]);
+        }
+        std::cout << '\n';
+    };
+    hooks.instruction = [&](const auto &active, auto, auto pc, const auto &slots, const auto &stack)
+        -> std::optional<axiom::bytecode::Instruction> {
         frames.back().pc = pc;
         reported = false;
+        auto show_instruction = [&](const auto &instruction, bool manual) {
+            std::cout << "instruction " << (manual ? "manual" : std::to_string(pc)) << ' '
+                      << axiom::bytecode::opcode_name(instruction.opcode) << ' '
+                      << instruction.a << ' ' << instruction.b << ' ' << instruction.c;
+            const auto note = axiom::bytecode::instruction_annotation(active, instruction);
+            if (!note.empty())
+                std::cout << " ; " << note;
+            std::cout << std::endl;
+        };
         if (remaining == 0) {
             std::cout << "paused at ";
             location(frames.back());
@@ -111,16 +200,35 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                     throw DebugQuit{};
                 std::istringstream input(line);
                 std::string command, subject, index, extra;
-                input >> command >> subject >> index >> extra;
+                input >> command >> subject;
                 if (command == "quit" && subject.empty())
                     throw DebugQuit{};
-                if (command == "run" && index.empty()) {
+                if (command == "run") {
+                    std::size_t count{};
+                    if (!subject.empty() &&
+                        (std::isalpha(static_cast<unsigned char>(subject.front())) != 0)) {
+                        const auto manual = manual_instruction(subject, input, slots.size(),
+                                                               active.constants.size());
+                        if (manual) {
+                            show_instruction(*manual, true);
+                            return manual;
+                        }
+                        std::cout << "unsupported opcode or invalid operands\n";
+                        continue;
+                    }
                     remaining = 1;
-                    if (subject.empty() || (parse_number(subject, remaining) && remaining > 0))
+                    if (subject.empty() || (parse_number(subject, count) && count > 0 &&
+                                            !(input >> extra))) {
+                        if (!subject.empty())
+                            remaining = count;
                         break;
+                    }
                     remaining = 0;
                     std::cout << "expected a positive instruction count\n";
-                } else if (command == "show" && subject == "track" && index.empty()) {
+                    continue;
+                }
+                input >> index >> extra;
+                if (command == "show" && subject == "track" && index.empty()) {
                     std::cout << "track size=" << stack.size() << '\n';
                     for (std::size_t n = 0; n < stack.size(); ++n) {
                         std::cout << "track[" << n << "] = ";
@@ -148,12 +256,15 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                     else
                         dump(active.constants);
                 } else if (!command.empty()) {
-                    std::cout << "commands: run [counts], show track, show slot [slot], "
+                    std::cout << "commands: run [counts], run opcode [operands...], "
+                                 "show track, show slot [slot], "
                                  "show const [const], quit\n";
                 }
             }
         }
         --remaining;
+        show_instruction(active.code.at(pc), false);
+        return std::nullopt;
     };
     vm.set_execution_hooks(std::move(hooks));
     try {

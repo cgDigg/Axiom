@@ -563,9 +563,13 @@ class VirtualMachine {
             region;
         std::function<void(std::uint32_t, std::uint32_t, bool)> branch;
         std::function<void(const bytecode::Program &, std::uint32_t, bool)> debug_frame;
-        std::function<void(const bytecode::Program &, std::uint32_t, std::uint32_t,
+        std::function<std::optional<bytecode::Instruction>(
+                           const bytecode::Program &, std::uint32_t, std::uint32_t,
                            const std::vector<Value> &, const std::vector<Value> &)> instruction;
         std::function<void(const std::exception &)> fault;
+        std::function<void(const bytecode::Instruction &, std::uint32_t,
+                           const std::vector<Value> &, const std::vector<Value> &,
+                           const Value *, const std::exception *)> instruction_result;
     };
 
     void set_execution_hooks(ExecutionHooks hooks) {

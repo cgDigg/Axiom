@@ -8053,6 +8053,7 @@ Value VirtualMachine::execute_dynamic(std::uint32_t index, const std::vector<Val
     library.machine->hooks_.debug_frame = hooks_.debug_frame;
     library.machine->hooks_.instruction = hooks_.instruction;
     library.machine->hooks_.fault = hooks_.fault;
+    library.machine->hooks_.instruction_result = hooks_.instruction_result;
     return library.machine->execute(*selected, args);
 }
 
@@ -8569,9 +8570,23 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
         }
         if (pc >= code_end)
             break;
-        if (hooks_.instruction)
-            hooks_.instruction(program_, fi, pc, locals, stack);
-        const auto &i = program_.code[pc++];
+        const auto manual = hooks_.instruction
+                                ? hooks_.instruction(program_, fi, pc, locals, stack)
+                                : std::nullopt;
+        const auto &i = manual ? *manual : program_.code[pc++];
+        std::vector<Value> saved_stack, saved_locals;
+        if (manual) {
+            saved_stack = stack;
+            saved_locals = locals;
+        }
+        auto report_instruction = [&](const Value *returned, const std::exception *error) {
+            if (hooks_.instruction_result)
+                hooks_.instruction_result(i, pc, locals, stack, returned, error);
+        };
+        auto restore_manual = [&] {
+            stack = std::move(saved_stack);
+            locals = std::move(saved_locals);
+        };
         try {
             switch (i.opcode) {
             case bytecode::OpCode::nop:
@@ -8846,8 +8861,11 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 pc = taken ? i.b : i.c;
                 break;
             }
-            case bytecode::OpCode::RET:
-                return i.a == 1 ? pop() : Value{std::monostate{}};
+            case bytecode::OpCode::RET: {
+                auto returned = i.a == 1 ? pop() : Value{std::monostate{}};
+                report_instruction(&returned, nullptr);
+                return returned;
+            }
             case bytecode::OpCode::negate: {
                 auto value = pop();
                 if (auto *integer = std::get_if<std::int64_t>(&value))
@@ -9162,8 +9180,14 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             }
             }
         } catch (const SourceError &error) {
+            if (manual) {
+                restore_manual();
+                report_instruction(nullptr, &error);
+                continue;
+            }
             if (hooks_.fault && error.mark_debug_reported())
                 hooks_.fault(error);
+            report_instruction(nullptr, &error);
             if (!handle_error(error)) {
                 auto message = error.message() + "\n  at " + f.name + " [" + f.symbol +
                                "] pc=" + std::to_string(pc - 1);
@@ -9173,9 +9197,16 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     (void)propagated.mark_debug_reported();
                 throw propagated;
             }
+            continue;
         } catch (const std::exception &error) {
+            if (manual) {
+                restore_manual();
+                report_instruction(nullptr, &error);
+                continue;
+            }
             if (hooks_.fault)
                 hooks_.fault(error);
+            report_instruction(nullptr, &error);
             SourceError wrapped(error.what());
             if (!handle_error(wrapped)) {
                 if (hooks_.fault) {
@@ -9184,6 +9215,14 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 }
                 throw;
             }
+            continue;
+        }
+        if (manual && stack.size() > f.max_stack) {
+            restore_manual();
+            const std::runtime_error error("manual instruction exceeds frame stack limit");
+            report_instruction(nullptr, &error);
+        } else {
+            report_instruction(nullptr, nullptr);
         }
     }
     throw SourceError("function ended without return");

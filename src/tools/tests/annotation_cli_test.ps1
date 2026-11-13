@@ -77,6 +77,20 @@ func main:int() {
     }
     if(([regex]::Matches($steps,'error before catch:')).Count -ne 2){throw "Incorrect fault count: $steps"}
     if(([regex]::Matches($steps,'paused at main .*pc=\d+')).Count -ne 3){throw "Instruction budget did not stop at three positions: $steps"}
+    $manualCommands=@('run LLCL 0','run LLCL 999999','run jump 0','run pop','run 2',
+                      'run LLCL 0','run ADD','show track','run LADD 0 0 0','run SLCL 0','run 1000')
+    $manual=($manualCommands | & $Debugger --run $stepBinary) -join "`n"
+    if($LASTEXITCODE -ne 0){throw "Manual debugger instructions changed program flow: $manual"}
+    foreach($required in @('instruction manual LLCL 0','result LLCL: error: use of uninitialized local variable',
+                          'unsupported opcode or invalid operands','result pop: error: stack underflow',
+                          'result LLCL: next=','result ADD: error: stack underflow',
+                          'track[0] = ','instruction manual LADD 0 0 0','result LADD: next=',
+                          'result SLCL: next=','result RET: return=','finished result=42')){
+        if(-not $manual.Contains($required)){throw "Manual debugger output missing '$required': $manual"}
+    }
+    if($manual -notmatch 'instruction \d+ constant[^\n]*\nresult constant:'){
+        throw "Counted stepping did not print instruction and result: $manual"
+    }
     $quit='quit' | & $Debugger --run $stepBinary
     if($LASTEXITCODE -ne 0 -or ($quit -join "`n").Contains('finished')){throw 'Debugger ignored quit'}
     [IO.File]::WriteAllText($stepSource,'func fail:void(){throw Error("uncaught");}func main:int(){fail();return 0;}')
