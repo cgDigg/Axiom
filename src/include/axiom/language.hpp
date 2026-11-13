@@ -301,7 +301,7 @@ using StmtPtr = std::unique_ptr<Statement>;
 struct VariableStmt : Statement {
     std::string name;
     Type type;
-    bool constant{};
+    bool constant{}, managed{};
     ExprPtr initializer;
 };
 
@@ -578,6 +578,11 @@ class VirtualMachine {
 
   private:
     bytecode::Program program_;
+    using HeapNode = std::variant<std::weak_ptr<ArrayValue>, std::weak_ptr<ObjectValue>>;
+    std::vector<HeapNode> heap_nodes_;
+    std::size_t allocations_since_collection_{};
+    void collect_cycles();
+    template<class T> std::shared_ptr<T> allocate_value();
     std::vector<Value> statics_;
     std::vector<void *> c_libraries_;
     struct DynamicImports;

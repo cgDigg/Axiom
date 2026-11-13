@@ -1324,7 +1324,7 @@
     {
       "id": "DX-39ADA1F47E",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1017,
+      "line": 1018,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: use of uninitialized or void operand\"",
       "pattern": "native AOT: use of uninitialized or void operand",
@@ -1335,7 +1335,7 @@
     {
       "id": "DX-15A1B79B45",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1020,
+      "line": 1021,
       "emitter": "throw SourceError",
       "expression": "\"native string/object arithmetic is not yet supported\"",
       "pattern": "native string/object arithmetic is not yet supported",
@@ -1346,7 +1346,7 @@
     {
       "id": "DX-D750AE801C",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1038,
+      "line": 1039,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: logical operands must be bool\"",
       "pattern": "native AOT: logical operands must be bool",
@@ -1357,7 +1357,7 @@
     {
       "id": "DX-58349C75F5",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1045,
+      "line": 1046,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported bool operands\"",
       "pattern": "native AOT: unsupported bool operands",
@@ -1368,7 +1368,7 @@
     {
       "id": "DX-C694615CAD",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1071,
+      "line": 1072,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported floating operation\"",
       "pattern": "native AOT: unsupported floating operation",
@@ -1379,7 +1379,7 @@
     {
       "id": "DX-DF2094D977",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1115,
+      "line": 1116,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported integer operation\"",
       "pattern": "native AOT: unsupported integer operation",
@@ -1390,7 +1390,7 @@
     {
       "id": "DX-59E067277F",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1187,
+      "line": 1188,
       "emitter": "fail",
       "expression": "\"native stack frame exceeds 4096 bytes\"",
       "pattern": "native stack frame exceeds 4096 bytes",
@@ -1401,7 +1401,7 @@
     {
       "id": "DX-7DA2ED8CC7",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1352,
+      "line": 1360,
       "emitter": "throw SourceError",
       "expression": "\"int constant is outside Axiom range\"",
       "pattern": "int constant is outside Axiom range",
@@ -1412,7 +1412,7 @@
     {
       "id": "DX-37AD57F302",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1371,
+      "line": 1379,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized local variable\"",
       "pattern": "use of uninitialized local variable",
@@ -1423,7 +1423,7 @@
     {
       "id": "DX-E57FED5BF4",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1576,
+      "line": 1586,
       "emitter": "throw SourceError",
       "expression": "\"static value has no known initialized native type\"",
       "pattern": "static value has no known initialized native type",
@@ -1434,7 +1434,7 @@
     {
       "id": "DX-BAB69DB383",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1739,
+      "line": 1749,
       "emitter": "throw SourceError",
       "expression": "\"negation requires initialized numeric operand\"",
       "pattern": "negation requires initialized numeric operand",
@@ -1445,7 +1445,7 @@
     {
       "id": "DX-E0688219D2",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1754,
+      "line": 1764,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native str operation\"",
       "pattern": "unsupported native str operation",
@@ -1456,7 +1456,7 @@
     {
       "id": "DX-14653EA46A",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1820,
+      "line": 1830,
       "emitter": "fail",
       "expression": "error . message ( )",
       "pattern": "",
@@ -1467,7 +1467,7 @@
     {
       "id": "DX-2E8C487973",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1943,
+      "line": 1965,
       "emitter": "fail",
       "expression": "\"dynamic imports support at most four scalar parameters\"",
       "pattern": "dynamic imports support at most four scalar parameters",
@@ -1478,7 +1478,7 @@
     {
       "id": "DX-EB0FFFF6D7",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2084,
+      "line": 2106,
       "emitter": "throw SourceError",
       "expression": "\"native AOT currently requires an x86-64 compiler target\"",
       "pattern": "native AOT currently requires an x86-64 compiler target",
@@ -1487,9 +1487,20 @@
       "fix": "逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。"
     },
     {
+      "id": "DX-DEC4B071C3",
+      "source": "src/src/cpp/aot_native.cpp",
+      "line": 2111,
+      "emitter": "throw SourceError",
+      "expression": "\"native gc requires a standalone executable without external libraries\"",
+      "pattern": "native gc requires a standalone executable without external libraries",
+      "category": "语法与约定",
+      "reason": "输入不符合诊断中明确指出的语法、名称或接口约定。",
+      "fix": "逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。"
+    },
+    {
       "id": "DX-095090E30E",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2096,
+      "line": 2121,
       "emitter": "fail",
       "expression": "\"invalid dynamic function signature\"",
       "pattern": "invalid dynamic function signature",
@@ -1500,7 +1511,7 @@
     {
       "id": "DX-89E10B613D",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2111,
+      "line": 2136,
       "emitter": "throw SourceError",
       "expression": "error . what ( )",
       "pattern": "",
@@ -1511,7 +1522,7 @@
     {
       "id": "DX-F5F3D46FA4",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2115,
+      "line": 2140,
       "emitter": "throw SourceError",
       "expression": "\"native AOT requires a function\"",
       "pattern": "native AOT requires a function",
@@ -1522,7 +1533,7 @@
     {
       "id": "DX-38D47F8B56",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2139,
+      "line": 2164,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native export symbol: \" + symbol",
       "pattern": "unsupported native export symbol:",
@@ -1533,7 +1544,7 @@
     {
       "id": "DX-75FB14B4AD",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2156,
+      "line": 2181,
       "emitter": "fail",
       "expression": "\"native/external library function is not yet supported by native AOT\"",
       "pattern": "native/external library function is not yet supported by native AOT",
@@ -1544,7 +1555,7 @@
     {
       "id": "DX-B47ED498CE",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2160,
+      "line": 2185,
       "emitter": "fail",
       "expression": "\"invalid or excessive native local slot count\"",
       "pattern": "invalid or excessive native local slot count",
@@ -1555,7 +1566,7 @@
     {
       "id": "DX-7762DE08EA",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2168,
+      "line": 2193,
       "emitter": "fail",
       "expression": "\"local slot is outside function frame\"",
       "pattern": "local slot is outside function frame",
@@ -1566,7 +1577,7 @@
     {
       "id": "DX-413A0ED539",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2185,
+      "line": 2210,
       "emitter": "fail",
       "expression": "\"native static slot limit exceeded\"",
       "pattern": "native static slot limit exceeded",
@@ -1577,7 +1588,7 @@
     {
       "id": "DX-1D3D06C3D2",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2189,
+      "line": 2214,
       "emitter": "fail",
       "expression": "\"native member slot limit exceeded\"",
       "pattern": "native member slot limit exceeded",
@@ -1586,9 +1597,20 @@
       "fix": "逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。"
     },
     {
+      "id": "DX-6099214EDC",
+      "source": "src/src/cpp/aot_native.cpp",
+      "line": 2353,
+      "emitter": "throw SourceError",
+      "expression": "\"native gc does not support calls into the native standard library\"",
+      "pattern": "native gc does not support calls into the native standard library",
+      "category": "导入与链接",
+      "reason": "声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。",
+      "fix": "核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。"
+    },
+    {
       "id": "DX-733053B28A",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2471,
+      "line": 2510,
       "emitter": "fail",
       "expression": "\"executable main must take no parameters and return int or void\"",
       "pattern": "executable main must take no parameters and return int or void",
@@ -1949,9 +1971,20 @@
       "fix": "编译完整的带 main 的应用；库与接口声明应按库模式处理，不能作为普通程序直接运行。"
     },
     {
+      "id": "DX-209553319D",
+      "source": "src/src/cpp/bytecode.cpp",
+      "line": 109,
+      "emitter": "throw FormatError",
+      "expression": "\"managed heap requires AXBIN 1.10\"",
+      "pattern": "managed heap requires AXBIN 1.10",
+      "category": "文件格式",
+      "reason": "字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。",
+      "fix": "用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。"
+    },
+    {
       "id": "DX-C3443E9E07",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 117,
+      "line": 119,
       "emitter": "throw FormatError",
       "expression": "\"nullable values require AXBIN 1.9\"",
       "pattern": "nullable values require AXBIN 1.9",
@@ -1962,7 +1995,7 @@
     {
       "id": "DX-4853767661",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 119,
+      "line": 121,
       "emitter": "throw FormatError",
       "expression": "\"entry function index is invalid\"",
       "pattern": "entry function index is invalid",
@@ -1973,7 +2006,7 @@
     {
       "id": "DX-F775381F91",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 122,
+      "line": 124,
       "emitter": "throw FormatError",
       "expression": "\"function code range is invalid\"",
       "pattern": "function code range is invalid",
@@ -1984,7 +2017,7 @@
     {
       "id": "DX-041BCBC530",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 126,
+      "line": 128,
       "emitter": "throw FormatError",
       "expression": "\"protection stack instructions require AXBIN 1.8\"",
       "pattern": "protection stack instructions require AXBIN 1.8",
@@ -1995,7 +2028,7 @@
     {
       "id": "DX-16095F1B6F",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 128,
+      "line": 130,
       "emitter": "throw FormatError",
       "expression": "\"invalid protection stack instruction fields\"",
       "pattern": "invalid protection stack instruction fields",
@@ -2006,7 +2039,7 @@
     {
       "id": "DX-A523F27517",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 132,
+      "line": 134,
       "emitter": "throw FormatError",
       "expression": "\"shift instructions require AXBIN 1.7\"",
       "pattern": "shift instructions require AXBIN 1.7",
@@ -2017,7 +2050,7 @@
     {
       "id": "DX-0D15E38B48",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 134,
+      "line": 136,
       "emitter": "throw FormatError",
       "expression": "\"invalid shift kind\"",
       "pattern": "invalid shift kind",
@@ -2028,7 +2061,7 @@
     {
       "id": "DX-CA4E6DC2EE",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 136,
+      "line": 138,
       "emitter": "throw FormatError",
       "expression": "\"shift slot must be in 0..15\"",
       "pattern": "shift slot must be in 0..15",
@@ -2039,7 +2072,7 @@
     {
       "id": "DX-2E777F97A6",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 140,
+      "line": 142,
       "emitter": "throw FormatError",
       "expression": "\"bitwise not requires AXBIN 1.6\"",
       "pattern": "bitwise not requires AXBIN 1.6",
@@ -2050,7 +2083,7 @@
     {
       "id": "DX-E31CBE3DD0",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 142,
+      "line": 144,
       "emitter": "throw FormatError",
       "expression": "\"invalid BITNOT width flag\"",
       "pattern": "invalid BITNOT width flag",
@@ -2061,7 +2094,7 @@
     {
       "id": "DX-99564D7922",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 144,
+      "line": 146,
       "emitter": "throw FormatError",
       "expression": "\"local bitwise slot must be in 0..15\"",
       "pattern": "local bitwise slot must be in 0..15",
@@ -2072,7 +2105,7 @@
     {
       "id": "DX-9D8B9076BF",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 147,
+      "line": 149,
       "emitter": "throw FormatError",
       "expression": "\"bitwise instructions require AXBIN 1.5\"",
       "pattern": "bitwise instructions require AXBIN 1.5",
@@ -2083,7 +2116,7 @@
     {
       "id": "DX-83FD4F93E2",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 150,
+      "line": 152,
       "emitter": "throw FormatError",
       "expression": "\"fhandle instructions require AXBIN 1.4\"",
       "pattern": "fhandle instructions require AXBIN 1.4",
@@ -2094,7 +2127,7 @@
     {
       "id": "DX-9031F830FA",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 152,
+      "line": 154,
       "emitter": "throw FormatError",
       "expression": "\"SLCL keep requires AXBIN 1.3\"",
       "pattern": "SLCL keep requires AXBIN 1.3",
@@ -2105,7 +2138,7 @@
     {
       "id": "DX-83B53312C3",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 155,
+      "line": 157,
       "emitter": "throw FormatError",
       "expression": "\"unknown opcode\"",
       "pattern": "unknown opcode",
@@ -2116,7 +2149,7 @@
     {
       "id": "DX-93A0E7D473",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 157,
+      "line": 159,
       "emitter": "throw FormatError",
       "expression": "\"indirect call signature index is invalid\"",
       "pattern": "indirect call signature index is invalid",
@@ -2127,7 +2160,7 @@
     {
       "id": "DX-EFB8292756",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 159,
+      "line": 161,
       "emitter": "throw FormatError",
       "expression": "\"constant index is invalid\"",
       "pattern": "constant index is invalid",
@@ -2138,7 +2171,7 @@
     {
       "id": "DX-BF23A00F81",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 162,
+      "line": 164,
       "emitter": "throw FormatError",
       "expression": "\"function index is invalid\"",
       "pattern": "function index is invalid",
@@ -2149,7 +2182,7 @@
     {
       "id": "DX-9D68DCE24D",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 167,
+      "line": 169,
       "emitter": "throw FormatError",
       "expression": "\"LCALL operand is invalid\"",
       "pattern": "LCALL operand is invalid",
@@ -2160,7 +2193,7 @@
     {
       "id": "DX-15C90D3F81",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 169,
+      "line": 171,
       "emitter": "throw FormatError",
       "expression": "\"RET value flag is invalid\"",
       "pattern": "RET value flag is invalid",
@@ -2171,7 +2204,7 @@
     {
       "id": "DX-BD6A2B2B77",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 171,
+      "line": 173,
       "emitter": "throw FormatError",
       "expression": "\"object type string index is invalid\"",
       "pattern": "object type string index is invalid",
@@ -2182,7 +2215,7 @@
     {
       "id": "DX-4D16054B6C",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 174,
+      "line": 176,
       "emitter": "throw FormatError",
       "expression": "\"array element type string index is invalid\"",
       "pattern": "array element type string index is invalid",
@@ -2193,7 +2226,7 @@
     {
       "id": "DX-4A903DE967",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 178,
+      "line": 180,
       "emitter": "throw FormatError",
       "expression": "\"object ancestry string index is invalid\"",
       "pattern": "object ancestry string index is invalid",
@@ -2204,7 +2237,7 @@
     {
       "id": "DX-7B5CEB54E6",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 182,
+      "line": 184,
       "emitter": "throw FormatError",
       "expression": "\"catch type string index is invalid\"",
       "pattern": "catch type string index is invalid",
@@ -2215,7 +2248,7 @@
     {
       "id": "DX-CA12391903",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 190,
+      "line": 192,
       "emitter": "throw FormatError",
       "expression": "\"catch message slot is invalid\"",
       "pattern": "catch message slot is invalid",
@@ -2226,7 +2259,7 @@
     {
       "id": "DX-38AAD683F6",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 193,
+      "line": 195,
       "emitter": "throw FormatError",
       "expression": "\"catch target is outside function\"",
       "pattern": "catch target is outside function",
@@ -2237,7 +2270,7 @@
     {
       "id": "DX-415144B76A",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 197,
+      "line": 199,
       "emitter": "throw FormatError",
       "expression": "\"container type string index is invalid\"",
       "pattern": "container type string index is invalid",
@@ -2248,7 +2281,7 @@
     {
       "id": "DX-B84DA84AE4",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 200,
+      "line": 202,
       "emitter": "throw FormatError",
       "expression": "\"control-flow target is outside code\"",
       "pattern": "control-flow target is outside code",
@@ -2259,7 +2292,7 @@
     {
       "id": "DX-A2906799C6",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 202,
+      "line": 204,
       "emitter": "throw FormatError",
       "expression": "\"branch target is outside code\"",
       "pattern": "branch target is outside code",
@@ -2270,7 +2303,7 @@
     {
       "id": "DX-57887D90E5",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 205,
+      "line": 207,
       "emitter": "throw FormatError",
       "expression": "\"LIFJUMP operand is invalid\"",
       "pattern": "LIFJUMP operand is invalid",
@@ -2281,7 +2314,7 @@
     {
       "id": "DX-93BD31FE15",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 208,
+      "line": 210,
       "emitter": "throw FormatError",
       "expression": "\"local operation slot is outside the 16-slot window\"",
       "pattern": "local operation slot is outside the 16-slot window",
@@ -2292,7 +2325,7 @@
     {
       "id": "DX-7C655691C5",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 210,
+      "line": 212,
       "emitter": "throw FormatError",
       "expression": "\"LNEG slot is outside the 16-slot window\"",
       "pattern": "LNEG slot is outside the 16-slot window",
@@ -2303,7 +2336,7 @@
     {
       "id": "DX-02B01C3E2A",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 326,
+      "line": 328,
       "emitter": "throw FormatError",
       "expression": "\"file is smaller than AXBIN header\"",
       "pattern": "file is smaller than AXBIN header",
@@ -2314,7 +2347,7 @@
     {
       "id": "DX-1528B62934",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 328,
+      "line": 330,
       "emitter": "throw FormatError",
       "expression": "\"invalid AXBIN magic\"",
       "pattern": "invalid AXBIN magic",
@@ -2325,7 +2358,7 @@
     {
       "id": "DX-A3559ECEFD",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 342,
+      "line": 344,
       "emitter": "throw FormatError",
       "expression": "\"declared file size does not match\"",
       "pattern": "declared file size does not match",
@@ -2336,7 +2369,7 @@
     {
       "id": "DX-E21E2947A5",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 347,
+      "line": 349,
       "emitter": "throw FormatError",
       "expression": "\"invalid section table\"",
       "pattern": "invalid section table",
@@ -2347,7 +2380,7 @@
     {
       "id": "DX-B2643B994C",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 366,
+      "line": 368,
       "emitter": "throw FormatError",
       "expression": "\"section outside file\"",
       "pattern": "section outside file",
@@ -2358,7 +2391,7 @@
     {
       "id": "DX-4E8CFD0F29",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 369,
+      "line": 371,
       "emitter": "throw FormatError",
       "expression": "\"section CRC32 mismatch\"",
       "pattern": "section CRC32 mismatch",
@@ -2369,7 +2402,7 @@
     {
       "id": "DX-8C92F3BB03",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 378,
+      "line": 380,
       "emitter": "throw FormatError",
       "expression": "\"overlapping sections\"",
       "pattern": "overlapping sections",
@@ -2380,7 +2413,7 @@
     {
       "id": "DX-F185914CA1",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 384,
+      "line": 386,
       "emitter": "throw FormatError",
       "expression": "\"missing required section\"",
       "pattern": "missing required section",
@@ -2391,7 +2424,7 @@
     {
       "id": "DX-720272CF54",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 401,
+      "line": 403,
       "emitter": "throw FormatError",
       "expression": "\"dependency string index is invalid\"",
       "pattern": "dependency string index is invalid",
@@ -2402,7 +2435,7 @@
     {
       "id": "DX-76E8A8578A",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 425,
+      "line": 427,
       "emitter": "throw FormatError",
       "expression": "\"constant string index is invalid\"",
       "pattern": "constant string index is invalid",
@@ -2413,7 +2446,7 @@
     {
       "id": "DX-569BE0A931",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 430,
+      "line": 432,
       "emitter": "throw FormatError",
       "expression": "\"unknown constant tag\"",
       "pattern": "unknown constant tag",
@@ -2424,7 +2457,7 @@
     {
       "id": "DX-2296D00764",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 439,
+      "line": 441,
       "emitter": "throw FormatError",
       "expression": "\"function string index is invalid\"",
       "pattern": "function string index is invalid",
@@ -2435,7 +2468,7 @@
     {
       "id": "DX-1138348606",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 453,
+      "line": 455,
       "emitter": "throw FormatError",
       "expression": "\"invalid code section length\"",
       "pattern": "invalid code section length",
@@ -2446,7 +2479,7 @@
     {
       "id": "DX-1BE665AE21",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 467,
+      "line": 469,
       "emitter": "throw FormatError",
       "expression": "\"cannot open output file\"",
       "pattern": "cannot open output file",
@@ -2457,7 +2490,7 @@
     {
       "id": "DX-E633F767C5",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 471,
+      "line": 473,
       "emitter": "throw FormatError",
       "expression": "\"cannot write bytecode file\"",
       "pattern": "cannot write bytecode file",
@@ -2468,7 +2501,7 @@
     {
       "id": "DX-52796C34FC",
       "source": "src/src/cpp/bytecode.cpp",
-      "line": 477,
+      "line": 479,
       "emitter": "throw FormatError",
       "expression": "\"cannot open bytecode file\"",
       "pattern": "cannot open bytecode file",
@@ -4184,7 +4217,7 @@
     {
       "id": "DX-7BE03761E6",
       "source": "src/src/cpp/language.cpp",
-      "line": 1977,
+      "line": 1978,
       "emitter": "error",
       "expression": "\"duplicate switch default\"",
       "pattern": "duplicate switch default",
@@ -4195,7 +4228,7 @@
     {
       "id": "DX-AAD90D8FC6",
       "source": "src/src/cpp/language.cpp",
-      "line": 1985,
+      "line": 1986,
       "emitter": "error",
       "expression": "\"case requires a literal or enum member\"",
       "pattern": "case requires a literal or enum member",
@@ -4206,7 +4239,7 @@
     {
       "id": "DX-CEF5EAB43D",
       "source": "src/src/cpp/language.cpp",
-      "line": 2207,
+      "line": 2208,
       "emitter": "error",
       "expression": "\"expected expression\"",
       "pattern": "expected expression",
@@ -4217,7 +4250,7 @@
     {
       "id": "DX-86A06C33DF",
       "source": "src/src/cpp/language.cpp",
-      "line": 2461,
+      "line": 2462,
       "emitter": "throw SourceError",
       "expression": "\"cannot clone generic expression\"",
       "pattern": "cannot clone generic expression",
@@ -4228,7 +4261,7 @@
     {
       "id": "DX-F452996087",
       "source": "src/src/cpp/language.cpp",
-      "line": 2565,
+      "line": 2567,
       "emitter": "throw SourceError",
       "expression": "\"cannot clone generic statement\"",
       "pattern": "cannot clone generic statement",
@@ -4239,7 +4272,7 @@
     {
       "id": "DX-2DFDE7FED3",
       "source": "src/src/cpp/language.cpp",
-      "line": 2599,
+      "line": 2601,
       "emitter": "throw SourceError",
       "expression": "\"generic specialization has no primary binding\"",
       "pattern": "generic specialization has no primary binding",
@@ -4250,7 +4283,7 @@
     {
       "id": "DX-64C4B61CF8",
       "source": "src/src/cpp/language.cpp",
-      "line": 2637,
+      "line": 2639,
       "emitter": "throw SourceError",
       "expression": "\"init cannot be const\"",
       "pattern": "init cannot be const",
@@ -4261,7 +4294,7 @@
     {
       "id": "DX-43F540B125",
       "source": "src/src/cpp/language.cpp",
-      "line": 2641,
+      "line": 2643,
       "emitter": "throw SourceError",
       "expression": "\"main cannot be const\"",
       "pattern": "main cannot be const",
@@ -4272,7 +4305,7 @@
     {
       "id": "DX-41B662FC88",
       "source": "src/src/cpp/language.cpp",
-      "line": 2649,
+      "line": 2651,
       "emitter": "throw SourceError",
       "expression": "\"duplicate space: \" + space . name",
       "pattern": "duplicate space:",
@@ -4283,7 +4316,7 @@
     {
       "id": "DX-1D9327EAAE",
       "source": "src/src/cpp/language.cpp",
-      "line": 2655,
+      "line": 2657,
       "emitter": "throw SourceError",
       "expression": "\"duplicate friend declaration in \" + space . name",
       "pattern": "duplicate friend declaration in",
@@ -4294,7 +4327,7 @@
     {
       "id": "DX-B3EF00B614",
       "source": "src/src/cpp/language.cpp",
-      "line": 2662,
+      "line": 2664,
       "emitter": "throw SourceError",
       "expression": "\"duplicate member: \" + space . name + \".\" + member . name",
       "pattern": "duplicate member:  … .",
@@ -4305,7 +4338,7 @@
     {
       "id": "DX-81138D2D1E",
       "source": "src/src/cpp/language.cpp",
-      "line": 2677,
+      "line": 2679,
       "emitter": "throw SourceError",
       "expression": "\"duplicate method: \" + symbol",
       "pattern": "duplicate method:",
@@ -4316,7 +4349,7 @@
     {
       "id": "DX-E9212C4FF6",
       "source": "src/src/cpp/language.cpp",
-      "line": 2682,
+      "line": 2684,
       "emitter": "throw SourceError",
       "expression": "\"unknown base space: \" + space . base_name",
       "pattern": "unknown base space:",
@@ -4327,7 +4360,7 @@
     {
       "id": "DX-2BCED17AD8",
       "source": "src/src/cpp/language.cpp",
-      "line": 2685,
+      "line": 2687,
       "emitter": "throw SourceError",
       "expression": "\"enum cannot be inherited: \" + space . base_name",
       "pattern": "enum cannot be inherited:",
@@ -4338,7 +4371,7 @@
     {
       "id": "DX-795E7577A5",
       "source": "src/src/cpp/language.cpp",
-      "line": 2692,
+      "line": 2694,
       "emitter": "throw SourceError",
       "expression": "\"circular space inheritance: \" + space . name",
       "pattern": "circular space inheritance:",
@@ -4349,7 +4382,7 @@
     {
       "id": "DX-51A2CB06E8",
       "source": "src/src/cpp/language.cpp",
-      "line": 2762,
+      "line": 2764,
       "emitter": "throw SourceError",
       "expression": "\"type$ requires a built-in type: \" + type . display ( )",
       "pattern": "type$ requires a built-in type:",
@@ -4360,7 +4393,7 @@
     {
       "id": "DX-2EC0CC8E64",
       "source": "src/src/cpp/language.cpp",
-      "line": 2766,
+      "line": 2768,
       "emitter": "throw SourceError",
       "expression": "\"class$ requires a class type: \" + type . display ( )",
       "pattern": "class$ requires a class type:",
@@ -4371,7 +4404,7 @@
     {
       "id": "DX-C5164E50D9",
       "source": "src/src/cpp/language.cpp",
-      "line": 2770,
+      "line": 2772,
       "emitter": "throw SourceError",
       "expression": "\"enum$ requires an enum type: \" + type . display ( )",
       "pattern": "enum$ requires an enum type:",
@@ -4382,7 +4415,7 @@
     {
       "id": "DX-8FF7AED93A",
       "source": "src/src/cpp/language.cpp",
-      "line": 2772,
+      "line": 2774,
       "emitter": "throw SourceError",
       "expression": "\"unknown type qualifier: \" + type . qualifier",
       "pattern": "unknown type qualifier:",
@@ -4393,7 +4426,7 @@
     {
       "id": "DX-B0290E1170",
       "source": "src/src/cpp/language.cpp",
-      "line": 2778,
+      "line": 2780,
       "emitter": "throw SourceError",
       "expression": "\"member cannot have void type: \" + space . name + \".\" + member . name",
       "pattern": "member cannot have void type:  … .",
@@ -4404,7 +4437,7 @@
     {
       "id": "DX-FE7F10E8A8",
       "source": "src/src/cpp/language.cpp",
-      "line": 2781,
+      "line": 2783,
       "emitter": "throw SourceError",
       "expression": "\"handle cannot be stored as a member: \" + space . name + \".\" + member . name",
       "pattern": "handle cannot be stored as a member:  … .",
@@ -4415,7 +4448,7 @@
     {
       "id": "DX-C385B41ADE",
       "source": "src/src/cpp/language.cpp",
-      "line": 2785,
+      "line": 2787,
       "emitter": "throw SourceError",
       "expression": "\"unknown member type: \" + member . type . display ( )",
       "pattern": "unknown member type:",
@@ -4426,7 +4459,7 @@
     {
       "id": "DX-0FD704E265",
       "source": "src/src/cpp/language.cpp",
-      "line": 2792,
+      "line": 2794,
       "emitter": "throw SourceError",
       "expression": "\"operator return type must include the operator marker: \" + space . name + \".\" + method . name",
       "pattern": "operator return type must include the operator marker:  … .",
@@ -4437,7 +4470,7 @@
     {
       "id": "DX-215F131E1E",
       "source": "src/src/cpp/language.cpp",
-      "line": 2797,
+      "line": 2799,
       "emitter": "throw SourceError",
       "expression": "method . name + \" operator method requires only self\"",
       "pattern": "operator method requires only self",
@@ -4448,7 +4481,7 @@
     {
       "id": "DX-7216691C65",
       "source": "src/src/cpp/language.cpp",
-      "line": 2800,
+      "line": 2802,
       "emitter": "throw SourceError",
       "expression": "\"operator must be an instance method: \" + space . name + \".\" + method . name",
       "pattern": "operator must be an instance method:  … .",
@@ -4459,7 +4492,7 @@
     {
       "id": "DX-F0CAF93828",
       "source": "src/src/cpp/language.cpp",
-      "line": 2805,
+      "line": 2807,
       "emitter": "throw SourceError",
       "expression": "\"init method cannot be inherited: \" + space . name + \".init\"",
       "pattern": "init method cannot be inherited:  … .init",
@@ -4470,7 +4503,7 @@
     {
       "id": "DX-1364308DAC",
       "source": "src/src/cpp/language.cpp",
-      "line": 2810,
+      "line": 2812,
       "emitter": "throw SourceError",
       "expression": "\"null operator method requires operator, no parameters and a value result; self is forbidden\"",
       "pattern": "null operator method requires operator, no parameters and a value result; self is forbidden",
@@ -4481,7 +4514,7 @@
     {
       "id": "DX-DFEF6759E1",
       "source": "src/src/cpp/language.cpp",
-      "line": 2822,
+      "line": 2824,
       "emitter": "throw SourceError",
       "expression": "\"operator overload requires exactly one self parameter and one value parameter: \" + space . name + \".\" + method . name",
       "pattern": "operator overload requires exactly one self parameter and one value parameter:  … .",
@@ -4492,7 +4525,7 @@
     {
       "id": "DX-A8019A346E",
       "source": "src/src/cpp/language.cpp",
-      "line": 2827,
+      "line": 2829,
       "emitter": "throw SourceError",
       "expression": "\"index operator requires self as its first parameter: \" + space . name + \".[]\"",
       "pattern": "index operator requires self as its first parameter:  … .[]",
@@ -4503,7 +4536,7 @@
     {
       "id": "DX-185E6C072B",
       "source": "src/src/cpp/language.cpp",
-      "line": 2836,
+      "line": 2838,
       "emitter": "throw SourceError",
       "expression": "\"operator marker and self parameter are only valid for operator methods: \" + method . name",
       "pattern": "operator marker and self parameter are only valid for operator methods:",
@@ -4514,7 +4547,7 @@
     {
       "id": "DX-0530FF0F42",
       "source": "src/src/cpp/language.cpp",
-      "line": 2841,
+      "line": 2843,
       "emitter": "throw SourceError",
       "expression": "\"handle cannot be a method return type: \" + method . name",
       "pattern": "handle cannot be a method return type:",
@@ -4525,7 +4558,7 @@
     {
       "id": "DX-6AA29B1914",
       "source": "src/src/cpp/language.cpp",
-      "line": 2844,
+      "line": 2846,
       "emitter": "throw SourceError",
       "expression": "\"unknown method result type: \" + method . result . display ( )",
       "pattern": "unknown method result type:",
@@ -4536,7 +4569,7 @@
     {
       "id": "DX-300814730C",
       "source": "src/src/cpp/language.cpp",
-      "line": 2848,
+      "line": 2850,
       "emitter": "throw SourceError",
       "expression": "\"parameter cannot have void type: \" + parameter . name",
       "pattern": "parameter cannot have void type:",
@@ -4547,7 +4580,7 @@
     {
       "id": "DX-5C1A4A9195",
       "source": "src/src/cpp/language.cpp",
-      "line": 2851,
+      "line": 2853,
       "emitter": "throw SourceError",
       "expression": "\"unknown parameter type: \" + parameter . type . display ( )",
       "pattern": "unknown parameter type:",
@@ -4558,7 +4591,7 @@
     {
       "id": "DX-681D60DC50",
       "source": "src/src/cpp/language.cpp",
-      "line": 2863,
+      "line": 2865,
       "emitter": "throw SourceError",
       "expression": "\"interpolation requires exactly one expression\"",
       "pattern": "interpolation requires exactly one expression",
@@ -4569,7 +4602,7 @@
     {
       "id": "DX-CA2E3523E9",
       "source": "src/src/cpp/language.cpp",
-      "line": 2868,
+      "line": 2870,
       "emitter": "throw SourceError",
       "expression": "\"unsupported interpolation value type: \" + type . display ( )",
       "pattern": "unsupported interpolation value type:",
@@ -4580,7 +4613,7 @@
     {
       "id": "DX-F058CF55C2",
       "source": "src/src/cpp/language.cpp",
-      "line": 2886,
+      "line": 2888,
       "emitter": "throw SourceError",
       "expression": "\"List requires import cpp and a known element type\"",
       "pattern": "List requires import cpp and a known element type",
@@ -4591,7 +4624,7 @@
     {
       "id": "DX-F04432C641",
       "source": "src/src/cpp/language.cpp",
-      "line": 2891,
+      "line": 2893,
       "emitter": "throw SourceError",
       "expression": "\"cannot infer empty initializer array\"",
       "pattern": "cannot infer empty initializer array",
@@ -4602,7 +4635,7 @@
     {
       "id": "DX-05EE21DE09",
       "source": "src/src/cpp/language.cpp",
-      "line": 2895,
+      "line": 2897,
       "emitter": "throw SourceError",
       "expression": "\"initializer array type mismatch\"",
       "pattern": "initializer array type mismatch",
@@ -4613,7 +4646,7 @@
     {
       "id": "DX-A06A15D34A",
       "source": "src/src/cpp/language.cpp",
-      "line": 2909,
+      "line": 2911,
       "emitter": "throw SourceError",
       "expression": "\"initializer must be a self-contained expression\"",
       "pattern": "initializer must be a self-contained expression",
@@ -4624,7 +4657,7 @@
     {
       "id": "DX-30D46CF3D8",
       "source": "src/src/cpp/language.cpp",
-      "line": 2923,
+      "line": 2925,
       "emitter": "throw SourceError",
       "expression": "\"auto member requires an initializer: \" + space . name + \".\" + member . name",
       "pattern": "auto member requires an initializer:  … .",
@@ -4635,7 +4668,7 @@
     {
       "id": "DX-AF62181481",
       "source": "src/src/cpp/language.cpp",
-      "line": 2932,
+      "line": 2934,
       "emitter": "throw SourceError",
       "expression": "\"enum value must be an integer literal\"",
       "pattern": "enum value must be an integer literal",
@@ -4646,7 +4679,7 @@
     {
       "id": "DX-F9A82A5CD2",
       "source": "src/src/cpp/language.cpp",
-      "line": 2938,
+      "line": 2940,
       "emitter": "throw SourceError",
       "expression": "\"auto member type is outside its allowed set: \" + actual . display ( )",
       "pattern": "auto member type is outside its allowed set:",
@@ -4657,7 +4690,7 @@
     {
       "id": "DX-C8522A3E85",
       "source": "src/src/cpp/language.cpp",
-      "line": 2943,
+      "line": 2945,
       "emitter": "throw SourceError",
       "expression": "\"member initializer type mismatch: \" + space . name + \".\" + member . name",
       "pattern": "member initializer type mismatch:  … .",
@@ -4668,7 +4701,7 @@
     {
       "id": "DX-66A1990044",
       "source": "src/src/cpp/language.cpp",
-      "line": 2956,
+      "line": 2958,
       "emitter": "throw SourceError",
       "expression": "\"duplicate global variable: \" + global . name",
       "pattern": "duplicate global variable:",
@@ -4679,7 +4712,7 @@
     {
       "id": "DX-0A74202201",
       "source": "src/src/cpp/language.cpp",
-      "line": 2959,
+      "line": 2961,
       "emitter": "throw SourceError",
       "expression": "\"global variable conflicts with space: \" + global . name",
       "pattern": "global variable conflicts with space:",
@@ -4690,7 +4723,7 @@
     {
       "id": "DX-28B5EF6F71",
       "source": "src/src/cpp/language.cpp",
-      "line": 2962,
+      "line": 2964,
       "emitter": "throw SourceError",
       "expression": "\"global variable must be const: \" + global . name",
       "pattern": "global variable must be const:",
@@ -4701,7 +4734,7 @@
     {
       "id": "DX-E18F74DAC2",
       "source": "src/src/cpp/language.cpp",
-      "line": 2965,
+      "line": 2967,
       "emitter": "throw SourceError",
       "expression": "\"global variable cannot have void type: \" + global . name",
       "pattern": "global variable cannot have void type:",
@@ -4712,7 +4745,7 @@
     {
       "id": "DX-C5899A6624",
       "source": "src/src/cpp/language.cpp",
-      "line": 2968,
+      "line": 2970,
       "emitter": "throw SourceError",
       "expression": "\"handle cannot be stored as a global: \" + global . name",
       "pattern": "handle cannot be stored as a global:",
@@ -4723,7 +4756,7 @@
     {
       "id": "DX-5BE9920BA4",
       "source": "src/src/cpp/language.cpp",
-      "line": 2971,
+      "line": 2973,
       "emitter": "throw SourceError",
       "expression": "\"unknown global variable type: \" + global . type . display ( )",
       "pattern": "unknown global variable type:",
@@ -4734,7 +4767,7 @@
     {
       "id": "DX-5AFBA3FF77",
       "source": "src/src/cpp/language.cpp",
-      "line": 2975,
+      "line": 2977,
       "emitter": "throw SourceError",
       "expression": "\"non-type space cannot be used as a global value type: \" + global . type . name",
       "pattern": "non-type space cannot be used as a global value type:",
@@ -4745,7 +4778,7 @@
     {
       "id": "DX-9BDC1E44B8",
       "source": "src/src/cpp/language.cpp",
-      "line": 2979,
+      "line": 2981,
       "emitter": "throw SourceError",
       "expression": "\"global const requires initializer: \" + global . name",
       "pattern": "global const requires initializer:",
@@ -4756,7 +4789,7 @@
     {
       "id": "DX-3CBF29222F",
       "source": "src/src/cpp/language.cpp",
-      "line": 2985,
+      "line": 2987,
       "emitter": "throw SourceError",
       "expression": "\"auto global type is outside its allowed set: \" + actual . display ( )",
       "pattern": "auto global type is outside its allowed set:",
@@ -4767,7 +4800,7 @@
     {
       "id": "DX-E5E33939D1",
       "source": "src/src/cpp/language.cpp",
-      "line": 2997,
+      "line": 2999,
       "emitter": "throw SourceError",
       "expression": "\"global initializer type mismatch: \" + global . name",
       "pattern": "global initializer type mismatch:",
@@ -4778,7 +4811,7 @@
     {
       "id": "DX-FE70734BA6",
       "source": "src/src/cpp/language.cpp",
-      "line": 3008,
+      "line": 3010,
       "emitter": "throw SourceError",
       "expression": "\"null return type must include the operator marker\"",
       "pattern": "null return type must include the operator marker",
@@ -4789,7 +4822,7 @@
     {
       "id": "DX-AC3CE321EF",
       "source": "src/src/cpp/language.cpp",
-      "line": 3012,
+      "line": 3014,
       "emitter": "throw SourceError",
       "expression": "\"null operator must be a zero-parameter function with a value result\"",
       "pattern": "null operator must be a zero-parameter function with a value result",
@@ -4800,7 +4833,7 @@
     {
       "id": "DX-8C299DFCD9",
       "source": "src/src/cpp/language.cpp",
-      "line": 3019,
+      "line": 3021,
       "emitter": "throw SourceError",
       "expression": "\"operator return type must include the operator marker: \" + function . name",
       "pattern": "operator return type must include the operator marker:",
@@ -4811,7 +4844,7 @@
     {
       "id": "DX-F4489C4A9E",
       "source": "src/src/cpp/language.cpp",
-      "line": 3023,
+      "line": 3025,
       "emitter": "throw SourceError",
       "expression": "\"free operator overload requires exactly two typed value parameters: \" + function . name",
       "pattern": "free operator overload requires exactly two typed value parameters:",
@@ -4822,7 +4855,7 @@
     {
       "id": "DX-7BBC81E6E6",
       "source": "src/src/cpp/language.cpp",
-      "line": 3033,
+      "line": 3035,
       "emitter": "throw SourceError",
       "expression": "\"free \" + function . name + \" operator requires exactly one typed parameter\"",
       "pattern": "free  …  operator requires exactly one typed parameter",
@@ -4833,7 +4866,7 @@
     {
       "id": "DX-4501EDDA7C",
       "source": "src/src/cpp/language.cpp",
-      "line": 3037,
+      "line": 3039,
       "emitter": "throw SourceError",
       "expression": "\"operator marker and self parameter are only valid for operator overloads: \" + function . name",
       "pattern": "operator marker and self parameter are only valid for operator overloads:",
@@ -4844,7 +4877,7 @@
     {
       "id": "DX-3CE1DF20A1",
       "source": "src/src/cpp/language.cpp",
-      "line": 3042,
+      "line": 3044,
       "emitter": "throw SourceError",
       "expression": "\"handle cannot be a function return type: \" + function . name",
       "pattern": "handle cannot be a function return type:",
@@ -4855,7 +4888,7 @@
     {
       "id": "DX-515CA21040",
       "source": "src/src/cpp/language.cpp",
-      "line": 3045,
+      "line": 3047,
       "emitter": "throw SourceError",
       "expression": "\"unknown function result type: \" + function . result . display ( )",
       "pattern": "unknown function result type:",
@@ -4866,7 +4899,7 @@
     {
       "id": "DX-081C373DCD",
       "source": "src/src/cpp/language.cpp",
-      "line": 3072,
+      "line": 3074,
       "emitter": "throw SourceError",
       "expression": "\"duplicate function overload: \" + f . name",
       "pattern": "duplicate function overload:",
@@ -4877,7 +4910,7 @@
     {
       "id": "DX-4F814A5603",
       "source": "src/src/cpp/language.cpp",
-      "line": 3076,
+      "line": 3078,
       "emitter": "throw SourceError",
       "expression": "\"missing main function\"",
       "pattern": "missing main function",
@@ -4888,7 +4921,7 @@
     {
       "id": "DX-6B0E9B44F6",
       "source": "src/src/cpp/language.cpp",
-      "line": 3079,
+      "line": 3081,
       "emitter": "throw SourceError",
       "expression": "\"main must have exactly one zero-parameter overload\"",
       "pattern": "main must have exactly one zero-parameter overload",
@@ -4899,7 +4932,7 @@
     {
       "id": "DX-2E0FD40F4A",
       "source": "src/src/cpp/language.cpp",
-      "line": 3214,
+      "line": 3216,
       "emitter": "throw SourceError",
       "expression": "\"duplicate parameter: \" + p . name",
       "pattern": "duplicate parameter:",
@@ -4910,7 +4943,7 @@
     {
       "id": "DX-D84A45B342",
       "source": "src/src/cpp/language.cpp",
-      "line": 3261,
+      "line": 3263,
       "emitter": "throw SourceError",
       "expression": "\"unknown caller qualifier: \" + q",
       "pattern": "unknown caller qualifier:",
@@ -4921,7 +4954,7 @@
     {
       "id": "DX-043B3C653C",
       "source": "src/src/cpp/language.cpp",
-      "line": 3269,
+      "line": 3271,
       "emitter": "throw SourceError",
       "expression": "q + \"$ does not name a \" + ( q = = \"argv\" ? std :: string ( \"parameter: \" ) : std :: string ( \"local variable: \" ) ) + name . name",
       "pattern": "$ does not name a  … argv … parameter:  … local variable:",
@@ -4932,7 +4965,7 @@
     {
       "id": "DX-7A406E2848",
       "source": "src/src/cpp/language.cpp",
-      "line": 3274,
+      "line": 3276,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized variable: \" + name . name",
       "pattern": "use of uninitialized variable:",
@@ -4943,7 +4976,7 @@
     {
       "id": "DX-E6A933BAE1",
       "source": "src/src/cpp/language.cpp",
-      "line": 3280,
+      "line": 3282,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous variable reference: \" + name . name",
       "pattern": "ambiguous variable reference:",
@@ -4954,7 +4987,7 @@
     {
       "id": "DX-4135D5FEF5",
       "source": "src/src/cpp/language.cpp",
-      "line": 3288,
+      "line": 3290,
       "emitter": "throw SourceError",
       "expression": "\"undefined variable: \" + name . name",
       "pattern": "undefined variable:",
@@ -4965,7 +4998,7 @@
     {
       "id": "DX-DD6B28EEC5",
       "source": "src/src/cpp/language.cpp",
-      "line": 3316,
+      "line": 3318,
       "emitter": "throw SourceError",
       "expression": "\"typed null does not match contextual type: expected \" + expected . display ( ) + \", got \" + value . explicit_type - > display ( )",
       "pattern": "typed null does not match contextual type: expected  … , got",
@@ -4976,7 +5009,7 @@
     {
       "id": "DX-B14722A11E",
       "source": "src/src/cpp/language.cpp",
-      "line": 3319,
+      "line": 3321,
       "emitter": "throw SourceError",
       "expression": "\"null requires a concrete contextual type or null:<type>\"",
       "pattern": "null requires a concrete contextual type or null:<type>",
@@ -4987,7 +5020,7 @@
     {
       "id": "DX-920C5790BE",
       "source": "src/src/cpp/language.cpp",
-      "line": 3331,
+      "line": 3333,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous generic null operator for type: \" + expected . display ( )",
       "pattern": "ambiguous generic null operator for type:",
@@ -4998,7 +5031,7 @@
     {
       "id": "DX-7D2100B1C4",
       "source": "src/src/cpp/language.cpp",
-      "line": 3338,
+      "line": 3340,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous null operator for type: \" + expected . display ( )",
       "pattern": "ambiguous null operator for type:",
@@ -5009,7 +5042,7 @@
     {
       "id": "DX-F6CE5BD95B",
       "source": "src/src/cpp/language.cpp",
-      "line": 3355,
+      "line": 3357,
       "emitter": "throw SourceError",
       "expression": "\"no null operator for type: \" + expected . display ( )",
       "pattern": "no null operator for type:",
@@ -5020,7 +5053,7 @@
     {
       "id": "DX-24AF98ECBC",
       "source": "src/src/cpp/language.cpp",
-      "line": 3410,
+      "line": 3412,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous function address: ::\" + address . name",
       "pattern": "ambiguous function address: ::",
@@ -5031,7 +5064,7 @@
     {
       "id": "DX-11B8C74A09",
       "source": "src/src/cpp/language.cpp",
-      "line": 3415,
+      "line": 3417,
       "emitter": "throw SourceError",
       "expression": "\"no matching function address: ::\" + address . name + ( expected ? \" for \" + expected - > display ( ) : \"\" )",
       "pattern": "no matching function address: :: …  for  …",
@@ -5042,7 +5075,7 @@
     {
       "id": "DX-92AA63A1EC",
       "source": "src/src/cpp/language.cpp",
-      "line": 3586,
+      "line": 3588,
       "emitter": "throw SourceError",
       "expression": "\"checked read requires nullable type\"",
       "pattern": "checked read requires nullable type",
@@ -5053,7 +5086,7 @@
     {
       "id": "DX-556F2FC2EF",
       "source": "src/src/cpp/language.cpp",
-      "line": 3595,
+      "line": 3597,
       "emitter": "throw SourceError",
       "expression": "\"increment/decrement requires int or float\"",
       "pattern": "increment/decrement requires int or float",
@@ -5064,7 +5097,7 @@
     {
       "id": "DX-F9E7B84BCB",
       "source": "src/src/cpp/language.cpp",
-      "line": 3606,
+      "line": 3608,
       "emitter": "throw SourceError",
       "expression": "\"compound update result must match target type: \" + target_type . display ( )",
       "pattern": "compound update result must match target type:",
@@ -5075,7 +5108,7 @@
     {
       "id": "DX-945FD6FEA7",
       "source": "src/src/cpp/language.cpp",
-      "line": 3623,
+      "line": 3625,
       "emitter": "throw SourceError",
       "expression": "\"null requires a contextual type or null:<type>\"",
       "pattern": "null requires a contextual type or null:<type>",
@@ -5086,7 +5119,7 @@
     {
       "id": "DX-B6D9273752",
       "source": "src/src/cpp/language.cpp",
-      "line": 3641,
+      "line": 3643,
       "emitter": "throw SourceError",
       "expression": "\"handle requires a known target type\"",
       "pattern": "handle requires a known target type",
@@ -5097,7 +5130,7 @@
     {
       "id": "DX-DAAB15BDC3",
       "source": "src/src/cpp/language.cpp",
-      "line": 3643,
+      "line": 3645,
       "emitter": "throw SourceError",
       "expression": "\"handle target type mismatch: expected \" + cast_15 - > element . display ( )",
       "pattern": "handle target type mismatch: expected",
@@ -5108,7 +5141,7 @@
     {
       "id": "DX-D9997A28A5",
       "source": "src/src/cpp/language.cpp",
-      "line": 3650,
+      "line": 3652,
       "emitter": "throw SourceError",
       "expression": "\"dereference requires a handle\"",
       "pattern": "dereference requires a handle",
@@ -5119,7 +5152,7 @@
     {
       "id": "DX-7B65F6E134",
       "source": "src/src/cpp/language.cpp",
-      "line": 3680,
+      "line": 3682,
       "emitter": "throw SourceError",
       "expression": "\"type$ names a type and cannot be called: \" + source_name",
       "pattern": "type$ names a type and cannot be called:",
@@ -5130,7 +5163,7 @@
     {
       "id": "DX-E78FE373CA",
       "source": "src/src/cpp/language.cpp",
-      "line": 3682,
+      "line": 3684,
       "emitter": "throw SourceError",
       "expression": "\"enum$ names an enum and cannot be called: \" + source_name",
       "pattern": "enum$ names an enum and cannot be called:",
@@ -5141,7 +5174,7 @@
     {
       "id": "DX-4E2EECEA8C",
       "source": "src/src/cpp/language.cpp",
-      "line": 3686,
+      "line": 3688,
       "emitter": "throw SourceError",
       "expression": "q + \"$ cannot select a function: \" + source_name",
       "pattern": "$ cannot select a function:",
@@ -5152,7 +5185,7 @@
     {
       "id": "DX-300E681849",
       "source": "src/src/cpp/language.cpp",
-      "line": 3721,
+      "line": 3723,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous function reference: \" + source_name",
       "pattern": "ambiguous function reference:",
@@ -5163,7 +5196,7 @@
     {
       "id": "DX-7B74A5998A",
       "source": "src/src/cpp/language.cpp",
-      "line": 3723,
+      "line": 3725,
       "emitter": "throw SourceError",
       "expression": "\"no matching function for qualifier \" + q + \"$: \" + source_name",
       "pattern": "no matching function for qualifier  … $:",
@@ -5174,7 +5207,7 @@
     {
       "id": "DX-14F191CA40",
       "source": "src/src/cpp/language.cpp",
-      "line": 3735,
+      "line": 3737,
       "emitter": "throw SourceError",
       "expression": "\"class$ requires a class: \" + source_name",
       "pattern": "class$ requires a class:",
@@ -5185,7 +5218,7 @@
     {
       "id": "DX-4EB65EA57D",
       "source": "src/src/cpp/language.cpp",
-      "line": 3737,
+      "line": 3739,
       "emitter": "throw SourceError",
       "expression": "\"space is not a constructible type: \" + space . name",
       "pattern": "space is not a constructible type:",
@@ -5196,7 +5229,7 @@
     {
       "id": "DX-2CB149D935",
       "source": "src/src/cpp/language.cpp",
-      "line": 3755,
+      "line": 3757,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous generic init overload: \" + space . name",
       "pattern": "ambiguous generic init overload:",
@@ -5207,7 +5240,7 @@
     {
       "id": "DX-F06ECE0FB3",
       "source": "src/src/cpp/language.cpp",
-      "line": 3761,
+      "line": 3763,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous init overload: \" + space . name",
       "pattern": "ambiguous init overload:",
@@ -5218,7 +5251,7 @@
     {
       "id": "DX-1BE1EBAD9F",
       "source": "src/src/cpp/language.cpp",
-      "line": 3770,
+      "line": 3772,
       "emitter": "throw SourceError",
       "expression": "\"no matching accessible init: \" + space . name",
       "pattern": "no matching accessible init:",
@@ -5229,7 +5262,7 @@
     {
       "id": "DX-5E560FBB72",
       "source": "src/src/cpp/language.cpp",
-      "line": 3809,
+      "line": 3811,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous generic function reference: \" + source_name",
       "pattern": "ambiguous generic function reference:",
@@ -5240,7 +5273,7 @@
     {
       "id": "DX-7CD4678E9B",
       "source": "src/src/cpp/language.cpp",
-      "line": 3837,
+      "line": 3839,
       "emitter": "throw SourceError",
       "expression": "overload_message ( source_name , x - > arguments , named_candidates )",
       "pattern": "",
@@ -5251,7 +5284,7 @@
     {
       "id": "DX-1856B12217",
       "source": "src/src/cpp/language.cpp",
-      "line": 3847,
+      "line": 3849,
       "emitter": "throw SourceError",
       "expression": "\"class$ requires a class: \" + source_name . substr ( 0 , split )",
       "pattern": "class$ requires a class:",
@@ -5262,7 +5295,7 @@
     {
       "id": "DX-49C9B9195A",
       "source": "src/src/cpp/language.cpp",
-      "line": 3867,
+      "line": 3869,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous generic method call: \" + source_name",
       "pattern": "ambiguous generic method call:",
@@ -5273,7 +5306,7 @@
     {
       "id": "DX-2807FF437F",
       "source": "src/src/cpp/language.cpp",
-      "line": 3873,
+      "line": 3875,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous method call: \" + source_name",
       "pattern": "ambiguous method call:",
@@ -5284,7 +5317,7 @@
     {
       "id": "DX-25DEE7E3E8",
       "source": "src/src/cpp/language.cpp",
-      "line": 3880,
+      "line": 3882,
       "emitter": "throw SourceError",
       "expression": "\"@withobj method requires an object: \" + source_name",
       "pattern": "@withobj method requires an object:",
@@ -5295,7 +5328,7 @@
     {
       "id": "DX-6624640DF6",
       "source": "src/src/cpp/language.cpp",
-      "line": 3882,
+      "line": 3884,
       "emitter": "throw SourceError",
       "expression": "\"no matching method: \" + source_name",
       "pattern": "no matching method:",
@@ -5306,7 +5339,7 @@
     {
       "id": "DX-957D2C90E8",
       "source": "src/src/cpp/language.cpp",
-      "line": 3885,
+      "line": 3887,
       "emitter": "throw SourceError",
       "expression": "\"private method access: \" + source_name",
       "pattern": "private method access:",
@@ -5317,7 +5350,7 @@
     {
       "id": "DX-D36BACEB21",
       "source": "src/src/cpp/language.cpp",
-      "line": 3901,
+      "line": 3903,
       "emitter": "throw SourceError",
       "expression": "\"undefined function: \" + source_name",
       "pattern": "undefined function:",
@@ -5328,7 +5361,7 @@
     {
       "id": "DX-966F01DD14",
       "source": "src/src/cpp/language.cpp",
-      "line": 3906,
+      "line": 3908,
       "emitter": "throw SourceError",
       "expression": "f . name = = \"null\" ? \"null operator cannot access self or instance members\" : \"member$ requires an instance space method\"",
       "pattern": "null … null operator cannot access self or instance members … member$ requires an instance space method",
@@ -5339,7 +5372,7 @@
     {
       "id": "DX-11DD723867",
       "source": "src/src/cpp/language.cpp",
-      "line": 3922,
+      "line": 3924,
       "emitter": "throw SourceError",
       "expression": "x - > name + \" is restricted to the handle operator\"",
       "pattern": "is restricted to the handle operator",
@@ -5350,7 +5383,7 @@
     {
       "id": "DX-E1B2971741",
       "source": "src/src/cpp/language.cpp",
-      "line": 3925,
+      "line": 3927,
       "emitter": "throw SourceError",
       "expression": "\"handle.agree requires one function name\"",
       "pattern": "handle.agree requires one function name",
@@ -5361,7 +5394,7 @@
     {
       "id": "DX-EA0592D475",
       "source": "src/src/cpp/language.cpp",
-      "line": 3928,
+      "line": 3930,
       "emitter": "throw SourceError",
       "expression": "\"handle.agree requires a function name\"",
       "pattern": "handle.agree requires a function name",
@@ -5372,7 +5405,7 @@
     {
       "id": "DX-53D55E9415",
       "source": "src/src/cpp/language.cpp",
-      "line": 3939,
+      "line": 3941,
       "emitter": "throw SourceError",
       "expression": "\"handle.agree target must accept \" + owner . display ( ) + \": \" + function_name - > name",
       "pattern": "handle.agree target must accept  … :",
@@ -5383,7 +5416,7 @@
     {
       "id": "DX-2658AFDF08",
       "source": "src/src/cpp/language.cpp",
-      "line": 3946,
+      "line": 3948,
       "emitter": "throw SourceError",
       "expression": "\"handle.free takes no arguments\"",
       "pattern": "handle.free takes no arguments",
@@ -5394,7 +5427,7 @@
     {
       "id": "DX-04E1DA8CCA",
       "source": "src/src/cpp/language.cpp",
-      "line": 3952,
+      "line": 3954,
       "emitter": "throw SourceError",
       "expression": "\"handle.point requires one object\"",
       "pattern": "handle.point requires one object",
@@ -5405,7 +5438,7 @@
     {
       "id": "DX-994B116C33",
       "source": "src/src/cpp/language.cpp",
-      "line": 3954,
+      "line": 3956,
       "emitter": "throw SourceError",
       "expression": "\"handle.point target type mismatch\"",
       "pattern": "handle.point target type mismatch",
@@ -5416,7 +5449,7 @@
     {
       "id": "DX-FDD5C7DF21",
       "source": "src/src/cpp/language.cpp",
-      "line": 3958,
+      "line": 3960,
       "emitter": "throw SourceError",
       "expression": "\"unknown handle member: \" + x - > name",
       "pattern": "unknown handle member:",
@@ -5427,7 +5460,7 @@
     {
       "id": "DX-F65497C6B5",
       "source": "src/src/cpp/language.cpp",
-      "line": 3962,
+      "line": 3964,
       "emitter": "throw SourceError",
       "expression": "\"fhandle only supports .call()\"",
       "pattern": "fhandle only supports .call()",
@@ -5438,7 +5471,7 @@
     {
       "id": "DX-E5A9DAC4C1",
       "source": "src/src/cpp/language.cpp",
-      "line": 3964,
+      "line": 3966,
       "emitter": "throw SourceError",
       "expression": "\"fhandle.call argument count mismatch\"",
       "pattern": "fhandle.call argument count mismatch",
@@ -5449,7 +5482,7 @@
     {
       "id": "DX-8BD210D388",
       "source": "src/src/cpp/language.cpp",
-      "line": 3973,
+      "line": 3975,
       "emitter": "throw SourceError",
       "expression": "\"fhandle.call argument type mismatch at parameter \" + std :: to_string ( n + 1 ) + \": expected \" + expected . display ( )",
       "pattern": "fhandle.call argument type mismatch at parameter  … : expected",
@@ -5460,7 +5493,7 @@
     {
       "id": "DX-633C4901BB",
       "source": "src/src/cpp/language.cpp",
-      "line": 3989,
+      "line": 3991,
       "emitter": "throw SourceError",
       "expression": "\"cannot mutate const List: \" + name - > name",
       "pattern": "cannot mutate const List:",
@@ -5471,7 +5504,7 @@
     {
       "id": "DX-A469D6CF84",
       "source": "src/src/cpp/language.cpp",
-      "line": 4006,
+      "line": 4008,
       "emitter": "throw SourceError",
       "expression": "\"List.new element type mismatch\"",
       "pattern": "List.new element type mismatch",
@@ -5482,7 +5515,7 @@
     {
       "id": "DX-AD58C2F1E1",
       "source": "src/src/cpp/language.cpp",
-      "line": 4014,
+      "line": 4016,
       "emitter": "throw SourceError",
       "expression": "\"List.delete index must be int\"",
       "pattern": "List.delete index must be int",
@@ -5493,7 +5526,7 @@
     {
       "id": "DX-C755F353D2",
       "source": "src/src/cpp/language.cpp",
-      "line": 4019,
+      "line": 4021,
       "emitter": "throw SourceError",
       "expression": "space_access ? \"space access requires '::'\" : \"instance access requires '.'\"",
       "pattern": "space access requires '::' … instance access requires '.'",
@@ -5504,7 +5537,7 @@
     {
       "id": "DX-A03519FBA0",
       "source": "src/src/cpp/language.cpp",
-      "line": 4022,
+      "line": 4024,
       "emitter": "throw SourceError",
       "expression": "\"method call requires a space object\"",
       "pattern": "method call requires a space object",
@@ -5515,7 +5548,7 @@
     {
       "id": "DX-5F84D2FB1F",
       "source": "src/src/cpp/language.cpp",
-      "line": 4025,
+      "line": 4027,
       "emitter": "throw SourceError",
       "expression": "\"unknown space type: \" + owner . name",
       "pattern": "unknown space type:",
@@ -5526,7 +5559,7 @@
     {
       "id": "DX-ED334A352E",
       "source": "src/src/cpp/language.cpp",
-      "line": 4044,
+      "line": 4046,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous generic method call: \" + owner . name + \".\" + x - > name",
       "pattern": "ambiguous generic method call:  … .",
@@ -5537,7 +5570,7 @@
     {
       "id": "DX-A1AED9C30D",
       "source": "src/src/cpp/language.cpp",
-      "line": 4051,
+      "line": 4053,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous method call: \" + owner . name + \".\" + x - > name",
       "pattern": "ambiguous method call:  … .",
@@ -5548,7 +5581,7 @@
     {
       "id": "DX-D23A145F0E",
       "source": "src/src/cpp/language.cpp",
-      "line": 4069,
+      "line": 4071,
       "emitter": "throw SourceError",
       "expression": "\"no matching method: \" + owner . name + \".\" + x - > name",
       "pattern": "no matching method:  … .",
@@ -5559,7 +5592,7 @@
     {
       "id": "DX-6C99C0345A",
       "source": "src/src/cpp/language.cpp",
-      "line": 4073,
+      "line": 4075,
       "emitter": "throw SourceError",
       "expression": "\"@withobj method requires an object: \" + owner . name + \".\" + x - > name",
       "pattern": "@withobj method requires an object:  … .",
@@ -5570,7 +5603,7 @@
     {
       "id": "DX-548BD796E7",
       "source": "src/src/cpp/language.cpp",
-      "line": 4077,
+      "line": 4079,
       "emitter": "throw SourceError",
       "expression": "\"private method access: \" + owner . name + \".\" + x - > name",
       "pattern": "private method access:  … .",
@@ -5581,7 +5614,7 @@
     {
       "id": "DX-DD1A5EA07A",
       "source": "src/src/cpp/language.cpp",
-      "line": 4081,
+      "line": 4083,
       "emitter": "throw SourceError",
       "expression": "\"instance method requires an object: \" + owner . name + \".\" + x - > name",
       "pattern": "instance method requires an object:  … .",
@@ -5592,7 +5625,7 @@
     {
       "id": "DX-E2F0DD7746",
       "source": "src/src/cpp/language.cpp",
-      "line": 4084,
+      "line": 4086,
       "emitter": "throw SourceError",
       "expression": "\"static or non-type method requires space access: \" + owner . name + \".\" + x - > name",
       "pattern": "static or non-type method requires space access:  … .",
@@ -5603,7 +5636,7 @@
     {
       "id": "DX-5116527E1C",
       "source": "src/src/cpp/language.cpp",
-      "line": 4101,
+      "line": 4103,
       "emitter": "throw SourceError",
       "expression": "\"cannot infer empty array type\"",
       "pattern": "cannot infer empty array type",
@@ -5614,7 +5647,7 @@
     {
       "id": "DX-800924E3DE",
       "source": "src/src/cpp/language.cpp",
-      "line": 4104,
+      "line": 4106,
       "emitter": "throw SourceError",
       "expression": "\"array element cannot have void type\"",
       "pattern": "array element cannot have void type",
@@ -5625,7 +5658,7 @@
     {
       "id": "DX-0B935725B7",
       "source": "src/src/cpp/language.cpp",
-      "line": 4110,
+      "line": 4112,
       "emitter": "throw SourceError",
       "expression": "\"array elements must have one type\"",
       "pattern": "array elements must have one type",
@@ -5636,7 +5669,7 @@
     {
       "id": "DX-8120E5AC8A",
       "source": "src/src/cpp/language.cpp",
-      "line": 4153,
+      "line": 4155,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous index operator overload\"",
       "pattern": "ambiguous index operator overload",
@@ -5647,7 +5680,7 @@
     {
       "id": "DX-3195F9B8C9",
       "source": "src/src/cpp/language.cpp",
-      "line": 4177,
+      "line": 4179,
       "emitter": "throw SourceError",
       "expression": "\"private index operator access: \" + selected_owner - > name + \".[]\"",
       "pattern": "private index operator access:  … .[]",
@@ -5658,7 +5691,7 @@
     {
       "id": "DX-799158B892",
       "source": "src/src/cpp/language.cpp",
-      "line": 4191,
+      "line": 4193,
       "emitter": "throw SourceError",
       "expression": "\"indexing requires an array, List, string, or matching [] overload\"",
       "pattern": "indexing requires an array, List, string, or matching [] overload",
@@ -5669,7 +5702,7 @@
     {
       "id": "DX-08FADDA778",
       "source": "src/src/cpp/language.cpp",
-      "line": 4194,
+      "line": 4196,
       "emitter": "throw SourceError",
       "expression": "\"index must be int\"",
       "pattern": "index must be int",
@@ -5680,7 +5713,7 @@
     {
       "id": "DX-B4320FB99D",
       "source": "src/src/cpp/language.cpp",
-      "line": 4203,
+      "line": 4205,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized array element: \" + name - > name + \"[\" + std :: to_string ( index ) + \"]\"",
       "pattern": "use of uninitialized array element:  … [ … ]",
@@ -5691,7 +5724,7 @@
     {
       "id": "DX-2A8C598903",
       "source": "src/src/cpp/language.cpp",
-      "line": 4208,
+      "line": 4210,
       "emitter": "throw SourceError",
       "expression": "\"array may contain uninitialized elements: \" + name - > name",
       "pattern": "array may contain uninitialized elements:",
@@ -5702,7 +5735,7 @@
     {
       "id": "DX-324E0F3927",
       "source": "src/src/cpp/language.cpp",
-      "line": 4216,
+      "line": 4218,
       "emitter": "throw SourceError",
       "expression": "\"size() requires an array\"",
       "pattern": "size() requires an array",
@@ -5713,7 +5746,7 @@
     {
       "id": "DX-4AB445CF45",
       "source": "src/src/cpp/language.cpp",
-      "line": 4224,
+      "line": 4226,
       "emitter": "throw SourceError",
       "expression": "\"Error.message is only available inside catch\"",
       "pattern": "Error.message is only available inside catch",
@@ -5724,7 +5757,7 @@
     {
       "id": "DX-9859E110E5",
       "source": "src/src/cpp/language.cpp",
-      "line": 4254,
+      "line": 4256,
       "emitter": "throw SourceError",
       "expression": "\"container.type requires instance access\"",
       "pattern": "container.type requires instance access",
@@ -5735,7 +5768,7 @@
     {
       "id": "DX-2E02280841",
       "source": "src/src/cpp/language.cpp",
-      "line": 4256,
+      "line": 4258,
       "emitter": "throw SourceError",
       "expression": "\"unknown container member: \" + x - > name",
       "pattern": "unknown container member:",
@@ -5746,7 +5779,7 @@
     {
       "id": "DX-A1DBA4641A",
       "source": "src/src/cpp/language.cpp",
-      "line": 4258,
+      "line": 4260,
       "emitter": "throw SourceError",
       "expression": "\"caller qualifier cannot select container.type\"",
       "pattern": "caller qualifier cannot select container.type",
@@ -5757,7 +5790,7 @@
     {
       "id": "DX-FB9A8A5A84",
       "source": "src/src/cpp/language.cpp",
-      "line": 4266,
+      "line": 4268,
       "emitter": "throw SourceError",
       "expression": "\"member access requires a space object\"",
       "pattern": "member access requires a space object",
@@ -5768,7 +5801,7 @@
     {
       "id": "DX-1B8788C41E",
       "source": "src/src/cpp/language.cpp",
-      "line": 4271,
+      "line": 4273,
       "emitter": "throw SourceError",
       "expression": "\"type$ cannot select a member: \" + owner . name",
       "pattern": "type$ cannot select a member:",
@@ -5779,7 +5812,7 @@
     {
       "id": "DX-F29F0308D7",
       "source": "src/src/cpp/language.cpp",
-      "line": 4273,
+      "line": 4275,
       "emitter": "throw SourceError",
       "expression": "\"class$ requires a class: \" + owner . name",
       "pattern": "class$ requires a class:",
@@ -5790,7 +5823,7 @@
     {
       "id": "DX-D51193A2D8",
       "source": "src/src/cpp/language.cpp",
-      "line": 4275,
+      "line": 4277,
       "emitter": "throw SourceError",
       "expression": "\"enum$ requires an enum: \" + owner . name",
       "pattern": "enum$ requires an enum:",
@@ -5801,7 +5834,7 @@
     {
       "id": "DX-5C4F21BDFB",
       "source": "src/src/cpp/language.cpp",
-      "line": 4277,
+      "line": 4279,
       "emitter": "throw SourceError",
       "expression": "\"unknown type qualifier: \" + x - > qualifier",
       "pattern": "unknown type qualifier:",
@@ -5812,7 +5845,7 @@
     {
       "id": "DX-C4F9987EF7",
       "source": "src/src/cpp/language.cpp",
-      "line": 4280,
+      "line": 4282,
       "emitter": "throw SourceError",
       "expression": "\"unknown member: \" + owner . name + \".\" + x - > name",
       "pattern": "unknown member:  … .",
@@ -5823,7 +5856,7 @@
     {
       "id": "DX-77625331E4",
       "source": "src/src/cpp/language.cpp",
-      "line": 4285,
+      "line": 4287,
       "emitter": "throw SourceError",
       "expression": "\"private member access: \" + owner . name + \".\" + x - > name",
       "pattern": "private member access:  … .",
@@ -5834,7 +5867,7 @@
     {
       "id": "DX-AA8F286B48",
       "source": "src/src/cpp/language.cpp",
-      "line": 4287,
+      "line": 4289,
       "emitter": "throw SourceError",
       "expression": "\"instance member requires an object: \" + owner . name + \".\" + x - > name",
       "pattern": "instance member requires an object:  … .",
@@ -5845,7 +5878,7 @@
     {
       "id": "DX-A5BCFE27E0",
       "source": "src/src/cpp/language.cpp",
-      "line": 4290,
+      "line": 4292,
       "emitter": "throw SourceError",
       "expression": "\"static member requires space access: \" + owner . name + \".\" + x - > name",
       "pattern": "static member requires space access:  … .",
@@ -5856,7 +5889,7 @@
     {
       "id": "DX-D48DF5907C",
       "source": "src/src/cpp/language.cpp",
-      "line": 4314,
+      "line": 4316,
       "emitter": "throw SourceError",
       "expression": "\"None requires a nullable contextual type\"",
       "pattern": "None requires a nullable contextual type",
@@ -5867,7 +5900,7 @@
     {
       "id": "DX-0C63C35D9B",
       "source": "src/src/cpp/language.cpp",
-      "line": 4322,
+      "line": 4324,
       "emitter": "throw SourceError",
       "expression": "\"nullable equality requires matching value types\"",
       "pattern": "nullable equality requires matching value types",
@@ -5878,7 +5911,7 @@
     {
       "id": "DX-E6F2E26264",
       "source": "src/src/cpp/language.cpp",
-      "line": 4342,
+      "line": 4344,
       "emitter": "throw SourceError",
       "expression": "\"in function \" + context + \", \" + std :: string ( is_unary_expression ( cast_20 - > op ) ? \"unary\" : \"binary\" ) + \" instruction '\" + unary_spelling ( cast_20 - > op ) + \"': \" + std :: move ( message )",
       "pattern": "in function  … ,  … unary … binary …  instruction ' … ':",
@@ -5889,7 +5922,7 @@
     {
       "id": "DX-8316C0C0B3",
       "source": "src/src/cpp/language.cpp",
-      "line": 4350,
+      "line": 4352,
       "emitter": "binary_error",
       "expression": "\"floor division requires int operands\"",
       "pattern": "floor division requires int operands",
@@ -5900,7 +5933,7 @@
     {
       "id": "DX-128C097900",
       "source": "src/src/cpp/language.cpp",
-      "line": 4355,
+      "line": 4357,
       "emitter": "binary_error",
       "expression": "\"void expression cannot be used as an operand\"",
       "pattern": "void expression cannot be used as an operand",
@@ -5911,7 +5944,7 @@
     {
       "id": "DX-47DB6C50A1",
       "source": "src/src/cpp/language.cpp",
-      "line": 4399,
+      "line": 4401,
       "emitter": "binary_error",
       "expression": "\"ambiguous \" + spelling + \" operator overload\"",
       "pattern": "ambiguous  …  operator overload",
@@ -5922,7 +5955,7 @@
     {
       "id": "DX-07F66DD83B",
       "source": "src/src/cpp/language.cpp",
-      "line": 4405,
+      "line": 4407,
       "emitter": "binary_error",
       "expression": "\"private operator access: \" + selected . owner - > name + \".\" + spelling",
       "pattern": "private operator access:  … .",
@@ -5933,7 +5966,7 @@
     {
       "id": "DX-11A8E7A2BF",
       "source": "src/src/cpp/language.cpp",
-      "line": 4418,
+      "line": 4420,
       "emitter": "binary_error",
       "expression": "\"sign operand must be int, float or byte or have a matching overload\"",
       "pattern": "sign operand must be int, float or byte or have a matching overload",
@@ -5944,7 +5977,7 @@
     {
       "id": "DX-88E8FC9A70",
       "source": "src/src/cpp/language.cpp",
-      "line": 4424,
+      "line": 4426,
       "emitter": "binary_error",
       "expression": "\"! operand must be int or byte or have a matching overload\"",
       "pattern": "! operand must be int or byte or have a matching overload",
@@ -5955,7 +5988,7 @@
     {
       "id": "DX-B48A3CEAC6",
       "source": "src/src/cpp/language.cpp",
-      "line": 4429,
+      "line": 4431,
       "emitter": "binary_error",
       "expression": "\"not operand must be bool or have a matching overload\"",
       "pattern": "not operand must be bool or have a matching overload",
@@ -5966,7 +5999,7 @@
     {
       "id": "DX-3027A1EDFD",
       "source": "src/src/cpp/language.cpp",
-      "line": 4466,
+      "line": 4468,
       "emitter": "binary_error",
       "expression": "\"ambiguous operator overload\"",
       "pattern": "ambiguous operator overload",
@@ -5977,7 +6010,7 @@
     {
       "id": "DX-9EFADE2884",
       "source": "src/src/cpp/language.cpp",
-      "line": 4519,
+      "line": 4521,
       "emitter": "binary_error",
       "expression": "\"ambiguous operator overload between a member and a free function\"",
       "pattern": "ambiguous operator overload between a member and a free function",
@@ -5988,7 +6021,7 @@
     {
       "id": "DX-832AF07868",
       "source": "src/src/cpp/language.cpp",
-      "line": 4528,
+      "line": 4530,
       "emitter": "binary_error",
       "expression": "\"ambiguous generic operator overload\"",
       "pattern": "ambiguous generic operator overload",
@@ -5999,7 +6032,7 @@
     {
       "id": "DX-5805B2E3C1",
       "source": "src/src/cpp/language.cpp",
-      "line": 4530,
+      "line": 4532,
       "emitter": "binary_error",
       "expression": "\"ambiguous generic operator overload between a member and a free function\"",
       "pattern": "ambiguous generic operator overload between a member and a free function",
@@ -6010,7 +6043,7 @@
     {
       "id": "DX-A51B83CC6E",
       "source": "src/src/cpp/language.cpp",
-      "line": 4546,
+      "line": 4548,
       "emitter": "binary_error",
       "expression": "\"private operator access: \" + selected_owner - > name + \".\" + cast_20 - > op",
       "pattern": "private operator access:  … .",
@@ -6021,7 +6054,7 @@
     {
       "id": "DX-6359AA1796",
       "source": "src/src/cpp/language.cpp",
-      "line": 4562,
+      "line": 4564,
       "emitter": "binary_error",
       "expression": "\"logical operands must be bool or have a matching overload\"",
       "pattern": "logical operands must be bool or have a matching overload",
@@ -6032,7 +6065,7 @@
     {
       "id": "DX-5E3B93385C",
       "source": "src/src/cpp/language.cpp",
-      "line": 4568,
+      "line": 4570,
       "emitter": "binary_error",
       "expression": "\"shift count must be int or byte\"",
       "pattern": "shift count must be int or byte",
@@ -6043,7 +6076,7 @@
     {
       "id": "DX-ABC5AEDD5F",
       "source": "src/src/cpp/language.cpp",
-      "line": 4571,
+      "line": 4573,
       "emitter": "binary_error",
       "expression": "\"shift operand must be int, byte, float, bool or str\"",
       "pattern": "shift operand must be int, byte, float, bool or str",
@@ -6054,7 +6087,7 @@
     {
       "id": "DX-E119B5DA21",
       "source": "src/src/cpp/language.cpp",
-      "line": 4582,
+      "line": 4584,
       "emitter": "binary_error",
       "expression": "\"shift count cannot be negative\"",
       "pattern": "shift count cannot be negative",
@@ -6065,7 +6098,7 @@
     {
       "id": "DX-E1BB622FE8",
       "source": "src/src/cpp/language.cpp",
-      "line": 4612,
+      "line": 4614,
       "emitter": "binary_error",
       "expression": "\"bitwise operands must be int or byte, or have a matching overload\"",
       "pattern": "bitwise operands must be int or byte, or have a matching overload",
@@ -6076,7 +6109,7 @@
     {
       "id": "DX-B5B7296B1D",
       "source": "src/src/cpp/language.cpp",
-      "line": 4620,
+      "line": 4622,
       "emitter": "binary_error",
       "expression": "\"enum operands must have the same type\"",
       "pattern": "enum operands must have the same type",
@@ -6087,7 +6120,7 @@
     {
       "id": "DX-CCFEDDB060",
       "source": "src/src/cpp/language.cpp",
-      "line": 4625,
+      "line": 4627,
       "emitter": "binary_error",
       "expression": "\"enum values only support comparison\"",
       "pattern": "enum values only support comparison",
@@ -6098,7 +6131,7 @@
     {
       "id": "DX-95B1680E81",
       "source": "src/src/cpp/language.cpp",
-      "line": 4639,
+      "line": 4641,
       "emitter": "binary_error",
       "expression": "\"invalid operand types: \" + l . display ( ) + \" and \" + r . display ( )",
       "pattern": "invalid operand types:  …  and",
@@ -6109,7 +6142,7 @@
     {
       "id": "DX-F35A0114DA",
       "source": "src/src/cpp/language.cpp",
-      "line": 4647,
+      "line": 4649,
       "emitter": "throw SourceError",
       "expression": "\"function address requires fhandle type\"",
       "pattern": "function address requires fhandle type",
@@ -6120,7 +6153,7 @@
     {
       "id": "DX-D26B26C147",
       "source": "src/src/cpp/language.cpp",
-      "line": 4703,
+      "line": 4705,
       "emitter": "throw SourceError",
       "expression": "\"byte literal is out of range: \" + std :: to_string ( * value )",
       "pattern": "byte literal is out of range:",
@@ -6131,7 +6164,7 @@
     {
       "id": "DX-BD5B3D6774",
       "source": "src/src/cpp/language.cpp",
-      "line": 4736,
+      "line": 4738,
       "emitter": "throw SourceError",
       "expression": "\"function is not allowed to write through handle: \" + f . name",
       "pattern": "function is not allowed to write through handle:",
@@ -6142,7 +6175,7 @@
     {
       "id": "DX-F9C192C555",
       "source": "src/src/cpp/language.cpp",
-      "line": 4741,
+      "line": 4743,
       "emitter": "throw SourceError",
       "expression": "\"cannot assign global const: \" + name - > name",
       "pattern": "cannot assign global const:",
@@ -6153,7 +6186,7 @@
     {
       "id": "DX-999EB84F91",
       "source": "src/src/cpp/language.cpp",
-      "line": 4744,
+      "line": 4746,
       "emitter": "throw SourceError",
       "expression": "\"cannot assign const: \" + name - > name",
       "pattern": "cannot assign const:",
@@ -6164,7 +6197,7 @@
     {
       "id": "DX-C9047720A6",
       "source": "src/src/cpp/language.cpp",
-      "line": 4751,
+      "line": 4753,
       "emitter": "throw SourceError",
       "expression": "\"Error.message is read-only inside catch\"",
       "pattern": "Error.message is read-only inside catch",
@@ -6175,7 +6208,7 @@
     {
       "id": "DX-89C02AC2D3",
       "source": "src/src/cpp/language.cpp",
-      "line": 4754,
+      "line": 4756,
       "emitter": "throw SourceError",
       "expression": "\"container.type is read-only\"",
       "pattern": "container.type is read-only",
@@ -6186,7 +6219,7 @@
     {
       "id": "DX-EE71C743AF",
       "source": "src/src/cpp/language.cpp",
-      "line": 4757,
+      "line": 4759,
       "emitter": "throw SourceError",
       "expression": "\"nullable properties are read-only\"",
       "pattern": "nullable properties are read-only",
@@ -6197,7 +6230,7 @@
     {
       "id": "DX-AFFED8696D",
       "source": "src/src/cpp/language.cpp",
-      "line": 4760,
+      "line": 4762,
       "emitter": "throw SourceError",
       "expression": "\"cannot assign const member: \" + member - > name",
       "pattern": "cannot assign const member:",
@@ -6208,7 +6241,7 @@
     {
       "id": "DX-06E0E7C98D",
       "source": "src/src/cpp/language.cpp",
-      "line": 4767,
+      "line": 4769,
       "emitter": "throw SourceError",
       "expression": "\"index update requires an array or List\"",
       "pattern": "index update requires an array or List",
@@ -6219,7 +6252,7 @@
     {
       "id": "DX-856DE4BE79",
       "source": "src/src/cpp/language.cpp",
-      "line": 4772,
+      "line": 4774,
       "emitter": "throw SourceError",
       "expression": "\"cannot modify const array: \" + name - > name",
       "pattern": "cannot modify const array:",
@@ -6230,7 +6263,7 @@
     {
       "id": "DX-A1BE96FA54",
       "source": "src/src/cpp/language.cpp",
-      "line": 4779,
+      "line": 4781,
       "emitter": "throw SourceError",
       "expression": "\"update requires an assignable target\"",
       "pattern": "update requires an assignable target",
@@ -6241,7 +6274,7 @@
     {
       "id": "DX-720D7DD13B",
       "source": "src/src/cpp/language.cpp",
-      "line": 4847,
+      "line": 4849,
       "emitter": "throw SourceError",
       "expression": "\"compif condition is not compile-time computable\"",
       "pattern": "compif condition is not compile-time computable",
@@ -6252,7 +6285,7 @@
     {
       "id": "DX-E6BB5F6928",
       "source": "src/src/cpp/language.cpp",
-      "line": 4855,
+      "line": 4857,
       "emitter": "throw SourceError",
       "expression": "\"duplicate variable: \" + cast_21 - > name",
       "pattern": "duplicate variable:",
@@ -6263,7 +6296,7 @@
     {
       "id": "DX-DBD9AC9A95",
       "source": "src/src/cpp/language.cpp",
-      "line": 4857,
+      "line": 4859,
       "emitter": "throw SourceError",
       "expression": "\"variable cannot have void type: \" + cast_21 - > name",
       "pattern": "variable cannot have void type:",
@@ -6274,7 +6307,7 @@
     {
       "id": "DX-392389F5C7",
       "source": "src/src/cpp/language.cpp",
-      "line": 4859,
+      "line": 4861,
       "emitter": "throw SourceError",
       "expression": "\"unknown variable type: \" + cast_21 - > type . display ( )",
       "pattern": "unknown variable type:",
@@ -6285,7 +6318,7 @@
     {
       "id": "DX-1E77F1BF9E",
       "source": "src/src/cpp/language.cpp",
-      "line": 4862,
+      "line": 4864,
       "emitter": "throw SourceError",
       "expression": "\"auto variable requires an initializer: \" + cast_21 - > name",
       "pattern": "auto variable requires an initializer:",
@@ -6296,7 +6329,7 @@
     {
       "id": "DX-C71733F5BA",
       "source": "src/src/cpp/language.cpp",
-      "line": 4866,
+      "line": 4868,
       "emitter": "throw SourceError",
       "expression": "\"void expression cannot initialize auto variable: \" + cast_21 - > name",
       "pattern": "void expression cannot initialize auto variable:",
@@ -6307,7 +6340,7 @@
     {
       "id": "DX-9FCE13D08A",
       "source": "src/src/cpp/language.cpp",
-      "line": 4870,
+      "line": 4872,
       "emitter": "throw SourceError",
       "expression": "\"auto variable type is outside its allowed set: \" + actual . display ( )",
       "pattern": "auto variable type is outside its allowed set:",
@@ -6318,7 +6351,7 @@
     {
       "id": "DX-5FC2E84617",
       "source": "src/src/cpp/language.cpp",
-      "line": 4877,
+      "line": 4879,
       "emitter": "throw SourceError",
       "expression": "\"non-type space cannot be used as a value type: \" + cast_21 - > type . name",
       "pattern": "non-type space cannot be used as a value type:",
@@ -6327,9 +6360,20 @@
       "fix": "变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。"
     },
     {
+      "id": "DX-546CDFACA9",
+      "source": "src/src/cpp/language.cpp",
+      "line": 4885,
+      "emitter": "throw SourceError",
+      "expression": "\"gc requires a class, array or List variable\"",
+      "pattern": "gc requires a class, array or List variable",
+      "category": "集合与存储",
+      "reason": "元素类型、初始化状态、长度或容器存储方式不符合约定。",
+      "fix": "核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。"
+    },
+    {
       "id": "DX-938ED49D5D",
       "source": "src/src/cpp/language.cpp",
-      "line": 4882,
+      "line": 4889,
       "emitter": "throw SourceError",
       "expression": "\"local handle must be created with handle<T>(value): \" + cast_21 - > name",
       "pattern": "local handle must be created with handle<T>(value):",
@@ -6340,7 +6384,7 @@
     {
       "id": "DX-F02E5E9C5B",
       "source": "src/src/cpp/language.cpp",
-      "line": 4887,
+      "line": 4894,
       "emitter": "throw SourceError",
       "expression": "\"initializer type mismatch: \" + cast_21 - > name",
       "pattern": "initializer type mismatch:",
@@ -6351,7 +6395,7 @@
     {
       "id": "DX-784C855A56",
       "source": "src/src/cpp/language.cpp",
-      "line": 4905,
+      "line": 4912,
       "emitter": "throw SourceError",
       "expression": "\"inline asm is not allowed in const functions\"",
       "pattern": "inline asm is not allowed in const functions",
@@ -6362,7 +6406,7 @@
     {
       "id": "DX-AD1C16C8B8",
       "source": "src/src/cpp/language.cpp",
-      "line": 4925,
+      "line": 4932,
       "emitter": "throw SourceError",
       "expression": "error . what ( )",
       "pattern": "",
@@ -6373,7 +6417,7 @@
     {
       "id": "DX-E3682AFE7A",
       "source": "src/src/cpp/language.cpp",
-      "line": 4930,
+      "line": 4937,
       "emitter": "throw SourceError",
       "expression": "\"cannot free a member variable: \" + cast_22 - > name",
       "pattern": "cannot free a member variable:",
@@ -6384,7 +6428,7 @@
     {
       "id": "DX-1BB51E4A00",
       "source": "src/src/cpp/language.cpp",
-      "line": 4933,
+      "line": 4940,
       "emitter": "throw SourceError",
       "expression": "\"cannot free global const: \" + cast_22 - > name",
       "pattern": "cannot free global const:",
@@ -6395,7 +6439,7 @@
     {
       "id": "DX-E13EC123B0",
       "source": "src/src/cpp/language.cpp",
-      "line": 4936,
+      "line": 4943,
       "emitter": "throw SourceError",
       "expression": "\"unknown caller qualifier: \" + cast_22 - > qualifier",
       "pattern": "unknown caller qualifier:",
@@ -6406,7 +6450,7 @@
     {
       "id": "DX-A8E6A81946",
       "source": "src/src/cpp/language.cpp",
-      "line": 4941,
+      "line": 4948,
       "emitter": "throw SourceError",
       "expression": "\"cannot free undefined variable: \" + cast_22 - > name",
       "pattern": "cannot free undefined variable:",
@@ -6417,7 +6461,7 @@
     {
       "id": "DX-C643675E47",
       "source": "src/src/cpp/language.cpp",
-      "line": 4973,
+      "line": 4980,
       "emitter": "throw SourceError",
       "expression": "\"cannot assign const member: \" + owner . name + \".\" + member - > name",
       "pattern": "cannot assign const member:  … .",
@@ -6428,7 +6472,7 @@
     {
       "id": "DX-7BBC0CEE53",
       "source": "src/src/cpp/language.cpp",
-      "line": 4978,
+      "line": 4985,
       "emitter": "throw SourceError",
       "expression": "\"index assignment requires an array\"",
       "pattern": "index assignment requires an array",
@@ -6439,7 +6483,7 @@
     {
       "id": "DX-4CB1C51E3B",
       "source": "src/src/cpp/language.cpp",
-      "line": 4983,
+      "line": 4990,
       "emitter": "throw SourceError",
       "expression": "\"cannot modify const array: \" + const_name - > name",
       "pattern": "cannot modify const array:",
@@ -6450,7 +6494,7 @@
     {
       "id": "DX-9B80AAB327",
       "source": "src/src/cpp/language.cpp",
-      "line": 4985,
+      "line": 4992,
       "emitter": "throw SourceError",
       "expression": "\"array index must be int\"",
       "pattern": "array index must be int",
@@ -6461,7 +6505,7 @@
     {
       "id": "DX-AB6FC3221F",
       "source": "src/src/cpp/language.cpp",
-      "line": 4988,
+      "line": 4995,
       "emitter": "throw SourceError",
       "expression": "\"invalid assignment target\"",
       "pattern": "invalid assignment target",
@@ -6472,7 +6516,7 @@
     {
       "id": "DX-79DBAA9FCC",
       "source": "src/src/cpp/language.cpp",
-      "line": 4991,
+      "line": 4998,
       "emitter": "throw SourceError",
       "expression": "\"delayed initialization requires a space variable\"",
       "pattern": "delayed initialization requires a space variable",
@@ -6483,7 +6527,7 @@
     {
       "id": "DX-D7B2114C1B",
       "source": "src/src/cpp/language.cpp",
-      "line": 5031,
+      "line": 5038,
       "emitter": "throw SourceError",
       "expression": "\"assignment type mismatch\"",
       "pattern": "assignment type mismatch",
@@ -6494,7 +6538,7 @@
     {
       "id": "DX-B1D4BF4D77",
       "source": "src/src/cpp/language.cpp",
-      "line": 5064,
+      "line": 5071,
       "emitter": "throw SourceError",
       "expression": "\"void function cannot return a value: \" + f . name",
       "pattern": "void function cannot return a value:",
@@ -6505,7 +6549,7 @@
     {
       "id": "DX-1BECA2E971",
       "source": "src/src/cpp/language.cpp",
-      "line": 5067,
+      "line": 5074,
       "emitter": "throw SourceError",
       "expression": "\"return type mismatch: \" + f . name",
       "pattern": "return type mismatch:",
@@ -6516,7 +6560,7 @@
     {
       "id": "DX-954AB1DB59",
       "source": "src/src/cpp/language.cpp",
-      "line": 5072,
+      "line": 5079,
       "emitter": "throw SourceError",
       "expression": "\"throw expression must be Error or a derived type\"",
       "pattern": "throw expression must be Error or a derived type",
@@ -6527,7 +6571,7 @@
     {
       "id": "DX-9D3A247800",
       "source": "src/src/cpp/language.cpp",
-      "line": 5092,
+      "line": 5099,
       "emitter": "throw SourceError",
       "expression": "\"unknown catch error type: \" + type . display ( )",
       "pattern": "unknown catch error type:",
@@ -6538,7 +6582,7 @@
     {
       "id": "DX-AFEA4A3117",
       "source": "src/src/cpp/language.cpp",
-      "line": 5096,
+      "line": 5103,
       "emitter": "throw SourceError",
       "expression": "\"catch type must be Error or a derived type: \" + type . display ( )",
       "pattern": "catch type must be Error or a derived type:",
@@ -6549,7 +6593,7 @@
     {
       "id": "DX-7B3DF4763C",
       "source": "src/src/cpp/language.cpp",
-      "line": 5156,
+      "line": 5163,
       "emitter": "throw SourceError",
       "expression": "\"compif condition must be bool\"",
       "pattern": "compif condition must be bool",
@@ -6560,7 +6604,7 @@
     {
       "id": "DX-E7E997E141",
       "source": "src/src/cpp/language.cpp",
-      "line": 5187,
+      "line": 5194,
       "emitter": "throw SourceError",
       "expression": "\"if condition must be bool\"",
       "pattern": "if condition must be bool",
@@ -6571,7 +6615,7 @@
     {
       "id": "DX-78F7ED8291",
       "source": "src/src/cpp/language.cpp",
-      "line": 5210,
+      "line": 5217,
       "emitter": "throw SourceError",
       "expression": "\"while condition must be bool\"",
       "pattern": "while condition must be bool",
@@ -6582,7 +6626,7 @@
     {
       "id": "DX-76D96479AB",
       "source": "src/src/cpp/language.cpp",
-      "line": 5228,
+      "line": 5235,
       "emitter": "throw SourceError",
       "expression": "\"break outside loop or switch\"",
       "pattern": "break outside loop or switch",
@@ -6593,7 +6637,7 @@
     {
       "id": "DX-39F3486491",
       "source": "src/src/cpp/language.cpp",
-      "line": 5231,
+      "line": 5238,
       "emitter": "throw SourceError",
       "expression": "\"continue outside loop\"",
       "pattern": "continue outside loop",
@@ -6604,7 +6648,7 @@
     {
       "id": "DX-B4ECF5643F",
       "source": "src/src/cpp/language.cpp",
-      "line": 5235,
+      "line": 5242,
       "emitter": "throw SourceError",
       "expression": "\"switch value cannot be void\"",
       "pattern": "switch value cannot be void",
@@ -6615,7 +6659,7 @@
     {
       "id": "DX-112B3BC99A",
       "source": "src/src/cpp/language.cpp",
-      "line": 5274,
+      "line": 5281,
       "emitter": "throw SourceError",
       "expression": "\"switch case type mismatch\"",
       "pattern": "switch case type mismatch",
@@ -6626,7 +6670,7 @@
     {
       "id": "DX-5E92BE2DFB",
       "source": "src/src/cpp/language.cpp",
-      "line": 5296,
+      "line": 5303,
       "emitter": "throw SourceError",
       "expression": "\"function requires return: \" + f . name",
       "pattern": "function requires return:",
@@ -6637,7 +6681,7 @@
     {
       "id": "DX-345C1AFCC2",
       "source": "src/src/cpp/language.cpp",
-      "line": 5625,
+      "line": 5632,
       "emitter": "throw SourceError",
       "expression": "\"unresolved compif reached optimizer\"",
       "pattern": "unresolved compif reached optimizer",
@@ -6648,7 +6692,7 @@
     {
       "id": "DX-D6BA895B18",
       "source": "src/src/cpp/language.cpp",
-      "line": 6104,
+      "line": 6111,
       "emitter": "throw SourceError",
       "expression": "\"module contains no functions\"",
       "pattern": "module contains no functions",
@@ -6659,7 +6703,7 @@
     {
       "id": "DX-620DEEA6B0",
       "source": "src/src/cpp/language.cpp",
-      "line": 6167,
+      "line": 6174,
       "emitter": "throw SourceError",
       "expression": "\"duplicate compiled symbol: \" + symbol",
       "pattern": "duplicate compiled symbol:",
@@ -6670,7 +6714,7 @@
     {
       "id": "DX-F7F638281B",
       "source": "src/src/cpp/language.cpp",
-      "line": 6258,
+      "line": 6265,
       "emitter": "throw SourceError",
       "expression": "\"recursive inline expansion or expansion limit exceeded: \" + callee . name",
       "pattern": "recursive inline expansion or expansion limit exceeded:",
@@ -6681,7 +6725,7 @@
     {
       "id": "DX-E23B3B6493",
       "source": "src/src/cpp/language.cpp",
-      "line": 7521,
+      "line": 7532,
       "emitter": "throw SourceError",
       "expression": "\"numeric value required\"",
       "pattern": "numeric value required",
@@ -6692,7 +6736,7 @@
     {
       "id": "DX-51F1975DD6",
       "source": "src/src/cpp/language.cpp",
-      "line": 7534,
+      "line": 7545,
       "emitter": "throw SourceError",
       "expression": "\"C extension byte argument is out of range\"",
       "pattern": "C extension byte argument is out of range",
@@ -6703,7 +6747,7 @@
     {
       "id": "DX-C90981E5CB",
       "source": "src/src/cpp/language.cpp",
-      "line": 7555,
+      "line": 7566,
       "emitter": "throw SourceError",
       "expression": "\"C extension returned a null string\"",
       "pattern": "C extension returned a null string",
@@ -6714,7 +6758,7 @@
     {
       "id": "DX-35CD119D6A",
       "source": "src/src/cpp/language.cpp",
-      "line": 7615,
+      "line": 7626,
       "emitter": "throw SourceError",
       "expression": "\"C extension crashed during FFI call\"",
       "pattern": "C extension crashed during FFI call",
@@ -6725,7 +6769,7 @@
     {
       "id": "DX-7F2D797AB1",
       "source": "src/src/cpp/language.cpp",
-      "line": 7627,
+      "line": 7638,
       "emitter": "throw SourceError",
       "expression": "\"C extensions support at most four parameters\"",
       "pattern": "C extensions support at most four parameters",
@@ -6736,7 +6780,7 @@
     {
       "id": "DX-E96A921C70",
       "source": "src/src/cpp/language.cpp",
-      "line": 7644,
+      "line": 7655,
       "emitter": "throw SourceError",
       "expression": "\"unsupported C extension parameter type code\"",
       "pattern": "unsupported C extension parameter type code",
@@ -6747,7 +6791,7 @@
     {
       "id": "DX-3954D95780",
       "source": "src/src/cpp/language.cpp",
-      "line": 7722,
+      "line": 7733,
       "emitter": "throw SourceError",
       "expression": "\"cannot load C extension DLL: \" + absolute . string ( )",
       "pattern": "cannot load C extension DLL:",
@@ -6758,7 +6802,7 @@
     {
       "id": "DX-5D92D61EC4",
       "source": "src/src/cpp/language.cpp",
-      "line": 7728,
+      "line": 7739,
       "emitter": "throw SourceError",
       "expression": "\"cannot load C extension shared object: \" + ( error ? std :: string ( error ) : absolute . string ( ) )",
       "pattern": "cannot load C extension shared object:",
@@ -6769,7 +6813,7 @@
     {
       "id": "DX-75AD2FAB1C",
       "source": "src/src/cpp/language.cpp",
-      "line": 7753,
+      "line": 7764,
       "emitter": "throw SourceError",
       "expression": "\"circular binary dependency: \" + key",
       "pattern": "circular binary dependency:",
@@ -6780,7 +6824,7 @@
     {
       "id": "DX-8FD53DAAB4",
       "source": "src/src/cpp/language.cpp",
-      "line": 7759,
+      "line": 7770,
       "emitter": "throw SourceError",
       "expression": "\"missing library dependency: \" + absolute . string ( )",
       "pattern": "missing library dependency:",
@@ -6791,7 +6835,7 @@
     {
       "id": "DX-65566A2601",
       "source": "src/src/cpp/language.cpp",
-      "line": 7801,
+      "line": 7812,
       "emitter": "throw SourceError",
       "expression": "\"invalid C extension dependency: \" + function . symbol",
       "pattern": "invalid C extension dependency:",
@@ -6802,7 +6846,7 @@
     {
       "id": "DX-4AD8E93C6F",
       "source": "src/src/cpp/language.cpp",
-      "line": 7935,
+      "line": 7947,
       "emitter": "throw SourceError",
       "expression": "\"unresolved external symbol: \" + target . symbol",
       "pattern": "unresolved external symbol:",
@@ -6813,7 +6857,7 @@
     {
       "id": "DX-2F20B14DDA",
       "source": "src/src/cpp/language.cpp",
-      "line": 7943,
+      "line": 7955,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous external symbol: \" + target . symbol",
       "pattern": "ambiguous external symbol:",
@@ -6824,7 +6868,7 @@
     {
       "id": "DX-B588A04B34",
       "source": "src/src/cpp/language.cpp",
-      "line": 7965,
+      "line": 8056,
       "emitter": "throw SourceError",
       "expression": "\"unknown function\"",
       "pattern": "unknown function",
@@ -6835,7 +6879,7 @@
     {
       "id": "DX-C7A0C62AB9",
       "source": "src/src/cpp/language.cpp",
-      "line": 7970,
+      "line": 8061,
       "emitter": "throw SourceError",
       "expression": "\"import() requires a non-empty library path without NUL bytes\"",
       "pattern": "import() requires a non-empty library path without NUL bytes",
@@ -6846,7 +6890,7 @@
     {
       "id": "DX-930F1341FC",
       "source": "src/src/cpp/language.cpp",
-      "line": 7981,
+      "line": 8072,
       "emitter": "throw SourceError",
       "expression": "\"import() alias must be an identifier\"",
       "pattern": "import() alias must be an identifier",
@@ -6857,7 +6901,7 @@
     {
       "id": "DX-1912CA482C",
       "source": "src/src/cpp/language.cpp",
-      "line": 7985,
+      "line": 8076,
       "emitter": "throw SourceError",
       "expression": "\"dynamic import alias is already bound to another library: \" + alias",
       "pattern": "dynamic import alias is already bound to another library:",
@@ -6868,7 +6912,7 @@
     {
       "id": "DX-5E6FC24B4E",
       "source": "src/src/cpp/language.cpp",
-      "line": 7989,
+      "line": 8080,
       "emitter": "throw SourceError",
       "expression": "\"dynamic library not found: \" + absolute . string ( )",
       "pattern": "dynamic library not found:",
@@ -6879,7 +6923,7 @@
     {
       "id": "DX-A32D400C6F",
       "source": "src/src/cpp/language.cpp",
-      "line": 7998,
+      "line": 8089,
       "emitter": "throw SourceError",
       "expression": "\"dynamic AXBIN library requires an export .symbol file: \" + symbols . string ( )",
       "pattern": "dynamic AXBIN library requires an export .symbol file:",
@@ -6890,7 +6934,7 @@
     {
       "id": "DX-A37C1FE369",
       "source": "src/src/cpp/language.cpp",
-      "line": 8018,
+      "line": 8109,
       "emitter": "throw SourceError",
       "expression": "\"cannot load dynamic library: \" + absolute . string ( )",
       "pattern": "cannot load dynamic library:",
@@ -6901,7 +6945,7 @@
     {
       "id": "DX-546F949A34",
       "source": "src/src/cpp/language.cpp",
-      "line": 8020,
+      "line": 8111,
       "emitter": "throw SourceError",
       "expression": "\"import() requires an .axbin, .dll, .so or .dylib library\"",
       "pattern": "import() requires an .axbin, .dll, .so or .dylib library",
@@ -6912,7 +6956,7 @@
     {
       "id": "DX-8FC3B5132A",
       "source": "src/src/cpp/language.cpp",
-      "line": 8035,
+      "line": 8126,
       "emitter": "throw SourceError",
       "expression": "\"invalid dynamic function signature: \" + declaration . symbol",
       "pattern": "invalid dynamic function signature:",
@@ -6923,7 +6967,7 @@
     {
       "id": "DX-0D3BEE7B09",
       "source": "src/src/cpp/language.cpp",
-      "line": 8038,
+      "line": 8129,
       "emitter": "throw SourceError",
       "expression": "\"dynamic library has no matching exported signature: \" + symbol",
       "pattern": "dynamic library has no matching exported signature:",
@@ -6934,7 +6978,7 @@
     {
       "id": "DX-061C9255EC",
       "source": "src/src/cpp/language.cpp",
-      "line": 8047,
+      "line": 8138,
       "emitter": "throw SourceError",
       "expression": "\"ambiguous dynamic library signature: \" + symbol",
       "pattern": "ambiguous dynamic library signature:",
@@ -6945,7 +6989,7 @@
     {
       "id": "DX-4474F14CD2",
       "source": "src/src/cpp/language.cpp",
-      "line": 8052,
+      "line": 8143,
       "emitter": "throw SourceError",
       "expression": "\"dynamic library has no matching function: \" + symbol",
       "pattern": "dynamic library has no matching function:",
@@ -6956,7 +7000,7 @@
     {
       "id": "DX-8CD3DAA1A7",
       "source": "src/src/cpp/language.cpp",
-      "line": 8065,
+      "line": 8156,
       "emitter": "throw SourceError",
       "expression": "\"C extension library is not loaded: \" + function . name",
       "pattern": "C extension library is not loaded:",
@@ -6967,7 +7011,7 @@
     {
       "id": "DX-49FBCF2A97",
       "source": "src/src/cpp/language.cpp",
-      "line": 8070,
+      "line": 8161,
       "emitter": "throw SourceError",
       "expression": "\"invalid C extension symbol: \" + function . symbol",
       "pattern": "invalid C extension symbol:",
@@ -6978,7 +7022,7 @@
     {
       "id": "DX-F50E9E7948",
       "source": "src/src/cpp/language.cpp",
-      "line": 8080,
+      "line": 8171,
       "emitter": "throw SourceError",
       "expression": "\"C extension shorthand symbol is not exported: \" + external_symbol",
       "pattern": "C extension shorthand symbol is not exported:",
@@ -6989,7 +7033,7 @@
     {
       "id": "DX-98D60957A8",
       "source": "src/src/cpp/language.cpp",
-      "line": 8083,
+      "line": 8174,
       "emitter": "throw SourceError",
       "expression": "\"invalid C extension signature: \" + function . symbol",
       "pattern": "invalid C extension signature:",
@@ -7000,7 +7044,7 @@
     {
       "id": "DX-250B0C1370",
       "source": "src/src/cpp/language.cpp",
-      "line": 8099,
+      "line": 8190,
       "emitter": "throw SourceError",
       "expression": "\"unsupported C extension return type: \" + function . name",
       "pattern": "unsupported C extension return type:",
@@ -7011,7 +7055,7 @@
     {
       "id": "DX-8ADE070A5B",
       "source": "src/src/cpp/language.cpp",
-      "line": 8113,
+      "line": 8204,
       "emitter": "throw SourceError",
       "expression": "\"native function requires an object\"",
       "pattern": "native function requires an object",
@@ -7022,7 +7066,7 @@
     {
       "id": "DX-E596E6E178",
       "source": "src/src/cpp/language.cpp",
-      "line": 8119,
+      "line": 8210,
       "emitter": "throw SourceError",
       "expression": "\"string object required\"",
       "pattern": "string object required",
@@ -7033,7 +7077,7 @@
     {
       "id": "DX-26D3153CA8",
       "source": "src/src/cpp/language.cpp",
-      "line": 8149,
+      "line": 8240,
       "emitter": "throw SourceError",
       "expression": "\"string index out of bounds\"",
       "pattern": "string index out of bounds",
@@ -7044,7 +7088,7 @@
     {
       "id": "DX-49FFAA004B",
       "source": "src/src/cpp/language.cpp",
-      "line": 8184,
+      "line": 8275,
       "emitter": "throw SourceError",
       "expression": "\"binary conversion requires List<byte>\"",
       "pattern": "binary conversion requires List<byte>",
@@ -7055,7 +7099,7 @@
     {
       "id": "DX-C12EAF1D9A",
       "source": "src/src/cpp/language.cpp",
-      "line": 8186,
+      "line": 8277,
       "emitter": "throw SourceError",
       "expression": "\"byte list exceeds 65536 elements\"",
       "pattern": "byte list exceeds 65536 elements",
@@ -7066,7 +7110,7 @@
     {
       "id": "DX-909FC50F1C",
       "source": "src/src/cpp/language.cpp",
-      "line": 8191,
+      "line": 8282,
       "emitter": "throw SourceError",
       "expression": "\"byte list values must be in 0..255\"",
       "pattern": "byte list values must be in 0..255",
@@ -7077,7 +7121,7 @@
     {
       "id": "DX-DD81CDE310",
       "source": "src/src/cpp/language.cpp",
-      "line": 8214,
+      "line": 8305,
       "emitter": "throw SourceError",
       "expression": "\"string.bytes exceeds List<byte> capacity of 65536\"",
       "pattern": "string.bytes exceeds List<byte> capacity of 65536",
@@ -7088,7 +7132,7 @@
     {
       "id": "DX-B9A1883881",
       "source": "src/src/cpp/language.cpp",
-      "line": 8224,
+      "line": 8315,
       "emitter": "throw SourceError",
       "expression": "\"crc32 requires List<byte>\"",
       "pattern": "crc32 requires List<byte>",
@@ -7099,7 +7143,7 @@
     {
       "id": "DX-D8EFC9558B",
       "source": "src/src/cpp/language.cpp",
-      "line": 8229,
+      "line": 8320,
       "emitter": "throw SourceError",
       "expression": "\"crc32 requires List<byte> containing byte values\"",
       "pattern": "crc32 requires List<byte> containing byte values",
@@ -7110,7 +7154,7 @@
     {
       "id": "DX-6D2272F0CC",
       "source": "src/src/cpp/language.cpp",
-      "line": 8242,
+      "line": 8333,
       "emitter": "throw SourceError",
       "expression": "\"file object required\"",
       "pattern": "file object required",
@@ -7121,7 +7165,7 @@
     {
       "id": "DX-18E23EC3CC",
       "source": "src/src/cpp/language.cpp",
-      "line": 8244,
+      "line": 8335,
       "emitter": "throw SourceError",
       "expression": "\"file is not initialized\"",
       "pattern": "file is not initialized",
@@ -7132,7 +7176,7 @@
     {
       "id": "DX-5E94F79A00",
       "source": "src/src/cpp/language.cpp",
-      "line": 8254,
+      "line": 8345,
       "emitter": "throw SourceError",
       "expression": "\"cannot initialize file: \" + self - > native_state",
       "pattern": "cannot initialize file:",
@@ -7143,7 +7187,7 @@
     {
       "id": "DX-A479C73BAC",
       "source": "src/src/cpp/language.cpp",
-      "line": 8260,
+      "line": 8351,
       "emitter": "throw SourceError",
       "expression": "\"cannot read file\"",
       "pattern": "cannot read file",
@@ -7154,7 +7198,7 @@
     {
       "id": "DX-B07F129277",
       "source": "src/src/cpp/language.cpp",
-      "line": 8269,
+      "line": 8360,
       "emitter": "throw SourceError",
       "expression": "\"cannot write file\"",
       "pattern": "cannot write file",
@@ -7165,7 +7209,7 @@
     {
       "id": "DX-76FE29C1A7",
       "source": "src/src/cpp/language.cpp",
-      "line": 8297,
+      "line": 8388,
       "emitter": "throw SourceError",
       "expression": "\"byte value out of range\"",
       "pattern": "byte value out of range",
@@ -7176,7 +7220,7 @@
     {
       "id": "DX-67E0E9AFA8",
       "source": "src/src/cpp/language.cpp",
-      "line": 8348,
+      "line": 8439,
       "emitter": "throw SourceError",
       "expression": "\"string.cut separator must contain exactly one character\"",
       "pattern": "string.cut separator must contain exactly one character",
@@ -7187,7 +7231,7 @@
     {
       "id": "DX-92E85A54E0",
       "source": "src/src/cpp/language.cpp",
-      "line": 8431,
+      "line": 8522,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native function: \" + name",
       "pattern": "unsupported native function:",
@@ -7198,7 +7242,7 @@
     {
       "id": "DX-488AC024BA",
       "source": "src/src/cpp/language.cpp",
-      "line": 8439,
+      "line": 8530,
       "emitter": "throw SourceError",
       "expression": "\"maximum function call depth exceeded\"",
       "pattern": "maximum function call depth exceeded",
@@ -7209,7 +7253,7 @@
     {
       "id": "DX-A768885A04",
       "source": "src/src/cpp/language.cpp",
-      "line": 8452,
+      "line": 8543,
       "emitter": "throw SourceError",
       "expression": "\"argument count mismatch\"",
       "pattern": "argument count mismatch",
@@ -7220,7 +7264,7 @@
     {
       "id": "DX-DE4AD97EBB",
       "source": "src/src/cpp/language.cpp",
-      "line": 8458,
+      "line": 8549,
       "emitter": "throw SourceError",
       "expression": "\"unlinked external function: \" + f . symbol",
       "pattern": "unlinked external function:",
@@ -7231,7 +7275,7 @@
     {
       "id": "DX-E2B47A70BC",
       "source": "src/src/cpp/language.cpp",
-      "line": 8486,
+      "line": 8577,
       "emitter": "throw SourceError",
       "expression": "\"stack underflow\"",
       "pattern": "stack underflow",
@@ -7242,7 +7286,7 @@
     {
       "id": "DX-80A45B9903",
       "source": "src/src/cpp/language.cpp",
-      "line": 8501,
+      "line": 8592,
       "emitter": "throw SourceError",
       "expression": "\"array value required\"",
       "pattern": "array value required",
@@ -7253,7 +7297,7 @@
     {
       "id": "DX-4011CFFD8D",
       "source": "src/src/cpp/language.cpp",
-      "line": 8507,
+      "line": 8598,
       "emitter": "throw SourceError",
       "expression": "\"object value required\"",
       "pattern": "object value required",
@@ -7264,7 +7308,7 @@
     {
       "id": "DX-D86EFA3281",
       "source": "src/src/cpp/language.cpp",
-      "line": 8513,
+      "line": 8604,
       "emitter": "throw SourceError",
       "expression": "\"array index must be a non-negative int\"",
       "pattern": "array index must be a non-negative int",
@@ -7275,7 +7319,7 @@
     {
       "id": "DX-28454949F6",
       "source": "src/src/cpp/language.cpp",
-      "line": 8607,
+      "line": 8698,
       "emitter": "throw SourceError",
       "expression": "\"invalid fhandle value\"",
       "pattern": "invalid fhandle value",
@@ -7286,7 +7330,7 @@
     {
       "id": "DX-EF0427C8DA",
       "source": "src/src/cpp/language.cpp",
-      "line": 8613,
+      "line": 8704,
       "emitter": "throw SourceError",
       "expression": "\"fhandle runtime signature mismatch\"",
       "pattern": "fhandle runtime signature mismatch",
@@ -7297,7 +7341,7 @@
     {
       "id": "DX-2A5958C79F",
       "source": "src/src/cpp/language.cpp",
-      "line": 8619,
+      "line": 8710,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized local variable\"",
       "pattern": "use of uninitialized local variable",
@@ -7308,7 +7352,7 @@
     {
       "id": "DX-A839DE79AE",
       "source": "src/src/cpp/language.cpp",
-      "line": 8626,
+      "line": 8717,
       "emitter": "throw SourceError",
       "expression": "\"protection stack exceeds 256 values\"",
       "pattern": "protection stack exceeds 256 values",
@@ -7319,7 +7363,7 @@
     {
       "id": "DX-429064AB72",
       "source": "src/src/cpp/language.cpp",
-      "line": 8631,
+      "line": 8722,
       "emitter": "throw SourceError",
       "expression": "\"protection stack underflow\"",
       "pattern": "protection stack underflow",
@@ -7330,7 +7374,7 @@
     {
       "id": "DX-186EC09968",
       "source": "src/src/cpp/language.cpp",
-      "line": 8677,
+      "line": 8768,
       "emitter": "throw SourceError",
       "expression": "\"array index out of bounds\"",
       "pattern": "array index out of bounds",
@@ -7341,7 +7385,7 @@
     {
       "id": "DX-9E24437169",
       "source": "src/src/cpp/language.cpp",
-      "line": 8679,
+      "line": 8770,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized array element\"",
       "pattern": "use of uninitialized array element",
@@ -7352,7 +7396,7 @@
     {
       "id": "DX-5FBD6F578A",
       "source": "src/src/cpp/language.cpp",
-      "line": 8709,
+      "line": 8800,
       "emitter": "throw SourceError",
       "expression": "\"List.delete index out of bounds\"",
       "pattern": "List.delete index out of bounds",
@@ -7363,7 +7407,7 @@
     {
       "id": "DX-93C7BCDBE0",
       "source": "src/src/cpp/language.cpp",
-      "line": 8739,
+      "line": 8830,
       "emitter": "throw SourceError",
       "expression": "\"container value required\"",
       "pattern": "container value required",
@@ -7374,7 +7418,7 @@
     {
       "id": "DX-9ADA22E1D3",
       "source": "src/src/cpp/language.cpp",
-      "line": 8751,
+      "line": 8842,
       "emitter": "throw SourceError",
       "expression": "\"NullReferenceException: cannot use None as a value\"",
       "pattern": "NullReferenceException: cannot use None as a value",
@@ -7385,7 +7429,7 @@
     {
       "id": "DX-3764DBEE8C",
       "source": "src/src/cpp/language.cpp",
-      "line": 8755,
+      "line": 8846,
       "emitter": "throw SourceError",
       "expression": "\"object member index out of bounds\"",
       "pattern": "object member index out of bounds",
@@ -7396,7 +7440,7 @@
     {
       "id": "DX-CC09B94A01",
       "source": "src/src/cpp/language.cpp",
-      "line": 8757,
+      "line": 8848,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized object member\"",
       "pattern": "use of uninitialized object member",
@@ -7407,7 +7451,7 @@
     {
       "id": "DX-6F9D29CAA2",
       "source": "src/src/cpp/language.cpp",
-      "line": 8772,
+      "line": 8863,
       "emitter": "throw SourceError",
       "expression": "\"static member is not initialized\"",
       "pattern": "static member is not initialized",
@@ -7418,7 +7462,7 @@
     {
       "id": "DX-717E52E155",
       "source": "src/src/cpp/language.cpp",
-      "line": 8803,
+      "line": 8894,
       "emitter": "throw SourceError",
       "expression": "\"invalid catch handler group\"",
       "pattern": "invalid catch handler group",
@@ -7429,7 +7473,7 @@
     {
       "id": "DX-B3015E6E7F",
       "source": "src/src/cpp/language.cpp",
-      "line": 8814,
+      "line": 8905,
       "emitter": "throw SourceError",
       "expression": "\"floor division requires int operands\"",
       "pattern": "floor division requires int operands",
@@ -7440,7 +7484,7 @@
     {
       "id": "DX-F1785ABC4F",
       "source": "src/src/cpp/language.cpp",
-      "line": 8817,
+      "line": 8908,
       "emitter": "throw SourceError",
       "expression": "\"division by zero\"",
       "pattern": "division by zero",
@@ -7451,7 +7495,7 @@
     {
       "id": "DX-86968D36A5",
       "source": "src/src/cpp/language.cpp",
-      "line": 8831,
+      "line": 8922,
       "emitter": "throw SourceError",
       "expression": "\"invalid try handler stack\"",
       "pattern": "invalid try handler stack",
@@ -7462,7 +7506,7 @@
     {
       "id": "DX-6C074129B3",
       "source": "src/src/cpp/language.cpp",
-      "line": 8837,
+      "line": 8928,
       "emitter": "throw SourceError",
       "expression": "\"invalid Error object\"",
       "pattern": "invalid Error object",
@@ -7473,7 +7517,7 @@
     {
       "id": "DX-7ABF4AEB2E",
       "source": "src/src/cpp/language.cpp",
-      "line": 8840,
+      "line": 8931,
       "emitter": "throw SourceError",
       "expression": "\"invalid Error message\"",
       "pattern": "invalid Error message",
@@ -7484,7 +7528,7 @@
     {
       "id": "DX-29F6108969",
       "source": "src/src/cpp/language.cpp",
-      "line": 8841,
+      "line": 8932,
       "emitter": "throw SourceError",
       "expression": "* message",
       "pattern": "",
@@ -7495,7 +7539,7 @@
     {
       "id": "DX-7904FE0A14",
       "source": "src/src/cpp/language.cpp",
-      "line": 8918,
+      "line": 9009,
       "emitter": "throw SourceError",
       "expression": "\"bitwise operands must be integers\"",
       "pattern": "bitwise operands must be integers",
@@ -7506,7 +7550,7 @@
     {
       "id": "DX-FD7B765BA3",
       "source": "src/src/cpp/language.cpp",
-      "line": 8928,
+      "line": 9019,
       "emitter": "throw SourceError",
       "expression": "\"bool operands required\"",
       "pattern": "bool operands required",
@@ -7517,7 +7561,7 @@
     {
       "id": "DX-9F971F3B6E",
       "source": "src/src/cpp/language.cpp",
-      "line": 8933,
+      "line": 9024,
       "emitter": "throw SourceError",
       "expression": "\"string operands must have the same type\"",
       "pattern": "string operands must have the same type",
@@ -7528,7 +7572,7 @@
     {
       "id": "DX-E2175A2852",
       "source": "src/src/cpp/language.cpp",
-      "line": 8938,
+      "line": 9029,
       "emitter": "throw SourceError",
       "expression": "\"str value exceeds 512 characters\"",
       "pattern": "str value exceeds 512 characters",
@@ -7539,7 +7583,7 @@
     {
       "id": "DX-8066780805",
       "source": "src/src/cpp/language.cpp",
-      "line": 8961,
+      "line": 9052,
       "emitter": "throw SourceError",
       "expression": "\"unsupported string operation\"",
       "pattern": "unsupported string operation",
@@ -7550,7 +7594,7 @@
     {
       "id": "DX-3E5DCE3049",
       "source": "src/src/cpp/language.cpp",
-      "line": 8967,
+      "line": 9058,
       "emitter": "throw SourceError",
       "expression": "\"unsupported bool operation\"",
       "pattern": "unsupported bool operation",
@@ -7561,7 +7605,7 @@
     {
       "id": "DX-5EB32E9055",
       "source": "src/src/cpp/language.cpp",
-      "line": 9004,
+      "line": 9095,
       "emitter": "throw SourceError",
       "expression": "\"modulo by zero\"",
       "pattern": "modulo by zero",
@@ -7572,7 +7616,7 @@
     {
       "id": "DX-7D3CED28BE",
       "source": "src/src/cpp/language.cpp",
-      "line": 9027,
+      "line": 9118,
       "emitter": "throw SourceError",
       "expression": "\"unsupported local opcode\"",
       "pattern": "unsupported local opcode",
@@ -7583,7 +7627,7 @@
     {
       "id": "DX-F6F3CE2523",
       "source": "src/src/cpp/language.cpp",
-      "line": 9053,
+      "line": 9144,
       "emitter": "throw SourceError",
       "expression": "\"! operand must be an initialized integer\"",
       "pattern": "! operand must be an initialized integer",
@@ -7594,7 +7638,7 @@
     {
       "id": "DX-52353F5160",
       "source": "src/src/cpp/language.cpp",
-      "line": 9178,
+      "line": 9269,
       "emitter": "throw SourceError",
       "expression": "\"unsupported opcode\"",
       "pattern": "unsupported opcode",
@@ -7605,7 +7649,7 @@
     {
       "id": "DX-869B5B03E8",
       "source": "src/src/cpp/language.cpp",
-      "line": 9222,
+      "line": 9313,
       "emitter": "error",
       "expression": "\"manual instruction exceeds frame stack limit\"",
       "pattern": "manual instruction exceeds frame stack limit",
@@ -7616,7 +7660,7 @@
     {
       "id": "DX-25AF14D05D",
       "source": "src/src/cpp/language.cpp",
-      "line": 9228,
+      "line": 9319,
       "emitter": "throw SourceError",
       "expression": "\"function ended without return\"",
       "pattern": "function ended without return",
@@ -7627,7 +7671,7 @@
     {
       "id": "DX-D7537E62E6",
       "source": "src/src/cpp/language.cpp",
-      "line": 9233,
+      "line": 9324,
       "emitter": "error",
       "expression": "warning . message",
       "pattern": "",
@@ -7638,7 +7682,7 @@
     {
       "id": "DX-94630DFEFF",
       "source": "src/src/cpp/language.cpp",
-      "line": 9297,
+      "line": 9388,
       "emitter": "throw SourceError",
       "expression": "\"file and local imports require compile_file\"",
       "pattern": "file and local imports require compile_file",
@@ -7649,7 +7693,7 @@
     {
       "id": "DX-C83DB8A94D",
       "source": "src/src/cpp/language.cpp",
-      "line": 9305,
+      "line": 9396,
       "emitter": "throw SourceError",
       "expression": "\"external imports require compile_file\"",
       "pattern": "external imports require compile_file",
@@ -7660,7 +7704,7 @@
     {
       "id": "DX-8CB584D869",
       "source": "src/src/cpp/language.cpp",
-      "line": 9370,
+      "line": 9461,
       "emitter": "throw SourceError",
       "expression": "\"invalid symbol array type: \" + text",
       "pattern": "invalid symbol array type:",
@@ -7671,7 +7715,7 @@
     {
       "id": "DX-253AC24313",
       "source": "src/src/cpp/language.cpp",
-      "line": 9418,
+      "line": 9509,
       "emitter": "throw SourceError",
       "expression": "\"invalid hex text in symbol file\"",
       "pattern": "invalid hex text in symbol file",
@@ -7682,7 +7726,7 @@
     {
       "id": "DX-AC869B45A2",
       "source": "src/src/cpp/language.cpp",
-      "line": 9440,
+      "line": 9531,
       "emitter": "throw SourceError",
       "expression": "\"exported global const initializer must be a literal: \" + global . name",
       "pattern": "exported global const initializer must be a literal:",
@@ -7693,7 +7737,7 @@
     {
       "id": "DX-B7F13CAC68",
       "source": "src/src/cpp/language.cpp",
-      "line": 9482,
+      "line": 9573,
       "emitter": "throw SourceError",
       "expression": "\"cannot open symbol file: \" + path . string ( )",
       "pattern": "cannot open symbol file:",
@@ -7704,7 +7748,7 @@
     {
       "id": "DX-BAE45D984E",
       "source": "src/src/cpp/language.cpp",
-      "line": 9493,
+      "line": 9584,
       "emitter": "throw SourceError",
       "expression": "\"invalid symbol line in \" + path . string ( ) + \": \" + line",
       "pattern": "invalid symbol line in  … :",
@@ -7715,7 +7759,7 @@
     {
       "id": "DX-63FA467C0A",
       "source": "src/src/cpp/language.cpp",
-      "line": 9505,
+      "line": 9596,
       "emitter": "throw SourceError",
       "expression": "\"invalid global symbol: \" + fields [ 0 ]",
       "pattern": "invalid global symbol:",
@@ -7726,7 +7770,7 @@
     {
       "id": "DX-F723F8BEA4",
       "source": "src/src/cpp/language.cpp",
-      "line": 9515,
+      "line": 9606,
       "emitter": "throw SourceError",
       "expression": "\"None global requires nullable type: \" + global . name",
       "pattern": "None global requires nullable type:",
@@ -7737,7 +7781,7 @@
     {
       "id": "DX-008853BCBB",
       "source": "src/src/cpp/language.cpp",
-      "line": 9539,
+      "line": 9630,
       "emitter": "throw SourceError",
       "expression": "\"invalid global literal tag: \" + fields [ 0 ]",
       "pattern": "invalid global literal tag:",
@@ -7748,7 +7792,7 @@
     {
       "id": "DX-0373F2D96F",
       "source": "src/src/cpp/language.cpp",
-      "line": 9561,
+      "line": 9652,
       "emitter": "throw SourceError",
       "expression": "\"friend appears before its space symbol: \" + fields [ 0 ]",
       "pattern": "friend appears before its space symbol:",
@@ -7759,7 +7803,7 @@
     {
       "id": "DX-0F040B95E6",
       "source": "src/src/cpp/language.cpp",
-      "line": 9571,
+      "line": 9662,
       "emitter": "throw SourceError",
       "expression": "\"invalid friend method symbol: \" + fields [ 0 ]",
       "pattern": "invalid friend method symbol:",
@@ -7770,7 +7814,7 @@
     {
       "id": "DX-C8E7CB0088",
       "source": "src/src/cpp/language.cpp",
-      "line": 9582,
+      "line": 9673,
       "emitter": "throw SourceError",
       "expression": "\"invalid member symbol name: \" + fields [ 0 ]",
       "pattern": "invalid member symbol name:",
@@ -7781,7 +7825,7 @@
     {
       "id": "DX-E57430ADF8",
       "source": "src/src/cpp/language.cpp",
-      "line": 9590,
+      "line": 9681,
       "emitter": "throw SourceError",
       "expression": "\"member appears before its space symbol: \" + fields [ 0 ]",
       "pattern": "member appears before its space symbol:",
@@ -7792,7 +7836,7 @@
     {
       "id": "DX-7A0BF69E8C",
       "source": "src/src/cpp/language.cpp",
-      "line": 9594,
+      "line": 9685,
       "emitter": "throw SourceError",
       "expression": "\"invalid member metadata: \" + fields [ 0 ]",
       "pattern": "invalid member metadata:",
@@ -7803,7 +7847,7 @@
     {
       "id": "DX-9023D822EB",
       "source": "src/src/cpp/language.cpp",
-      "line": 9619,
+      "line": 9710,
       "emitter": "throw SourceError",
       "expression": "\"missing shorthand symbol: \" + fields [ 0 ]",
       "pattern": "missing shorthand symbol:",
@@ -7814,7 +7858,7 @@
     {
       "id": "DX-C0AB24A099",
       "source": "src/src/cpp/language.cpp",
-      "line": 9641,
+      "line": 9732,
       "emitter": "throw SourceError",
       "expression": "\"invalid method symbol name: \" + fields [ 0 ]",
       "pattern": "invalid method symbol name:",
@@ -7825,7 +7869,7 @@
     {
       "id": "DX-2DEF0C4D32",
       "source": "src/src/cpp/language.cpp",
-      "line": 9649,
+      "line": 9740,
       "emitter": "throw SourceError",
       "expression": "\"invalid @withobj method symbol: \" + fields [ 0 ]",
       "pattern": "invalid @withobj method symbol:",
@@ -7836,7 +7880,7 @@
     {
       "id": "DX-CEDC0F437F",
       "source": "src/src/cpp/language.cpp",
-      "line": 9668,
+      "line": 9759,
       "emitter": "throw SourceError",
       "expression": "\"method appears before its space symbol: \" + fields [ 0 ]",
       "pattern": "method appears before its space symbol:",
@@ -7847,7 +7891,7 @@
     {
       "id": "DX-3E98FF4306",
       "source": "src/src/cpp/language.cpp",
-      "line": 9706,
+      "line": 9797,
       "emitter": "throw SourceError",
       "expression": "\"unsupported C extension type in header: \" + value",
       "pattern": "unsupported C extension type in header:",
@@ -7858,7 +7902,7 @@
     {
       "id": "DX-298D16B7FE",
       "source": "src/src/cpp/language.cpp",
-      "line": 9713,
+      "line": 9804,
       "emitter": "throw SourceError",
       "expression": "\"cannot open C extension header: \" + header . string ( )",
       "pattern": "cannot open C extension header:",
@@ -7869,7 +7913,7 @@
     {
       "id": "DX-9924061E8A",
       "source": "src/src/cpp/language.cpp",
-      "line": 9746,
+      "line": 9837,
       "emitter": "throw SourceError",
       "expression": "\"C extension header contains no AXIOM_C_EXPORT or extern \\\"C\\\" declarations: \" + header . string ( )",
       "pattern": "C extension header contains no AXIOM_C_EXPORT or extern \"C\" declarations:",
@@ -7880,7 +7924,7 @@
     {
       "id": "DX-AD4A4F0925",
       "source": "src/src/cpp/language.cpp",
-      "line": 9765,
+      "line": 9856,
       "emitter": "throw SourceError",
       "expression": "\"cannot open source file: \" + path . string ( )",
       "pattern": "cannot open source file:",
@@ -7891,7 +7935,7 @@
     {
       "id": "DX-06CD794A04",
       "source": "src/src/cpp/language.cpp",
-      "line": 9791,
+      "line": 9882,
       "emitter": "throw SourceError",
       "expression": "\"circular import detected at: \" + key",
       "pattern": "circular import detected at:",
@@ -7902,7 +7946,7 @@
     {
       "id": "DX-4C9E3321E8",
       "source": "src/src/cpp/language.cpp",
-      "line": 9814,
+      "line": 9905,
       "emitter": "throw SourceError",
       "expression": "\"imported library does not begin with export: \" + key",
       "pattern": "imported library does not begin with export:",
@@ -7913,7 +7957,7 @@
     {
       "id": "DX-6492DAFBA9",
       "source": "src/src/cpp/language.cpp",
-      "line": 9851,
+      "line": 9942,
       "emitter": "throw SourceError",
       "expression": "\"linked source file not found: \" + linked . string ( )",
       "pattern": "linked source file not found:",
@@ -7924,7 +7968,7 @@
     {
       "id": "DX-120941CE1E",
       "source": "src/src/cpp/language.cpp",
-      "line": 9871,
+      "line": 9962,
       "emitter": "throw SourceError",
       "expression": "format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )",
       "pattern": "",
@@ -7935,7 +7979,7 @@
     {
       "id": "DX-8C29954F1B",
       "source": "src/src/cpp/language.cpp",
-      "line": 9895,
+      "line": 9986,
       "emitter": "throw SourceError",
       "expression": "\"inline/const library requires source body: \" + body . string ( )",
       "pattern": "inline/const library requires source body:",
@@ -7946,7 +7990,7 @@
     {
       "id": "DX-C62EF2FCD4",
       "source": "src/src/cpp/language.cpp",
-      "line": 9900,
+      "line": 9991,
       "emitter": "throw SourceError",
       "expression": "\"library binary missing beside symbol file: \" + binary . string ( )",
       "pattern": "library binary missing beside symbol file:",
@@ -7957,7 +8001,7 @@
     {
       "id": "DX-73FDEDCE30",
       "source": "src/src/cpp/language.cpp",
-      "line": 9932,
+      "line": 10023,
       "emitter": "throw SourceError",
       "expression": "\"C extension dynamic library missing for import: \" + name",
       "pattern": "C extension dynamic library missing for import:",
@@ -7968,7 +8012,7 @@
     {
       "id": "DX-D8A0500CDA",
       "source": "src/src/cpp/language.cpp",
-      "line": 9935,
+      "line": 10026,
       "emitter": "throw SourceError",
       "expression": "\"C extension header missing for import: \" + name",
       "pattern": "C extension header missing for import:",
@@ -7979,7 +8023,7 @@
     {
       "id": "DX-1C353D6207",
       "source": "src/src/cpp/language.cpp",
-      "line": 9976,
+      "line": 10067,
       "emitter": "throw SourceError",
       "expression": "( item . source = = ImportSource :: standard ? \"standard library not found: \" : item . source = = ImportSource :: local ? \"local library not found: \" : \"library not found: \" ) + name",
       "pattern": "standard library not found:  … local library not found:  … library not found:",
@@ -7990,7 +8034,7 @@
     {
       "id": "DX-69CB3E5568",
       "source": "src/src/cpp/language.cpp",
-      "line": 10130,
+      "line": 10221,
       "emitter": "throw SourceError",
       "expression": "\"library source must begin with export\"",
       "pattern": "library source must begin with export",
@@ -8001,7 +8045,7 @@
     {
       "id": "DX-AC21B0B2FA",
       "source": "src/src/cpp/language.cpp",
-      "line": 10149,
+      "line": 10240,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature parameter count mismatch: \" + function . name",
       "pattern": "assembly signature parameter count mismatch:",
@@ -8012,7 +8056,7 @@
     {
       "id": "DX-D7F66468A9",
       "source": "src/src/cpp/language.cpp",
-      "line": 10161,
+      "line": 10252,
       "emitter": "throw SourceError",
       "expression": "\"invalid assembly function signature\"",
       "pattern": "invalid assembly function signature",
@@ -8023,7 +8067,7 @@
     {
       "id": "DX-06358573DC",
       "source": "src/src/cpp/language.cpp",
-      "line": 10166,
+      "line": 10257,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature does not match .function: \" + function . name",
       "pattern": "assembly signature does not match .function:",
@@ -8034,7 +8078,7 @@
     {
       "id": "DX-CFA2AB61CB",
       "source": "src/src/cpp/language.cpp",
-      "line": 10169,
+      "line": 10260,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires concrete non-void parameters\"",
       "pattern": "assembly export requires concrete non-void parameters",
@@ -8045,7 +8089,7 @@
     {
       "id": "DX-360BC7FA76",
       "source": "src/src/cpp/language.cpp",
-      "line": 10171,
+      "line": 10262,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires a concrete return type\"",
       "pattern": "assembly export requires a concrete return type",
@@ -8056,7 +8100,7 @@
     {
       "id": "DX-B8789E913B",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 56,
+      "line": 108,
       "emitter": "throw std::runtime_error",
       "expression": "message",
       "pattern": "",
@@ -8067,7 +8111,7 @@
     {
       "id": "DX-07D3C1DBA5",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 61,
+      "line": 113,
       "emitter": "require",
       "expression": "\"native allocation is too large\"",
       "pattern": "native allocation is too large",
@@ -8078,7 +8122,7 @@
     {
       "id": "DX-B1ADA69A72",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 63,
+      "line": 115,
       "emitter": "require",
       "expression": "\"native entity allocation limit exceeded\"",
       "pattern": "native entity allocation limit exceeded",
@@ -8089,7 +8133,7 @@
     {
       "id": "DX-DF7597D48C",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 75,
+      "line": 127,
       "emitter": "fprintf",
       "expression": "\"AOT runtime error: %s\\n\"",
       "pattern": "AOT runtime error: %s",
@@ -8100,7 +8144,7 @@
     {
       "id": "DX-9C91517ADC",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 77,
+      "line": 129,
       "emitter": "fputs",
       "expression": "\"AOT runtime error: unknown native failure\\n\"",
       "pattern": "AOT runtime error: unknown native failure",
@@ -8111,7 +8155,7 @@
     {
       "id": "DX-2B84F9BDCA",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 88,
+      "line": 140,
       "emitter": "require",
       "expression": "\"native integer argument required\"",
       "pattern": "native integer argument required",
@@ -8122,7 +8166,7 @@
     {
       "id": "DX-0792B4E7CF",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 93,
+      "line": 145,
       "emitter": "require",
       "expression": "\"int value out of range\"",
       "pattern": "int value out of range",
@@ -8133,7 +8177,7 @@
     {
       "id": "DX-64358F32A7",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 105,
+      "line": 157,
       "emitter": "require",
       "expression": "\"native str is null\"",
       "pattern": "native str is null",
@@ -8144,7 +8188,7 @@
     {
       "id": "DX-009163403C",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 106,
+      "line": 158,
       "emitter": "require",
       "expression": "\"native string length is invalid\"",
       "pattern": "native string length is invalid",
@@ -8155,7 +8199,7 @@
     {
       "id": "DX-0F07876651",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 111,
+      "line": 163,
       "emitter": "require",
       "expression": "\"native str argument required\"",
       "pattern": "native str argument required",
@@ -8166,7 +8210,7 @@
     {
       "id": "DX-46A9659D38",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 116,
+      "line": 168,
       "emitter": "require",
       "expression": "\"native object argument required\"",
       "pattern": "native object argument required",
@@ -8177,7 +8221,7 @@
     {
       "id": "DX-99DC829BD2",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 127,
+      "line": 179,
       "emitter": "require",
       "expression": "\"native string/file object is uninitialized\"",
       "pattern": "native string/file object is uninitialized",
@@ -8188,7 +8232,7 @@
     {
       "id": "DX-F200A4A1EC",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 133,
+      "line": 185,
       "emitter": "require",
       "expression": "\"str value exceeds 512 bytes\"",
       "pattern": "str value exceeds 512 bytes",
@@ -8199,7 +8243,7 @@
     {
       "id": "DX-F0802D2B35",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 134,
+      "line": 186,
       "emitter": "require",
       "expression": "\"native string is too large\"",
       "pattern": "native string is too large",
@@ -8210,7 +8254,7 @@
     {
       "id": "DX-64115C4B9A",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 151,
+      "line": 203,
       "emitter": "require",
       "expression": "\"native List argument required\"",
       "pattern": "native List argument required",
@@ -8221,7 +8265,7 @@
     {
       "id": "DX-0E5E206F97",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 154,
+      "line": 206,
       "emitter": "require",
       "expression": "\"invalid native List size/capacity\"",
       "pattern": "invalid native List size/capacity",
@@ -8232,7 +8276,7 @@
     {
       "id": "DX-0DF50AAB84",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 156,
+      "line": 208,
       "emitter": "require",
       "expression": "\"native List storage is null\"",
       "pattern": "native List storage is null",
@@ -8243,7 +8287,7 @@
     {
       "id": "DX-2528CB665C",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 161,
+      "line": 213,
       "emitter": "require",
       "expression": "\"native List capacity exceeded\"",
       "pattern": "native List capacity exceeded",
@@ -8254,7 +8298,7 @@
     {
       "id": "DX-04AFA0A11A",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 175,
+      "line": 227,
       "emitter": "require",
       "expression": "\"file path is empty or contains NUL\"",
       "pattern": "file path is empty or contains NUL",
@@ -8265,7 +8309,7 @@
     {
       "id": "DX-934DF18E71",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 182,
+      "line": 234,
       "emitter": "require",
       "expression": "\"cannot read file\"",
       "pattern": "cannot read file",
@@ -8276,7 +8320,7 @@
     {
       "id": "DX-CA5D251B49",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 186,
+      "line": 238,
       "emitter": "require",
       "expression": "\"file exceeds native allocation limit\"",
       "pattern": "file exceeds native allocation limit",
@@ -8287,7 +8331,7 @@
     {
       "id": "DX-52366D2B84",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 190,
+      "line": 242,
       "emitter": "require",
       "expression": "\"file read failed\"",
       "pattern": "file read failed",
@@ -8298,7 +8342,7 @@
     {
       "id": "DX-F50822D6E3",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 200,
+      "line": 252,
       "emitter": "require",
       "expression": "\"byte value out of range\"",
       "pattern": "byte value out of range",
@@ -8309,7 +8353,7 @@
     {
       "id": "DX-9EB4F41B97",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 208,
+      "line": 260,
       "emitter": "require",
       "expression": "\"cannot write file\"",
       "pattern": "cannot write file",
@@ -8320,7 +8364,7 @@
     {
       "id": "DX-C09509BF48",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 211,
+      "line": 263,
       "emitter": "require",
       "expression": "\"file write failed\"",
       "pattern": "file write failed",
@@ -8331,7 +8375,7 @@
     {
       "id": "DX-AB274604D0",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 251,
+      "line": 303,
       "emitter": "throw std::runtime_error",
       "expression": "\"unsupported native conversion source\"",
       "pattern": "unsupported native conversion source",
@@ -8342,7 +8386,7 @@
     {
       "id": "DX-BADA9E78EA",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 277,
+      "line": 329,
       "emitter": "require",
       "expression": "\"cannot read process arguments\"",
       "pattern": "cannot read process arguments",
@@ -8353,7 +8397,7 @@
     {
       "id": "DX-03B3BB1645",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 290,
+      "line": 342,
       "emitter": "require",
       "expression": "\"invalid UTF-16 process argument\"",
       "pattern": "invalid UTF-16 process argument",
@@ -8364,7 +8408,7 @@
     {
       "id": "DX-01EC61D0C4",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 292,
+      "line": 344,
       "emitter": "require",
       "expression": "\"cannot convert process argument\"",
       "pattern": "cannot convert process argument",
@@ -8375,7 +8419,7 @@
     {
       "id": "DX-F514282FAB",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 306,
+      "line": 358,
       "emitter": "require",
       "expression": "\"cannot read process arguments from /proc/self/cmdline\"",
       "pattern": "cannot read process arguments from /proc/self/cmdline",
@@ -8386,7 +8430,7 @@
     {
       "id": "DX-BC1B3AD705",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 343,
+      "line": 395,
       "emitter": "require",
       "expression": "\"import() requires a non-empty library path without NUL bytes\"",
       "pattern": "import() requires a non-empty library path without NUL bytes",
@@ -8397,7 +8441,7 @@
     {
       "id": "DX-2815EB9D50",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 351,
+      "line": 403,
       "emitter": "require",
       "expression": "\"import() alias must be an identifier\"",
       "pattern": "import() alias must be an identifier",
@@ -8408,7 +8452,7 @@
     {
       "id": "DX-0976CA6034",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 384,
+      "line": 436,
       "emitter": "require",
       "expression": "\"dynamic import alias is already bound to another library: \" + alias",
       "pattern": "dynamic import alias is already bound to another library:",
@@ -8419,7 +8463,7 @@
     {
       "id": "DX-3A0986683E",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 388,
+      "line": 440,
       "emitter": "require",
       "expression": "\"native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first\"",
       "pattern": "native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first",
@@ -8430,7 +8474,7 @@
     {
       "id": "DX-FEB783A1C4",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 391,
+      "line": 443,
       "emitter": "require",
       "expression": "\"dynamic library not found: \" + path . string ( )",
       "pattern": "dynamic library not found:",
@@ -8441,7 +8485,7 @@
     {
       "id": "DX-1976B0A435",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 399,
+      "line": 451,
       "emitter": "require",
       "expression": "\"cannot load dynamic library: \" + path . string ( )",
       "pattern": "cannot load dynamic library:",
@@ -8452,7 +8496,7 @@
     {
       "id": "DX-9129EB30EB",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 411,
+      "line": 463,
       "emitter": "require",
       "expression": "\"dynamic bool argument required\"",
       "pattern": "dynamic bool argument required",
@@ -8463,7 +8507,7 @@
     {
       "id": "DX-7408D20652",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 429,
+      "line": 481,
       "emitter": "require",
       "expression": "\"dynamic function returned a null str pointer\"",
       "pattern": "dynamic function returned a null str pointer",
@@ -8474,7 +8518,7 @@
     {
       "id": "DX-8EC38B4F8A",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 433,
+      "line": 485,
       "emitter": "require",
       "expression": "\"dynamic str result exceeds 512 bytes\"",
       "pattern": "dynamic str result exceeds 512 bytes",
@@ -8485,7 +8529,7 @@
     {
       "id": "DX-095FB6BFE1",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 464,
+      "line": 516,
       "emitter": "throw std::runtime_error",
       "expression": "\"invalid dynamic native signature\"",
       "pattern": "invalid dynamic native signature",
@@ -8496,7 +8540,7 @@
     {
       "id": "DX-98FABC1A23",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 487,
+      "line": 539,
       "emitter": "require",
       "expression": "\"invalid dynamic native signature\"",
       "pattern": "invalid dynamic native signature",
@@ -8507,7 +8551,7 @@
     {
       "id": "DX-5169566CFE",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 497,
+      "line": 549,
       "emitter": "require",
       "expression": "\"dynamic shorthand symbol is not exported: \" + symbol",
       "pattern": "dynamic shorthand symbol is not exported:",
@@ -8518,7 +8562,7 @@
     {
       "id": "DX-C8855C67DD",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 516,
+      "line": 568,
       "emitter": "throw std::runtime_error",
       "expression": "\"invalid dynamic native result signature\"",
       "pattern": "invalid dynamic native result signature",
@@ -8529,7 +8573,7 @@
     {
       "id": "DX-628C49A11E",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 524,
+      "line": 576,
       "emitter": "require",
       "expression": "\"string index out of bounds\"",
       "pattern": "string index out of bounds",
@@ -8540,7 +8584,7 @@
     {
       "id": "DX-F92E7A5016",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 545,
+      "line": 597,
       "emitter": "require",
       "expression": "\"file object has no path storage\"",
       "pattern": "file object has no path storage",
@@ -8551,7 +8595,7 @@
     {
       "id": "DX-97CEDB39AB",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 548,
+      "line": 600,
       "emitter": "require",
       "expression": "\"cannot initialize file\"",
       "pattern": "cannot initialize file",
@@ -8562,7 +8606,7 @@
     {
       "id": "DX-5505949396",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 613,
+      "line": 665,
       "emitter": "require",
       "expression": "\"output failed\"",
       "pattern": "output failed",
@@ -8573,7 +8617,7 @@
     {
       "id": "DX-D72E529AB8",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 624,
+      "line": 676,
       "emitter": "require",
       "expression": "\"input failed\"",
       "pattern": "input failed",
@@ -8584,7 +8628,7 @@
     {
       "id": "DX-C7673F5ADC",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 894,
+      "line": 946,
       "emitter": "require",
       "expression": "\"string.cut separator must contain exactly one character\"",
       "pattern": "string.cut separator must contain exactly one character",
@@ -8595,7 +8639,7 @@
     {
       "id": "DX-13BE0211EE",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 970,
+      "line": 1022,
       "emitter": "require",
       "expression": "\"string.bytes exceeds List<byte> capacity of 65536\"",
       "pattern": "string.bytes exceeds List<byte> capacity of 65536",
@@ -8606,7 +8650,7 @@
     {
       "id": "DX-DE6C02C687",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 988,
+      "line": 1040,
       "emitter": "require",
       "expression": "\"binary float argument required\"",
       "pattern": "binary float argument required",
@@ -8617,7 +8661,7 @@
     {
       "id": "DX-10AC484248",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 992,
+      "line": 1044,
       "emitter": "require",
       "expression": "\"binary bool must be 0 or 1\"",
       "pattern": "binary bool must be 0 or 1",
@@ -8628,7 +8672,7 @@
     {
       "id": "DX-B370A5F306",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 998,
+      "line": 1050,
       "emitter": "require",
       "expression": "\"byte value outside 0..255\"",
       "pattern": "byte value outside 0..255",
@@ -8639,7 +8683,7 @@
     {
       "id": "DX-751EC2BC93",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 1100,
+      "line": 1152,
       "emitter": "require",
       "expression": "\"bool argument required\"",
       "pattern": "bool argument required",
@@ -8650,7 +8694,7 @@
     {
       "id": "DX-95D37FA7D5",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 1215,
+      "line": 1267,
       "emitter": "fputs",
       "expression": "\"NullReferenceException: cannot use None as a value\\n\"",
       "pattern": "NullReferenceException: cannot use None as a value",
@@ -8661,7 +8705,7 @@
     {
       "id": "DX-8B3666A967",
       "source": "src/src/cpp/native_stdlib.cpp",
-      "line": 1232,
+      "line": 1325,
       "emitter": "require",
       "expression": "\"native string object has no text member\"",
       "pattern": "native string object has no text member",

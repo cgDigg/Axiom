@@ -21,6 +21,58 @@
 #include <type_traits>
 #include <vector>
 #include <unordered_map>
+
+namespace {
+struct ManagedHeap {
+    struct Block {
+        std::unique_ptr<std::uint64_t[]> words;
+        std::size_t count;
+        bool marked{};
+    };
+
+    std::uintptr_t stack_end{};
+    const std::uint64_t *statics{};
+    std::size_t static_count{}, bytes{}, threshold{65536};
+    std::unordered_map<std::uintptr_t, Block> blocks;
+
+    void collect(std::uintptr_t stack_start) {
+        std::vector<Block *> work;
+        auto mark = [&](std::uint64_t word) {
+            const auto found = blocks.find(word);
+            if (found != blocks.end() && !found->second.marked) {
+                found->second.marked = true;
+                work.push_back(&found->second);
+            }
+        };
+        for (auto address = stack_start; address < stack_end; address += sizeof(std::uint64_t)) {
+            std::uint64_t word{};
+            std::memcpy(&word, reinterpret_cast<const void *>(address), sizeof(word));
+            mark(word);
+        }
+        for (std::size_t index = 0; index < static_count; ++index)
+            mark(statics[index]);
+        while (!work.empty()) {
+            const auto *block = work.back();
+            work.pop_back();
+            for (std::size_t index = 0; index < block->count; ++index)
+                mark(block->words[index]);
+        }
+        std::erase_if(blocks, [&](auto &entry) {
+            if (entry.second.marked)
+                return false;
+            bytes -= entry.second.count * sizeof(std::uint64_t);
+            return true;
+        });
+        for (auto &[address, block] : blocks) {
+            (void)address;
+            block.marked = false;
+        }
+        threshold = std::max<std::size_t>(65536, bytes > SIZE_MAX / 2 ? SIZE_MAX : bytes * 2);
+    }
+};
+
+thread_local std::unique_ptr<ManagedHeap> managed_heap;
+} // namespace
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
@@ -1214,6 +1266,47 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_compare(const Argument *args)
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_null_reference(const Argument *) noexcept {
     std::fputs("NullReferenceException: cannot use None as a value\n", stderr);
     std::exit(EXIT_FAILURE);
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_gc_begin(const Argument *args) noexcept {
+    try {
+        if (managed_heap)
+            return 0;
+        auto heap = std::make_unique<ManagedHeap>();
+        heap->stack_end = args[0].value;
+        heap->statics = reinterpret_cast<const std::uint64_t *>(args[1].value);
+        heap->static_count = args[2].value;
+        managed_heap = std::move(heap);
+        return 1;
+    } catch (...) {
+        return 0;
+    }
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_gc_allocate(const Argument *args) noexcept {
+    try {
+        if (!managed_heap)
+            return 0;
+        auto &heap = *managed_heap;
+        const auto size = args[0].value;
+        if (size == 0 || size > 1048576)
+            return 0;
+        if (heap.bytes >= heap.threshold)
+            heap.collect(args[1].value);
+        const auto count = static_cast<std::size_t>((size + 7) / 8);
+        auto words = std::make_unique<std::uint64_t[]>(count);
+        const auto address = reinterpret_cast<std::uintptr_t>(words.get());
+        heap.blocks.emplace(address, ManagedHeap::Block{std::move(words), count});
+        heap.bytes += count * sizeof(std::uint64_t);
+        return address;
+    } catch (...) {
+        return 0;
+    }
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_gc_end(const Argument *) noexcept {
+    managed_heap.reset();
+    return 0;
 }
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_string_at(const Argument *args) noexcept {

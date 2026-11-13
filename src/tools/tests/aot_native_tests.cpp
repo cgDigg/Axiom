@@ -327,6 +327,53 @@ int main(int argc, char **argv) {
         const auto expected = std::get<std::int64_t>(vm.call("main"));
         require(expected == 44, "fixture calculation is incorrect");
         const auto artifacts = axiom::generate_aot(program);
+        const auto managed = axiom::compile_source(R"(
+            class Node {
+                value payload:public int;
+                func init:void(n:int){self.payload=n;}
+            }
+            func make:Node(n:int){value node:gc Node=Node(n);return node;}
+            func main:int(){
+                value keep:Node=make(42);
+                value i:int=0;
+                while i<60000;{
+                    value scratch:gc Node=make(i);
+                    i++;
+                }
+                return keep.payload;
+            }
+        )");
+        require(managed.minor == 10 &&
+                    (managed.flags & axiom::bytecode::managed_heap_flag),
+                "gc metadata did not request AXBIN 1.10");
+        axiom::VirtualMachine managed_vm(managed);
+        require(std::get<std::int64_t>(managed_vm.call("main")) == 42,
+                "managed object did not survive return and allocation pressure");
+        require(axiom::generate_aot(managed).assembly.find("axiom_native_gc_allocate") !=
+                    std::string::npos,
+                "native AOT did not emit managed allocation");
+        const auto cyclic = axiom::compile_source(R"(
+            class Node {
+                value next:public Node;
+                func init:void(){}
+            }
+            func cycle:Node(){
+                value node:gc Node=Node();
+                node.next=node;
+                return node;
+            }
+            func main:int(){
+                value i:int=0;
+                while i<300;{cycle();i++;}
+                return 42;
+            }
+        )");
+        axiom::VirtualMachine cycle_vm(cyclic);
+        std::weak_ptr<axiom::ObjectValue> abandoned =
+            std::get<std::shared_ptr<axiom::ObjectValue>>(cycle_vm.call("cycle"));
+        require(!abandoned.expired(), "cycle fixture was not retained by its self reference");
+        require(std::get<std::int64_t>(cycle_vm.call("main")) == 42 && abandoned.expired(),
+                "VM collector did not reclaim an unreachable cycle");
         {
             const auto loop = axiom::generate_aot(axiom::compile_source(R"(
                 func main:int(){
@@ -524,6 +571,11 @@ int main(int argc, char **argv) {
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "native executable exit result disagrees with VM");
+                const auto managed_binary = directory / "managed.axbin";
+                axiom::bytecode::write_file(managed, managed_binary);
+                axiom::build_aot(managed_binary, assembly, object, executable, tools);
+                require(execute(executable) == 42,
+                        "native GC lost a reachable object or failed to reclaim allocations");
                 axiom::build_aot(binary, assembly, object, executable, tools, false, true);
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "-O changed valid native arithmetic");

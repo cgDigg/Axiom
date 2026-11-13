@@ -1868,6 +1868,7 @@ StmtPtr Parser::statement() {
         s->name = identifier();
         expect(":");
         s->constant = prefix_const || accept("const");
+        s->managed = accept("gc");
         s->type = type();
         if (accept("="))
             s->initializer = expression();
@@ -2480,6 +2481,7 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete) {
         node->name = variable->name;
         node->type = substitute_generic(variable->type, concrete);
         node->constant = variable->constant;
+        node->managed = variable->managed;
         node->initializer = clone_expression(variable->initializer.get(), &concrete);
         result = std::move(node);
     } else if (auto *assembly = dynamic_cast<const AsmStmt *>(&source)) {
@@ -4876,6 +4878,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             !spaces.at(cast_21->type.name)->enumeration)
                             throw SourceError("non-type space cannot be used as a value type: " +
                                               cast_21->type.name);
+                        if (cast_21->managed &&
+                            !(cast_21->type.is_array() || cast_21->type.is_list() ||
+                              (cast_21->type.is_custom() &&
+                               !spaces.at(cast_21->type.name)->non_type)))
+                            throw SourceError("gc requires a class, array or List variable");
                         if (cast_21->type.is_handle() &&
                             (!cast_21->initializer ||
                              !dynamic_cast<HandleExpr *>(cast_21->initializer.get())))
@@ -7128,6 +7135,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 } debug_scope{out, inline_stack.empty() ? f : *inline_stack.back(), *s,
                               static_cast<std::uint32_t>(out.code.size()), debug_depth};
                 if (auto *variable = dynamic_cast<VariableStmt *>(s.get())) {
+                    if (variable->managed)
+                        out.flags |= bytecode::managed_heap_flag;
                     const auto found = locals.find(variable->name);
                     const auto slot = found == locals.end()
                                           ? static_cast<std::uint32_t>(locals.size())
@@ -7461,6 +7470,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             return name.starts_with("__axiom_nullable_");
         }))
         out.minor = 9;
+    if (out.flags & bytecode::managed_heap_flag)
+        out.minor = 10;
     const bool debug_requested =
         !out.debug_records.empty() ||
         std::any_of(units.begin(), units.end(), [](const FunctionAst *fn) {
@@ -7821,6 +7832,7 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
     for (auto &item : libraries) {
         auto &library = item.program;
         program_.minor = std::max(program_.minor, library.minor);
+        program_.flags |= library.flags & bytecode::managed_heap_flag;
         const auto string_offset = static_cast<std::uint32_t>(program_.strings.size());
         const auto constant_offset = static_cast<std::uint32_t>(program_.constants.size());
         const auto function_offset = static_cast<std::uint32_t>(program_.functions.size());
@@ -7947,7 +7959,86 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
     native_libraries.handles.clear();
 }
 
+template<class T> std::shared_ptr<T> VirtualMachine::allocate_value() {
+    const bool managed = (program_.flags & bytecode::managed_heap_flag) != 0;
+    if (managed && ++allocations_since_collection_ >= 256)
+        collect_cycles();
+    auto object = std::make_shared<T>();
+    if (managed)
+        heap_nodes_.emplace_back(std::weak_ptr<T>{object});
+    return object;
+}
+
+void VirtualMachine::collect_cycles() {
+    allocations_since_collection_ = 0;
+    std::vector<Value> nodes;
+    std::unordered_map<const void *, std::size_t> indices;
+    std::erase_if(heap_nodes_, [&](const HeapNode &weak) {
+        return std::visit([&](const auto &entry) {
+            auto object = entry.lock();
+            if (!object)
+                return true;
+            indices.emplace(object.get(), nodes.size());
+            nodes.emplace_back(std::move(object));
+            return false;
+        }, weak);
+    });
+    auto children = [](Value &value) -> std::vector<Value> & {
+        if (auto *array = std::get_if<std::shared_ptr<ArrayValue>>(&value))
+            return (*array)->elements;
+        return std::get<std::shared_ptr<ObjectValue>>(value)->members;
+    };
+    auto address = [](const Value &value) -> const void * {
+        if (const auto *array = std::get_if<std::shared_ptr<ArrayValue>>(&value))
+            return array->get();
+        if (const auto *object = std::get_if<std::shared_ptr<ObjectValue>>(&value))
+            return object->get();
+        return nullptr;
+    };
+    std::vector<long> external;
+    external.reserve(nodes.size());
+    for (const auto &node : nodes) {
+        if (const auto *array = std::get_if<std::shared_ptr<ArrayValue>>(&node))
+            external.push_back(array->use_count() - 1);
+        else
+            external.push_back(std::get<std::shared_ptr<ObjectValue>>(node).use_count() - 1);
+    }
+    for (auto &node : nodes)
+        for (const auto &child : children(node))
+            if (const auto found = indices.find(address(child)); found != indices.end())
+                --external[found->second];
+    std::vector<bool> marked(nodes.size());
+    std::vector<std::size_t> work;
+    auto mark = [&](std::size_t index) {
+        if (!marked[index]) {
+            marked[index] = true;
+            work.push_back(index);
+        }
+    };
+    for (std::size_t index = 0; index < nodes.size(); ++index)
+        if (external[index] > 0)
+            mark(index);
+    while (!work.empty()) {
+        const auto index = work.back();
+        work.pop_back();
+        for (const auto &child : children(nodes[index]))
+            if (const auto found = indices.find(address(child)); found != indices.end())
+                mark(found->second);
+    }
+    for (std::size_t index = 0; index < nodes.size(); ++index)
+        if (!marked[index])
+            children(nodes[index]).clear();
+}
+
 VirtualMachine::~VirtualMachine() {
+    statics_.clear();
+    if (!heap_nodes_.empty()) {
+        try {
+            collect_cycles();
+        } catch (const std::bad_alloc &) {
+            // Destruction must not throw if the collector cannot allocate scratch space.
+        }
+    }
     for (auto handle : c_libraries_)
         if (handle) {
 #ifdef _WIN32
@@ -8119,8 +8210,8 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
             throw SourceError("string object required");
         return result->native_state;
     };
-    auto make_string = [](std::string value) -> Value {
-        auto result = std::make_shared<ObjectValue>();
+    auto make_string = [this](std::string value) -> Value {
+        auto result = allocate_value<ObjectValue>();
         result->type_name = "string";
         result->native_state = std::move(value);
         return result;
@@ -8174,7 +8265,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
                     data = {static_cast<std::uint64_t>(value)};
                 } else
                     data = detail::encode_text(std::get<std::string>(args.at(0)), 512);
-                auto result = std::make_shared<ArrayValue>();
+                auto result = allocate_value<ArrayValue>();
                 for (auto byte : data)
                     result->elements.emplace_back(static_cast<std::int64_t>(byte));
                 return result;
@@ -8212,7 +8303,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         const auto &value = text(args.at(0));
         if (value.size() > 65536)
             throw SourceError("string.bytes exceeds List<byte> capacity of 65536");
-        auto bytes = std::make_shared<ArrayValue>();
+        auto bytes = allocate_value<ArrayValue>();
         bytes->elements.reserve(value.size());
         for (const unsigned char byte : value)
             bytes->elements.emplace_back(static_cast<std::int64_t>(byte));
@@ -8280,7 +8371,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
     }
     if (name == "file.bread") {
         std::ifstream stream(file_path(args.at(0)), std::ios::binary);
-        auto result = std::make_shared<ArrayValue>();
+        auto result = allocate_value<ArrayValue>();
         for (char value; stream.get(value);)
             result->elements.emplace_back(
                 static_cast<std::int64_t>(static_cast<unsigned char>(value)));
@@ -8348,7 +8439,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
             throw SourceError("string.cut separator must contain exactly one character");
         }
 
-        auto result = std::make_shared<ArrayValue>();
+        auto result = allocate_value<ArrayValue>();
         std::size_t begin{};
         for (;;) {
             const auto match = detail::runtime_find_character(value, separator, begin);
@@ -8362,7 +8453,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         return result;
     }
     if (name == "os.argv") {
-        auto result = std::make_shared<ArrayValue>();
+        auto result = allocate_value<ArrayValue>();
         for (const auto &argument : process_arguments_)
             result->elements.emplace_back(argument);
         return result;
@@ -8652,7 +8743,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 (void)pop();
                 break;
             case bytecode::OpCode::make_array: {
-                auto result = std::make_shared<ArrayValue>();
+                auto result = allocate_value<ArrayValue>();
                 result->elements.resize(i.a);
                 for (std::size_t n = i.a; n-- > 0;)
                     result->elements[n] = pop();
@@ -8666,7 +8757,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     object && *object && (*object)->type_name == "string") {
                     if (index >= (*object)->native_state.size())
                         throw SourceError("string index out of bounds");
-                    auto result = std::make_shared<ObjectValue>();
+                    auto result = allocate_value<ObjectValue>();
                     result->type_name = "string";
                     result->native_state = std::string(1, (*object)->native_state[index]);
                     stack.push_back(std::move(result));
@@ -8712,7 +8803,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 break;
             }
             case bytecode::OpCode::new_object: {
-                auto object = std::make_shared<ObjectValue>();
+                auto object = allocate_value<ObjectValue>();
                 object->type_name = program_.strings.at(i.a);
                 object->members.resize(i.b);
                 if ((i.flags & bytecode::object_ancestry_flag) != 0) {
@@ -8726,7 +8817,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 break;
             }
             case bytecode::OpCode::make_container: {
-                auto object = std::make_shared<ObjectValue>();
+                auto object = allocate_value<ObjectValue>();
                 object->type_name = "container";
                 object->native_state = program_.strings.at(i.a);
                 object->members.push_back(pop());
@@ -8744,7 +8835,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 auto object = object_of(pop());
                 if (i.a == 1 && object->type_name.starts_with("__axiom_nullable_") &&
                     object->members.size() == 2 && !std::get<bool>(object->members.front())) {
-                    auto error = std::make_shared<ObjectValue>();
+                    auto error = allocate_value<ObjectValue>();
                     error->type_name = "NullReferenceException";
                     error->base_types.push_back("Error");
                     error->members.emplace_back(std::string("cannot use None as a value"));

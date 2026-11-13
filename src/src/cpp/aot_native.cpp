@@ -862,6 +862,7 @@ class Emitter {
     std::ostringstream text;
     bool masm{configured_assembly_syntax() == AssemblySyntax::masm};
     bool unchecked_integer{};
+    bool managed_heap{};
     std::vector<int> local_registers;
 
     void line(const std::string &value) {
@@ -1192,6 +1193,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
     output.line("push rbp");
     output.line("mov rbp, rsp");
     output.line("sub rsp, " + std::to_string(frame_size));
+    if (output.managed_heap) {
+        for (std::size_t offset = 0; offset < frame_size; offset += 8)
+            output.line("mov " + output.pointer("[rsp+" + std::to_string(offset) + "]") + ", 0");
+    }
     for (std::size_t n = 0; n < allocation.registers; ++n)
         output.line("mov " + output.memory(depth_slot + 1 + n) + ", " + saved[n]);
     for (std::size_t n = 0; n < allocation.slots.size(); ++n)
@@ -1338,7 +1343,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             switch (op) {
             case OpCode::nop:
             case OpCode::pop:
+                break;
             case OpCode::free_local:
+                if (output.managed_heap)
+                    output.line("mov " + output.memory(instruction.a) + ", 0");
                 break;
             case OpCode::function_ref:
                 output.line("lea rax, [" + std::string(output.masm ? "" : "rip+") +
@@ -1504,6 +1512,8 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 output.line("inc r10");
                 output.line("jmp " + loop);
                 output.label(loop + "_done");
+                if (output.managed_heap)
+                    output.line("mov " + output.pointer("[rdx+rcx*8]") + ", 0");
                 output.line("mov rax, rcx");
                 store(temporary(size - 2));
                 break;
@@ -1827,17 +1837,29 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
 void emit_object_helpers(Emitter &output) {
     const auto relative = std::string(output.masm ? "" : "rip+");
     output.begin("axiom_native_allocate");
-    output.line("mov rcx, rax");
-    output.line("lock xadd " + output.pointer("[" + relative + "axiom_arena_used]") + ", rax");
-    output.line("mov rdx, 1048576");
-    output.line("sub rdx, rcx");
-    output.line("jc axiom_native_trap");
-    output.line("cmp rax, rdx");
-    output.line("ja axiom_native_trap");
-    output.line("lea r11, [" + relative + "axiom_object_arena]");
-    output.line("add rax, r11");
-    output.line("ret");
-    output.end("axiom_native_allocate");
+    if (output.managed_heap) {
+        output.line("mov r11, rsp");
+        output.line("sub rsp, " + std::to_string(shadow_space() + 40));
+        native_call(output, "axiom_native_gc_allocate", {{"rax", Kind::integer},
+                                                        {"r11", Kind::integer}});
+        output.line("add rsp, " + std::to_string(shadow_space() + 40));
+        output.line("test rax, rax");
+        output.line("jz axiom_native_trap");
+        output.line("ret");
+        output.end("axiom_native_allocate");
+    } else {
+        output.line("mov rcx, rax");
+        output.line("lock xadd " + output.pointer("[" + relative + "axiom_arena_used]") + ", rax");
+        output.line("mov rdx, 1048576");
+        output.line("sub rdx, rcx");
+        output.line("jc axiom_native_trap");
+        output.line("cmp rax, rdx");
+        output.line("ja axiom_native_trap");
+        output.line("lea r11, [" + relative + "axiom_object_arena]");
+        output.line("add rax, r11");
+        output.line("ret");
+        output.end("axiom_native_allocate");
+    }
 
     output.begin("axiom_native_copy_str");
     output.line("test rax, rax");
@@ -2084,6 +2106,9 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
     throw SourceError("native AOT currently requires an x86-64 compiler target");
 #endif
     auto program = input;
+    const bool managed_heap = (program.flags & bytecode::managed_heap_flag) != 0;
+    if (managed_heap && (library_mode || !program.dependencies.empty()))
+        throw SourceError("native gc requires a standalone executable without external libraries");
     std::map<std::size_t, std::vector<std::size_t>> dynamic_functions;
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         const auto &function = program.functions[index];
@@ -2324,7 +2349,15 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
             }
         }
     }
+    if (managed_heap && !runtime_imports.empty())
+        throw SourceError("native gc does not support calls into the native standard library");
+    if (managed_heap) {
+        runtime_imports.insert("axiom_native_gc_begin");
+        runtime_imports.insert("axiom_native_gc_allocate");
+        runtime_imports.insert("axiom_native_gc_end");
+    }
     Emitter output;
+    output.managed_heap = managed_heap;
     output.masm = syntax.value_or(configured_assembly_syntax()) == AssemblySyntax::masm;
     output.unchecked_integer = unchecked_integer;
     output.comment(std::string("axiom-aot-syntax: ") + (output.masm ? "masm" : "gas"));
@@ -2374,7 +2407,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
     output.text << (output.masm ? "ALIGN 8\n" : ".balign 8\n");
     output.label("axiom_empty_str");
     output.line(output.masm ? "DQ 0" : ".quad 0");
-    if (object_runtime) {
+    if (object_runtime && !managed_heap) {
         if (output.masm) {
             output.text << ".data?\nALIGN 8\naxiom_arena_used DQ ?\n"
                            "axiom_object_arena BYTE 1048576 DUP(?)\n";
@@ -2389,6 +2422,12 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
         }
     }
     output.text << ".data\n";
+    if (managed_heap) {
+        output.text << (output.masm ? "ALIGN 8\n" : ".balign 8\n");
+        output.label("axiom_gc_statics");
+        if (!static_count)
+            output.line(output.masm ? "DQ 0" : ".quad 0");
+    }
     for (std::size_t index = 0; index < static_count; ++index) {
         if (output.masm) {
             output.text << "axiom_static_" << index << " DQ 0\n";
@@ -2472,39 +2511,82 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
                  program.functions[program.entry_function].code_offset,
                  "executable main must take no parameters and return int or void");
         }
+        if (managed_heap) {
 #if defined(_WIN32)
-        output.line("sub rsp, 40");
-        output.line("xor r10d, r10d");
-        output.line("call " + fn_label(program.entry_function));
-        if (cpp_entry) {
-            output.line("add rsp, 40");
-        } else {
-            output.line("mov ecx, eax");
-            output.line("call ExitProcess");
-        }
-#elif defined(__APPLE__)
-        output.line(cpp_entry ? "sub rsp, 8" : "and rsp, -16");
-        output.line("xor r10d, r10d");
-        output.line("call " + fn_label(program.entry_function));
-        if (cpp_entry) {
-            output.line("add rsp, 8");
-        } else {
-            output.line("mov rdi, rax");
-            output.line("mov eax, 33554433");
-            output.line("syscall");
-        }
+            output.line("sub rsp, 88");
 #else
-        output.line(cpp_entry ? "sub rsp, 8" : "and rsp, -16");
-        output.line("xor r10d, r10d");
-        output.line("call " + fn_label(program.entry_function));
-        if (cpp_entry) {
-            output.line("add rsp, 8");
-        } else {
-            output.line("mov rdi, rax");
-            output.line("mov eax, 60");
-            output.line("syscall");
-        }
+            if (!cpp_entry)
+                output.line("and rsp, -16");
+            output.line(cpp_entry ? "sub rsp, 56" : "sub rsp, 48");
 #endif
+            output.line("mov r11, rsp");
+            output.line("lea r10, [" + std::string(output.masm ? "" : "rip+") + "axiom_gc_statics]");
+            native_call(output, "axiom_native_gc_begin",
+                        {{"r11", Kind::integer}, {"r10", Kind::integer},
+                         {std::to_string(static_count), Kind::integer}});
+            output.line("test rax, rax");
+            output.line("jz axiom_native_trap");
+            output.line("xor r10d, r10d");
+            output.line("call " + fn_label(program.entry_function));
+            const auto result_slot = output.pointer("[rsp+" + std::to_string(shadow_space()) + "]");
+            output.line("mov " + result_slot + ", rax");
+            native_call(output, "axiom_native_gc_end", {});
+            output.line("mov rax, " + result_slot);
+#if defined(_WIN32)
+            if (cpp_entry)
+                output.line("add rsp, 88");
+            else {
+                output.line("mov ecx, eax");
+                output.line("call ExitProcess");
+            }
+#else
+            if (cpp_entry)
+                output.line("add rsp, 56");
+            else {
+                output.line("mov rdi, rax");
+#if defined(__APPLE__)
+                output.line("mov eax, 33554433");
+#else
+                output.line("mov eax, 60");
+#endif
+                output.line("syscall");
+            }
+#endif
+        } else {
+#if defined(_WIN32)
+            output.line("sub rsp, 40");
+            output.line("xor r10d, r10d");
+            output.line("call " + fn_label(program.entry_function));
+            if (cpp_entry) {
+                output.line("add rsp, 40");
+            } else {
+                output.line("mov ecx, eax");
+                output.line("call ExitProcess");
+            }
+#elif defined(__APPLE__)
+            output.line(cpp_entry ? "sub rsp, 8" : "and rsp, -16");
+            output.line("xor r10d, r10d");
+            output.line("call " + fn_label(program.entry_function));
+            if (cpp_entry) {
+                output.line("add rsp, 8");
+            } else {
+                output.line("mov rdi, rax");
+                output.line("mov eax, 33554433");
+                output.line("syscall");
+            }
+#else
+            output.line(cpp_entry ? "sub rsp, 8" : "and rsp, -16");
+            output.line("xor r10d, r10d");
+            output.line("call " + fn_label(program.entry_function));
+            if (cpp_entry) {
+                output.line("add rsp, 8");
+            } else {
+                output.line("mov rdi, rax");
+                output.line("mov eax, 60");
+                output.line("syscall");
+            }
+#endif
+        }
         if (cpp_entry) {
             if (type.result == Kind::empty)
                 output.line("xor eax, eax");

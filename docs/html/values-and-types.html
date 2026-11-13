@@ -97,7 +97,31 @@ value buffer:int = 42;
 <a class="reference internal" href="global-constants.html"><span class="doc">全局常量</span></a>。</p>
 </section>
 <section id="id6">
-<h2>定长数组<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<h2>自动管理对象<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">gc</span></code> 是局部变量声明中的限定符，适用于类对象、定长数组和 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code>。
+它不属于函数签名、成员类型或全局类型。一个声明只限定它声明的变量。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
+    value amount:public int;
+    func init:void(n:int) { self.amount = n; }
+}
+func make:Box() {
+    value box:gc Box = Box(42);
+    return box;
+}
+func main:int() {
+    value shared:Box = make();
+    return shared.amount;
+}
+</pre></div>
+</div>
+<p>含 <code class="docutils literal notranslate"><span class="pre">gc</span></code> 的程序使用 AXBIN 1.10 并启用托管堆。变量可以共享对象，
+也可以把对象传给函数或返回。解除一个变量的引用不会影响其他引用。
+VM 使用引用计数和周期性循环引用检测。原生 AOT 可执行程序生成分配和收集器调用，
+保守扫描活动栈帧、静态槽和托管堆，可能延后释放仍有疑似指针的对象。
+原生 AOT 的托管堆适用于独立可执行程序，原生库导出及外部库调用会报告编译错误。</p>
+</section>
+<section id="id7">
+<h2>定长数组<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>源码中的数组必须写明大于零的固定长度：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value numbers:int[4] = {10, 20, 30, 40};
 value second:int = numbers[1];
@@ -113,15 +137,15 @@ pair[1] = 2;
 </div>
 <p>使用变量下标读取时，编译器要求数组的所有元素都已初始化。</p>
 </section>
-<section id="id7">
-<h2>字符串转义<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<section id="id8">
+<h2>字符串转义<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <p>字符串转义 <code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\0</span></code> 分别生成换行、制表符、回车和
 NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code>。例如
 <code class="docutils literal notranslate"><span class="pre">&quot;A\0B&quot;</span></code> 的长度为 3，不会把 NUL 当成字符串结束位置；向系统 C 字符串接口
 传递时必须进行相应检查，<code class="docutils literal notranslate"><span class="pre">os::command</span></code> 会拒绝含 NUL 的命令并返回 -1。</p>
 </section>
-<section id="id8">
-<h2>运算<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+<section id="id9">
+<h2>运算<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
 <p>数值支持 <code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code> 和 <code class="docutils literal notranslate"><span class="pre">%</span></code>。<code class="docutils literal notranslate"><span class="pre">int</span></code> 与 <code class="docutils literal notranslate"><span class="pre">float</span></code> 可以混合
 参与数值运算，除法结果总是 <code class="docutils literal notranslate"><span class="pre">float</span></code>。两个 <code class="docutils literal notranslate"><span class="pre">str</span></code> 可以使用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，
 但不会把数字隐式转换成字符串。</p>
@@ -168,9 +192,10 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
 <li class="toctree-l2"><a class="reference internal" href="#id3">整数字面量的进制</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">初始化与读取</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">常量与释放</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">定长数组</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">字符串转义</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id8">运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">自动管理对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">定长数组</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id9">运算</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>

@@ -145,6 +145,8 @@ struct Function {
     auto operator==(const Function &) const -> bool = default;
 };
 
+inline constexpr std::uint32_t managed_heap_flag = 1u << 8;
+
 struct Program {
     struct DebugRecord {
         std::string path, symbol, annotations;

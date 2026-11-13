@@ -42,6 +42,9 @@ template <class Action> void expect_error(Action action, const std::string &reas
 } // namespace
 
 int main() {
+    expect_error([] {
+        (void)axiom::compile_source("func main:int(){value n:gc int=42;return n;}");
+    }, "gc requires a class, array or List variable");
     {
         axiom::VirtualMachine vm(axiom::compile_source(R"(
 class Box {

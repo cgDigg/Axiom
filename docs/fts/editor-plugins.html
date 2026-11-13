@@ -47,7 +47,8 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 auto 只识别直接构造函数形式的对象类型。复杂代码以编译结果为准。<br>
 VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 <h3>VS Code</h3>
-<p>0.1.12 增加 <code>gc</code> 类型高亮和源码补全。符号表也按类型高亮。AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。</p>
+<p>0.1.12 增加 <code>gc</code> 类型高亮和源码补全，例如在 <code>value item:g</code> 处可以选择 <code>gc</code>。<br>
+符号表也按类型高亮。AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。</p>
 <p>0.1.11 同步 SDK 1.20 的前置 <code>const 名称:类型</code> 声明和十六进制、八进制整数字面量。<br>
 常量名独立高亮并进入对应作用域的补全，旧 <code>value 名称:const 类型</code> 仍可补全；<br>
 VS Code 新增 <code>ax-const</code> 片段。<code>0x2A</code> 和 <code>0755</code> 使用不同数字作用域，<br>

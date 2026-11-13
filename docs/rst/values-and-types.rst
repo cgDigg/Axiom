@@ -78,6 +78,33 @@
 模块顶层也可以声明变量，但只能是立即初始化的 ``const``。完整规则参见
 :doc:`global-constants`。
 
+自动管理对象
+------------
+
+``gc`` 是局部变量声明中的限定符，适用于类对象、定长数组和 ``List<T>``。
+它不属于函数签名、成员类型或全局类型。一个声明只限定它声明的变量。
+
+.. code-block:: text
+
+   class Box {
+       value amount:public int;
+       func init:void(n:int) { self.amount = n; }
+   }
+   func make:Box() {
+       value box:gc Box = Box(42);
+       return box;
+   }
+   func main:int() {
+       value shared:Box = make();
+       return shared.amount;
+   }
+
+含 ``gc`` 的程序使用 AXBIN 1.10 并启用托管堆。变量可以共享对象，
+也可以把对象传给函数或返回。解除一个变量的引用不会影响其他引用。
+VM 使用引用计数和周期性循环引用检测。原生 AOT 可执行程序生成分配和收集器调用，
+保守扫描活动栈帧、静态槽和托管堆，可能延后释放仍有疑似指针的对象。
+原生 AOT 的托管堆适用于独立可执行程序，原生库导出及外部库调用会报告编译错误。
+
 定长数组
 --------
 

@@ -100,11 +100,13 @@ std::uint32_t checked_u32(std::size_t value, const char *what) {
 
 void validate_program(const Program &p) {
     if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 &&
-                         p.minor != 6 && p.minor != 7 && p.minor != 8 && p.minor != 9)) {
+                         p.minor != 6 && p.minor != 7 && p.minor != 8 && p.minor != 9 && p.minor != 10)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (p.functions.empty())
         throw FormatError("program has no functions");
+    if ((p.flags & managed_heap_flag) && p.minor < 10)
+        throw FormatError("managed heap requires AXBIN 1.10");
     const bool nullable =
         std::any_of(p.strings.begin(), p.strings.end(),
                     [](const auto &name) {
@@ -335,7 +337,7 @@ Program decode(const std::vector<std::uint8_t> &bytes) {
     const auto section_count = head.get<std::uint32_t>();
     p.entry_function = head.get<std::uint32_t>();
     if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 &&
-                         p.minor != 6 && p.minor != 7 && p.minor != 8 && p.minor != 9)) {
+                         p.minor != 6 && p.minor != 7 && p.minor != 8 && p.minor != 9 && p.minor != 10)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (file_size != bytes.size()) {
