@@ -38,11 +38,31 @@ func main:int() {
 
 ` axiomc ` 会先搜索可执行文件旁边的 ` std ` 目录，然后搜索 ` -I ` 或
 ` --library-path ` 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库
-会优先于项目中的同名库：
+在查找同一类型的导入文件时，会优先于项目中的同名库：
 
 :: codebox{
 axiomc.exe app.ax -I libs -I vendor -o app.axbin
 }
+
+同名文件的优先级
+++++++++
+
+
+编译应用或使用 ` --library ` 编译库时，可以指定一种导入文件优先查找：
+
+:: list{
+` --source-first ` 优先读取 ` name.ax ` 源码。
+` --header-first ` 优先读取 ` name.axi ` 接口声明。
+` --cheader-first ` 优先读取 ` name.h ` 或 ` name.hpp ` 和配套的原生动态库。
+` --symbol-first ` 优先读取 ` name.symbol ` 和配套的 ` name.axbin `。
+}
+
+
+例如 ` axiomc app.ax --header-first -I libs ` 会先在所有允许的目录查找 AXI。
+这四项互斥。找不到指定类型时，按默认规则查找其余类型；选中的文件有错误时会直接报告。
+默认规则是：没有同名源码时先查 AXI，然后查符号表、C 头文件及源码。
+该选项适用于间接导入，也适用于 ` from std ` 和 ` from local ` 允许的目录。
+` from file import ` 始终直接链接源码，内置库和动态导入使用各自的规则。
 
 限定导入来源
 ++++++

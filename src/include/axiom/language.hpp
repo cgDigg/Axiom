@@ -601,10 +601,13 @@ class VirtualMachine {
 [[nodiscard]] std::string format_source_diagnostic(std::string_view source,
                                                    const SourceError &error,
                                                    std::string_view path = {});
+enum class ImportPriority { default_order, source, header, c_header, symbol };
+
 [[nodiscard]] bytecode::Program
 compile_file(const std::filesystem::path &source,
              const std::vector<std::filesystem::path> &library_paths = {},
-             std::vector<SourceWarning> *warnings = nullptr);
+             std::vector<SourceWarning> *warnings = nullptr,
+             ImportPriority priority = ImportPriority::default_order);
 
 struct LibraryArtifacts {
     bytecode::Program program;
@@ -614,7 +617,8 @@ struct LibraryArtifacts {
 [[nodiscard]] LibraryArtifacts
 compile_library_file(const std::filesystem::path &source,
                      const std::vector<std::filesystem::path> &library_paths = {},
-                     std::vector<SourceWarning> *warnings = nullptr);
+                     std::vector<SourceWarning> *warnings = nullptr,
+                     ImportPriority priority = ImportPriority::default_order);
 [[nodiscard]] std::string format_source_warning(std::string_view source,
                                                 const SourceWarning &warning,
                                                 std::string_view path = {});

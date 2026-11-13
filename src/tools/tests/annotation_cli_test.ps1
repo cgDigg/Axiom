@@ -120,4 +120,37 @@ func main:int() {
         throw "Imported @withobj receiver constraint was lost: $bad"
     }
     Write-Host 'Annotation compiler/runtime/debugger CLI test passed'
+    $module=Join-Path $directory 'priority_fixture'
+    [IO.File]::WriteAllText("$module.ax",'export; func fromsymbol:int(){return 42;}')
+    & $Compiler "$module.ax" --library -o "$module.axbin"
+    if($LASTEXITCODE -ne 0){throw 'Import-priority library compilation failed'}
+    [IO.File]::WriteAllText("$module.ax",'export; func fromsource:int(){return 42;}')
+    [IO.File]::WriteAllText("$module.axi",'func fromheader:int();')
+    [IO.File]::WriteAllText("$module.h",'extern "C" int64_t fromc(void);')
+    [IO.File]::WriteAllBytes("$module.dll",[byte[]]@())
+    $cases=@(
+        @{Option=@(); Call='fromsymbol()'},
+        @{Option=@('--symbol-first'); Call='fromsymbol()'},
+        @{Option=@('--source-first'); Call='fromsource()'},
+        @{Option=@('--header-first'); Call='fromheader()'},
+        @{Option=@('--cheader-first'); Call='priority_fixture::fromc()'}
+    )
+    foreach($case in $cases) {
+        $options=$case.Option
+        [IO.File]::WriteAllText($stepSource,"import priority_fixture;func main:int(){return $($case.Call);}")
+        & $Compiler @options $stepSource -o $stepBinary
+        if($LASTEXITCODE -ne 0){throw "Wrong import selected for $options"}
+    }
+    [IO.File]::WriteAllText($stepSource,'export; import priority_fixture; func wrapped:public int(){return fromsource();}')
+    & $Compiler $stepSource --library --source-first -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'Library mode ignored import priority'}
+    Remove-Item -LiteralPath "$module.h","$module.dll"
+    [IO.File]::WriteAllText($stepSource,'import priority_fixture;func main:int(){return fromsymbol();}')
+    & $Compiler $stepSource --cheader-first -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'Missing preferred import did not fall back'}
+    [IO.File]::WriteAllText($stepSource,'from file import priority_fixture;func main:int(){return fromsource();}')
+    & $Compiler $stepSource --header-first -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'Explicit source link was overridden'}
+    $conflict=(& $Compiler $stepSource --header-first --symbol-first -o $stepBinary 2>&1) -join "`n"
+    if($LASTEXITCODE -eq 0 -or -not $conflict.Contains('mutually exclusive')){throw 'Conflicting import priorities were accepted'}
 } finally {Remove-Item -LiteralPath $directory -Recurse -Force}

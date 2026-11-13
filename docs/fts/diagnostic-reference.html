@@ -12,7 +12,7 @@
 <p>先按 <a href="errors.html">errors</a> 识别失败阶段，再用本章的英文原文片段搜索。每条包含来源、原因和处理方法；<br>
 动态名称、数值和路径在实际输出中会变化，<code>…</code> 表示消息由多段文本或表达式组成。<br>
 <code>DX-</code> 是本教程的稳定索引编号，不是 SDK 已实现的错误码。</p>
-<p>当前索引包含 893 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、<br>
+<p>当前索引包含 894 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、<br>
 字节码/汇编工具、公开 SDK 头文件和实体标准库中的 throw、error、binary_error、fail、require、write_error，<br>
 系统 C ABI 的 error_text 赋值，<br>
 以及直接输出的原生错误文本；重复的同文件、同发出方式和同消息表达式合并。<br>
@@ -89,14 +89,19 @@
 <p>来源：<code>src/apps/axiom_aot.cpp:188</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
+<p><strong></strong>DX-03B3414756<strong></strong></p>
+<pre><code>import priority options are mutually exclusive</code></pre>
+<p>来源：<code>src/apps/axiomc.cpp:61</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
+<p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-BD48F829E0<strong></strong></p>
 <pre><code>-o requires a path</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:67</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:83</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-93DA619B16<strong></strong></p>
 <pre><code>requires a directory</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:71</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:87</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-26DC598603<strong></strong></p>
@@ -272,7 +277,7 @@
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-360BC7FA76<strong></strong></p>
 <pre><code>assembly export requires a concrete return type</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10154</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10171</code>（<code>throw SourceError</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-7408D20652<strong></strong></p>
@@ -469,12 +474,12 @@
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong></strong>DX-7F457EA319<strong></strong></p>
 <pre><code>multi-source -o must name a base, .ax source, or .axbin output</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:99</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:115</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。</p>
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong></strong>DX-98B2E573E1<strong></strong></p>
 <pre><code>Axiom bytecode output must use the .axbin extension</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:119</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:135</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。</p>
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong></strong>DX-DF39A60868<strong></strong></p>
@@ -655,7 +660,7 @@
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-5000142085<strong></strong></p>
 <pre><code>missing input source file</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:77</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:93</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-AD1F48CCAE<strong></strong></p>
@@ -730,12 +735,12 @@
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-AD4A4F0925<strong></strong></p>
 <pre><code>cannot open source file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9764</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9765</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-6492DAFBA9<strong></strong></p>
 <pre><code>linked source file not found:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9850</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9851</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-04AFA0A11A<strong></strong></p>
@@ -916,17 +921,17 @@
 <h3>导入与链接</h3>
 <p><strong></strong>DX-A111803535<strong></strong></p>
 <pre><code>Axiom source files must use the .ax extension:</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:80</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:96</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-1CF09A2423<strong></strong></p>
 <pre><code>cannot write symbol file:</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:140</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:156</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-71101F6320<strong></strong></p>
 <pre><code>cannot finish symbol file:</code></pre>
-<p>来源：<code>src/apps/axiomc.cpp:143</code>（<code>throw axiom::SourceError</code>）。</p>
+<p>来源：<code>src/apps/axiomc.cpp:159</code>（<code>throw axiom::SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-7D1E546C45<strong></strong></p>
@@ -1101,37 +1106,37 @@
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-06CD794A04<strong></strong></p>
 <pre><code>circular import detected at:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9790</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9791</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-4C9E3321E8<strong></strong></p>
 <pre><code>imported library does not begin with export:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9813</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9814</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-8C29954F1B<strong></strong></p>
 <pre><code>inline/const library requires source body:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9902</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9895</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-C62EF2FCD4<strong></strong></p>
 <pre><code>library binary missing beside symbol file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9907</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9900</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-1C353D6207<strong></strong></p>
 <pre><code>standard library not found:  … local library not found:  … library not found:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9958</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9976</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-69CB3E5568<strong></strong></p>
 <pre><code>library source must begin with export</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10113</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10130</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-CFA2AB61CB<strong></strong></p>
 <pre><code>assembly export requires concrete non-void parameters</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10152</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10169</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-BC1B3AD705<strong></strong></p>
@@ -2718,7 +2723,7 @@
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-D7F66468A9<strong></strong></p>
 <pre><code>invalid assembly function signature</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10144</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10161</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-026B9A208B<strong></strong></p>
@@ -3031,12 +3036,12 @@
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-AC21B0B2FA<strong></strong></p>
 <pre><code>assembly signature parameter count mismatch:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10132</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10149</code>（<code>throw SourceError</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-06358573DC<strong></strong></p>
 <pre><code>assembly signature does not match .function:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10149</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10166</code>（<code>throw SourceError</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-DBFA821DE3<strong></strong></p>
@@ -3148,7 +3153,7 @@
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-120941CE1E<strong></strong></p>
 <pre><code>[动态消息] format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9877</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9871</code>（<code>throw SourceError</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-B8789E913B<strong></strong></p>
@@ -4438,12 +4443,12 @@
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-73FDEDCE30<strong></strong></p>
 <pre><code>C extension dynamic library missing for import:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9939</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9932</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-D8A0500CDA<strong></strong></p>
 <pre><code>C extension header missing for import:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9942</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9935</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-2B84F9BDCA<strong></strong></p>

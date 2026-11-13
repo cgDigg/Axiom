@@ -28,8 +28,21 @@ func main:int() {
 }</code></pre>
 <p><code>axiomc</code> 会先搜索可执行文件旁边的 <code>std</code> 目录，然后搜索 <code>-I</code> 或<br>
 <code>--library-path</code> 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库<br>
-会优先于项目中的同名库：</p>
+在查找同一类型的导入文件时，会优先于项目中的同名库：</p>
 <pre><code>axiomc.exe app.ax -I libs -I vendor -o app.axbin</code></pre>
+<h3>同名文件的优先级</h3>
+<p>编译应用或使用 <code>--library</code> 编译库时，可以指定一种导入文件优先查找：</p>
+<ul>
+<li><code>--source-first</code> 优先读取 <code>name.ax</code> 源码。</li>
+<li><code>--header-first</code> 优先读取 <code>name.axi</code> 接口声明。</li>
+<li><code>--cheader-first</code> 优先读取 <code>name.h</code> 或 <code>name.hpp</code> 和配套的原生动态库。</li>
+<li><code>--symbol-first</code> 优先读取 <code>name.symbol</code> 和配套的 <code>name.axbin</code>。</li>
+</ul>
+<p>例如 <code>axiomc app.ax --header-first -I libs</code> 会先在所有允许的目录查找 AXI。<br>
+这四项互斥。找不到指定类型时，按默认规则查找其余类型；选中的文件有错误时会直接报告。<br>
+默认规则是：没有同名源码时先查 AXI，然后查符号表、C 头文件及源码。<br>
+该选项适用于间接导入，也适用于 <code>from std</code> 和 <code>from local</code> 允许的目录。<br>
+<code>from file import</code> 始终直接链接源码，内置库和动态导入使用各自的规则。</p>
 <h3>限定导入来源</h3>
 <p><code>from</code> 可以限制库的查找来源：</p>
 <pre><code>from std import collections;

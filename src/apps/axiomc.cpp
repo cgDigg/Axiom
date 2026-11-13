@@ -43,7 +43,8 @@ std::string neutralize_linked_imports(std::string text,
 int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr
-            << "usage: axiomc <input.ax> [more.ax ...] [--library] [/asm|--asm] [-o output|output.ax|output.axbin] [-I directory|--library-path directory]\n";
+            << "usage: axiomc <input.ax> [more.ax ...] [--library] [/asm|--asm] [-o output|output.ax|output.axbin] [-I directory|--library-path directory]\n"
+               "       [--source-first|--header-first|--cheader-first|--symbol-first]\n";
         return 2;
     }
     std::filesystem::path diagnostic_input;
@@ -53,6 +54,13 @@ int main(int argc, char **argv) {
         std::vector<std::filesystem::path> libraries;
         bool library_mode{};
         bool emit_assembly{};
+        using Priority = axiom::ImportPriority;
+        auto priority = Priority::default_order;
+        const auto set_priority = [&](Priority selected) {
+            if (priority != Priority::default_order && priority != selected)
+                throw axiom::SourceError("import priority options are mutually exclusive");
+            priority = selected;
+        };
         libraries.push_back(
             (std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path() / "std")
                 .lexically_normal());
@@ -60,6 +68,14 @@ int main(int argc, char **argv) {
             std::string argument = argv[index];
             if (argument == "--library")
                 library_mode = true;
+            else if (argument == "--source-first")
+                set_priority(Priority::source);
+            else if (argument == "--header-first")
+                set_priority(Priority::header);
+            else if (argument == "--cheader-first")
+                set_priority(Priority::c_header);
+            else if (argument == "--symbol-first")
+                set_priority(Priority::symbol);
             else if (argument == "/asm" || argument == "--asm")
                 emit_assembly = true;
             else if (argument == "-o") {
@@ -129,7 +145,7 @@ int main(int argc, char **argv) {
         };
         std::vector<axiom::SourceWarning> warnings;
         if (library_mode) {
-            auto artifacts = axiom::compile_library_file(source, libraries, &warnings);
+            auto artifacts = axiom::compile_library_file(source, libraries, &warnings, priority);
             axiom::bytecode::write_file(artifacts.program, output);
             axiom::write_debug_file(artifacts.program, output);
             write_assembly(artifacts.program);
@@ -143,7 +159,7 @@ int main(int argc, char **argv) {
                 throw axiom::SourceError("cannot finish symbol file: " + symbol_path.string());
             std::cout << "generated " << output.string() << " and " << symbol_path.string() << '\n';
         } else {
-            auto program = axiom::compile_file(source, libraries, &warnings);
+            auto program = axiom::compile_file(source, libraries, &warnings, priority);
             axiom::bytecode::write_file(program, output);
             axiom::write_debug_file(program, output);
             write_assembly(program);

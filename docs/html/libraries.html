@@ -60,13 +60,28 @@ func main:int() {
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 会先搜索可执行文件旁边的 <code class="docutils literal notranslate"><span class="pre">std</span></code> 目录，然后搜索 <code class="docutils literal notranslate"><span class="pre">-I</span></code> 或
 <code class="docutils literal notranslate"><span class="pre">--library-path</span></code> 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库
-会优先于项目中的同名库：</p>
+在查找同一类型的导入文件时，会优先于项目中的同名库：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">app</span><span class="p">.</span><span class="n">ax</span> <span class="n">-I</span> <span class="n">libs</span> <span class="n">-I</span> <span class="n">vendor</span> <span class="n">-o</span> <span class="n">app</span><span class="p">.</span><span class="n">axbin</span>
 </pre></div>
 </div>
 </section>
 <section id="id3">
-<h2>限定导入来源<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2>同名文件的优先级<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>编译应用或使用 <code class="docutils literal notranslate"><span class="pre">--library</span></code> 编译库时，可以指定一种导入文件优先查找：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--source-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.ax</span></code> 源码。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--header-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.axi</span></code> 接口声明。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cheader-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.h</span></code> 或 <code class="docutils literal notranslate"><span class="pre">name.hpp</span></code> 和配套的原生动态库。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--symbol-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.symbol</span></code> 和配套的 <code class="docutils literal notranslate"><span class="pre">name.axbin</span></code>。</p></li>
+</ul>
+<p>例如 <code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">app.ax</span> <span class="pre">--header-first</span> <span class="pre">-I</span> <span class="pre">libs</span></code> 会先在所有允许的目录查找 AXI。
+这四项互斥。找不到指定类型时，按默认规则查找其余类型；选中的文件有错误时会直接报告。
+默认规则是：没有同名源码时先查 AXI，然后查符号表、C 头文件及源码。
+该选项适用于间接导入，也适用于 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">std</span></code> 和 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">local</span></code> 允许的目录。
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span></code> 始终直接链接源码，内置库和动态导入使用各自的规则。</p>
+</section>
+<section id="id4">
+<h2>限定导入来源<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">from</span></code> 可以限制库的查找来源：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import collections;
 from local import project_math;
@@ -78,8 +93,8 @@ from file import helpers;
 其效果相当于项目源文件的一部分。原有的 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">name;</span></code> 保持兼容，并按完整搜索顺序
 查询。</p>
 </section>
-<section id="id4">
-<h2>多源文件编译<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2>多源文件编译<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 可以一次接收多个 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">main</span><span class="p">.</span><span class="n">ax</span> <span class="n">helpers</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">application</span>
 </pre></div>
@@ -90,8 +105,8 @@ from file import helpers;
 <p>多文件工程可在入口中写 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span> <span class="pre">helpers;</span></code>。当 <code class="docutils literal notranslate"><span class="pre">helpers.ax</span></code> 同时作为命令行
 输入参与拼接时，生成文件会把这条链接声明转换成注释，避免重复载入同一份声明。</p>
 </section>
-<section id="id5">
-<h2>二进制库<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>二进制库<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>使用库模式生成 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code>：</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">math</span><span class="p">.</span><span class="n">ax</span> <span class="p">-</span><span class="n">-library</span>
 </pre></div>
@@ -99,13 +114,13 @@ from file import helpers;
 <p>部署时，库的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 必须与应用字节码位于同一目录。编译应用时，如果搜索路径中
 同时存在 <code class="docutils literal notranslate"><span class="pre">math.symbol</span></code> 与 <code class="docutils literal notranslate"><span class="pre">math.axbin</span></code>，编译器会使用它们而不读取 <code class="docutils literal notranslate"><span class="pre">math.ax</span></code>。</p>
 </section>
-<section id="id6">
-<h2>公开接口<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2>公开接口<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>顶层 <code class="docutils literal notranslate"><span class="pre">public</span></code> 函数和 <code class="docutils literal notranslate"><span class="pre">public</span> <span class="pre">class</span></code> 会写入符号表；顶层 <code class="docutils literal notranslate"><span class="pre">static</span></code> 声明只在库内
 可见。类成员仍遵守各自的 <code class="docutils literal notranslate"><span class="pre">public</span></code>、<code class="docutils literal notranslate"><span class="pre">private</span></code>、<code class="docutils literal notranslate"><span class="pre">static</span></code> 和 <code class="docutils literal notranslate"><span class="pre">override</span></code> 规则。</p>
 </section>
-<section id="id7">
-<h2>符号表格式<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<section id="id8">
+<h2>符号表格式<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 每行包含五个以 <code class="docutils literal notranslate"><span class="pre">|</span></code> 分隔的字段。符号种类统一使用英文 ASCII 标签，
 不会输出中文标签；名称与简记符号的编码规则不变：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
@@ -224,11 +239,12 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">创建和使用库</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id2">源码库</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">限定导入来源</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">多源文件编译</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">二进制库</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">公开接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">符号表格式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">同名文件的优先级</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">限定导入来源</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">多源文件编译</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">二进制库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">公开接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">符号表格式</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#c">C 扩展</a></li>
 </ul>
 </li>

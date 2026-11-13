@@ -9750,7 +9750,8 @@ void import_c_header(const std::filesystem::path &header, const std::string &lib
 }
 
 LoadedModule load_linked_module(const std::filesystem::path &source,
-                                const std::vector<std::filesystem::path> &library_paths) {
+                                const std::vector<std::filesystem::path> &library_paths,
+                                ImportPriority priority = ImportPriority::default_order) {
     enum class Visit {
         visiting,
         done
@@ -9851,13 +9852,7 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                 load(linked, false, origin, true);
                 continue;
             }
-            bool imported{};
-            // Source remains self describing. AXI is only needed when no source is supplied.
-            const bool source_available =
-                std::any_of(directories.begin(), directories.end(), [&](const auto &directory) {
-                    return std::filesystem::is_regular_file(directory / (name + ".ax"));
-                });
-            if (!source_available) {
+            auto load_header = [&] {
                 for (const auto &directory : directories) {
                     const auto declaration_file = directory / (name + ".axi");
                     if (!std::filesystem::is_regular_file(declaration_file))
@@ -9866,8 +9861,7 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                         name + '\x1f' +
                         std::filesystem::weakly_canonical(declaration_file).generic_string();
                     if (imported_interfaces.contains(interface_key)) {
-                        imported = true;
-                        break;
+                        return true;
                     }
                     ModuleAst declarations;
                     try {
@@ -9885,82 +9879,105 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                     for (auto &dependency : declarations.imports)
                         result.module.imports.push_back(std::move(dependency));
                     imported_interfaces.insert(interface_key);
-                    imported = true;
-                    break;
+                    return true;
                 }
-            }
-            if (imported)
-                continue;
-            for (const auto &directory : directories) {
-                auto symbols = directory / (name + ".symbol"),
-                     binary = directory / (name + ".axbin");
-                if (std::filesystem::is_regular_file(symbols)) {
-                    if (read(symbols).find("__compile_time__|source_required||void|") !=
-                        std::string::npos) {
-                        auto body = directory / (name + ".ax");
-                        if (!std::filesystem::is_regular_file(body))
-                            throw SourceError("inline/const library requires source body: " +
-                                              body.string());
-                        load(body, false, name, false);
-                    } else {
-                        if (!std::filesystem::is_regular_file(binary))
-                            throw SourceError("library binary missing beside symbol file: " +
-                                              binary.string());
-                        import_symbols(symbols, binary.filename().string(), name, result.module);
+                return false;
+            };
+            auto load_symbols = [&] {
+                for (const auto &directory : directories) {
+                    auto symbols = directory / (name + ".symbol"),
+                         binary = directory / (name + ".axbin");
+                    if (std::filesystem::is_regular_file(symbols)) {
+                        if (read(symbols).find("__compile_time__|source_required||void|") !=
+                            std::string::npos) {
+                            auto body = directory / (name + ".ax");
+                            if (!std::filesystem::is_regular_file(body))
+                                throw SourceError("inline/const library requires source body: " +
+                                                  body.string());
+                            load(body, false, name, false);
+                        } else {
+                            if (!std::filesystem::is_regular_file(binary))
+                                throw SourceError("library binary missing beside symbol file: " +
+                                                  binary.string());
+                            import_symbols(symbols, binary.filename().string(), name, result.module);
+                        }
+                        return true;
                     }
-                    imported = true;
-                    break;
                 }
-            }
-            if (imported)
-                continue;
-            for (const auto &directory : directories) {
-                std::filesystem::path binary;
-                for (const auto &candidate :
-                     std::array{directory / (name + ".dll"), directory / ("lib" + name + ".dylib"),
-                                directory / (name + ".dylib"), directory / ("lib" + name + ".so"),
-                                directory / (name + ".so"), directory / "bin" / (name + ".dll"),
-                                directory / "bin" / ("lib" + name + ".so")})
+                return false;
+            };
+            auto load_c_header = [&] {
+                for (const auto &directory : directories) {
+                    std::filesystem::path binary;
+                    for (const auto &candidate :
+                         std::array{directory / (name + ".dll"), directory / ("lib" + name + ".dylib"),
+                                    directory / (name + ".dylib"), directory / ("lib" + name + ".so"),
+                                    directory / (name + ".so"), directory / "bin" / (name + ".dll"),
+                                    directory / "bin" / ("lib" + name + ".so")})
+                        if (std::filesystem::is_regular_file(candidate)) {
+                            binary = candidate;
+                            break;
+                        }
+                    std::filesystem::path header;
+                    for (const auto &candidate :
+                         std::array{directory / "include" / (name + ".hpp"),
+                                    directory / "include" / (name + ".h"), directory / (name + ".hpp"),
+                                    directory / (name + ".h")})
+                        if (std::filesystem::is_regular_file(candidate)) {
+                            header = candidate;
+                            break;
+                        }
+                    if (!binary.empty() || !header.empty()) {
+                        if (binary.empty())
+                            throw SourceError("C extension dynamic library missing for import: " +
+                                              name);
+                        if (header.empty())
+                            throw SourceError("C extension header missing for import: " + name);
+                        import_c_header(header, binary.filename().string(), name, result.module);
+                        return true;
+                    }
+                }
+                return false;
+            };
+            auto load_source = [&] {
+                for (const auto &directory : directories) {
+                    const auto candidate = directory / (name + ".ax");
                     if (std::filesystem::is_regular_file(candidate)) {
-                        binary = candidate;
-                        break;
+                        load(candidate, false, name, false);
+                        return true;
                     }
-                std::filesystem::path header;
-                for (const auto &candidate :
-                     std::array{directory / "include" / (name + ".hpp"),
-                                directory / "include" / (name + ".h"), directory / (name + ".hpp"),
-                                directory / (name + ".h")})
-                    if (std::filesystem::is_regular_file(candidate)) {
-                        header = candidate;
-                        break;
-                    }
-                if (!binary.empty() || !header.empty()) {
-                    if (binary.empty())
-                        throw SourceError("C extension dynamic library missing for import: " +
-                                          name);
-                    if (header.empty())
-                        throw SourceError("C extension header missing for import: " + name);
-                    import_c_header(header, binary.filename().string(), name, result.module);
-                    imported = true;
-                    break;
                 }
-            }
-            if (imported)
-                continue;
-            std::vector<std::filesystem::path> candidates;
-            for (const auto &directory : directories)
-                candidates.push_back(directory / (name + ".ax"));
-            auto found =
-                std::find_if(candidates.begin(), candidates.end(), [](const auto &candidate) {
-                    return std::filesystem::is_regular_file(candidate);
+                return false;
+            };
+            const bool source_available =
+                std::any_of(directories.begin(), directories.end(), [&](const auto &directory) {
+                    return std::filesystem::is_regular_file(directory / (name + ".ax"));
                 });
-            if (found == candidates.end())
-                throw SourceError(
-                    (item.source == ImportSource::standard ? "standard library not found: "
-                     : item.source == ImportSource::local  ? "local library not found: "
-                                                           : "library not found: ") +
-                    name);
-            load(*found, false, name, false);
+            const auto load_kind = [&](ImportPriority kind) {
+                switch (kind) {
+                case ImportPriority::source:
+                    return load_source();
+                case ImportPriority::header:
+                    return load_header();
+                case ImportPriority::c_header:
+                    return load_c_header();
+                case ImportPriority::symbol:
+                    return load_symbols();
+                default:
+                    return false;
+                }
+            };
+            if (load_kind(priority) ||
+                (priority != ImportPriority::header && !source_available && load_header()) ||
+                (priority != ImportPriority::symbol && load_symbols()) ||
+                (priority != ImportPriority::c_header && load_c_header()) ||
+                (priority != ImportPriority::source && load_source()))
+                continue;
+            throw SourceError(
+                (item.source == ImportSource::standard ? "standard library not found: "
+                 : item.source == ImportSource::local  ? "local library not found: "
+                                                       : "library not found: ") +
+                name);
         }
         const bool include_all = root || file_link;
         for (auto &global : module.globals)
@@ -10096,8 +10113,8 @@ std::string symbol_text(ModuleAst &module) {
 
 bytecode::Program compile_file(const std::filesystem::path &source,
                                const std::vector<std::filesystem::path> &library_paths,
-                               std::vector<SourceWarning> *warnings) {
-    auto loaded = load_linked_module(source, library_paths);
+                               std::vector<SourceWarning> *warnings, ImportPriority priority) {
+    auto loaded = load_linked_module(source, library_paths, priority);
     TypeChecker{}.check(loaded.module, true);
     if (warnings)
         *warnings = loaded.module.warnings;
@@ -10107,8 +10124,8 @@ bytecode::Program compile_file(const std::filesystem::path &source,
 
 LibraryArtifacts compile_library_file(const std::filesystem::path &source,
                                       const std::vector<std::filesystem::path> &library_paths,
-                                      std::vector<SourceWarning> *warnings) {
-    auto loaded = load_linked_module(source, library_paths);
+                                      std::vector<SourceWarning> *warnings, ImportPriority priority) {
+    auto loaded = load_linked_module(source, library_paths, priority);
     if (!loaded.root_exported)
         throw SourceError("library source must begin with export");
     TypeChecker{}.check(loaded.module, false);

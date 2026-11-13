@@ -266,9 +266,20 @@
       "fix": "检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。"
     },
     {
+      "id": "DX-03B3414756",
+      "source": "src/apps/axiomc.cpp",
+      "line": 61,
+      "emitter": "throw axiom::SourceError",
+      "expression": "\"import priority options are mutually exclusive\"",
+      "pattern": "import priority options are mutually exclusive",
+      "category": "命令行",
+      "reason": "工具没有收到符合其命令行协议的输入、选项或输出目标。",
+      "fix": "核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。"
+    },
+    {
       "id": "DX-BD48F829E0",
       "source": "src/apps/axiomc.cpp",
-      "line": 67,
+      "line": 83,
       "emitter": "throw axiom::SourceError",
       "expression": "\"-o requires a path\"",
       "pattern": "-o requires a path",
@@ -279,7 +290,7 @@
     {
       "id": "DX-93DA619B16",
       "source": "src/apps/axiomc.cpp",
-      "line": 71,
+      "line": 87,
       "emitter": "throw axiom::SourceError",
       "expression": "argument + \" requires a directory\"",
       "pattern": "requires a directory",
@@ -290,7 +301,7 @@
     {
       "id": "DX-5000142085",
       "source": "src/apps/axiomc.cpp",
-      "line": 77,
+      "line": 93,
       "emitter": "throw axiom::SourceError",
       "expression": "\"missing input source file\"",
       "pattern": "missing input source file",
@@ -301,7 +312,7 @@
     {
       "id": "DX-A111803535",
       "source": "src/apps/axiomc.cpp",
-      "line": 80,
+      "line": 96,
       "emitter": "throw axiom::SourceError",
       "expression": "\"Axiom source files must use the .ax extension: \" + input . string ( )",
       "pattern": "Axiom source files must use the .ax extension:",
@@ -312,7 +323,7 @@
     {
       "id": "DX-7F457EA319",
       "source": "src/apps/axiomc.cpp",
-      "line": 99,
+      "line": 115,
       "emitter": "throw axiom::SourceError",
       "expression": "\"multi-source -o must name a base, .ax source, or .axbin output\"",
       "pattern": "multi-source -o must name a base, .ax source, or .axbin output",
@@ -323,7 +334,7 @@
     {
       "id": "DX-98B2E573E1",
       "source": "src/apps/axiomc.cpp",
-      "line": 119,
+      "line": 135,
       "emitter": "throw axiom::SourceError",
       "expression": "\"Axiom bytecode output must use the .axbin extension\"",
       "pattern": "Axiom bytecode output must use the .axbin extension",
@@ -334,7 +345,7 @@
     {
       "id": "DX-1CF09A2423",
       "source": "src/apps/axiomc.cpp",
-      "line": 140,
+      "line": 156,
       "emitter": "throw axiom::SourceError",
       "expression": "\"cannot write symbol file: \" + symbol_path . string ( )",
       "pattern": "cannot write symbol file:",
@@ -345,7 +356,7 @@
     {
       "id": "DX-71101F6320",
       "source": "src/apps/axiomc.cpp",
-      "line": 143,
+      "line": 159,
       "emitter": "throw axiom::SourceError",
       "expression": "\"cannot finish symbol file: \" + symbol_path . string ( )",
       "pattern": "cannot finish symbol file:",
@@ -7869,7 +7880,7 @@
     {
       "id": "DX-AD4A4F0925",
       "source": "src/src/cpp/language.cpp",
-      "line": 9764,
+      "line": 9765,
       "emitter": "throw SourceError",
       "expression": "\"cannot open source file: \" + path . string ( )",
       "pattern": "cannot open source file:",
@@ -7880,7 +7891,7 @@
     {
       "id": "DX-06CD794A04",
       "source": "src/src/cpp/language.cpp",
-      "line": 9790,
+      "line": 9791,
       "emitter": "throw SourceError",
       "expression": "\"circular import detected at: \" + key",
       "pattern": "circular import detected at:",
@@ -7891,7 +7902,7 @@
     {
       "id": "DX-4C9E3321E8",
       "source": "src/src/cpp/language.cpp",
-      "line": 9813,
+      "line": 9814,
       "emitter": "throw SourceError",
       "expression": "\"imported library does not begin with export: \" + key",
       "pattern": "imported library does not begin with export:",
@@ -7902,7 +7913,7 @@
     {
       "id": "DX-6492DAFBA9",
       "source": "src/src/cpp/language.cpp",
-      "line": 9850,
+      "line": 9851,
       "emitter": "throw SourceError",
       "expression": "\"linked source file not found: \" + linked . string ( )",
       "pattern": "linked source file not found:",
@@ -7913,7 +7924,7 @@
     {
       "id": "DX-120941CE1E",
       "source": "src/src/cpp/language.cpp",
-      "line": 9877,
+      "line": 9871,
       "emitter": "throw SourceError",
       "expression": "format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )",
       "pattern": "",
@@ -7924,7 +7935,7 @@
     {
       "id": "DX-8C29954F1B",
       "source": "src/src/cpp/language.cpp",
-      "line": 9902,
+      "line": 9895,
       "emitter": "throw SourceError",
       "expression": "\"inline/const library requires source body: \" + body . string ( )",
       "pattern": "inline/const library requires source body:",
@@ -7935,7 +7946,7 @@
     {
       "id": "DX-C62EF2FCD4",
       "source": "src/src/cpp/language.cpp",
-      "line": 9907,
+      "line": 9900,
       "emitter": "throw SourceError",
       "expression": "\"library binary missing beside symbol file: \" + binary . string ( )",
       "pattern": "library binary missing beside symbol file:",
@@ -7946,7 +7957,7 @@
     {
       "id": "DX-73FDEDCE30",
       "source": "src/src/cpp/language.cpp",
-      "line": 9939,
+      "line": 9932,
       "emitter": "throw SourceError",
       "expression": "\"C extension dynamic library missing for import: \" + name",
       "pattern": "C extension dynamic library missing for import:",
@@ -7957,7 +7968,7 @@
     {
       "id": "DX-D8A0500CDA",
       "source": "src/src/cpp/language.cpp",
-      "line": 9942,
+      "line": 9935,
       "emitter": "throw SourceError",
       "expression": "\"C extension header missing for import: \" + name",
       "pattern": "C extension header missing for import:",
@@ -7968,7 +7979,7 @@
     {
       "id": "DX-1C353D6207",
       "source": "src/src/cpp/language.cpp",
-      "line": 9958,
+      "line": 9976,
       "emitter": "throw SourceError",
       "expression": "( item . source = = ImportSource :: standard ? \"standard library not found: \" : item . source = = ImportSource :: local ? \"local library not found: \" : \"library not found: \" ) + name",
       "pattern": "standard library not found:  … local library not found:  … library not found:",
@@ -7979,7 +7990,7 @@
     {
       "id": "DX-69CB3E5568",
       "source": "src/src/cpp/language.cpp",
-      "line": 10113,
+      "line": 10130,
       "emitter": "throw SourceError",
       "expression": "\"library source must begin with export\"",
       "pattern": "library source must begin with export",
@@ -7990,7 +8001,7 @@
     {
       "id": "DX-AC21B0B2FA",
       "source": "src/src/cpp/language.cpp",
-      "line": 10132,
+      "line": 10149,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature parameter count mismatch: \" + function . name",
       "pattern": "assembly signature parameter count mismatch:",
@@ -8001,7 +8012,7 @@
     {
       "id": "DX-D7F66468A9",
       "source": "src/src/cpp/language.cpp",
-      "line": 10144,
+      "line": 10161,
       "emitter": "throw SourceError",
       "expression": "\"invalid assembly function signature\"",
       "pattern": "invalid assembly function signature",
@@ -8012,7 +8023,7 @@
     {
       "id": "DX-06358573DC",
       "source": "src/src/cpp/language.cpp",
-      "line": 10149,
+      "line": 10166,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature does not match .function: \" + function . name",
       "pattern": "assembly signature does not match .function:",
@@ -8023,7 +8034,7 @@
     {
       "id": "DX-CFA2AB61CB",
       "source": "src/src/cpp/language.cpp",
-      "line": 10152,
+      "line": 10169,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires concrete non-void parameters\"",
       "pattern": "assembly export requires concrete non-void parameters",
@@ -8034,7 +8045,7 @@
     {
       "id": "DX-360BC7FA76",
       "source": "src/src/cpp/language.cpp",
-      "line": 10154,
+      "line": 10171,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires a concrete return type\"",
       "pattern": "assembly export requires a concrete return type",
