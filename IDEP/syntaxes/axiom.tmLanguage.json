@@ -226,7 +226,7 @@
     },
     {
       "name": "storage.type.axiom",
-      "match": "\\b(?:int|float|bool|byte|str|void|auto|List|handle|fhandle|container)\\b"
+      "match": "\\b(?:int|float|bool|byte|str|void|auto|List|handle|fhandle|container|gc)\\b"
     },
     {
       "name": "keyword.control.axiom",

@@ -1,3 +1,7 @@
+# 0.1.12
+
+- Highlight gc in Axiom source and symbol files and suggest it in source completion.
+
 # 0.1.11
 
 - Highlight prefix const declarations and index both const spellings for completion.

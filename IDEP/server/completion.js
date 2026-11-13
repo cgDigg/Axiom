@@ -2,7 +2,7 @@
 
 // A small, buffer-only index. It never invokes the compiler or executes imports.
 const keywords = 'func value const static inline class enum namespace import dimport export from public private protected friend extends return if elif else compif switch case default loop while for break continue pass try catch throw asm init override free operator and or not'.split(' ');
-const types = 'int float bool byte str string void auto List handle fhandle container'.split(' ');
+const types = 'int float bool byte str string void auto List handle fhandle container gc'.split(' ');
 const modifiers = new Set('public private protected const static inline override'.split(' '));
 const word = text => /^[A-Za-z_][A-Za-z_0-9]*$/.test(text || '');
 const functionModifiers = ['public', 'private', 'override', 'static', 'inline', 'const', 'operator'];

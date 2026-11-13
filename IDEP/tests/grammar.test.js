@@ -38,6 +38,15 @@ function hasToken(result, text, scope) {
   assert.ok(result.some(token => token.text === text && token.scopes.includes(scope)), `${text} must have ${scope}: ${JSON.stringify(result)}`);
 }
 
+test('gc highlights as a type without consuming longer identifiers, strings or comments', async () => {
+  const result = await tokens('value entry:gc; func make:gc() {}\ngcCount; gcache; "gc"; # gc');
+  assert.equal(result.filter(x => x.text === 'gc' && x.scopes.includes('storage.type.axiom')).length, 2);
+  for (const name of ['gcCount', 'gcache']) hasToken(result, name, 'variable.other.readwrite.axiom');
+  hasToken(result, 'gc', 'string.quoted.double.axiom');
+  hasToken(result, '# gc', 'comment.line.axiom');
+  hasToken(await tokens('make|function|_Fmake|gc|', 'source.axiom.symbol'), 'gc', 'storage.type.axiom.symbol');
+});
+
 test('prefix const and integer bases use distinct scopes without changing floats or strings', async () => {
   const result = await tokens('const color:int=0xAAA;\nconst items:int[0X2]={010, -0X10};\nconst ratio:float=010.5;\n.5; 2.; 0; 42; 0755; 089; 0x1G; 0x;\nvalue old:const int=1; func test:const int(){return 0;}\n"const secret:int=0xAA"; # 0xAA 0755\n$"{0xFF + 077}"');
   for (const name of ['color', 'items', 'ratio']) hasToken(result, name, 'variable.other.constant.axiom');

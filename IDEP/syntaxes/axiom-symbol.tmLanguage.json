@@ -46,7 +46,7 @@
       "name": "entity.name.function.symbol.axiom"
     },
     {
-      "match": "\\b(?:int|float|bool|byte|str|void|List|handle|fhandle|container|auto)\\b",
+      "match": "\\b(?:int|float|bool|byte|str|void|List|handle|fhandle|container|auto|gc)\\b",
       "name": "storage.type.axiom.symbol"
     },
     {

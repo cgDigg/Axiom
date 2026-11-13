@@ -11,6 +11,17 @@ function at(source, language) {
 }
 const labels = items => items.map(item => item.label);
 
+test('gc is a source type suggestion and stays out of scalar interface suggestions', () => {
+  for (const source of ['value item:g§', 'func make:g§', 'func make:List<g§']) {
+    const item = at(source).find(x => x.label === 'gc');
+    assert.equal(item?.kind, 7, source);
+    assert.equal(item.textEdit.newText, 'gc');
+  }
+  assert.ok(!labels(at('func make:g§', 'axiom-interface')).includes('gc'));
+  assert.ok(!labels(at('dimport math {func make:g§}')).includes('gc'));
+  assert.deepEqual(at('"gc§"'), []);
+});
+
 test('prefix const declarations are indexed with the same scope and type as legacy constants', () => {
   const source = 'const limit:int=0X2A; value legacy:const int=0755; func main:int(){ const local:int?=None; {const gone:int=0;} § }';
   const items = at(source);
