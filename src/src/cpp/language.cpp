@@ -1429,7 +1429,7 @@ SpaceAst Parser::space(Visibility access) {
             expect(";");
             result.members.push_back(std::move(member));
         } else {
-            auto method = function();
+            auto method = function(false, true);
             method.owner = result.name;
             result.methods.push_back(std::move(method));
         }
@@ -1440,6 +1440,12 @@ SpaceAst Parser::space(Visibility access) {
         });
     for (auto &method : result.methods) {
         method.non_type_owner = result.non_type;
+        for (const auto &annotation : method.annotations)
+            if (annotation.name == "withobj" &&
+                (result.non_type || method.visibility == Visibility::static_access ||
+                 method.name == "init" || method.name == "null" || method.operator_result))
+                throw SourceError("@withobj requires an ordinary instance method",
+                                  annotation.line, annotation.column);
     }
     return result;
 }
@@ -1644,7 +1650,7 @@ std::vector<Annotation> Parser::annotations() {
         auto token = tokens_[current_];
         auto name = identifier();
         if (name != "like" && name != "unlike" && name != "debug" && name != "hot" &&
-            name != "unhot")
+            name != "unhot" && name != "withobj")
             throw SourceError("unknown annotation: @" + name, token.line, token.column);
         if (!names.insert(name).second)
             throw SourceError("duplicate annotation: @" + name, token.line, token.column);
@@ -1694,11 +1700,14 @@ ModuleAst Parser::parse_interface(const std::string &library_name) {
     return result;
 }
 
-FunctionAst Parser::function(bool declaration) {
+FunctionAst Parser::function(bool declaration, bool class_member) {
     auto attributes = annotations();
-    for (const auto &a : attributes)
+    for (const auto &a : attributes) {
+        if (a.name == "withobj" && !class_member)
+            throw SourceError("@withobj requires a class instance method", a.line, a.column);
         if (a.name == "like" || a.name == "unlike")
             throw SourceError("branch annotation requires if or while", a.line, a.column);
+    }
     const auto start = tokens_[current_];
     if (!(accept("func") || accept("function")))
         error("expected function declaration");
@@ -1810,6 +1819,9 @@ std::vector<StmtPtr> Parser::block() {
 StmtPtr Parser::statement() {
     auto attributes = annotations();
     const auto start = tokens_[current_];
+    for (const auto &a : attributes)
+        if (a.name == "withobj")
+            throw SourceError("@withobj requires a class instance method", a.line, a.column);
     if (!attributes.empty() && start.text != "if" && start.text != "while" && start.text != "{")
         error("statement annotations require if, while or a block");
     for (const auto &a : attributes)
@@ -2146,6 +2158,7 @@ ExprPtr Parser::primary() {
                         auto e = std::make_unique<MethodCallExpr>();
                         e->receiver = std::move(self);
                         e->name = std::move(name);
+                        e->implicit_receiver = true;
                         if (!accept(")")) {
                             do {
                                 e->arguments.push_back(expression());
@@ -2398,6 +2411,7 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr) {
         node->receiver = clone_expression(method->receiver.get(), concrete);
         node->name = method->name;
         node->scope_access = method->scope_access;
+        node->implicit_receiver = method->implicit_receiver;
         for (const auto &argument : method->arguments)
             node->arguments.push_back(clone_expression(argument.get(), concrete));
         result = std::move(node);
@@ -3835,7 +3849,12 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         FunctionAst *selected{};
                         FunctionAst *generic_selected{};
                         std::optional<GenericBindings> generic_binding;
+                        bool needs_object{};
                         for (auto &method : owner->second->methods) {
+                            if (method.name == method_name &&
+                                std::any_of(method.annotations.begin(), method.annotations.end(),
+                                            [](const Annotation &a) { return a.name == "withobj"; }))
+                                needs_object = true;
                             const auto scoped = method.visibility == Visibility::static_access ||
                                                 owner->second->non_type;
                             if (method.name != method_name || !scoped)
@@ -3857,6 +3876,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         }
                         if (!selected && generic_selected && generic_binding)
                             selected = generic_selected;
+                        if (!selected && needs_object)
+                            throw SourceError("@withobj method requires an object: " + source_name);
                         if (!selected)
                             throw SourceError("no matching method: " + source_name);
                         if (selected->visibility == Visibility::private_access &&
@@ -3871,6 +3892,12 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         return e.inferred = selected->result;
                     }
                 }
+                if (auto owner = spaces.find(f.owner); owner != spaces.end())
+                    for (const auto &method : owner->second->methods)
+                        if (method.name == source_name &&
+                            std::any_of(method.annotations.begin(), method.annotations.end(),
+                                        [](const Annotation &a) { return a.name == "withobj"; }))
+                            throw SourceError("@withobj method requires an object: " + source_name);
                 throw SourceError("undefined function: " + source_name);
             }
             if (auto *x = dynamic_cast<MethodCallExpr *>(&e)) {
@@ -4040,6 +4067,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 }
                 if (!selected)
                     throw SourceError("no matching method: " + owner.name + "." + x->name);
+                if (x->implicit_receiver &&
+                    std::any_of(selected->annotations.begin(), selected->annotations.end(),
+                                [](const Annotation &a) { return a.name == "withobj"; }))
+                    throw SourceError("@withobj method requires an object: " + owner.name + "." +
+                                      x->name);
                 if (selected->visibility == Visibility::private_access &&
                     !has_private_access(*selected_owner, f))
                     throw SourceError("private method access: " + owner.name + "." + x->name);
@@ -8018,6 +8050,9 @@ Value VirtualMachine::execute_dynamic(std::uint32_t index, const std::vector<Val
     }
     if (!selected)
         throw SourceError("dynamic library has no matching function: " + symbol);
+    library.machine->hooks_.debug_frame = hooks_.debug_frame;
+    library.machine->hooks_.instruction = hooks_.instruction;
+    library.machine->hooks_.fault = hooks_.fault;
     return library.machine->execute(*selected, args);
 }
 
@@ -8429,16 +8464,21 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
     stack.reserve(f.max_stack);
     if (hooks_.frame)
         hooks_.frame(fi, true);
+    if (hooks_.debug_frame)
+        hooks_.debug_frame(program_, fi, true);
 
     struct ExecutionFrameGuard {
         ExecutionHooks &hooks;
+        const bytecode::Program &program;
         std::uint32_t function;
 
         ~ExecutionFrameGuard() {
+            if (hooks.debug_frame)
+                hooks.debug_frame(program, function, false);
             if (hooks.frame)
                 hooks.frame(function, false);
         }
-    } execution_frame_guard{hooks_, fi};
+    } execution_frame_guard{hooks_, program_, fi};
 
     auto pop = [&]() {
         if (stack.empty())
@@ -8527,6 +8567,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                (pc <= exception_handlers.back().begin || pc >= exception_handlers.back().end)) {
             exception_handlers.pop_back();
         }
+        if (pc >= code_end)
+            break;
+        if (hooks_.instruction)
+            hooks_.instruction(program_, fi, pc, locals, stack);
         const auto &i = program_.code[pc++];
         try {
             switch (i.opcode) {
@@ -9118,15 +9162,26 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             }
             }
         } catch (const SourceError &error) {
+            if (hooks_.fault && error.mark_debug_reported())
+                hooks_.fault(error);
             if (!handle_error(error)) {
                 auto message = error.message() + "\n  at " + f.name + " [" + f.symbol +
                                "] pc=" + std::to_string(pc - 1);
-                throw SourceError(std::move(message), error.line(), error.column(), error.object(),
-                                  error.original_message());
+                SourceError propagated(std::move(message), error.line(), error.column(),
+                                       error.object(), error.original_message());
+                if (hooks_.fault)
+                    (void)propagated.mark_debug_reported();
+                throw propagated;
             }
         } catch (const std::exception &error) {
+            if (hooks_.fault)
+                hooks_.fault(error);
             SourceError wrapped(error.what());
             if (!handle_error(wrapped)) {
+                if (hooks_.fault) {
+                    (void)wrapped.mark_debug_reported();
+                    throw wrapped;
+                }
                 throw;
             }
         }
@@ -9400,7 +9455,11 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         }
         fields[0] = detail::decode_symbol_field(std::move(fields[0]));
         fields[2] = detail::decode_symbol_field(std::move(fields[2]));
-        const auto kind = canonical_symbol_kind(fields[1]);
+        constexpr std::string_view withobj_suffix = "_withobj";
+        auto kind = canonical_symbol_kind(fields[1]);
+        const bool withobj = kind.ends_with(withobj_suffix);
+        if (withobj)
+            kind.remove_suffix(withobj_suffix.size());
         if (kind == "global") {
             auto metadata = split_fields(fields[4], ',');
             if (metadata.size() != 2 || metadata[1].size() < 2 || metadata[1][1] != ':') {
@@ -9545,6 +9604,12 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         auto owner = fields[0].substr(0, separator);
         function.owner = owner;
         function.name = fields[0].substr(separator + (scoped_name ? 2 : 1));
+        if (withobj) {
+            if (scoped_name || (kind != "method" && kind != "private_method" &&
+                                kind != "override_method"))
+                throw SourceError("invalid @withobj method symbol: " + fields[0]);
+            function.annotations.push_back({"withobj", 0, 0});
+        }
         if (function.name == "null")
             function.operator_result = true;
         function.visibility = private_tag                 ? Visibility::private_access
@@ -9970,6 +10035,9 @@ std::string symbol_text(ModuleAst &module) {
             } else {
                 tag = scoped_method ? "static_method" : "method";
             }
+            if (std::any_of(method.annotations.begin(), method.annotations.end(),
+                            [](const Annotation &a) { return a.name == "withobj"; }))
+                tag += "_withobj";
             output << detail::encode_symbol_field(space.name + (scoped_method ? "::" : ".") +
                                                   method.name)
                    << '|' << tag << '|' << detail::encode_symbol_field(ast_function_symbol(method))

@@ -41,7 +41,26 @@
 <code class="docutils literal notranslate"><span class="pre">&#64;hot</span> <span class="pre">&#64;unhot</span></code> 冲突会报告带行列位置的编译错误。
 不支持注解参数或将注解放在变量、表达式、类声明之前。</p>
 <section id="id1">
-<h2>分支和冷热提示<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<h2>显式对象调用<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">&#64;withobj</span></code> 标记可实例化类中的普通实例方法。调用时使用
+<code class="docutils literal notranslate"><span class="pre">对象.方法(参数)</span></code>，在类内部可以使用 <code class="docutils literal notranslate"><span class="pre">self.方法(参数)</span></code>。
+编译器检查对象的类型、方法的参数和访问权限。通过类名、直接写方法名或使用
+<code class="docutils literal notranslate"><span class="pre">member$方法(...)</span></code> 都会报错。库的符号表也会保存该约束。
+自由函数、静态方法、构造函数和运算符方法不能使用该注解。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
+    func init:void() {}
+    @withobj
+    func read:int() { return 42; }
+}
+func main:int() {
+    value box:Box = Box();
+    return box.read();
+}
+</pre></div>
+</div>
+</section>
+<section id="id2">
+<h2>分支和冷热提示<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">&#64;like</span></code> 表示条件更可能为真，<code class="docutils literal notranslate"><span class="pre">&#64;unlike</span></code> 表示更可能为假。
 它们只能用于 <code class="docutils literal notranslate"><span class="pre">if</span></code> 和 <code class="docutils literal notranslate"><span class="pre">while</span></code>，不改变条件求值或分支结果。
 <code class="docutils literal notranslate"><span class="pre">if</span></code> 默认真分支在前；<code class="docutils literal notranslate"><span class="pre">&#64;unlike</span> <span class="pre">if</span></code> 改为假分支在前，VM/AOT 保持相同语义，
@@ -62,8 +81,8 @@ func main:int() {
 </pre></div>
 </div>
 </section>
-<section id="id2">
-<h2>调试文件和源码对应关系<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<section id="id3">
+<h2>调试文件和源码对应关系<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>编译含 <code class="docutils literal notranslate"><span class="pre">&#64;debug</span></code> 的程序时，<code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 在输出字节码旁生成同名 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 文件：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc example.ax -o example.axbin
 axiom-debug example.axbin --source example.ax
@@ -73,7 +92,7 @@ axiom-debug example.axbin --source example.ax --line 6
 <p><code class="docutils literal notranslate"><span class="pre">&#64;debug</span></code> 保留函数或语句块中的源码行、列、完整函数符号、指令范围及注解。
 调试工具读取提供的源文件，逐项显示源码行和对应字节码指令，包含指令名称、
 操作数以及 CALL/常量说明。同一源码行可能对应多个指令；嵌套块的范围可以重叠。
-映射的是字节码地址，不是进程机器码地址；该工具是映射查看器，不是断点/单步调试器。</p>
+映射使用字节码指令地址。<code class="docutils literal notranslate"><span class="pre">--source</span></code> 模式用于查看映射。</p>
 <p>文件格式为 <code class="docutils literal notranslate"><span class="pre">AXDB</span> <span class="pre">1</span></code>，包含字节码指纹和源文件指纹；提供过期字节码或修改过的
 源码会拒绝解析。这里的指纹用于避免误配，不是安全认证。
 源文件应与编译时路径对应，<code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 不嵌入完整源码。
@@ -82,8 +101,26 @@ axiom-debug example.axbin --source example.ax --line 6
 没有运行时指令的编译期函数和未实例化模板仍保留声明和注解，指令范围为空。
 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 与 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 是分离产物，运行程序不要求调试文件存在。</p>
 </section>
-<section id="id3">
-<h2>AsmJit 运行后端<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id4">
+<h2>交互调试<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">axiom-debug</span> <span class="pre">--run</span> <span class="pre">example.axbin</span> <span class="pre">[arguments...]</span></code> 使用 VM 执行 <code class="docutils literal notranslate"><span class="pre">main</span></code>，
+在第一条字节码执行前暂停。文件名后的参数传给被调试程序。
+命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">[counts]</span></code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">track</span></code> 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，
+布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">slot</span> <span class="pre">[slot]</span></code> 查看当前帧的局部变量槽。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">const</span> <span class="pre">[const]</span></code> 查看当前字节码模块的常量池。
+槽和常量索引从零开始，省略索引显示全部。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">quit</span></code> 退出。程序正常结束时，调试器打印 <code class="docutils literal notranslate"><span class="pre">finished</span></code> 和整数返回值。</p></li>
+</ul>
+<p>遇到 <code class="docutils literal notranslate"><span class="pre">throw</span></code> 或运行时错误时，调试器先打印故障指令和从当前帧到入口的调用链，
+再由 VM 匹配原有 <code class="docutils literal notranslate"><span class="pre">catch</span></code>。成功捕获后按剩余指令预算继续运行。
+有匹配的同名 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 时还会显示源码位置，否则显示函数符号和字节码地址。</p>
+</section>
+<section id="id5">
+<h2>AsmJit 运行后端<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom</span></code> 默认使用新的混合执行器，直接静态链接 <code class="docutils literal notranslate"><span class="pre">src/libs/asmjit</span></code> 源码，
 不依赖已有的 AsmJit DLL。支持的函数生成并执行真实机器指令，不调用 VM 包装函数。</p>
 <p>首批 JIT 支持 x86-64 Windows/Linux ABI 上的无参数标量函数：
@@ -186,9 +223,11 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">注解、调试映射与 AsmJit</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">分支和冷热提示</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">调试文件和源码对应关系</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">AsmJit 运行后端</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id1">显式对象调用</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">分支和冷热提示</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">调试文件和源码对应关系</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">交互调试</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">AsmJit 运行后端</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>

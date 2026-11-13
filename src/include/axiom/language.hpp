@@ -6,6 +6,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <functional>
+#include <utility>
 
 namespace axiom {
 struct ObjectValue;
@@ -53,11 +54,16 @@ struct SourceError final : std::runtime_error {
         return original_message_ ? *original_message_ : message_;
     }
 
+    [[nodiscard]] bool mark_debug_reported() const noexcept {
+        return !std::exchange(debug_reported_, true);
+    }
+
   private:
     std::string message_;
     std::uint32_t line_{}, column_{};
     std::shared_ptr<ObjectValue> object_;
     std::optional<std::string> original_message_;
+    mutable bool debug_reported_{};
 };
 enum class TokenKind {
     identifier,
@@ -241,7 +247,7 @@ struct MethodCallExpr : Expr {
     std::string name;
     std::vector<ExprPtr> arguments;
     std::string resolved_symbol;
-    bool static_call{}, scope_access{};
+    bool static_call{}, scope_access{}, implicit_receiver{};
 };
 
 struct InitListExpr : Expr {
@@ -489,7 +495,7 @@ class Parser {
     void expect_list_close();
     std::vector<Annotation> annotations();
     Type type();
-    FunctionAst function(bool declaration = false);
+    FunctionAst function(bool declaration = false, bool class_member = false);
     FunctionAst dynamic_function(const std::string &owner, const std::string &dependency);
     std::vector<StmtPtr> block();
     StmtPtr statement();
@@ -556,6 +562,10 @@ class VirtualMachine {
                            std::vector<Value> &)>
             region;
         std::function<void(std::uint32_t, std::uint32_t, bool)> branch;
+        std::function<void(const bytecode::Program &, std::uint32_t, bool)> debug_frame;
+        std::function<void(const bytecode::Program &, std::uint32_t, std::uint32_t,
+                           const std::vector<Value> &, const std::vector<Value> &)> instruction;
+        std::function<void(const std::exception &)> fault;
     };
 
     void set_execution_hooks(ExecutionHooks hooks) {

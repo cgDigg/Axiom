@@ -13,6 +13,21 @@
 同一位置可组合多种注解；未知名称、重复名称、<code>@like @unlike</code> 和<br>
 <code>@hot @unhot</code> 冲突会报告带行列位置的编译错误。<br>
 不支持注解参数或将注解放在变量、表达式、类声明之前。</p>
+<h3>显式对象调用</h3>
+<p><code>@withobj</code> 标记可实例化类中的普通实例方法。调用时使用<br>
+<code>对象.方法(参数)</code>，在类内部可以使用 <code>self.方法(参数)</code>。<br>
+编译器检查对象的类型、方法的参数和访问权限。通过类名、直接写方法名或使用<br>
+<code>member$方法(...)</code> 都会报错。库的符号表也会保存该约束。<br>
+自由函数、静态方法、构造函数和运算符方法不能使用该注解。</p>
+<pre><code>class Box {
+    func init:void() {}
+    @withobj
+    func read:int() { return 42; }
+}
+func main:int() {
+    value box:Box = Box();
+    return box.read();
+}</code></pre>
 <h3>分支和冷热提示</h3>
 <p><code>@like</code> 表示条件更可能为真，<code>@unlike</code> 表示更可能为假。<br>
 它们只能用于 <code>if</code> 和 <code>while</code>，不改变条件求值或分支结果。<br>
@@ -39,7 +54,7 @@ axiom-debug example.axbin --source example.ax --line 6</code></pre>
 <p><code>@debug</code> 保留函数或语句块中的源码行、列、完整函数符号、指令范围及注解。<br>
 调试工具读取提供的源文件，逐项显示源码行和对应字节码指令，包含指令名称、<br>
 操作数以及 CALL/常量说明。同一源码行可能对应多个指令；嵌套块的范围可以重叠。<br>
-映射的是字节码地址，不是进程机器码地址；该工具是映射查看器，不是断点/单步调试器。</p>
+映射使用字节码指令地址。<code>--source</code> 模式用于查看映射。</p>
 <p>文件格式为 <code>AXDB 1</code>，包含字节码指纹和源文件指纹；提供过期字节码或修改过的<br>
 源码会拒绝解析。这里的指纹用于避免误配，不是安全认证。<br>
 源文件应与编译时路径对应，<code>.axdb</code> 不嵌入完整源码。<br>
@@ -47,6 +62,26 @@ axiom-debug example.axbin --source example.ax --line 6</code></pre>
 编译期常量折叠、泛型实例化和内联仍可发生。<br>
 没有运行时指令的编译期函数和未实例化模板仍保留声明和注解，指令范围为空。<br>
 <code>.axdb</code> 与 <code>.axbin</code> 是分离产物，运行程序不要求调试文件存在。</p>
+<h3>交互调试</h3>
+<p><code>axiom-debug --run example.axbin [arguments...]</code> 使用 VM 执行 <code>main</code>，<br>
+在第一条字节码执行前暂停。文件名后的参数传给被调试程序。<br>
+命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。</p>
+<ul>
+<li><code>run [counts]</code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。</li>
+<li><code>show track</code> 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，</li>
+</ul>
+<p>布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。</p>
+<ul>
+<li><code>show slot [slot]</code> 查看当前帧的局部变量槽。</li>
+<li><code>show const [const]</code> 查看当前字节码模块的常量池。</li>
+</ul>
+<p>槽和常量索引从零开始，省略索引显示全部。</p>
+<ul>
+<li><code>quit</code> 退出。程序正常结束时，调试器打印 <code>finished</code> 和整数返回值。</li>
+</ul>
+<p>遇到 <code>throw</code> 或运行时错误时，调试器先打印故障指令和从当前帧到入口的调用链，<br>
+再由 VM 匹配原有 <code>catch</code>。成功捕获后按剩余指令预算继续运行。<br>
+有匹配的同名 <code>.axdb</code> 时还会显示源码位置，否则显示函数符号和字节码地址。</p>
 <h3>AsmJit 运行后端</h3>
 <p><code>axiom</code> 默认使用新的混合执行器，直接静态链接 <code>src/libs/asmjit</code> 源码，<br>
 不依赖已有的 AsmJit DLL。支持的函数生成并执行真实机器指令，不调用 VM 包装函数。</p>

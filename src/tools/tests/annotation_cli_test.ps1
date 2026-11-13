@@ -48,5 +48,62 @@ func main:int(){
     [IO.File]::AppendAllText($source,"// changed`n")
     & $Debugger $binary --source $source 2>$null | Out-Null
     if($LASTEXITCODE -eq 0){throw 'Debugger accepted changed source'}
+    $stepSource=Join-Path $directory 'step.ax'
+    $stepBinary=Join-Path $directory 'step.axbin'
+    [IO.File]::WriteAllText($stepSource,@'
+@debug
+func fail:void() {
+    throw Error("step failure");
+}
+@debug
+func divide:float(z:int) {
+    return 42/z;
+}
+@debug
+func main:int() {
+    value marker:int=42;
+    try { fail(); } catch(Error) { marker+=1; }
+    try { divide(0); } catch(Error) { marker-=1; }
+    return marker;
+}
+'@)
+    & $Compiler $stepSource -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'Interactive debugger fixture compilation failed'}
+    $commands=@('show slot 0','show const','run 0','run 1','show track','run 1','show slot 0','run 1000')
+    $steps=($commands | & $Debugger --run $stepBinary) -join "`n"
+    if($LASTEXITCODE -ne 0){throw "Debugger did not honor catch: $steps"}
+    foreach($required in @('slot[0] = <empty>','const[','expected a positive instruction count','track[0] = ','error before catch: step failure','at fail [','at divide [','at main [','step.ax:3:','finished result=42')){
+        if(-not $steps.Contains($required)){throw "Debugger output missing '$required': $steps"}
+    }
+    if(([regex]::Matches($steps,'error before catch:')).Count -ne 2){throw "Incorrect fault count: $steps"}
+    if(([regex]::Matches($steps,'paused at main .*pc=\d+')).Count -ne 3){throw "Instruction budget did not stop at three positions: $steps"}
+    $quit='quit' | & $Debugger --run $stepBinary
+    if($LASTEXITCODE -ne 0 -or ($quit -join "`n").Contains('finished')){throw 'Debugger ignored quit'}
+    [IO.File]::WriteAllText($stepSource,'func fail:void(){throw Error("uncaught");}func main:int(){fail();return 0;}')
+    & $Compiler $stepSource -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'Uncaught fault fixture compilation failed'}
+    $uncaught=('run 100' | & $Debugger --run $stepBinary) -join "`n"
+    if($LASTEXITCODE -ne 1 -or ([regex]::Matches($uncaught,'error before catch:')).Count -ne 1 -or
+       -not $uncaught.Contains('at fail [') -or -not $uncaught.Contains('at main [')){
+        throw "Uncaught fault did not report one complete call chain: $uncaught"
+    }
+    $librarySource=Join-Path $directory 'boxlib.ax'
+    $libraryBinary=Join-Path $directory 'boxlib.axbin'
+    [IO.File]::WriteAllText($librarySource,'export; class Box{func init:void(){} @withobj func read:int(){return 42;}}')
+    & $Compiler $librarySource --library -o $libraryBinary
+    if($LASTEXITCODE -ne 0){throw 'Receiver library compilation failed'}
+    $symbols=[IO.File]::ReadAllText((Join-Path $directory 'boxlib.symbol'))
+    if(-not $symbols.Contains('Box.read|method_withobj|')){throw '@withobj was lost in the exported symbols'}
+    Remove-Item -LiteralPath $librarySource
+    [IO.File]::WriteAllText($stepSource,'import boxlib;func main:int(){value box:Box=Box();return box.read();}')
+    & $Compiler $stepSource -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw '@withobj library rejected a receiver'}
+    & $Runtime --vm $stepBinary
+    if($LASTEXITCODE -ne 42){throw '@withobj library result mismatch'}
+    [IO.File]::WriteAllText($stepSource,'import boxlib;func main:int(){return Box::read();}')
+    $bad=@(& $Compiler $stepSource -o $stepBinary 2>&1)
+    if($LASTEXITCODE -eq 0 -or -not ($bad -join "`n").Contains('@withobj method requires an object')){
+        throw "Imported @withobj receiver constraint was lost: $bad"
+    }
     Write-Host 'Annotation compiler/runtime/debugger CLI test passed'
 } finally {Remove-Item -LiteralPath $directory -Recurse -Force}

@@ -44,6 +44,41 @@ template <class Action> void expect_error(Action action, const std::string &reas
 int main() {
     {
         axiom::VirtualMachine vm(axiom::compile_source(R"(
+class Box {
+    func init:void(){}
+    @withobj
+    func read:int(){return 42;}
+    func forward:int(){return self.read();}
+}
+func main:int(){value box:Box=Box();return box.forward();}
+)"));
+        check(std::get<std::int64_t>(vm.call("main")) == 42, "@withobj rejected a valid receiver");
+    }
+    expect_error([] {
+        (void)axiom::compile_source("@withobj func main:int(){return 0;}");
+    }, "@withobj requires a class instance method");
+    expect_error([] {
+        (void)axiom::compile_source(
+            "class Box{func init:void(){} @withobj func read:static int(){return 42;}}"
+            "func main:int(){return 0;}");
+    }, "@withobj requires an ordinary instance method");
+    expect_error([] {
+        (void)axiom::compile_source(
+            "class Box{func init:void(){} @withobj func read:int(){return 42;}}"
+            "func main:int(){return Box::read();}");
+    }, "@withobj method requires an object");
+    expect_error([] {
+        (void)axiom::compile_source(
+            "class Box{func init:void(){} @withobj func read:int(){return 42;}"
+            "func wrong:int(){return member$read();}}func main:int(){return 0;}");
+    }, "@withobj method requires an object");
+    expect_error([] {
+        (void)axiom::compile_source(
+            "class Box{func init:void(){} @withobj func read:int(){return 42;}"
+            "func wrong:int(){return read();}}func main:int(){return 0;}");
+    }, "@withobj method requires an object");
+    {
+        axiom::VirtualMachine vm(axiom::compile_source(R"(
 const base:int = 20;
 namespace example {
     const extra:int = 2;
