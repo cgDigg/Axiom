@@ -198,6 +198,10 @@ GAS 默认输出 .s。它与 axiomc 的 /asm 不同：后者输出 AXASM 字节�
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-object-output</span> <span class="n">intermediate</span><span class="p">.</span><span class="n">obj</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">exe</span>
 </pre></div>
 </div>
+<p>加上 <code class="docutils literal notranslate"><span class="pre">--cmd</span></code> 可以在每次调用外部工具前打印实际命令，包括带引号的路径和参数。
+例如 <code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">program.axbin</span> <span class="pre">--cmd</span> <span class="pre">-o</span> <span class="pre">program.exe</span></code> 会依次打印汇编和链接命令，
+然后照常生成可执行文件。<code class="docutils literal notranslate"><span class="pre">--object</span> <span class="pre">--cmd</span></code> 只打印汇编命令。
+<code class="docutils literal notranslate"><span class="pre">--asm</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--cpp-allow</span></code> 在进程内生成文本，因此没有外部命令可打印。</p>
 <p>没有阶段选项时仍执行完整的生成、汇编和链接。停止阶段不会删除以前已存在的其他产物。
 汇编器仍由 <code class="docutils literal notranslate"><span class="pre">--assembler</span></code> 或平台默认位置选择；目标文件模式需要可用的汇编器，
 但不需要链接器。使用系统 as、ld 的 Linux/macOS 规则保持不变。</p>

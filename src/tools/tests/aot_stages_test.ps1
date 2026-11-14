@@ -14,8 +14,10 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Fixture compilation failed' }
     $before = (Get-FileHash $binary).Hash
     $missing = Join-Path $directory 'missing-tool'
-    & $Aot --asm $binary --assembler $missing --linker $missing
-    if ($LASTEXITCODE -ne 0) { throw 'Assembly-only must not need tools' }
+    $assemblyLog = @(& $Aot --cmd --asm $binary --assembler $missing --linker $missing)
+    if ($LASTEXITCODE -ne 0 -or ($assemblyLog -match '^AOT command:')) {
+        throw 'Assembly-only must not invoke external tools'
+    }
     $assembly = @(Get-ChildItem $directory -File | Where-Object Extension -In @('.asm','.s'))[0]
     if (-not (Get-Content -Raw $assembly.FullName).Contains('axiom_fn_')) { throw 'Missing native assembly' }
     $extension = if ($IsWindows) { '.obj' } else { '.o' }
@@ -33,8 +35,13 @@ try {
     & $Aot -O $numericBinary --asm -o $fast
     if ($LASTEXITCODE -ne 0 -or (Get-Content -Raw $fast) -match '\bjo axiom_native_trap' -or
         -not (Get-Content -Raw $fast).Contains('unchecked integer arithmetic')) { throw '-O did not remove arithmetic guards' }
-    & $Aot --object $binary --assembler $Assembler --linker $missing --placeholder-tools
+    $objectLog = @(& $Aot --cmd --object $binary --assembler $Assembler --linker $missing --placeholder-tools)
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $defaultObject)) { throw 'Default object output failed' }
+    $commands = @($objectLog -match '^AOT command:')
+    $quotedObject = if ($IsWindows) { '"' + $defaultObject + '"' } else { "'" + $defaultObject + "'" }
+    if ($commands.Count -ne 1 -or -not $commands[0].Contains($quotedObject)) {
+        throw 'Object-only must display one assembler command with a quoted output path'
+    }
     $customAssembly = Join-Path $directory ('custom' + $assembly.Extension)
     & $Aot $binary --asm -o $customAssembly --assembler $missing --linker $missing
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $customAssembly)) { throw 'Custom assembly output failed' }
@@ -52,8 +59,18 @@ try {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $kept)) { throw 'Explicit intermediate assembly was not retained' }
     $linked = Join-Path $directory 'linked-output'
     $fullObject = Join-Path $directory ('full' + $extension)
-    & $Aot $binary -o $linked --object-output $fullObject --assembler $Assembler --linker $Linker --placeholder-tools
+    $quietLog = @(& $Aot $binary -o $linked --object-output $fullObject --assembler $Assembler --linker $Linker --placeholder-tools)
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $linked)) { throw 'Default full pipeline regressed' }
+    if ($quietLog -match '^AOT command:') { throw 'Command display must be opt-in' }
+    $linkedWithSpaces = Join-Path $directory 'linked output'
+    $linkedLog = @(& $Aot $binary --cmd -o $linkedWithSpaces --object-output $fullObject --assembler $Assembler --linker $Linker --placeholder-tools)
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $linkedWithSpaces)) { throw 'Tracing changed the linked output' }
+    $commands = @($linkedLog -match '^AOT command:')
+    $quotedLinked = if ($IsWindows) { '"' + $linkedWithSpaces + '"' } else { "'" + $linkedWithSpaces + "'" }
+    if ($commands.Count -ne 2 -or -not $commands[0].Contains($Assembler) -or
+        -not $commands[1].Contains($Linker) -or -not $commands[1].Contains($quotedLinked)) {
+        throw 'Expected assembler and linker commands in execution order'
+    }
     & $Aot $binary --asm --object
     if ($LASTEXITCODE -eq 0) { throw 'Conflicting stages were accepted' }
     & $Aot $binary --asm -o $binary

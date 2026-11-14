@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
         std::cerr
             << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
                "[-O] [--asm|--object|-obj|--cpp-allow] [--assembly path] [--object-output path] "
-               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools]\n";
+               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools] [--cmd]\n";
         return 2;
     }
     try {
@@ -100,6 +100,8 @@ int main(int argc, char **argv) {
             const std::string argument = argv[index];
             if (argument == "-O") {
                 unchecked_integer = true;
+            } else if (argument == "--cmd") {
+                toolchain.show_commands = true;
             } else if (argument == "--library" || argument == "-LIB") {
                 library_mode = true;
             } else if (argument == "-o") {

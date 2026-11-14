@@ -218,6 +218,11 @@ GAS 默认输出 .s。它与 axiomc 的 /asm 不同：后者输出 AXASM 字节�
 axiom-aot program.axbin --object-output intermediate.obj -o program.exe
 }
 
+加上 ` --cmd ` 可以在每次调用外部工具前打印实际命令，包括带引号的路径和参数。
+例如 ` axiom-aot program.axbin --cmd -o program.exe ` 会依次打印汇编和链接命令，
+然后照常生成可执行文件。` --object --cmd ` 只打印汇编命令。
+` --asm ` 和 ` --cpp-allow ` 在进程内生成文本，因此没有外部命令可打印。
+
 没有阶段选项时仍执行完整的生成、汇编和链接。停止阶段不会删除以前已存在的其他产物。
 汇编器仍由 ` --assembler ` 或平台默认位置选择；目标文件模式需要可用的汇编器，
 但不需要链接器。使用系统 as、ld 的 Linux/macOS 规则保持不变。

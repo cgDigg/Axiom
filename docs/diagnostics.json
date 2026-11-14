@@ -81,7 +81,7 @@
     {
       "id": "DX-284EE1B8A3",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 107,
+      "line": 109,
       "emitter": "throw axiom::SourceError",
       "expression": "\"-o requires an output path\"",
       "pattern": "-o requires an output path",
@@ -92,7 +92,7 @@
     {
       "id": "DX-E567EA4B53",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 112,
+      "line": 114,
       "emitter": "throw axiom::SourceError",
       "expression": "\"--assembly requires a path\"",
       "pattern": "--assembly requires a path",
@@ -103,7 +103,7 @@
     {
       "id": "DX-AB5DB94693",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 129,
+      "line": 131,
       "emitter": "throw axiom::SourceError",
       "expression": "\"--object-output requires a path\"",
       "pattern": "--object-output requires a path",
@@ -114,7 +114,7 @@
     {
       "id": "DX-74553B0818",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 134,
+      "line": 136,
       "emitter": "throw axiom::SourceError",
       "expression": "\"--assembler requires a path or command name\"",
       "pattern": "--assembler requires a path or command name",
@@ -125,7 +125,7 @@
     {
       "id": "DX-8442C0EFCE",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 139,
+      "line": 141,
       "emitter": "throw axiom::SourceError",
       "expression": "\"--linker requires a path or command name\"",
       "pattern": "--linker requires a path or command name",
@@ -136,7 +136,7 @@
     {
       "id": "DX-11E52EDDBC",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 149,
+      "line": 151,
       "emitter": "throw axiom::SourceError",
       "expression": "\"unexpected argument: \" + argument",
       "pattern": "unexpected argument:",
@@ -147,7 +147,7 @@
     {
       "id": "DX-E418EC30E6",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 154,
+      "line": 156,
       "emitter": "throw axiom::SourceError",
       "expression": "\"missing input bytecode file\"",
       "pattern": "missing input bytecode file",
@@ -158,7 +158,7 @@
     {
       "id": "DX-A828241EF3",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 157,
+      "line": 159,
       "emitter": "throw axiom::SourceError",
       "expression": "\"Axiom-AOT accepts precompiled .axbin files; compile source with axiomc first\"",
       "pattern": "Axiom-AOT accepts precompiled .axbin files; compile source with axiomc first",
@@ -169,7 +169,7 @@
     {
       "id": "DX-7DF7671E9B",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 162,
+      "line": 164,
       "emitter": "throw axiom::SourceError",
       "expression": "\"--assembly/--object-output are not used with --cpp-allow\"",
       "pattern": "--assembly/--object-output are not used with --cpp-allow",
@@ -180,7 +180,7 @@
     {
       "id": "DX-34B8934F0C",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 179,
+      "line": 181,
       "emitter": "throw axiom::SourceError",
       "expression": "\"use either -o or --assembly for assembly-only output\"",
       "pattern": "use either -o or --assembly for assembly-only output",
@@ -191,7 +191,7 @@
     {
       "id": "DX-95D2E0D71B",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 184,
+      "line": 186,
       "emitter": "throw axiom::SourceError",
       "expression": "\"use either -o or an explicit object output path\"",
       "pattern": "use either -o or an explicit object output path",
@@ -202,7 +202,7 @@
     {
       "id": "DX-40F84CB2D7",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 188,
+      "line": 190,
       "emitter": "throw axiom::SourceError",
       "expression": "\"object output is not used with --asm\"",
       "pattern": "object output is not used with --asm",
@@ -213,7 +213,7 @@
     {
       "id": "DX-89C72DB2FB",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 207,
+      "line": 209,
       "emitter": "throw axiom::SourceError",
       "expression": "\"AOT output must not overwrite input bytecode\"",
       "pattern": "AOT output must not overwrite input bytecode",
@@ -224,7 +224,7 @@
     {
       "id": "DX-354CBB2984",
       "source": "src/apps/axiom_aot.cpp",
-      "line": 229,
+      "line": 231,
       "emitter": "throw axiom::SourceError",
       "expression": "\"AOT assembly and object output paths must be different\"",
       "pattern": "AOT assembly and object output paths must be different",
@@ -565,7 +565,7 @@
     {
       "id": "DX-AD1F48CCAE",
       "source": "src/src/cpp/aot.cpp",
-      "line": 25,
+      "line": 26,
       "emitter": "throw SourceError",
       "expression": "\"tool path contains an unsupported character: \" + value",
       "pattern": "tool path contains an unsupported character:",
@@ -576,7 +576,7 @@
     {
       "id": "DX-82265FF92E",
       "source": "src/src/cpp/aot.cpp",
-      "line": 44,
+      "line": 45,
       "emitter": "throw SourceError",
       "expression": "std :: string ( name ) + \" argument contains a null byte\"",
       "pattern": "argument contains a null byte",
@@ -587,7 +587,7 @@
     {
       "id": "DX-4C551312ED",
       "source": "src/src/cpp/aot.cpp",
-      "line": 48,
+      "line": 49,
       "emitter": "throw SourceError",
       "expression": "std :: string ( name ) + \" argument contains a quote\"",
       "pattern": "argument contains a quote",
@@ -598,7 +598,7 @@
     {
       "id": "DX-937B87F13F",
       "source": "src/src/cpp/aot.cpp",
-      "line": 66,
+      "line": 67,
       "emitter": "throw SourceError",
       "expression": "std :: string ( name ) + \" path is empty\"",
       "pattern": "path is empty",
@@ -609,7 +609,7 @@
     {
       "id": "DX-F0163DD145",
       "source": "src/src/cpp/aot.cpp",
-      "line": 69,
+      "line": 70,
       "emitter": "throw SourceError",
       "expression": "std :: string ( name ) + \" does not exist: \" + path . string ( )",
       "pattern": "does not exist:",
@@ -620,7 +620,7 @@
     {
       "id": "DX-69840B7309",
       "source": "src/src/cpp/aot.cpp",
-      "line": 88,
+      "line": 91,
       "emitter": "throw SourceError",
       "expression": "std :: string ( name ) + \" could not start (Windows status 0xC000007B); use the x64 tool and keep \" \"its required DLLs, including mspdbcore.dll, beside a copied MSVC linker\"",
       "pattern": "could not start (Windows status 0xC000007B); use the x64 tool and keep  … its required DLLs, including mspdbcore.dll, beside a copied MSVC linker",
@@ -631,7 +631,7 @@
     {
       "id": "DX-2C099DD1E7",
       "source": "src/src/cpp/aot.cpp",
-      "line": 94,
+      "line": 97,
       "emitter": "throw SourceError",
       "expression": "std :: string ( name ) + \" failed with exit code \" + std :: to_string ( result )",
       "pattern": "failed with exit code",
@@ -642,7 +642,7 @@
     {
       "id": "DX-C6F61FD702",
       "source": "src/src/cpp/aot.cpp",
-      "line": 101,
+      "line": 104,
       "emitter": "throw SourceError",
       "expression": "\"AOT library mode requires symbol file: \" + path . string ( )",
       "pattern": "AOT library mode requires symbol file:",
@@ -653,7 +653,7 @@
     {
       "id": "DX-93047C7C72",
       "source": "src/src/cpp/aot.cpp",
-      "line": 132,
+      "line": 135,
       "emitter": "throw SourceError",
       "expression": "\"AOT assembly, object, and linked output paths must be different\"",
       "pattern": "AOT assembly, object, and linked output paths must be different",
@@ -664,7 +664,7 @@
     {
       "id": "DX-A59ECDFE16",
       "source": "src/src/cpp/aot.cpp",
-      "line": 174,
+      "line": 177,
       "emitter": "throw SourceError",
       "expression": "\"native standard library is missing: deploy \" + built_library . filename ( ) . string ( ) + \" and \" + built_link . filename ( ) . string ( ) + \" beside axiom-aot\"",
       "pattern": "native standard library is missing: deploy  …  and  …  beside axiom-aot",
@@ -675,7 +675,7 @@
     {
       "id": "DX-6A467A5609",
       "source": "src/src/cpp/aot.cpp",
-      "line": 227,
+      "line": 230,
       "emitter": "throw SourceError",
       "expression": "\"Axiom-AOT input must use the .axbin extension\"",
       "pattern": "Axiom-AOT input must use the .axbin extension",
@@ -686,7 +686,7 @@
     {
       "id": "DX-155783AE52",
       "source": "src/src/cpp/aot.cpp",
-      "line": 231,
+      "line": 234,
       "emitter": "throw SourceError",
       "expression": "\"Axiom-AOT assembly output must use \" + std :: string ( expected_extension )",
       "pattern": "Axiom-AOT assembly output must use",
@@ -697,7 +697,7 @@
     {
       "id": "DX-F82C632053",
       "source": "src/src/cpp/aot.cpp",
-      "line": 237,
+      "line": 240,
       "emitter": "throw SourceError",
       "expression": "\"symbol file found beside AXBIN; generate this library with --library or -LIB: \" + symbol_path . string ( )",
       "pattern": "symbol file found beside AXBIN; generate this library with --library or -LIB:",
@@ -708,7 +708,7 @@
     {
       "id": "DX-0B676B3D26",
       "source": "src/src/cpp/aot.cpp",
-      "line": 252,
+      "line": 255,
       "emitter": "throw SourceError",
       "expression": "\"cannot write AOT assembly: \" + assembly_output . string ( )",
       "pattern": "cannot write AOT assembly:",
@@ -719,7 +719,7 @@
     {
       "id": "DX-300FCD675B",
       "source": "src/src/cpp/aot.cpp",
-      "line": 256,
+      "line": 259,
       "emitter": "throw SourceError",
       "expression": "\"cannot finish AOT assembly: \" + assembly_output . string ( )",
       "pattern": "cannot finish AOT assembly:",
@@ -730,7 +730,7 @@
     {
       "id": "DX-F44DF5FAC2",
       "source": "src/src/cpp/aot.cpp",
-      "line": 264,
+      "line": 267,
       "emitter": "throw SourceError",
       "expression": "\"C++ AOT requires .axbin input and .cpp output\"",
       "pattern": "C++ AOT requires .axbin input and .cpp output",
@@ -741,7 +741,7 @@
     {
       "id": "DX-A61961B3D3",
       "source": "src/src/cpp/aot.cpp",
-      "line": 271,
+      "line": 274,
       "emitter": "throw SourceError",
       "expression": "\"AOT output must not overwrite input bytecode\"",
       "pattern": "AOT output must not overwrite input bytecode",
@@ -752,7 +752,7 @@
     {
       "id": "DX-EBC7D6FEC0",
       "source": "src/src/cpp/aot.cpp",
-      "line": 276,
+      "line": 279,
       "emitter": "throw SourceError",
       "expression": "\"symbol file found beside AXBIN; use --library or -LIB\"",
       "pattern": "symbol file found beside AXBIN; use --library or -LIB",
@@ -763,7 +763,7 @@
     {
       "id": "DX-A7DE5F48C3",
       "source": "src/src/cpp/aot.cpp",
-      "line": 285,
+      "line": 288,
       "emitter": "throw SourceError",
       "expression": "\"cannot write C++ AOT artifact: \" + path . string ( )",
       "pattern": "cannot write C++ AOT artifact:",
@@ -774,7 +774,7 @@
     {
       "id": "DX-CD4BD10C4D",
       "source": "src/src/cpp/aot.cpp",
-      "line": 296,
+      "line": 299,
       "emitter": "throw SourceError",
       "expression": "\"AOT assembly input does not exist: \" + assembly_input . string ( )",
       "pattern": "AOT assembly input does not exist:",
@@ -785,7 +785,7 @@
     {
       "id": "DX-C323A01EB4",
       "source": "src/src/cpp/aot.cpp",
-      "line": 299,
+      "line": 302,
       "emitter": "throw SourceError",
       "expression": "\"AOT object output must use \" + std :: string ( object_file_extension ( ) )",
       "pattern": "AOT object output must use",
@@ -796,7 +796,7 @@
     {
       "id": "DX-54F155794A",
       "source": "src/src/cpp/aot.cpp",
-      "line": 334,
+      "line": 337,
       "emitter": "throw SourceError",
       "expression": "\"AOT assembler did not create object file: \" + object_output . string ( )",
       "pattern": "AOT assembler did not create object file:",
@@ -807,7 +807,7 @@
     {
       "id": "DX-0B72A3F428",
       "source": "src/src/cpp/aot.cpp",
-      "line": 418,
+      "line": 421,
       "emitter": "throw SourceError",
       "expression": "\"cannot find the x86-64 system ELF interpreter for native libraries\"",
       "pattern": "cannot find the x86-64 system ELF interpreter for native libraries",
@@ -818,7 +818,7 @@
     {
       "id": "DX-817EE2C857",
       "source": "src/src/cpp/aot.cpp",
-      "line": 458,
+      "line": 461,
       "emitter": "throw SourceError",
       "expression": "\"AOT linker did not create output: \" + linked_output . string ( )",
       "pattern": "AOT linker did not create output:",

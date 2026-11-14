@@ -42,6 +42,7 @@ struct AotToolchain {
     std::filesystem::path assembler;
     std::filesystem::path linker;
     AotToolchainFlavor flavor{AotToolchainFlavor::placeholder};
+    bool show_commands{};
 };
 
 [[nodiscard]] AssemblySyntax configured_assembly_syntax() noexcept;

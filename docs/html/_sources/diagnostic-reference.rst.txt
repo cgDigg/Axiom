@@ -79,7 +79,7 @@
 
    -o requires an output path
 
-来源：``src/apps/axiom_aot.cpp:107``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:109``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -91,7 +91,7 @@
 
    --assembly requires a path
 
-来源：``src/apps/axiom_aot.cpp:112``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:114``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -103,7 +103,7 @@
 
    --object-output requires a path
 
-来源：``src/apps/axiom_aot.cpp:129``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:131``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -115,7 +115,7 @@
 
    --assembler requires a path or command name
 
-来源：``src/apps/axiom_aot.cpp:134``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:136``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -127,7 +127,7 @@
 
    --linker requires a path or command name
 
-来源：``src/apps/axiom_aot.cpp:139``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:141``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -139,7 +139,7 @@
 
    unexpected argument:
 
-来源：``src/apps/axiom_aot.cpp:149``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:151``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -151,7 +151,7 @@
 
    --assembly/--object-output are not used with --cpp-allow
 
-来源：``src/apps/axiom_aot.cpp:162``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:164``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -163,7 +163,7 @@
 
    use either -o or --assembly for assembly-only output
 
-来源：``src/apps/axiom_aot.cpp:179``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:181``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -175,7 +175,7 @@
 
    object output is not used with --asm
 
-来源：``src/apps/axiom_aot.cpp:188``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:190``（``throw axiom::SourceError``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -685,7 +685,7 @@
 
    AOT assembly and object output paths must be different
 
-来源：``src/apps/axiom_aot.cpp:229``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:231``（``throw axiom::SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -697,7 +697,7 @@
 
    AOT library mode requires symbol file:
 
-来源：``src/src/cpp/aot.cpp:101``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:104``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -709,7 +709,7 @@
 
    AOT assembly, object, and linked output paths must be different
 
-来源：``src/src/cpp/aot.cpp:132``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:135``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -721,7 +721,7 @@
 
    native standard library is missing: deploy  …  and  …  beside axiom-aot
 
-来源：``src/src/cpp/aot.cpp:174``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:177``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -733,7 +733,7 @@
 
    Axiom-AOT assembly output must use
 
-来源：``src/src/cpp/aot.cpp:231``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:234``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -745,7 +745,7 @@
 
    cannot write AOT assembly:
 
-来源：``src/src/cpp/aot.cpp:252``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:255``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -757,7 +757,7 @@
 
    cannot finish AOT assembly:
 
-来源：``src/src/cpp/aot.cpp:256``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:259``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -769,7 +769,7 @@
 
    cannot write C++ AOT artifact:
 
-来源：``src/src/cpp/aot.cpp:285``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:288``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -781,7 +781,7 @@
 
    AOT object output must use
 
-来源：``src/src/cpp/aot.cpp:299``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:302``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -793,7 +793,7 @@
 
    AOT assembler did not create object file:
 
-来源：``src/src/cpp/aot.cpp:334``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:337``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -805,7 +805,7 @@
 
    AOT linker did not create output:
 
-来源：``src/src/cpp/aot.cpp:458``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:461``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1072,7 +1072,7 @@
 
    missing input bytecode file
 
-来源：``src/apps/axiom_aot.cpp:154``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:156``（``throw axiom::SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1084,7 +1084,7 @@
 
    Axiom-AOT accepts precompiled .axbin files; compile source with axiomc first
 
-来源：``src/apps/axiom_aot.cpp:157``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:159``（``throw axiom::SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1096,7 +1096,7 @@
 
    AOT output must not overwrite input bytecode
 
-来源：``src/apps/axiom_aot.cpp:207``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:209``（``throw axiom::SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1168,7 +1168,7 @@
 
    Axiom-AOT input must use the .axbin extension
 
-来源：``src/src/cpp/aot.cpp:227``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:230``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1180,7 +1180,7 @@
 
    symbol file found beside AXBIN; generate this library with --library or -LIB:
 
-来源：``src/src/cpp/aot.cpp:237``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:240``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1192,7 +1192,7 @@
 
    C++ AOT requires .axbin input and .cpp output
 
-来源：``src/src/cpp/aot.cpp:264``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:267``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1204,7 +1204,7 @@
 
    AOT output must not overwrite input bytecode
 
-来源：``src/src/cpp/aot.cpp:271``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:274``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1216,7 +1216,7 @@
 
    symbol file found beside AXBIN; use --library or -LIB
 
-来源：``src/src/cpp/aot.cpp:276``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:279``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1519,7 +1519,7 @@
 
    use either -o or an explicit object output path
 
-来源：``src/apps/axiom_aot.cpp:184``（``throw axiom::SourceError``）。
+来源：``src/apps/axiom_aot.cpp:186``（``throw axiom::SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1579,7 +1579,7 @@
 
    tool path contains an unsupported character:
 
-来源：``src/src/cpp/aot.cpp:25``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:26``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1591,7 +1591,7 @@
 
    path is empty
 
-来源：``src/src/cpp/aot.cpp:66``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:67``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -3715,7 +3715,7 @@
 
    argument contains a null byte
 
-来源：``src/src/cpp/aot.cpp:44``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:45``（``throw SourceError``）。
 
 原因：传给子进程的路径或参数含协议禁止的 NUL 或引号。
 
@@ -3727,7 +3727,7 @@
 
    argument contains a quote
 
-来源：``src/src/cpp/aot.cpp:48``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:49``（``throw SourceError``）。
 
 原因：传给子进程的路径或参数含协议禁止的 NUL 或引号。
 
@@ -3742,7 +3742,7 @@
 
    does not exist:
 
-来源：``src/src/cpp/aot.cpp:69``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:70``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -3754,7 +3754,7 @@
 
    could not start (Windows status 0xC000007B); use the x64 tool and keep  … its required DLLs, including mspdbcore.dll, beside a copied MSVC linker
 
-来源：``src/src/cpp/aot.cpp:88``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:91``（``throw SourceError``）。
 
 原因：汇编器、链接器、架构或原生依赖不符合本阶段的调用协议。
 
@@ -3766,7 +3766,7 @@
 
    failed with exit code
 
-来源：``src/src/cpp/aot.cpp:94``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:97``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -3778,7 +3778,7 @@
 
    AOT assembly input does not exist:
 
-来源：``src/src/cpp/aot.cpp:296``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:299``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -3790,7 +3790,7 @@
 
    cannot find the x86-64 system ELF interpreter for native libraries
 
-来源：``src/src/cpp/aot.cpp:418``（``throw SourceError``）。
+来源：``src/src/cpp/aot.cpp:421``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
