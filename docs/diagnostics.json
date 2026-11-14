@@ -884,7 +884,7 @@
     {
       "id": "DX-30ADE5C677",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 237,
+      "line": 238,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: function \" + function . name + \" (\" + function . symbol + \"), instruction \" + std :: to_string ( pc ) + \": \" + reason",
       "pattern": "native AOT: function  …  ( … ), instruction  … :",
@@ -895,7 +895,7 @@
     {
       "id": "DX-F27B4EFA83",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 262,
+      "line": 263,
       "emitter": "fail",
       "expression": "\"unsupported native signature\"",
       "pattern": "unsupported native signature",
@@ -906,7 +906,7 @@
     {
       "id": "DX-90EC7A7765",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 285,
+      "line": 286,
       "emitter": "fail",
       "expression": "\"invalid class method owner/self parameter\"",
       "pattern": "invalid class method owner/self parameter",
@@ -917,7 +917,7 @@
     {
       "id": "DX-86ADB9AFC8",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 367,
+      "line": 368,
       "emitter": "fail",
       "expression": "\"unsupported or ambiguous native type signature\"",
       "pattern": "unsupported or ambiguous native type signature",
@@ -928,7 +928,7 @@
     {
       "id": "DX-CFE95682FF",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 390,
+      "line": 391,
       "emitter": "fail",
       "expression": "\"signature and return type disagree\"",
       "pattern": "signature and return type disagree",
@@ -939,7 +939,7 @@
     {
       "id": "DX-A61BDED3A3",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 456,
+      "line": 507,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: bitwise operands must be integers\"",
       "pattern": "native AOT: bitwise operands must be integers",
@@ -950,7 +950,7 @@
     {
       "id": "DX-E343DB2F01",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 496,
+      "line": 547,
       "emitter": "fail",
       "expression": "\"control flow escapes function\"",
       "pattern": "control flow escapes function",
@@ -961,7 +961,7 @@
     {
       "id": "DX-4314CA4754",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 505,
+      "line": 556,
       "emitter": "fail",
       "expression": "\"incompatible operand slots at control-flow merge\"",
       "pattern": "incompatible operand slots at control-flow merge",
@@ -972,7 +972,7 @@
     {
       "id": "DX-7E7573A5B1",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 508,
+      "line": 559,
       "emitter": "fail",
       "expression": "\"incompatible protection stack types at control-flow merge\"",
       "pattern": "incompatible protection stack types at control-flow merge",
@@ -983,7 +983,7 @@
     {
       "id": "DX-CF428A9C95",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 514,
+      "line": 565,
       "emitter": "fail",
       "expression": "\"incompatible native slot types\"",
       "pattern": "incompatible native slot types",
@@ -994,7 +994,7 @@
     {
       "id": "DX-2BFA25C76D",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 534,
+      "line": 585,
       "emitter": "fail",
       "expression": "\"operand stack underflow\"",
       "pattern": "operand stack underflow",
@@ -1005,7 +1005,7 @@
     {
       "id": "DX-F27A069DA5",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 544,
+      "line": 595,
       "emitter": "fail",
       "expression": "\"protection push reads an uninitialized local\"",
       "pattern": "protection push reads an uninitialized local",
@@ -1016,7 +1016,7 @@
     {
       "id": "DX-F764FEAFB5",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 564,
+      "line": 615,
       "emitter": "fail",
       "expression": "\"indirect call argument type mismatch\"",
       "pattern": "indirect call argument type mismatch",
@@ -1027,7 +1027,7 @@
     {
       "id": "DX-B59AF27543",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 568,
+      "line": 619,
       "emitter": "fail",
       "expression": "\"indirect call requires fhandle\"",
       "pattern": "indirect call requires fhandle",
@@ -1038,7 +1038,7 @@
     {
       "id": "DX-6EE1903CFB",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 582,
+      "line": 633,
       "emitter": "fail",
       "expression": "\"str constant exceeds 512 bytes\"",
       "pattern": "str constant exceeds 512 bytes",
@@ -1049,7 +1049,7 @@
     {
       "id": "DX-2687741A8A",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 586,
+      "line": 637,
       "emitter": "fail",
       "expression": "\"unsupported constant: \" + bytecode :: describe_constant ( constant )",
       "pattern": "unsupported constant:",
@@ -1060,7 +1060,7 @@
     {
       "id": "DX-1E867A9534",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 610,
+      "line": 661,
       "emitter": "fail",
       "expression": "\"native array capacity exceeded\"",
       "pattern": "native array capacity exceeded",
@@ -1071,7 +1071,7 @@
     {
       "id": "DX-6C4F6DEA31",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 626,
+      "line": 677,
       "emitter": "fail",
       "expression": "\"unsupported native array element type: \" + code",
       "pattern": "unsupported native array element type:",
@@ -1082,7 +1082,7 @@
     {
       "id": "DX-DE7077C2E9",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 634,
+      "line": 685,
       "emitter": "fail",
       "expression": "\"native array element type mismatch\"",
       "pattern": "native array element type mismatch",
@@ -1093,7 +1093,7 @@
     {
       "id": "DX-AC8FC94E27",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 642,
+      "line": 693,
       "emitter": "fail",
       "expression": "\"native size requires List/array\"",
       "pattern": "native size requires List/array",
@@ -1104,7 +1104,7 @@
     {
       "id": "DX-9259BD49B9",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 650,
+      "line": 701,
       "emitter": "fail",
       "expression": "\"native indexing requires int\"",
       "pattern": "native indexing requires int",
@@ -1115,7 +1115,7 @@
     {
       "id": "DX-C65DE7411E",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 659,
+      "line": 710,
       "emitter": "fail",
       "expression": "\"native indexing requires List/array or string\"",
       "pattern": "native indexing requires List/array or string",
@@ -1126,7 +1126,7 @@
     {
       "id": "DX-17304E8601",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 671,
+      "line": 722,
       "emitter": "fail",
       "expression": "\"native indexed assignment type mismatch\"",
       "pattern": "native indexed assignment type mismatch",
@@ -1137,7 +1137,7 @@
     {
       "id": "DX-04036189EB",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 682,
+      "line": 733,
       "emitter": "fail",
       "expression": "\"native delete requires List and int\"",
       "pattern": "native delete requires List and int",
@@ -1148,7 +1148,7 @@
     {
       "id": "DX-B39D2AC538",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 692,
+      "line": 743,
       "emitter": "fail",
       "expression": "\"native append element type mismatch\"",
       "pattern": "native append element type mismatch",
@@ -1159,7 +1159,7 @@
     {
       "id": "DX-FA98E0C8CA",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 699,
+      "line": 750,
       "emitter": "fail",
       "expression": "\"native throw requires an Error object\"",
       "pattern": "native throw requires an Error object",
@@ -1170,7 +1170,7 @@
     {
       "id": "DX-855D92CF01",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 704,
+      "line": 755,
       "emitter": "fail",
       "expression": "\"object member count exceeds native arena capacity\"",
       "pattern": "object member count exceeds native arena capacity",
@@ -1181,7 +1181,7 @@
     {
       "id": "DX-4BE11CD310",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 713,
+      "line": 764,
       "emitter": "fail",
       "expression": "\"member store requires an object and initialized value\"",
       "pattern": "member store requires an object and initialized value",
@@ -1192,7 +1192,7 @@
     {
       "id": "DX-FA4BB9F9C0",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 719,
+      "line": 770,
       "emitter": "fail",
       "expression": "\"inconsistent native member type\"",
       "pattern": "inconsistent native member type",
@@ -1203,7 +1203,7 @@
     {
       "id": "DX-28F6DEA5E5",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 729,
+      "line": 780,
       "emitter": "fail",
       "expression": "\"member load requires an object\"",
       "pattern": "member load requires an object",
@@ -1214,7 +1214,7 @@
     {
       "id": "DX-25BE55AE97",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 733,
+      "line": 784,
       "emitter": "fail",
       "expression": "\"native member type cannot be inferred from reachable member stores\"",
       "pattern": "native member type cannot be inferred from reachable member stores",
@@ -1225,7 +1225,7 @@
     {
       "id": "DX-A032D979E4",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 752,
+      "line": 803,
       "emitter": "fail",
       "expression": "\"call argument count does not match native signature\"",
       "pattern": "call argument count does not match native signature",
@@ -1236,7 +1236,7 @@
     {
       "id": "DX-77A2AC0C47",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 757,
+      "line": 808,
       "emitter": "fail",
       "expression": "\"call argument type does not match native signature\"",
       "pattern": "call argument type does not match native signature",
@@ -1247,7 +1247,7 @@
     {
       "id": "DX-EF48926B48",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 773,
+      "line": 824,
       "emitter": "fail",
       "expression": "\"branch requires bool\"",
       "pattern": "branch requires bool",
@@ -1258,7 +1258,7 @@
     {
       "id": "DX-74440E0905",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 781,
+      "line": 832,
       "emitter": "fail",
       "expression": "\"branch requires initialized bool slot\"",
       "pattern": "branch requires initialized bool slot",
@@ -1269,7 +1269,7 @@
     {
       "id": "DX-11C3B3C950",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 789,
+      "line": 840,
       "emitter": "fail",
       "expression": "\"return type does not match native signature\"",
       "pattern": "return type does not match native signature",
@@ -1280,7 +1280,7 @@
     {
       "id": "DX-256EE07E30",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 812,
+      "line": 863,
       "emitter": "fail",
       "expression": "\"shift count must be integer\"",
       "pattern": "shift count must be integer",
@@ -1291,7 +1291,7 @@
     {
       "id": "DX-1791467808",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 814,
+      "line": 865,
       "emitter": "fail",
       "expression": "\"shift input type does not match encoded kind\"",
       "pattern": "shift input type does not match encoded kind",
@@ -1302,7 +1302,7 @@
     {
       "id": "DX-9C4F3E2905",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 825,
+      "line": 876,
       "emitter": "fail",
       "expression": "\"! operand must be integer\"",
       "pattern": "! operand must be integer",
@@ -1313,7 +1313,7 @@
     {
       "id": "DX-80973787AE",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 848,
+      "line": 899,
       "emitter": "fail",
       "expression": "\"unsupported opcode \" + bytecode :: opcode_name ( op ) + \"; native AOT never falls back to VM execution\"",
       "pattern": "unsupported opcode  … ; native AOT never falls back to VM execution",
@@ -1324,7 +1324,7 @@
     {
       "id": "DX-39ADA1F47E",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1018,
+      "line": 1069,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: use of uninitialized or void operand\"",
       "pattern": "native AOT: use of uninitialized or void operand",
@@ -1335,7 +1335,7 @@
     {
       "id": "DX-15A1B79B45",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1021,
+      "line": 1072,
       "emitter": "throw SourceError",
       "expression": "\"native string/object arithmetic is not yet supported\"",
       "pattern": "native string/object arithmetic is not yet supported",
@@ -1346,7 +1346,7 @@
     {
       "id": "DX-D750AE801C",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1039,
+      "line": 1090,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: logical operands must be bool\"",
       "pattern": "native AOT: logical operands must be bool",
@@ -1357,7 +1357,7 @@
     {
       "id": "DX-58349C75F5",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1046,
+      "line": 1097,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported bool operands\"",
       "pattern": "native AOT: unsupported bool operands",
@@ -1368,7 +1368,7 @@
     {
       "id": "DX-C694615CAD",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1072,
+      "line": 1123,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported floating operation\"",
       "pattern": "native AOT: unsupported floating operation",
@@ -1379,7 +1379,7 @@
     {
       "id": "DX-DF2094D977",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1116,
+      "line": 1167,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported integer operation\"",
       "pattern": "native AOT: unsupported integer operation",
@@ -1390,7 +1390,7 @@
     {
       "id": "DX-59E067277F",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1188,
+      "line": 1239,
       "emitter": "fail",
       "expression": "\"native stack frame exceeds 4096 bytes\"",
       "pattern": "native stack frame exceeds 4096 bytes",
@@ -1401,7 +1401,7 @@
     {
       "id": "DX-7DA2ED8CC7",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1360,
+      "line": 1464,
       "emitter": "throw SourceError",
       "expression": "\"int constant is outside Axiom range\"",
       "pattern": "int constant is outside Axiom range",
@@ -1412,7 +1412,7 @@
     {
       "id": "DX-37AD57F302",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1379,
+      "line": 1483,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized local variable\"",
       "pattern": "use of uninitialized local variable",
@@ -1423,7 +1423,7 @@
     {
       "id": "DX-E57FED5BF4",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1586,
+      "line": 1696,
       "emitter": "throw SourceError",
       "expression": "\"static value has no known initialized native type\"",
       "pattern": "static value has no known initialized native type",
@@ -1434,7 +1434,7 @@
     {
       "id": "DX-BAB69DB383",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1749,
+      "line": 1870,
       "emitter": "throw SourceError",
       "expression": "\"negation requires initialized numeric operand\"",
       "pattern": "negation requires initialized numeric operand",
@@ -1445,7 +1445,7 @@
     {
       "id": "DX-E0688219D2",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1764,
+      "line": 1885,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native str operation\"",
       "pattern": "unsupported native str operation",
@@ -1456,7 +1456,7 @@
     {
       "id": "DX-14653EA46A",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1830,
+      "line": 1951,
       "emitter": "fail",
       "expression": "error . message ( )",
       "pattern": "",
@@ -1467,7 +1467,7 @@
     {
       "id": "DX-2E8C487973",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 1965,
+      "line": 2086,
       "emitter": "fail",
       "expression": "\"dynamic imports support at most four scalar parameters\"",
       "pattern": "dynamic imports support at most four scalar parameters",
@@ -1478,7 +1478,7 @@
     {
       "id": "DX-EB0FFFF6D7",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2106,
+      "line": 2227,
       "emitter": "throw SourceError",
       "expression": "\"native AOT currently requires an x86-64 compiler target\"",
       "pattern": "native AOT currently requires an x86-64 compiler target",
@@ -1489,7 +1489,7 @@
     {
       "id": "DX-DEC4B071C3",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2111,
+      "line": 2232,
       "emitter": "throw SourceError",
       "expression": "\"native gc requires a standalone executable without external libraries\"",
       "pattern": "native gc requires a standalone executable without external libraries",
@@ -1500,7 +1500,7 @@
     {
       "id": "DX-095090E30E",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2121,
+      "line": 2242,
       "emitter": "fail",
       "expression": "\"invalid dynamic function signature\"",
       "pattern": "invalid dynamic function signature",
@@ -1511,7 +1511,7 @@
     {
       "id": "DX-89E10B613D",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2136,
+      "line": 2257,
       "emitter": "throw SourceError",
       "expression": "error . what ( )",
       "pattern": "",
@@ -1522,7 +1522,7 @@
     {
       "id": "DX-F5F3D46FA4",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2140,
+      "line": 2261,
       "emitter": "throw SourceError",
       "expression": "\"native AOT requires a function\"",
       "pattern": "native AOT requires a function",
@@ -1533,7 +1533,7 @@
     {
       "id": "DX-38D47F8B56",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2164,
+      "line": 2285,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native export symbol: \" + symbol",
       "pattern": "unsupported native export symbol:",
@@ -1544,7 +1544,7 @@
     {
       "id": "DX-75FB14B4AD",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2181,
+      "line": 2302,
       "emitter": "fail",
       "expression": "\"native/external library function is not yet supported by native AOT\"",
       "pattern": "native/external library function is not yet supported by native AOT",
@@ -1555,7 +1555,7 @@
     {
       "id": "DX-B47ED498CE",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2185,
+      "line": 2306,
       "emitter": "fail",
       "expression": "\"invalid or excessive native local slot count\"",
       "pattern": "invalid or excessive native local slot count",
@@ -1566,7 +1566,7 @@
     {
       "id": "DX-7762DE08EA",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2193,
+      "line": 2314,
       "emitter": "fail",
       "expression": "\"local slot is outside function frame\"",
       "pattern": "local slot is outside function frame",
@@ -1577,7 +1577,7 @@
     {
       "id": "DX-413A0ED539",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2210,
+      "line": 2331,
       "emitter": "fail",
       "expression": "\"native static slot limit exceeded\"",
       "pattern": "native static slot limit exceeded",
@@ -1588,7 +1588,7 @@
     {
       "id": "DX-1D3D06C3D2",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2214,
+      "line": 2335,
       "emitter": "fail",
       "expression": "\"native member slot limit exceeded\"",
       "pattern": "native member slot limit exceeded",
@@ -1599,7 +1599,7 @@
     {
       "id": "DX-6099214EDC",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2353,
+      "line": 2474,
       "emitter": "throw SourceError",
       "expression": "\"native gc does not support calls into the native standard library\"",
       "pattern": "native gc does not support calls into the native standard library",
@@ -1610,7 +1610,7 @@
     {
       "id": "DX-733053B28A",
       "source": "src/src/cpp/aot_native.cpp",
-      "line": 2510,
+      "line": 2631,
       "emitter": "fail",
       "expression": "\"executable main must take no parameters and return int or void\"",
       "pattern": "executable main must take no parameters and return int or void",

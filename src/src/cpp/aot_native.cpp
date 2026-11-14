@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <bit>
 #include <charconv>
+#include <cstdlib>
 #include <deque>
 #include <map>
 #include <optional>
@@ -445,6 +446,56 @@ bool local_binary(OpCode op) {
            op == OpCode::LLE || op == OpCode::LGT || op == OpCode::LGE || op == OpCode::LAND ||
            op == OpCode::LOR || (op >= OpCode::LBITAND && op <= OpCode::LBITXOR) ||
            op == OpCode::LSHL || op == OpCode::LSHR;
+}
+
+std::optional<std::int64_t> fold_scalar(OpCode op, std::int64_t left, std::int64_t right) {
+    constexpr std::int64_t limit = 4294967296ll;
+    if (left < -limit || left > limit || right < -limit || right > limit)
+        return std::nullopt;
+    std::int64_t result{};
+    switch (base_operation(op)) {
+    case OpCode::ADD:
+        result = left + right;
+        break;
+    case OpCode::LSUB:
+        result = left - right;
+        break;
+    case OpCode::multiply:
+        // Bound the product before multiplying, including on hosts without int128.
+        if (right && std::abs(left) > limit / std::abs(right))
+            return std::nullopt;
+        result = left * right;
+        break;
+    case OpCode::modulo:
+        if (!right)
+            return std::nullopt;
+        result = left % right;
+        break;
+    case OpCode::floor_divide:
+        if (!right)
+            return std::nullopt;
+        result = left / right;
+        if (left % right && ((left < 0) != (right < 0)))
+            --result;
+        break;
+    case OpCode::equal:
+        return left == right;
+    case OpCode::not_equal:
+        return left != right;
+    case OpCode::less:
+        return left < right;
+    case OpCode::less_equal:
+        return left <= right;
+    case OpCode::greater:
+        return left > right;
+    case OpCode::greater_equal:
+        return left >= right;
+    default:
+        return std::nullopt;
+    }
+    if (result < -limit || result > limit)
+        return std::nullopt;
+    return result;
 }
 
 Kind operation_kind(OpCode op, Kind left, Kind right) {
@@ -1256,6 +1307,19 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
         return output.memory(function.local_count + slot);
     };
     std::map<std::size_t, std::string> forwarded;
+    std::vector<std::optional<std::int64_t>> known_locals(function.local_count);
+    auto known_operand = [&](std::size_t slot) -> std::optional<std::int64_t> {
+        const auto found = forwarded.find(slot);
+        if (found == forwarded.end())
+            return std::nullopt;
+        const auto &value = found->second;
+        std::int64_t number{};
+        const auto end = value.data() + value.size();
+        const auto parsed = std::from_chars(value.data(), end, number);
+        if (parsed.ec == std::errc{} && parsed.ptr == end)
+            return number;
+        return std::nullopt;
+    };
     auto materialize = [&](const std::string &overwritten = std::string{}) {
         for (auto it = forwarded.begin(); it != forwarded.end();) {
             if (!overwritten.empty() && it->second != overwritten) {
@@ -1292,13 +1356,17 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
         std::erase_if(forwarded, [&](const auto &entry) {
             return entry.first >= size;
         });
-        if (block_entries.contains(pc))
+        if (block_entries.contains(pc)) {
             materialize(); // Fallthrough stores precede the join label.
+            std::fill(known_locals.begin(), known_locals.end(), std::nullopt);
+        }
         const bool scalar_constant =
             op == OpCode::constant &&
             (std::holds_alternative<std::int64_t>(program.constants[instruction.a]) ||
              std::holds_alternative<bool>(program.constants[instruction.a]));
-        const bool scalar_load = op == OpCode::LLCL && output.local_registers[instruction.a] >= 0;
+        const bool scalar_load = op == OpCode::LLCL &&
+                                 (known_locals[instruction.a] ||
+                                  output.local_registers[instruction.a] >= 0);
         const bool scalar_store = op == OpCode::SLCL && (state.stack.back() == Kind::integer ||
                                                          state.stack.back() == Kind::boolean);
         const bool register_arithmetic =
@@ -1312,11 +1380,37 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             (state.stack.back() == Kind::integer ||
              (state.stack.back() == Kind::boolean &&
               (op == OpCode::equal || op == OpCode::not_equal)));
+        const bool local_pair = local_binary(op);
+        const bool stack_pair = scalar_comparison || op == OpCode::ADD ||
+                                op == OpCode::multiply || op == OpCode::modulo ||
+                                op == OpCode::floor_divide;
+        std::optional<std::int64_t> folded;
+        if (local_pair || (stack_pair && size >= 2)) {
+            const auto left_kind = local_pair ? state.locals[instruction.a] : state.stack[size - 2];
+            const auto right_kind = local_pair ? state.locals[instruction.b] : state.stack.back();
+            const auto base = base_operation(op);
+            const bool bool_equality = left_kind == Kind::boolean &&
+                                       (base == OpCode::equal || base == OpCode::not_equal);
+            if (left_kind == right_kind && (left_kind == Kind::integer || bool_equality)) {
+                const auto left = local_pair ? known_locals[instruction.a] : known_operand(size - 2);
+                const auto right = local_pair ? known_locals[instruction.b] : known_operand(size - 1);
+                if (left && right)
+                    folded = fold_scalar(op, *left, *right);
+            }
+        }
+        const auto stored_constant =
+            scalar_store ? known_operand(size - 1) : std::optional<std::int64_t>{};
+        if (local_pair || op == OpCode::LCALL || op == OpCode::LNEG || op == OpCode::LBITNOT)
+            known_locals[instruction.c] = folded;
+        else if (op == OpCode::SLCL)
+            known_locals[instruction.a] = stored_constant;
+        else if (op == OpCode::pop_local || op == OpCode::free_local)
+            known_locals[instruction.a].reset();
         if (!(scalar_constant || scalar_load || scalar_store || register_arithmetic ||
-              scalar_comparison || op == OpCode::nop || op == OpCode::pop || op == OpCode::RET ||
-              op == OpCode::BR))
+              scalar_comparison || folded || op == OpCode::nop || op == OpCode::pop ||
+              op == OpCode::RET || op == OpCode::BR))
             materialize();
-        if (register_arithmetic)
+        if (register_arithmetic || (local_pair && folded))
             materialize(output.memory(instruction.c));
         auto operand = [&](const std::string &address) {
             for (const auto &[slot, source] : forwarded)
@@ -1339,6 +1433,16 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
         output.label(pc_label(pc));
         output.comment(std::to_string(pc) + " " + bytecode::opcode_name(op) + " " +
                        bytecode::instruction_annotation(program, instruction));
+        if (folded) {
+            if (local_pair) {
+                output.line("mov rax, " + std::to_string(*folded));
+                store(output.memory(instruction.c));
+            } else {
+                forwarded[size - 2] = std::to_string(*folded);
+                forwarded.erase(size - 1);
+            }
+            continue;
+        }
         try {
             switch (op) {
             case OpCode::nop:
@@ -1378,6 +1482,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 if (state.locals[instruction.a] == Kind::unset) {
                     throw SourceError("use of uninitialized local variable");
                 }
+                if (known_locals[instruction.a]) {
+                    forwarded[size] = std::to_string(*known_locals[instruction.a]);
+                    break;
+                }
                 if (scalar_load) {
                     forwarded[size] = output.memory(instruction.a);
                     break;
@@ -1398,7 +1506,9 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                         load("rax", temporary(size - 1));
                         store(destination);
                     }
-                    if (scalar_store && output.local_registers[instruction.a] >= 0)
+                    if (stored_constant)
+                        forwarded[size - 1] = std::to_string(*stored_constant);
+                    else if (scalar_store && output.local_registers[instruction.a] >= 0)
                         forwarded[size - 1] = destination;
                 }
                 break;
@@ -1603,6 +1713,17 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     output.line("j" + *fused_condition + " " + pc_label(instruction.a));
                     output.line("jmp " + pc_label(instruction.b));
                     fused_condition.reset();
+                    break;
+                }
+                if (const auto condition = op == OpCode::BR ? known_operand(size - 1)
+                                                              : known_locals[instruction.a]) {
+                    if (op == OpCode::BR)
+                        forwarded.erase(size - 1);
+                    materialize();
+                    const auto target = op == OpCode::BR
+                                            ? (*condition ? instruction.a : instruction.b)
+                                            : (*condition ? instruction.b : instruction.c);
+                    output.line("jmp " + pc_label(target));
                     break;
                 }
                 load("rax", op == OpCode::BR ? temporary(size - 1) : output.memory(instruction.a));

@@ -327,6 +327,35 @@ int main(int argc, char **argv) {
         const auto expected = std::get<std::int64_t>(vm.call("main"));
         require(expected == 44, "fixture calculation is incorrect");
         const auto artifacts = axiom::generate_aot(program);
+        using Op = axiom::bytecode::OpCode;
+        auto constant_code = axiom::compile_source("func main:int(){return 0;}");
+        constant_code.constants = {std::int64_t{6}, std::int64_t{7}};
+        constant_code.code = {{Op::constant, 0, 0, 0}, {Op::SLCL, 0, 0, 0},
+                              {Op::LLCL, 0, 0, 0}, {Op::constant, 0, 0, 1},
+                              {Op::multiply}, {Op::RET, 0, 0, 1}};
+        auto &constant_main = constant_code.functions[constant_code.entry_function];
+        constant_main.local_count = 1;
+        constant_main.max_stack = 2;
+        constant_main.code_count = static_cast<std::uint32_t>(constant_code.code.size());
+        const auto folded = axiom::generate_aot(constant_code).assembly;
+        require(folded.find("mov rax, 42") != std::string::npos &&
+                    folded.find("imul ") == std::string::npos,
+                "AOT did not fold bytecode multiplication through a local");
+        auto overflowing_code = constant_code;
+        overflowing_code.constants[0] = std::int64_t{4294967296ll};
+        const auto guarded = axiom::generate_aot(overflowing_code).assembly;
+        require(guarded.find("imul ") != std::string::npos &&
+                    guarded.find("jo axiom_native_trap") != std::string::npos,
+                "AOT removed a required overflow check on known inputs");
+        auto branch_code = constant_code;
+        branch_code.constants = {true, std::int64_t{42}, std::int64_t{0}};
+        branch_code.code = {{Op::constant, 0, 0, 0}, {Op::BR, 0, 0, 2, 4},
+                            {Op::constant, 0, 0, 1}, {Op::RET, 0, 0, 1},
+                            {Op::constant, 0, 0, 2}, {Op::RET, 0, 0, 1}};
+        const auto selected_branch = axiom::generate_aot(branch_code).assembly;
+        require(selected_branch.find("jmp axiom_pc_2") != std::string::npos &&
+                    selected_branch.find("jnz axiom_pc_2") == std::string::npos,
+                "AOT emitted a conditional branch for a known boolean");
         const auto managed = axiom::compile_source(R"(
             class Node {
                 value payload:public int;
@@ -572,6 +601,10 @@ int main(int argc, char **argv) {
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "native executable exit result disagrees with VM");
                 const auto managed_binary = directory / "managed.axbin";
+                const auto folded_binary = directory / "folded.axbin";
+                axiom::bytecode::write_file(constant_code, folded_binary);
+                axiom::build_aot(folded_binary, assembly, object, executable, tools);
+                require(execute(executable) == 42, "folded bytecode changed the native result");
                 axiom::bytecode::write_file(managed, managed_binary);
                 axiom::build_aot(managed_binary, assembly, object, executable, tools);
                 require(execute(executable) == 42,
