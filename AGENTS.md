@@ -18,6 +18,12 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 构建入口新增 `--help`、`--save-cache` 和 `--add-docs`，Windows 支持 `build_wix`、`wix_update` 按 Python、candle、light 的顺序生成 MSI，失败时回滚安装包配置。补充缓存、文档分发、命令参数与更新回归。
+
+- Windows SDK 构建新增 `--with-pdb`，保持 Debug/Release 模式与 Release 优化，支持 CMake/NMake 生成并安装 PDB，补充参数传递、实际 PDB 安装回归及构建教程。
+
+- 1.23.0：新增 `unsigned int`、`unsigned float` 和 `class unsigned X`，引入 AXBIN 1.11 的检查指令，接入 VM 和原生 AOT，保留 `-O` 下的无符号检查，补充语法、数值边界、实际执行回归及教程。
+
 - axiom-aot 新增 `--asm-outdir`、`--obj-outdir`、`--exe-outdir`，按产物指定目录并保留文件名；补充分阶段、带空格路径及参数错误回归和教程。
 
 - 函数重载诊断按调用限定范围列出候选，使用 `func nsp_限定名(参数:类型) -> 返回类型` 显示注册签名，覆盖自由函数、限定调用、静态与实例方法及构造调用。补充签名诊断回归和文档。

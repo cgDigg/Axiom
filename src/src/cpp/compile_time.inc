@@ -270,7 +270,9 @@ private:
             if (calls) {
                 auto* callee = target(expression);
                 const auto* interpolation = dynamic_cast<CallExpr*>(&expression);
-                if ((!interpolation || interpolation->name != "$interpolate") &&
+                const bool builtin = interpolation && (interpolation->name == "$interpolate" ||
+                    interpolation->name == "$unsigned_int" || interpolation->name == "$unsigned_float");
+                if (!builtin &&
                     (!callee || !callee->const_function || !callee->native_name.empty() || !callee->external_library.empty()))
                     throw SourceError("const function may only call const functions; external resources are forbidden");
             }
@@ -406,6 +408,8 @@ private:
             auto left = eval(*binary_expr->left, environment, caller, constructing);
             if (is_unary_expression(binary_expr->op)) {
                 if (!binary_expr->overloaded) {
+                    if (binary_expr->op == "u+" && expression.inferred.is_unsigned_numeric())
+                        return left;
                     if (binary_expr->op == "u+" || binary_expr->op == "u-")
                         return binary(binary_expr->op, left, std::int64_t{0});
                     if (binary_expr->op == "not") return !boolean(left);
@@ -431,15 +435,25 @@ private:
                 if (!callee->owner.empty()) return invoke(*callee, {binary_expr->receiver_right ? left : right}, binary_expr->receiver_right ? right : left);
                 return invoke(*callee, {left, right});
             }
+            if (expression.inferred.is_unsigned_numeric())
+                return evaluate_unsigned(unsigned_opcode(binary_expr->op),
+                                         expression.inferred == Type::unsigned_floating, left, right);
             return binary(binary_expr->op, left, right);
         }
         if (auto* update_expr = dynamic_cast<UpdateExpr*>(&expression)) {
             auto previous = eval(*update_expr->target, environment, caller, constructing);
-            auto result = binary(update_expr->calculation->op, previous, eval(*update_expr->calculation->right, environment, caller, constructing));
+            auto right = eval(*update_expr->calculation->right, environment, caller, constructing);
+            auto result = expression.inferred.is_unsigned_numeric()
+                ? evaluate_unsigned(unsigned_opcode(update_expr->calculation->op),
+                                    expression.inferred == Type::unsigned_floating, previous, right)
+                : binary(update_expr->calculation->op, previous, right);
             assign(*update_expr->target, result, environment, caller, constructing);
             return update_expr->postfix ? previous : result;
         }
         if (auto* call_expr = dynamic_cast<CallExpr*>(&expression)) {
+            if (call_expr->name == "$unsigned_int" || call_expr->name == "$unsigned_float")
+                return evaluate_unsigned(bytecode::OpCode::nop, call_expr->name == "$unsigned_float",
+                                         {}, eval(*call_expr->arguments.front(), environment, caller, constructing));
             if (call_expr->name == "$interpolate")
                 return interpolation_text(eval(*call_expr->arguments.at(0), environment, caller, constructing));
             if (call_expr->constructs_space || (call_expr->resolved_symbol.empty() && std::any_of(module_.spaces.begin(), module_.spaces.end(), [&](const SpaceAst& s) { return s.name == call_expr->name; }))) {

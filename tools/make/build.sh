@@ -3,6 +3,11 @@ set -euo pipefail
 if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) )); then
     printf 'Bash 4.4 or newer is required\n' >&2; exit 1
 fi
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+source "$script_dir/../build-options.sh"
+for option in "$@"; do
+    if [[ "$option" == --help ]]; then axiom_build_help; exit 0; fi
+done
 case "$(uname -s)" in Linux|Darwin) ;; *) printf 'Use NMake/MSVC on Windows\n' >&2; exit 1 ;; esac
 source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../src" && pwd -P)"
 jobs="${AXIOM_BUILD_JOBS:-2}"
@@ -10,10 +15,17 @@ mode=Debug
 mode_flag=
 check=0
 no_test=0
+save_cache=0
+add_docs=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) check=1; shift ;;
         --notest) no_test=1; shift ;;
+        --save-cache) save_cache=1; shift ;;
+        --add-docs) add_docs=1; shift ;;
+        --build-wix|build_wix|--build_wix|--wix-update|wix_update|--wix_update)
+            printf '%s\n' 'WiX MSI builds require Windows' >&2; exit 2 ;;
+        --with-pdb) printf '%s\n' '--with-pdb requires Windows with MSVC' >&2; exit 2 ;;
         -j) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }; jobs="$2"; shift 2 ;;
         -j*) jobs="${1#-j}"; [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }; shift ;;
         --debug|--release)
@@ -46,6 +58,10 @@ if [[ "$mode" == Release ]]; then
     runtime="$source_dir/build-make/bootstrap/runtime/primitives.o"
 fi
 "$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" all
-"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=${AXIOM_INSTALL_PREFIX:-$source_dir/dist}" "NOTEST=$no_test" install
-bash "$source_dir/../tools/make/clean.sh" "$source_dir/build-make/$mode"
-if [[ "$mode" == Release ]]; then bash "$source_dir/../tools/make/clean.sh" "$source_dir/build-make/bootstrap"; fi
+prefix="${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
+"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" install
+if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
+if [[ "$save_cache" == 0 ]]; then
+    bash "$script_dir/clean.sh" "$source_dir/build-make/$mode"
+    if [[ "$mode" == Release ]]; then bash "$script_dir/clean.sh" "$source_dir/build-make/bootstrap"; fi
+fi

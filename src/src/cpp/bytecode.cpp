@@ -99,8 +99,7 @@ std::uint32_t checked_u32(std::size_t value, const char *what) {
 }
 
 void validate_program(const Program &p) {
-    if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 &&
-                         p.minor != 6 && p.minor != 7 && p.minor != 8 && p.minor != 9 && p.minor != 10)) {
+    if (p.major != 1 || (p.minor < 2 || p.minor > 11)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (p.functions.empty())
@@ -153,7 +152,23 @@ void validate_program(const Program &p) {
         if (ins.opcode == OpCode::SLCL && (ins.flags & local_store_keep_flag) != 0 && p.minor < 3) {
             throw FormatError("SLCL keep requires AXBIN 1.3");
         }
-        if (static_cast<std::uint16_t>(ins.opcode) > static_cast<std::uint16_t>(OpCode::pop_local))
+        if (ins.opcode == OpCode::checked_unsigned) {
+            const auto operation = static_cast<OpCode>(ins.a);
+            const bool common = operation == OpCode::nop || operation == OpCode::ADD ||
+                                operation == OpCode::LSUB || operation == OpCode::multiply;
+            const bool valid_operation =
+                common || (ins.b == 1 ? operation == OpCode::divide
+                                      : operation == OpCode::modulo ||
+                                            operation == OpCode::floor_divide ||
+                                            (operation >= OpCode::BITAND && operation <= OpCode::BITXOR));
+            if (p.minor < 11)
+                throw FormatError("unsigned operations require AXBIN 1.11");
+            if (!valid_operation || ins.a > 70 || ins.b > 1 || ins.c != 0 ||
+                ins.flags != 0 || ins.format != 0)
+                throw FormatError("invalid checked_unsigned operands");
+        }
+        if (static_cast<std::uint16_t>(ins.opcode) >
+            static_cast<std::uint16_t>(OpCode::checked_unsigned))
             throw FormatError("unknown opcode");
         if (ins.opcode == OpCode::call_indirect && ins.a >= p.strings.size())
             throw FormatError("indirect call signature index is invalid");
@@ -336,8 +351,7 @@ Program decode(const std::vector<std::uint8_t> &bytes) {
     const auto file_size = head.get<std::uint64_t>(), table_offset = head.get<std::uint64_t>();
     const auto section_count = head.get<std::uint32_t>();
     p.entry_function = head.get<std::uint32_t>();
-    if (p.major != 1 || (p.minor != 2 && p.minor != 3 && p.minor != 4 && p.minor != 5 &&
-                         p.minor != 6 && p.minor != 7 && p.minor != 8 && p.minor != 9 && p.minor != 10)) {
+    if (p.major != 1 || (p.minor < 2 || p.minor > 11)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (file_size != bytes.size()) {
@@ -552,7 +566,8 @@ std::string opcode_name(OpCode op) {
                                   "LSHL",
                                   "LSHR",
                                   "push",
-                                  "pop"};
+                                  "pop",
+                                  "checked_unsigned"};
     auto i = static_cast<std::size_t>(op);
     return i < names.size() ? names[i] : "<invalid>";
 }

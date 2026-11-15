@@ -129,6 +129,11 @@ struct Type {
     }
 
     static const Type integer, floating, boolean, string, byte, void_type;
+    static const Type unsigned_integer, unsigned_floating;
+
+    [[nodiscard]] bool is_unsigned_numeric() const noexcept {
+        return *this == unsigned_integer || *this == unsigned_floating;
+    }
     [[nodiscard]] static Type custom(std::string name);
     [[nodiscard]] static Type array(Type element,
                                     std::optional<std::uint32_t> length = std::nullopt);
@@ -197,6 +202,7 @@ struct Expr {
 using ExprPtr = std::unique_ptr<Expr>;
 
 struct LiteralExpr : Expr {
+    std::string wide_integer_spelling;
     bytecode::Constant value;
     bool object_string{};
 };
@@ -437,6 +443,7 @@ struct SpaceAst {
     Visibility visibility{Visibility::public_access};
     bool non_type{};
     bool enumeration{};
+    bool unsigned_class{};
     bool list_template{};
     bool dynamic_interface{};
     std::uint32_t line{}, column{};

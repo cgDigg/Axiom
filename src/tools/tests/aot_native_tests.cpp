@@ -42,6 +42,32 @@ template <class Operation> void expect_error(Operation operation, const std::str
     throw std::runtime_error("expected native rejection: " + expected);
 }
 
+const char *unsigned_source = R"(
+    class unsigned Counter {
+        value count:unsigned int=4294967297;
+        func init:void(){}
+        func read:unsigned int(){return self.count;}
+    }
+    func increase:unsigned int(unsigned int x) {
+        x++;
+        x+=1;
+        return x;
+    }
+    func ratio:unsigned float(x:unsigned int) { return x / 2; }
+    func main:int() {
+        value counter:Counter=Counter();
+        value x:unsigned int=increase(counter.read());
+        value f:unsigned float=unsigned float(1.5);
+        f-=0.5;
+        value half:unsigned int=x;
+        half//=2;
+        if x==4294967299 and ratio(x)>2000000000.0 and f==1.0 and half==2147483649; {
+            if (x & 4294967296)==4294967296 and (x-4294967296)==3; { return 42; }
+        }
+        return 1;
+    }
+)";
+
 const char *source = R"(
     func reg_loop:int(limit:int) {
         value a:int=0;
@@ -600,6 +626,23 @@ int main(int argc, char **argv) {
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "native executable exit result disagrees with VM");
+                const auto unsigned_program = axiom::compile_source(unsigned_source);
+                require(unsigned_program.minor == 11, "unsigned code requires AXBIN 1.11");
+                axiom::bytecode::write_file(unsigned_program, binary);
+                axiom::build_aot(binary, assembly, object, executable, tools);
+                require(execute(executable) == 42, "native unsigned arithmetic failed");
+                for (const auto *failure : {
+                         "value x:unsigned int=8589934591; x++;",
+                         "value x:unsigned int=0; x--;",
+                         "value x:unsigned float=0.0; x-=1.0;",
+                         "value x:int=-1; value y:unsigned int=unsigned int(x);",
+                         "value x:unsigned int=8589934591; x*=8589934591;"}) {
+                    axiom::bytecode::write_file(axiom::compile_source(
+                        "func main:int(){" + std::string(failure) + "return 0;}"), binary);
+                    axiom::build_aot(binary, assembly, object, executable, tools, false, true);
+                    require(execute(executable) != 0, "-O bypassed unsigned runtime checks");
+                }
+                axiom::bytecode::write_file(program, binary);
                 const auto managed_binary = directory / "managed.axbin";
                 const auto folded_binary = directory / "folded.axbin";
                 axiom::bytecode::write_file(constant_code, folded_binary);

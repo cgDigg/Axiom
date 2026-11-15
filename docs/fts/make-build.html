@@ -47,8 +47,36 @@ AXIOM_BUILD_SYSTEM=make MAKE=gmake CXX=clang++ bash build.sh 4 --release</code><
 <p>需要只编译和安装时，使用 <code>pwsh -File build.ps1 --release --notest</code> 或<br>
 <code>bash build.sh --release --notest</code>。CMake、GNU Make 与 NMake 都会跳过测试执行，<br>
 仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给<br>
-<code>install</code> 目标传入 <code>NOTEST=1</code>。<br>
-PowerShell 的 <code>-j 8</code> 是 <code>-Jobs 8</code> 的别名；Bash 支持 <code>-j 8</code>、<code>-j8</code>，<br>
+<code>install</code> 目标传入 <code>NOTEST=1</code>。</p>
+<h3>构建帮助与打包选项</h3>
+<p><code>--help</code> 显示构建用法并退出。构建成功后默认清理缓存；<br>
+加上 <code>--save-cache</code> 可保留所选配置及 Release 的引导缓存。<br>
+<code>--add-docs</code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到<br>
+<code>dist/docs</code>。PowerShell 和 Bash 均支持这三个选项。</p>
+<pre><code>./build.ps1 --release --save-cache --add-docs</code></pre>
+<h3>Windows WiX 安装包</h3>
+<p>Windows 上可使用 <code>--build-wix</code>（或 <code>build_wix</code>）构建 MSI。<br>
+先正常构建并安装 SDK，再从 <code>src</code> 目录调用 Python 生成 WiX 源文件，<br>
+然后调用 WiX Toolset v3 的 <code>candle.exe</code> 和 <code>light.exe</code>：</p>
+<pre><code>./build.ps1 --release --build-wix
+./build.ps1 --release --wix-update</code></pre>
+<p>产物位于 <code>src/dist/wix</code>，包括 <code>axiom.wxs</code>、<code>axiom.wixobj</code> 和<br>
+<code>axiom.msi</code>。链接使用 <code>WixUIExtension</code> 和 <code>zh-cn</code>。<br>
+<code>--wix-update</code>（或 <code>wix_update</code>）另外向生成器传入 <code>--update</code>，<br>
+递增 <code>src/build.json</code> 的安装包版本并轮换 ProductCode。若生成、汇编或<br>
+链接失败，脚本恢复构建前的配置。MSI 的文件清单由 <code>src/build.json</code> 控制。<br>
+WiX 选项在非 Windows 环境中会在构建前报错。</p>
+<h3>Windows 调试符号</h3>
+<p>用 MSVC 构建 SDK 时，可在 Debug 或 Release 加上 <code>--with-pdb</code>：</p>
+<pre><code>./build.ps1 --release --with-pdb -j 8</code></pre>
+<p>CMake 和 NMake 会把工具及 DLL 的链接器 PDB 安装在对应二进制旁边，<br>
+例如 <code>src/dist/bin/axiom.pdb</code> 和 <code>src/dist/bin/AxiomCore.pdb</code>。<br>
+Release 仍使用 Release 优化。直接使用 CMake 时传入<br>
+<code>-DAXIOM_WITH_PDB=ON</code>，直接使用 NMake 时传入 <code>WITH_PDB=1</code>。<br>
+Windows 上的 Git Bash 可以通过 <code>bash build.sh --release --with-pdb</code> 调用<br>
+PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
+<h3>并行数与构建后端</h3>
+<p>PowerShell 的 <code>-j 8</code> 是 <code>-Jobs 8</code> 的别名；Bash 支持 <code>-j 8</code>、<code>-j8</code>，<br>
 并保留原有位置数字写法。并行数必须是正整数。<br>
 默认是 Debug；<code>AXIOM_BUILD_JOBS</code> 可设置默认并发数。<br>
 也兼容旧的 CMAKE_BUILD_PARALLEL_LEVEL 环境变量名。</p>

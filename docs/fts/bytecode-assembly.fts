@@ -272,6 +272,11 @@ axbin-as --lib identity.axasm -o identity.axbin
   - __axiom_nullable_ 加基础编码长度、下划线和基础编码；例如 int? 为 __axiom_nullable_1_i。
 
 数字编号只说明类型大类，不包含所有类型信息。
+AXBIN 1.11 的 ` unsigned int ` 和 ` unsigned float ` 分别使用编号 0 和 1，
+在简记符号中用 ` __axiom_unsigned_i ` 和 ` __axiom_unsigned_f ` 区分。
+无符号运算使用 ` checked_unsigned `。它的 ` operation ` 操作数指定基本运算的
+操作码，0 表示转换并检查栈顶；其他操作码从栈取两个数。` floating=1 `
+表示浮点结果，省略则表示整数结果。通过检查后，结果压回求值栈。
 例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，
 不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。
 编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。

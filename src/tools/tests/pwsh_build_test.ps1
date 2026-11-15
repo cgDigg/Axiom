@@ -19,12 +19,16 @@ $previousBackend = $env:AXIOM_BUILD_SYSTEM
 try {
     $env:AXIOM_BUILD_SYSTEM = 'cmake'
     $stages = [Collections.Generic.List[string]]::new()
+    $pdbOptions = [Collections.Generic.List[string]]::new()
+    New-Item -ItemType File -Path (Join-Path $fixture 'Makefile.msvc') | Out-Null
     function cmake {
         if ($args[0] -eq '--build') {
             [void][IO.Directory]::CreateDirectory($args[1])
             $stages.Add('build')
         } elseif ($args[0] -eq '--install') {
             $stages.Add('install')
+        } else {
+            $pdbOptions.AddRange([string[]]@($args -like '-DAXIOM_WITH_PDB=*'))
         }
         $global:LASTEXITCODE = 0
     }
@@ -36,11 +40,28 @@ try {
     if ($LASTEXITCODE -ne 0 -or ($stages -join ',') -ne 'build,install') {
         throw "--notest used unexpected stages: $stages"
     }
+    if (($pdbOptions -join ',') -ne '-DAXIOM_WITH_PDB=OFF') { throw 'PDB should be opt-in' }
+    if ($IsWindows) {
+        $pdbOptions.Clear()
+        $stages.Clear()
+        & (Join-Path $Root 'tools/build-common.ps1') -SourceDirectory $fixture -ModeArguments @('--with-pdb','--notest')
+        if ($LASTEXITCODE -ne 0 -or ($pdbOptions -join ',') -ne '-DAXIOM_WITH_PDB=ON' -or
+            ($stages -join ',') -ne 'build,install') {
+            throw '--with-pdb was not forwarded to the CMake configure stage'
+        }
+    }
+    $stages.Clear()
+    & (Join-Path $Root 'tools/build-common.ps1') -SourceDirectory $fixture -ModeArguments @('--notest','--save-cache')
+    $cache = Join-Path $fixture 'build-cmake/Debug'
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $cache)) {
+        throw '--save-cache removed the CMake cache'
+    }
     $stages.Clear()
     & (Join-Path $Root 'tools/build-common.ps1') -SourceDirectory $fixture
     if ($LASTEXITCODE -ne 0 -or ($stages -join ',') -ne 'build,test,install') {
         throw "Default build used unexpected stages: $stages"
     }
+    if (Test-Path -LiteralPath $cache) { throw 'Default build did not clean its cache' }
 } finally {
     $env:AXIOM_BUILD_SYSTEM = $previousBackend
     if ((Resolve-Path -LiteralPath $fixture).Path -eq $fixture -and
@@ -49,4 +70,5 @@ try {
     }
 }
 Write-Host 'PowerShell build scripts passed syntax and non-destructive checks'
+& (Join-Path $PSScriptRoot 'build_packaging_test.ps1') -Root $Root
 & (Join-Path $PSScriptRoot 'stdlib_entry_test.ps1') -Root $Root

@@ -321,6 +321,11 @@ public func identity:
 </tbody>
 </table>
 <p>数字编号只说明类型大类，不包含所有类型信息。
+AXBIN 1.11 的 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> 和 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float</span></code> 分别使用编号 0 和 1，
+在简记符号中用 <code class="docutils literal notranslate"><span class="pre">__axiom_unsigned_i</span></code> 和 <code class="docutils literal notranslate"><span class="pre">__axiom_unsigned_f</span></code> 区分。
+无符号运算使用 <code class="docutils literal notranslate"><span class="pre">checked_unsigned</span></code>。它的 <code class="docutils literal notranslate"><span class="pre">operation</span></code> 操作数指定基本运算的
+操作码，0 表示转换并检查栈顶；其他操作码从栈取两个数。<code class="docutils literal notranslate"><span class="pre">floating=1</span></code>
+表示浮点结果，省略则表示整数结果。通过检查后，结果压回求值栈。
 例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，
 不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。
 编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。

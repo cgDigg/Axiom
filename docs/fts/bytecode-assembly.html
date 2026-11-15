@@ -218,6 +218,11 @@ public func identity:
 - 可空类型 T?<br>
 - __axiom_nullable_ 加基础编码长度、下划线和基础编码；例如 int? 为 __axiom_nullable_1_i。</p>
 <p>数字编号只说明类型大类，不包含所有类型信息。<br>
+AXBIN 1.11 的 <code>unsigned int</code> 和 <code>unsigned float</code> 分别使用编号 0 和 1，<br>
+在简记符号中用 <code>__axiom_unsigned_i</code> 和 <code>__axiom_unsigned_f</code> 区分。<br>
+无符号运算使用 <code>checked_unsigned</code>。它的 <code>operation</code> 操作数指定基本运算的<br>
+操作码，0 表示转换并检查栈顶；其他操作码从栈取两个数。<code>floating=1</code><br>
+表示浮点结果，省略则表示整数结果。通过检查后，结果压回求值栈。<br>
 例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，<br>
 不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。<br>
 编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。<br>

@@ -108,13 +108,14 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id2">变量声明</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id3">整数字面量的进制</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id4">初始化与读取</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id5">常量与释放</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id6">自动管理对象</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id7">定长数组</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id8">字符串转义</a></li>
-<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id9">运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id3">无符号数值和类</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id4">整数字面量的进制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id5">初始化与读取</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id6">常量与释放</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id7">自动管理对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id8">定长数组</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id9">字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="values-and-types.html#id10">运算</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a><ul>
@@ -297,14 +298,14 @@
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#jit">JIT 后端</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id40">类型类别</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id41">受控引用</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id42">字符串内插</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id43">类与继承</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id44">枚举</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id45">注解</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id46">函数声明</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id47">名称来源</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id48">函数查找</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id49">运算类型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id42">运算类型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id43">字符串内插</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id44">类与继承</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id45">枚举</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id46">注解</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id47">函数声明</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id48">名称来源</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id49">函数查找</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id50">只读与权限</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id51">控制语句</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id52">原生接口输入</a></li>
@@ -488,8 +489,12 @@
 <li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="make-build.html#id1">构建依赖</a></li>
 <li class="toctree-l2"><a class="reference internal" href="make-build.html#id2">推荐的一键入口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="make-build.html#id3">直接使用 make</a></li>
-<li class="toctree-l2"><a class="reference internal" href="make-build.html#id4">安装内容与验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make-build.html#id3">构建帮助与打包选项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make-build.html#windows-wix">Windows WiX 安装包</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make-build.html#windows">Windows 调试符号</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make-build.html#id4">并行数与构建后端</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make-build.html#id5">直接使用 make</a></li>
+<li class="toctree-l2"><a class="reference internal" href="make-build.html#id6">安装内容与验证</a></li>
 <li class="toctree-l2"><a class="reference internal" href="make-build.html#cmake">CMake 默认入口</a></li>
 </ul>
 </li>

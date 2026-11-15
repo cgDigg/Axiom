@@ -24,6 +24,41 @@
 浮点字面量可以省略小数点一侧的零。``.5`` 等价于 ``0.5``，``2.`` 等价于
 ``2.0``。单独的 ``.`` 仍然是成员访问符，因此 ``item.value`` 的含义不变。
 
+无符号数值和类
+----------------
+
+``unsigned int`` 的值域是 0 到 8589934591。``unsigned float`` 使用
+64 位 IEEE 754 表示，接受从零到最大有限值的浮点数。无符号整数和浮点数
+分别拥有独立的类型，函数签名可以区分它们与对应的有符号类型。
+
+.. code-block:: text
+
+   class unsigned Counter {
+       value count:unsigned int = 4294967296;
+       func init:void() {}
+       func next:unsigned int() { self.count++; return self.count; }
+   }
+
+   func main:int() {
+       value counter:Counter = Counter();
+       value n:unsigned int = counter.next();
+       value half:unsigned float = n / 2;
+       if half == 2147483648.5; { return 0; }
+       return 1;
+   }
+
+初始化、赋值、返回值和同类型运算可以直接使用相应的非负字面量。
+有符号变量通过 ``unsigned int(x)`` 或 ``unsigned float(x)`` 显式转换。
+转换时检查值域。调用无符号形参的函数时，可以用这个转换指定重载。
+
+两个相同无符号类型支持加减乘除和比较，除法结果为 ``unsigned float``。
+``unsigned int`` 还支持余数 ``%``、整除赋值 ``//=`` 以及 ``&``、``|``、``^``。
+产生负值、整数溢出、浮点非有限值或除零会在运行时报错。
+AOT 的 ``-O`` 仍执行无符号范围检查，混合 JIT 可回退到 VM 执行无符号指令。
+
+``class unsigned Counter`` 将类标记为 unsigned。字段仍按各自声明的
+类型检查，类可以在自己的方法中实现额外的取值约束。
+
 整数字面量的进制
 ----------------
 

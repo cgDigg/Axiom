@@ -54,6 +54,9 @@ int main() {
             "func main:int(){try{throw Error(\"expected\");}catch(Error){return 42;}return 0;}"));
         round_trip(
             axiom::compile_source("func main:int(){value a:int=0;while a<42;{a++;}return a;}"));
+        round_trip(axiom::compile_source(
+            "func main:int(){value a:unsigned int=4294967296;a+=42;"
+            "if a==4294967338;{return 42;}return 0;}"));
         auto debug = axiom::compile_source("@debug func main:int(){return 42;}");
         require(!debug.debug_records.empty(), "debug fixture has no records");
         debug.debug_records.front().source_hash = UINT64_MAX;

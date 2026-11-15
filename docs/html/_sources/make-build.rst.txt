@@ -58,6 +58,57 @@ Windows 需要 PowerShell 7、x64 MSVC C++20 和 Windows SDK，包含 nmake、li
 ``bash build.sh --release --notest``。CMake、GNU Make 与 NMake 都会跳过测试执行，
 仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给
 ``install`` 目标传入 ``NOTEST=1``。
+
+构建帮助与打包选项
+------------------
+
+``--help`` 显示构建用法并退出。构建成功后默认清理缓存；
+加上 ``--save-cache`` 可保留所选配置及 Release 的引导缓存。
+``--add-docs`` 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
+``dist/docs``。PowerShell 和 Bash 均支持这三个选项。
+
+.. code-block:: powershell
+
+   ./build.ps1 --release --save-cache --add-docs
+
+Windows WiX 安装包
+------------------
+
+Windows 上可使用 ``--build-wix``（或 ``build_wix``）构建 MSI。
+先正常构建并安装 SDK，再从 ``src`` 目录调用 Python 生成 WiX 源文件，
+然后调用 WiX Toolset v3 的 ``candle.exe`` 和 ``light.exe``：
+
+.. code-block:: powershell
+
+   ./build.ps1 --release --build-wix
+   ./build.ps1 --release --wix-update
+
+产物位于 ``src/dist/wix``，包括 ``axiom.wxs``、``axiom.wixobj`` 和
+``axiom.msi``。链接使用 ``WixUIExtension`` 和 ``zh-cn``。
+``--wix-update``（或 ``wix_update``）另外向生成器传入 ``--update``，
+递增 ``src/build.json`` 的安装包版本并轮换 ProductCode。若生成、汇编或
+链接失败，脚本恢复构建前的配置。MSI 的文件清单由 ``src/build.json`` 控制。
+WiX 选项在非 Windows 环境中会在构建前报错。
+
+Windows 调试符号
+----------------
+
+用 MSVC 构建 SDK 时，可在 Debug 或 Release 加上 ``--with-pdb``：
+
+.. code-block:: powershell
+
+   ./build.ps1 --release --with-pdb -j 8
+
+CMake 和 NMake 会把工具及 DLL 的链接器 PDB 安装在对应二进制旁边，
+例如 ``src/dist/bin/axiom.pdb`` 和 ``src/dist/bin/AxiomCore.pdb``。
+Release 仍使用 Release 优化。直接使用 CMake 时传入
+``-DAXIOM_WITH_PDB=ON``，直接使用 NMake 时传入 ``WITH_PDB=1``。
+Windows 上的 Git Bash 可以通过 ``bash build.sh --release --with-pdb`` 调用
+PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。
+
+并行数与构建后端
+----------------
+
 PowerShell 的 ``-j 8`` 是 ``-Jobs 8`` 的别名；Bash 支持 ``-j 8``、``-j8``，
 并保留原有位置数字写法。并行数必须是正整数。
 默认是 Debug；``AXIOM_BUILD_JOBS`` 可设置默认并发数。

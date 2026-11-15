@@ -2,7 +2,7 @@
 param([ValidateSet('Configure','Test','Install','Clean','Headers')][string]$Action,
       [string]$Build = 'build-nmake/Release', [ValidateSet('Debug','Release')][string]$Mode = 'Release',
       [int]$Jobs = 2, [ValidateRange(0,1)][int]$Rewrite = 0,
-      [string]$RuntimeObject = '', [string]$Prefix = 'dist')
+      [string]$RuntimeObject = '', [string]$Prefix = 'dist', [ValidateRange(0,1)][int]$Pdb = 0)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -50,9 +50,15 @@ if ($Action -eq 'Install') {
     foreach ($name in @(Words 'TOOLS') + @('AxiomCore','AxiomStd','sample')) {
         $extension = if ($name -in @('AxiomCore','AxiomStd','sample')) { '.dll' } else { '.exe' }
         Copy-Item -LiteralPath (Join-Path $bin ($name + $extension)) -Destination (Join-Path $destination 'bin') -Force
+        if ($Pdb -eq 1) {
+            Copy-Item -LiteralPath (Join-Path $bin "$name.pdb") -Destination (Join-Path $destination 'bin') -Force
+        }
     }
     foreach ($name in Words 'FAKE_TOOLS') {
         Copy-Item -LiteralPath (Join-Path $bin "tools/$name.exe") -Destination (Join-Path $destination 'bin/tools') -Force
+        if ($Pdb -eq 1) {
+            Copy-Item -LiteralPath (Join-Path $bin "tools/$name.pdb") -Destination (Join-Path $destination 'bin/tools') -Force
+        }
     }
     Copy-Item -Path "$bin/*.lib" -Destination (Join-Path $destination 'lib') -Force
     Copy-Item -LiteralPath "$bin/AxiomStd.lib" -Destination (Join-Path $destination 'bin') -Force
@@ -122,6 +128,13 @@ $bin = $bin.Replace('\','/')
 $std = "$bin/AxiomStd.dll"
 $flags = '/nologo /std:c++20 /EHsc /utf-8 /W4 /WX /permissive- /bigobj /FS /DASMJIT_STATIC /DAXIOM_AOT_ASSEMBLY_MASM=1'
 $flags += if ($Mode -eq 'Release') { ' /O2 /MD /DNDEBUG' } else { ' /Od /Zi /MDd' }
+if ($Pdb -eq 1 -and $Mode -eq 'Release') { $flags += ' /Z7' }
+function LinkPdb([string]$Image) {
+    if ($Pdb -eq 0) { return '' }
+    $symbols = [IO.Path]::ChangeExtension($Image, '.pdb')
+    $optimization = if ($Mode -eq 'Release') { ' /OPT:REF /OPT:ICF /INCREMENTAL:NO' } else { '' }
+    return (' /DEBUG:FULL /PDB:"' + $symbols + '"' + $optimization)
+}
 $flags += " /I`"$source/include`" /I`"$source/libs`" /I`"$source/../stdlib/include`" /I`"$buildPath`""
 $flags += " /I`"$source/Clib/include`""
 $flags += " /Fd`"$buildPath/compile.pdb`""
@@ -140,7 +153,7 @@ function Save([string]$Name, [string]$Text) {
     $path = "$buildPath/$Name"
     if (-not (Test-Path -LiteralPath $path) -or [IO.File]::ReadAllText($path) -cne $Text) { [IO.File]::WriteAllText($path,$Text,$utf8) }
 }
-Save 'flags.txt' "$flags $nativeFlags $RuntimeObject"
+Save 'flags.txt' "$flags $nativeFlags $RuntimeObject pdb=$Pdb"
 Save 'core.rsp' (($core | ForEach-Object { '"' + "$source/$_" + '"' }) -join "`n")
 Save 'jit.rsp' (($jit | ForEach-Object { '"' + $_ + '"' }) -join "`n")
 Save 'stdlib.rsp' (($entity | ForEach-Object { '"' + "$source/$_" + '"' }) -join "`n")
@@ -164,14 +177,14 @@ $rules.Add('all: stdlib')
 $rules.Add('native: ' + (($executables.Values | Sort-Object | ForEach-Object { '"' + $_ + '"' }) -join ' ') + " `"$bin/run_list_c_test.exe`" `"$bin/sample.dll`" `"$bin/include/AxiomStd.hpp`"")
 $rules.Add("stdlib: native`n`tpwsh -NoProfile -File `"$root/tools/compile-stdlib.ps1`" -Compiler `"$bin/axiomc.exe`" -LibraryDirectory `"$bin`" -OutputDirectory `"$bin/std`"")
 $rules.Add("test: stdlib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Test -Build `"$buildPath`" -Mode $Mode")
-$rules.Add("install: `$(INSTALL_CHECK)`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Install -Build `"$buildPath`" -Prefix `"`$(PREFIX)`"")
+$rules.Add("install: `$(INSTALL_CHECK)`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Install -Build `"$buildPath`" -Pdb $Pdb -Prefix `"`$(PREFIX)`"")
 $rules.Add("clean:`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Clean -Build `"$buildPath`"")
-$rules.Add("`"$std`": " + (($entity | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags /MP$Jobs /DAXIOM_STDLIB_BUILD /c /Fo`"$buildPath/obj/stdlib/`" @`"$buildPath/stdlib.rsp`"`n`tlink /nologo /DLL /OUT:`"$std`" /IMPLIB:`"$bin/AxiomStd.lib`" @`"$buildPath/stdlib-objects.rsp`" user32.lib shell32.lib kernel32.lib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
+$rules.Add("`"$std`": " + (($entity | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags /MP$Jobs /DAXIOM_STDLIB_BUILD /c /Fo`"$buildPath/obj/stdlib/`" @`"$buildPath/stdlib.rsp`"`n`tlink /nologo /DLL$(LinkPdb $std) /OUT:`"$std`" /IMPLIB:`"$bin/AxiomStd.lib`" @`"$buildPath/stdlib-objects.rsp`" user32.lib shell32.lib kernel32.lib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
 $rules.Add("`"$jitLib`": `"$buildPath/flags.txt`" " + (($jit | ForEach-Object { '"' + $_ + '"' }) -join ' ') + "`n`tcl $($flags.Replace('/W4 /WX','/W0')) /MP$Jobs /c /Fo`"$buildPath/obj/jit/`" @`"$buildPath/jit.rsp`"`n`tlib /nologo /OUT:`"$jitLib`" @`"$buildPath/jit-objects.rsp`"")
 $rules.Add("`"$coreLib`": `"$std`"$runtimeDependency " + (($core | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags $nativeFlags /MP$Jobs /c /Fo`"$buildPath/obj/core/`" @`"$buildPath/core.rsp`"`n`tlib /nologo /OUT:`"$coreLib`" @`"$buildPath/core-objects.rsp`"")
 $rules.Add("`"$bin/include/AxiomStd.hpp`": `"$source/../stdlib/include/AxiomStd.hpp`"`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
-$rules.Add("`"$coreDll`": `"$coreLib`" `"$jitLib`" `"$source/src/cpp/runtime.cpp`"`n`tcl $flags /DAXIOM_CORE_BUILD /c `"$source/src/cpp/runtime.cpp`" /Fo`"$buildPath/obj/core/runtime.obj`"`n`tlink /nologo /DLL /OUT:`"$coreDll`" /IMPLIB:`"$bin/AxiomCore.lib`" `"$buildPath/obj/core/runtime.obj`" `"$coreLib`" `"$jitLib`" `"$bin/AxiomStd.lib`" kernel32.lib user32.lib shell32.lib")
-$rules.Add("`"$bin/sample.dll`": `"$source/Clib/sample.cpp`"`n`tcl $flags /LD `"$source/Clib/sample.cpp`" /Fo`"$buildPath/obj/core/sample.obj`" /Fe`"$bin/sample.dll`" /link /IMPLIB:`"$bin/sample.lib`"")
+$rules.Add("`"$coreDll`": `"$coreLib`" `"$jitLib`" `"$source/src/cpp/runtime.cpp`"`n`tcl $flags /DAXIOM_CORE_BUILD /c `"$source/src/cpp/runtime.cpp`" /Fo`"$buildPath/obj/core/runtime.obj`"`n`tlink /nologo /DLL$(LinkPdb $coreDll) /OUT:`"$coreDll`" /IMPLIB:`"$bin/AxiomCore.lib`" `"$buildPath/obj/core/runtime.obj`" `"$coreLib`" `"$jitLib`" `"$bin/AxiomStd.lib`" kernel32.lib user32.lib shell32.lib")
+$rules.Add("`"$bin/sample.dll`": `"$source/Clib/sample.cpp`" $headers`n`tcl $flags /LD `"$source/Clib/sample.cpp`" /Fo`"$buildPath/obj/core/sample.obj`" /Fe`"$bin/sample.dll`" /link$(LinkPdb "$bin/sample.dll") /IMPLIB:`"$bin/sample.lib`"")
 $rules.Add("native: `"$bin/dynamic_import_probe.dll`"")
 $rules.Add("`"$bin/dynamic_import_probe.dll`": `"$source/tools/tests/dynamic_import_probe.cpp`"`n`tcl $flags /LD `"$source/tools/tests/dynamic_import_probe.cpp`" /Fo`"$buildPath/obj/tests/dynamic_import_probe.obj`" /Fe`"$bin/dynamic_import_probe.dll`" /link /IMPLIB:`"$buildPath/obj/tests/dynamic_import_probe.lib`"")
 $rules.Add("`"$buildPath/icon.res`": `"$source/resource/axiom.rc`" `"$source/resource/SICON.ico`"`n`trc /nologo /I `"$source/resource`" /fo `"$buildPath/icon.res`" `"$source/resource/axiom.rc`"")
@@ -180,7 +193,7 @@ foreach ($name in $all) {
     $file = "$source/$relative"
     $icon = if ($name -in @(Words 'TOOLS') + @(Words 'FAKE_TOOLS')) { " `"$buildPath/icon.res`"" } else { '' }
     $testFlags = if ($name -in @(Words 'TOOLS') + @(Words 'FAKE_TOOLS')) { $flags } else { $flags.Replace(' /DNDEBUG','') }
-    $rules.Add("`"$($executables[$name])`": `"$file`" `"$coreDll`"$icon $headers`n`tcl $testFlags `"$file`" /Fo`"$buildPath/obj/tests/$name.obj`" /Fe`"$($executables[$name])`" /link `"$coreLib`" `"$jitLib`" `"$bin/AxiomCore.lib`" `"$bin/AxiomStd.lib`"$icon kernel32.lib user32.lib shell32.lib")
+    $rules.Add("`"$($executables[$name])`": `"$file`" `"$coreDll`"$icon $headers`n`tcl $testFlags `"$file`" /Fo`"$buildPath/obj/tests/$name.obj`" /Fe`"$($executables[$name])`" /link$(LinkPdb $executables[$name]) `"$coreLib`" `"$jitLib`" `"$bin/AxiomCore.lib`" `"$bin/AxiomStd.lib`"$icon kernel32.lib user32.lib shell32.lib")
 }
 $rules.Add("`"$buildPath/dump_program.h`": `"$bin/axiomc.exe`" `"$bin/axbin-dump.exe`" `"$source/tools/tests/dump_program.ax`"`n`t`"$bin/axiomc.exe`" `"$source/tools/tests/dump_program.ax`" -o `"$buildPath/dump_program.axbin`"`n`t`"$bin/axbin-dump.exe`" --list `"$buildPath/dump_program.axbin`" -o `"$buildPath/dump_program.h`"")
 $rules.Add("`"$bin/run_list_c_test.exe`": `"$buildPath/dump_program.h`" `"$source/tools/tests/run_list_c_test.c`" `"$coreDll`"`n`tcl /nologo /TC /W4 /WX /utf-8 /I`"$source/include`" /I`"$buildPath`" `"$source/tools/tests/run_list_c_test.c`" /Fo`"$buildPath/obj/tests/run_list_c_test.obj`" /Fe`"$bin/run_list_c_test.exe`" /link `"$bin/AxiomCore.lib`"")

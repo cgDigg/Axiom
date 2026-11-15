@@ -88,6 +88,7 @@ unsigned member_tag(Kind kind) {
 struct Signature {
     std::vector<Kind> arguments;
     std::vector<bool> bytes;
+    std::vector<bool> unsigned_scalars;
     Kind result{Kind::empty};
 };
 
@@ -288,9 +289,14 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
         const auto owner = function.symbol.substr(owner_begin + 2, owner_end - owner_begin - 2);
         result.arguments.push_back(objects.at(owner));
         result.bytes.push_back(false);
+        result.unsigned_scalars.push_back(false);
     }
     const auto count = function.parameter_count - (receives_self ? 1u : 0u) + 1u;
-    using Code = std::pair<Kind, bool>;
+    struct Code {
+        Kind kind;
+        bool byte;
+        bool unsigned_scalar{};
+    };
     std::vector<std::vector<Code>> matches;
     std::vector<Code> current;
     auto parse = [&](auto &&recurse, std::size_t position) -> void {
@@ -337,6 +343,20 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
                 current.pop_back();
             }
         }
+        for (const auto &[code, scalar] : {std::pair{std::string_view{"__axiom_unsigned_i"}, Kind::integer},
+                                          std::pair{std::string_view{"__axiom_unsigned_f"}, Kind::floating}}) {
+            if (codes.compare(position, code.size(), code) != 0)
+                continue;
+            const auto end = position + code.size();
+            if (end < codes.size() && (codes[end] == 'l' || codes[end] == 'a')) {
+                current.push_back({typed_list(scalar), false});
+                recurse(recurse, end + 1);
+                current.pop_back();
+            }
+            current.push_back({scalar, false, true});
+            recurse(recurse, end);
+            current.pop_back();
+        }
         const auto kind = code_kind(codes[position]);
         if (kind != Kind::unset && (kind != Kind::empty || current.size() + 1 == count)) {
             if (kind != Kind::empty && position + 1 < codes.size() &&
@@ -368,10 +388,12 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
         fail(function, function.code_offset, "unsupported or ambiguous native type signature");
     }
     for (std::size_t index = 0; index + 1 < matches[0].size(); ++index) {
-        result.arguments.push_back(matches[0][index].first);
-        result.bytes.push_back(matches[0][index].second);
+        const auto &argument = matches[0][index];
+        result.arguments.push_back(argument.kind);
+        result.bytes.push_back(argument.byte);
+        result.unsigned_scalars.push_back(argument.unsigned_scalar);
     }
-    result.result = matches[0].back().first;
+    result.result = matches[0].back().kind;
     const auto result_type = static_cast<TypeKind>(function.return_type);
     const auto expected =
         result_type == TypeKind::fhandle     ? Kind::function_pointer
@@ -664,7 +686,10 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
             bool byte = false;
             if ((instruction.flags & bytecode::array_element_type_flag) != 0) {
                 const auto &code = program.strings.at(instruction.b);
-                element = code.size() == 1 ? code_kind(code[0]) : Kind::unset;
+                element = code.size() == 1          ? code_kind(code[0])
+                          : code == "__axiom_unsigned_i" ? Kind::integer
+                          : code == "__axiom_unsigned_f" ? Kind::floating
+                                                         : Kind::unset;
                 byte = code == "y";
                 if (element == Kind::unset && objects.contains(code)) {
                     element = objects.at(code);
@@ -869,6 +894,19 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
                 state.stack.push_back(expected);
             break;
         }
+        case OpCode::checked_unsigned: {
+            const auto right = pop();
+            const auto left = instruction.a == 0 ? right : pop();
+            const auto expected = instruction.b == 0 ? Kind::integer : Kind::floating;
+            const bool integer_division =
+                instruction.a == static_cast<std::uint32_t>(OpCode::divide) &&
+                left == Kind::integer && right == Kind::integer;
+            if (!integer_division && (left != expected || right != expected) &&
+                !(inferred && (left == Kind::unset || right == Kind::unset)))
+                fail(function, pc, "invalid unsigned scalar operands");
+            state.stack.push_back(expected);
+            break;
+        }
         case OpCode::BITNOT:
         case OpCode::LBITNOT: {
             const auto input = op == OpCode::BITNOT ? pop() : state.locals[instruction.a];
@@ -1063,7 +1101,19 @@ void floating_operand(Emitter &output, const std::string &xmm, const std::string
     output.line((kind == Kind::floating ? "movq " : "cvtsi2sd ") + xmm + ", " + reg);
 }
 
-void binary(Emitter &output, OpCode original, Kind left, Kind right) {
+void check_unsigned_integer(Emitter &output) {
+    output.line("mov r11, " + std::to_string(bytecode::unsigned_integer_max));
+    output.line("cmp rax, r11");
+    output.line("ja axiom_native_trap");
+}
+
+void check_unsigned_float(Emitter &output) {
+    output.line("mov r11, 9218868437227405312"); // IEEE 754 positive infinity.
+    output.line("cmp rax, r11");
+    output.line("jae axiom_native_trap");
+}
+
+void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsigned_result = false) {
     if (left == Kind::unset || right == Kind::unset || left == Kind::empty ||
         right == Kind::empty) {
         throw SourceError("native AOT: use of uninitialized or void operand");
@@ -1082,7 +1132,8 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right) {
                                 : op == OpCode::BITOR ? "or"
                                                       : "xor") +
                     " rax, r10");
-        check_integer(output);
+        if (!unsigned_result)
+            check_integer(output);
         return;
     }
     if (op == OpCode::LAND || op == OpCode::LOR) {
@@ -1161,12 +1212,16 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right) {
             output.line("movzx edx, dl");
             output.line("and r11, rdx");
             output.line("sub rax, r11");
-            check_integer(output);
+            if (!unsigned_result)
+                check_integer(output);
             return;
         default:
             throw SourceError("native AOT: unsupported integer operation");
         }
-        check_integer(output);
+        if (unsigned_result)
+            output.line("jo axiom_native_trap");
+        else
+            check_integer(output);
         return;
     }
     const auto condition = op == OpCode::equal        ? "e"
@@ -1282,7 +1337,7 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 output.line("movzx eax, al");
             }
             output.line("mov " + output.memory(argument) + ", rax");
-        } else if (type.arguments[argument] == Kind::integer) {
+        } else if (type.arguments[argument] == Kind::integer && !type.unsigned_scalars[argument]) {
             output.line("mov rax, " + output.memory(argument));
             output.line("test eax, eax"); // Clear OF before checking caller-provided int.
             check_integer(output);
@@ -1460,7 +1515,9 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             case OpCode::constant: {
                 const auto &constant = program.constants[instruction.a];
                 if (auto integer = std::get_if<std::int64_t>(&constant)) {
-                    if (*integer < -4294967296ll || *integer > 4294967296ll) {
+                    if (*integer < -4294967296ll ||
+                        *integer > (program.minor >= 11 ? bytecode::unsigned_integer_max
+                                                       : 4294967296ll)) {
                         throw SourceError("int constant is outside Axiom range");
                     }
                     forwarded[size] = std::to_string(*integer);
@@ -1854,6 +1911,32 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 }
                 store(op == OpCode::BITNOT ? temporary(size - 1) : output.memory(instruction.c));
                 break;
+            case OpCode::checked_unsigned: {
+                const auto operation = static_cast<OpCode>(instruction.a);
+                const auto right = state.stack.back();
+                auto destination = size - 1;
+                if (operation == OpCode::nop) {
+                    load("rax", temporary(destination));
+                } else {
+                    --destination;
+                    const auto left = state.stack[destination];
+                    load("rax", temporary(destination));
+                    load("r10", temporary(size - 1));
+                    binary(output, operation, left, right, true);
+                }
+                if (instruction.b != 0) {
+                    // Clear the sign bit only for negative zero.
+                    output.line("mov r11, -9223372036854775808");
+                    output.line("cmp rax, r11");
+                    output.line("mov r11, 0");
+                    output.line("cmove rax, r11");
+                    check_unsigned_float(output);
+                } else {
+                    check_unsigned_integer(output);
+                }
+                store(temporary(destination));
+                break;
+            }
             case OpCode::negate:
             case OpCode::LNEG: {
                 const auto kind =

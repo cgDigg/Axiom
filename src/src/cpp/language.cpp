@@ -44,6 +44,8 @@ namespace {
 Type symbol_type(std::string text);
 }
 
+const Type Type::unsigned_integer{TypeKind::integer, "unsigned int", std::nullopt};
+const Type Type::unsigned_floating{TypeKind::floating, "unsigned float", std::nullopt};
 const Type Type::integer{TypeKind::integer, "int", std::nullopt};
 const Type Type::floating{TypeKind::floating, "float", std::nullopt};
 const Type Type::boolean{TypeKind::boolean, "bool", std::nullopt};
@@ -169,6 +171,10 @@ Type Type::element_type() const {
                                       : std::optional<std::uint32_t>{
                                             static_cast<std::uint32_t>(std::stoul(size))});
         }
+        if (value == "unsigned int")
+            return unsigned_integer;
+        if (value == "unsigned float")
+            return unsigned_floating;
         if (value == "int")
             return integer;
         if (value == "float")
@@ -215,6 +221,10 @@ bool Type::operator==(const Type &other) const noexcept {
 }
 
 std::string type_code(const Type &type) {
+    if (type == Type::unsigned_integer)
+        return "__axiom_unsigned_i";
+    if (type == Type::unsigned_floating)
+        return "__axiom_unsigned_f";
     if (type.is_nullable()) {
         const auto code = type_code(type.element_type());
         return "__axiom_nullable_" + std::to_string(code.size()) + "_" + code;
@@ -390,6 +400,121 @@ constexpr std::int64_t axiom_int_max = 4294967296LL;
 constexpr std::size_t axiom_str_max = 512;
 constexpr std::size_t axiom_call_depth_max = 32;
 
+bool unsigned_literal(const Type &target, Expr &source) {
+    auto *literal = dynamic_cast<LiteralExpr *>(&source);
+    if (!literal || !target.is_unsigned_numeric())
+        return false;
+    if (target == Type::unsigned_integer) {
+        const auto *integer = std::get_if<std::int64_t>(&literal->value);
+        if (!integer || *integer < 0 || *integer > bytecode::unsigned_integer_max)
+            return false;
+    } else {
+        const auto *floating = std::get_if<double>(&literal->value);
+        if (!floating || !std::isfinite(*floating) || *floating < 0.0)
+            return false;
+    }
+    source.inferred = target;
+    return true;
+}
+
+void check_signed_literal(const LiteralExpr &literal) {
+    if (!literal.wide_integer_spelling.empty())
+        throw SourceError("int literal out of range: " + literal.wide_integer_spelling,
+                          literal.line, literal.column);
+}
+
+static double number(const Value &v) {
+    if (auto *i = std::get_if<std::int64_t>(&v))
+        return static_cast<double>(*i);
+    if (auto *f = std::get_if<double>(&v))
+        return *f;
+    throw SourceError("numeric value required");
+}
+
+bytecode::OpCode unsigned_opcode(std::string_view operation) {
+    using bytecode::OpCode;
+    static const std::unordered_map<std::string_view, OpCode> operations{
+        {"+", OpCode::ADD}, {"-", OpCode::LSUB}, {"*", OpCode::multiply},
+        {"/", OpCode::divide}, {"%", OpCode::modulo}, {"//", OpCode::floor_divide},
+        {"&", OpCode::BITAND}, {"|", OpCode::BITOR}, {"^", OpCode::BITXOR}};
+    return operations.at(operation);
+}
+
+Value evaluate_unsigned(bytecode::OpCode operation, bool floating, const Value &left,
+                        const Value &right) {
+    using bytecode::OpCode;
+    if (floating) {
+        const double r = number(right);
+        const double l = operation == OpCode::nop ? 0.0 : number(left);
+        double result = r;
+        switch (operation) {
+        case OpCode::ADD:
+            result = l + r;
+            break;
+        case OpCode::LSUB:
+            result = l - r;
+            break;
+        case OpCode::multiply:
+            result = l * r;
+            break;
+        case OpCode::divide:
+            if (r == 0.0)
+                throw SourceError("division by zero");
+            result = l / r;
+            break;
+        default:
+            break;
+        }
+        if (!std::isfinite(result) || result < 0.0)
+            throw SourceError("unsigned float result is out of range");
+        return result == 0.0 ? 0.0 : result;
+    }
+    const auto *right_integer = std::get_if<std::int64_t>(&right);
+    const auto *left_integer = std::get_if<std::int64_t>(&left);
+    const auto valid = [](std::int64_t value) {
+        return value >= 0 && value <= bytecode::unsigned_integer_max;
+    };
+    if (!right_integer || !valid(*right_integer) ||
+        (operation != OpCode::nop && (!left_integer || !valid(*left_integer))))
+        throw SourceError("unsigned int operand is out of range");
+    const auto r = *right_integer;
+    const auto l = left_integer ? *left_integer : 0;
+    auto result = r;
+    switch (operation) {
+    case OpCode::ADD:
+        result = l + r;
+        break;
+    case OpCode::LSUB:
+        result = l - r;
+        break;
+    case OpCode::multiply:
+        if (r != 0 && l > bytecode::unsigned_integer_max / r)
+            throw SourceError("unsigned int result is out of range");
+        result = l * r;
+        break;
+    case OpCode::floor_divide:
+    case OpCode::modulo:
+        if (r == 0)
+            throw SourceError("division by zero");
+        result = operation == OpCode::modulo ? l % r : l / r;
+        break;
+    case OpCode::BITAND:
+        result = l & r;
+        break;
+    case OpCode::BITOR:
+        result = l | r;
+        break;
+    case OpCode::BITXOR:
+        result = l ^ r;
+        break;
+    default:
+        break;
+    }
+    if (!valid(result))
+        throw SourceError("unsigned int result is out of range");
+    return result;
+}
+
 std::int64_t checked_axiom_int(long double value) {
     if (!std::isfinite(value) || value < axiom_int_min || value > axiom_int_max)
         throw SourceError("int value out of range");
@@ -529,6 +654,10 @@ std::uint32_t native_id(const std::string &name) {
 }
 
 Type named_type(std::string_view name) {
+    if (name == "unsigned int")
+        return Type::unsigned_integer;
+    if (name == "unsigned float")
+        return Type::unsigned_floating;
     if (name == "int")
         return Type::integer;
     if (name == "float")
@@ -1105,7 +1234,7 @@ std::vector<Token> Lexer::scan() {
                     throw SourceError("invalid hexadecimal integer literal: " + s, line, column);
                 throw SourceError("invalid octal integer literal: " + s, line, column);
             }
-            if (result.ec == std::errc::result_out_of_range || value > axiom_int_max)
+            if (result.ec == std::errc::result_out_of_range || value > bytecode::unsigned_integer_max)
                 throw SourceError("int literal out of range: " + s, line, column);
             out.push_back({TokenKind::integer, std::move(s), line, column, value});
             continue;
@@ -1199,7 +1328,9 @@ const Token &Parser::expect(std::string_view s) {
 std::string Parser::identifier() {
     if (tokens_[current_].kind != TokenKind::identifier)
         error("expected identifier");
-    if (tokens_[current_].text == "None" || tokens_[current_].text.starts_with("__axiom_nullable_"))
+    if (tokens_[current_].text == "None" || tokens_[current_].text == "unsigned" ||
+        tokens_[current_].text.starts_with("__axiom_nullable_") ||
+        tokens_[current_].text.starts_with("__axiom_unsigned_"))
         error("reserved identifier");
     return tokens_[current_++].text;
 }
@@ -1233,6 +1364,7 @@ void Parser::expect_list_close() {
 }
 
 Type Parser::type() {
+    const bool unsigned_type = accept("unsigned");
     auto n = qualified_identifier();
     auto qualifier = std::string{};
     if (accept("$")) {
@@ -1243,6 +1375,8 @@ Type Parser::type() {
         n = qualified_identifier();
     }
 
+    if (unsigned_type && (!qualifier.empty() || (n != "int" && n != "float")))
+        error("unsigned requires int or float");
     Type result;
     if (n == "List" || n == "nsp_std_List") {
         if (!accept("<")) {
@@ -1311,6 +1445,8 @@ Type Parser::type() {
                                 : Type::custom(n);
     }
 
+    if (unsigned_type)
+        result = n == "int" ? Type::unsigned_integer : Type::unsigned_floating;
     if (!qualifier.empty()) {
         if (result.is_list() || result.is_generic() || result.is_handle() ||
             result.is_container() || result.is_fhandle()) {
@@ -1350,6 +1486,7 @@ SpaceAst Parser::space(Visibility access) {
     const auto start = tokens_[current_];
     expect("class");
     SpaceAst result;
+    result.unsigned_class = accept("unsigned");
     result.line = start.line;
     result.column = start.column;
     result.name = identifier();
@@ -1474,7 +1611,10 @@ SpaceAst Parser::enumeration() {
             const bool negative = accept("-");
             if (tokens_[current_].kind != TokenKind::integer)
                 error("enum value must be an integer literal");
-            value = tokens_[current_++].integer_value;
+            value = tokens_[current_].integer_value;
+            if (value > axiom_int_max)
+                error("enum value is out of range");
+            ++current_;
             if (negative)
                 value = -value;
         }
@@ -1489,7 +1629,7 @@ SpaceAst Parser::enumeration() {
             accept("}");
             break;
         }
-        if (value == std::numeric_limits<std::int64_t>::max())
+        if (value == axiom_int_max)
             error("enum value is out of range");
         next = value + 1;
     }
@@ -1776,7 +1916,7 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
             } else {
                 const auto parameter_start = tokens_[current_];
                 const auto parameter_index = current_;
-                auto first = identifier();
+                auto first = tokens_[current_].text == "unsigned" ? std::string{} : identifier();
                 Parameter p;
                 p.line = parameter_start.line;
                 p.column = parameter_start.column;
@@ -2089,6 +2229,8 @@ ExprPtr Parser::primary() {
         if (token.kind == TokenKind::integer) {
             auto e = std::make_unique<LiteralExpr>();
             e->value = token.integer_value;
+            if (token.integer_value > axiom_int_max)
+                e->wide_integer_spelling = token.text;
             result = std::move(e);
         } else if (token.kind == TokenKind::floating) {
             auto e = std::make_unique<LiteralExpr>();
@@ -2103,6 +2245,18 @@ ExprPtr Parser::primary() {
             auto e = std::make_unique<LiteralExpr>();
             e->value = token.text == "true";
             result = std::move(e);
+        } else if (token.text == "unsigned") {
+            auto conversion = std::make_unique<CallExpr>();
+            if (accept("int"))
+                conversion->name = "$unsigned_int";
+            else if (accept("float"))
+                conversion->name = "$unsigned_float";
+            else
+                error("unsigned conversion requires int or float");
+            expect("(");
+            conversion->arguments.push_back(expression());
+            expect(")");
+            result = std::move(conversion);
         } else if (token.text == "None") {
             result = std::make_unique<NoneExpr>();
         } else if (token.text == "null") {
@@ -2364,6 +2518,7 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr) {
         auto node = std::make_unique<LiteralExpr>();
         node->value = literal->value;
         node->object_string = literal->object_string;
+        node->wide_integer_spelling = literal->wide_integer_spelling;
         result = std::move(node);
     } else if (auto *null_value = dynamic_cast<const NullExpr *>(source)) {
         auto node = std::make_unique<NullExpr>();
@@ -2748,6 +2903,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     name.starts_with("handle<"))
                     return false;
                 const bool builtin = name == "int" || name == "float" || name == "bool" ||
+                                     name == "unsigned int" || name == "unsigned float" ||
                                      name == "str" || name == "byte";
                 if (!builtin && !spaces.contains(name) && !name.starts_with("List<") &&
                     !name.ends_with("]"))
@@ -2874,6 +3030,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         if (dynamic_cast<NoneExpr *>(&e))
             return e.inferred = Type::custom("$None");
         if (auto *literal = dynamic_cast<LiteralExpr *>(&e)) {
+            check_signed_literal(*literal);
             if (std::holds_alternative<std::int64_t>(literal->value))
                 return e.inferred = Type::integer;
             if (std::holds_alternative<double>(literal->value))
@@ -2934,7 +3091,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             throw SourceError("enum value must be an integer literal");
                         member.initializer->inferred = member.type;
                     } else {
-                        auto actual = initializer_type(*member.initializer);
+                        auto actual = unsigned_literal(member.type, *member.initializer)
+                                          ? member.type
+                                          : initializer_type(*member.initializer);
                         if (member.type.is_generic()) {
                             if (!generic_accepts(member.type, actual))
                                 throw SourceError("auto member type is outside its allowed set: " +
@@ -2981,7 +3140,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             throw SourceError("global const requires initializer: " + global.name, global.line,
                               global.column);
         try {
-            auto actual = initializer_type(*global.initializer);
+            auto actual = unsigned_literal(global.type, *global.initializer)
+                              ? global.type
+                              : initializer_type(*global.initializer);
             if (global.type.is_generic()) {
                 if (!generic_accepts(global.type, actual))
                     throw SourceError("auto global type is outside its allowed set: " +
@@ -3602,12 +3763,13 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     shift_constants.erase(name->name);
                 const auto target_type = update_target(*update->target);
                 if (update->step) {
-                    if (target_type != Type::integer && target_type != Type::floating) {
+                    if (target_type.kind != TypeKind::integer &&
+                        target_type.kind != TypeKind::floating) {
                         throw SourceError("increment/decrement requires int or float", e.line,
                                           e.column);
                     }
                     auto unit = std::make_unique<LiteralExpr>();
-                    unit->value = target_type == Type::floating
+                    unit->value = target_type.kind == TypeKind::floating
                                       ? bytecode::Constant{1.0}
                                       : bytecode::Constant{std::int64_t{1}};
                     update->calculation->right = std::move(unit);
@@ -3621,6 +3783,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = target_type;
             }
             if (auto *cast_11 = dynamic_cast<LiteralExpr *>(&e)) {
+                check_signed_literal(*cast_11);
                 if (std::holds_alternative<std::int64_t>(cast_11->value))
                     return e.inferred = Type::integer;
                 if (std::holds_alternative<double>(cast_11->value))
@@ -3662,6 +3825,18 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = owner.element_type();
             }
             if (auto *x = dynamic_cast<CallExpr *>(&e)) {
+                if (x->name == "$unsigned_int" || x->name == "$unsigned_float") {
+                    const auto target = x->name == "$unsigned_int" ? Type::unsigned_integer
+                                                                  : Type::unsigned_floating;
+                    auto &argument = *x->arguments.front();
+                    if (!unsigned_literal(target, argument)) {
+                        const auto source = expr(argument);
+                        if (source.kind != target.kind)
+                            throw SourceError("unsigned conversion requires the corresponding numeric type",
+                                              e.line, e.column);
+                    }
+                    return e.inferred = target;
+                }
                 if (x->name == "$interpolate") {
                     if (x->arguments.size() != 1)
                         throw SourceError("interpolation requires exactly one expression", e.line,
@@ -4330,7 +4505,14 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = member->type;
             }
             auto *cast_20 = dynamic_cast<BinaryExpr *>(&e);
-            auto l = expr(*cast_20->left), r = expr(*cast_20->right);
+            auto *left_literal = dynamic_cast<LiteralExpr *>(cast_20->left.get());
+            const bool defer_wide = left_literal && !left_literal->wide_integer_spelling.empty();
+            auto l = defer_wide ? Type::integer : expr(*cast_20->left);
+            auto r = unsigned_literal(l, *cast_20->right) ? l : expr(*cast_20->right);
+            if (unsigned_literal(r, *cast_20->left))
+                l = r;
+            else if (defer_wide)
+                check_signed_literal(*left_literal);
             const bool equality = cast_20->op == "==" || cast_20->op == "!=";
             const bool left_none = dynamic_cast<NoneExpr *>(cast_20->left.get()) != nullptr;
             const bool right_none = dynamic_cast<NoneExpr *>(cast_20->right.get()) != nullptr;
@@ -4349,8 +4531,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                       e.column);
                 cast_20->nullable_equality = true;
             }
-            l = checked_read(cast_20->left);
-            r = checked_read(cast_20->right);
+            if (!l.is_unsigned_numeric())
+                l = checked_read(cast_20->left);
+            if (!r.is_unsigned_numeric())
+                r = checked_read(cast_20->right);
             auto binary_error = [&](std::string message) -> Type {
                 std::string context = f.owner.empty() ? f.name : f.owner + "." + f.name;
                 if (f.generic_binding) {
@@ -4372,6 +4556,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     cast_20->line, cast_20->column);
             };
             if (cast_20->op == "//") {
+                if (l == Type::unsigned_integer && r == Type::unsigned_integer)
+                    return e.inferred = Type::unsigned_integer;
                 if (l != Type::integer || r != Type::integer) {
                     return binary_error("floor division requires int operands");
                 }
@@ -4440,6 +4626,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     return e.inferred = selected.function->result;
                 }
                 if (cast_20->op == "u+" || cast_20->op == "u-") {
+                    if (l.is_unsigned_numeric()) {
+                        if (cast_20->op == "u-")
+                            return binary_error("unsigned values cannot be negated");
+                        return e.inferred = l;
+                    }
                     if (l != Type::integer && l != Type::floating && l != Type::byte)
                         return binary_error(
                             "sign operand must be int, float or byte or have a matching overload");
@@ -4583,6 +4774,21 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 cast_20->resolved_symbol = ast_function_symbol(*selected);
                 return e.inferred = selected->result;
             }
+            if (l.is_unsigned_numeric() || r.is_unsigned_numeric()) {
+                const auto &op = cast_20->op;
+                if (equality)
+                    return e.inferred = Type::boolean;
+                if (l != r)
+                    return binary_error("unsigned arithmetic requires matching operand types");
+                if (op == "<" || op == ">" || op == "<=" || op == ">=" || op == "=<" || op == "=>")
+                    return e.inferred = Type::boolean;
+                if (op == "/")
+                    return e.inferred = Type::unsigned_floating;
+                if (op == "+" || op == "-" || op == "*" ||
+                    (l == Type::unsigned_integer && (op == "%" || detail::is_bitwise(op))))
+                    return e.inferred = l;
+                return binary_error("operation is unavailable for unsigned operands");
+            }
             if (cast_20->op == "and" || cast_20->op == "or") {
                 if (l != Type::boolean || r != Type::boolean)
                     return binary_error(
@@ -4678,6 +4884,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 resolve_null(*null_value, target.is_nullable() ? target.element_type() : target);
                 return true;
             }
+            if (unsigned_literal(target.is_nullable() ? target.element_type() : target, source))
+                return true;
             const auto actual = expr(source);
             if (actual == target)
                 return true;
@@ -5549,7 +5757,8 @@ void optimize_expression(ExprPtr &expression, ConstantEnvironment &constants) {
     if (auto *binary = dynamic_cast<BinaryExpr *>(expression.get())) {
         optimize_expression(binary->left, constants);
         optimize_expression(binary->right, constants);
-        if (binary->overloaded || binary->none_test || binary->nullable_equality)
+        if (binary->overloaded || binary->none_test || binary->nullable_equality ||
+            binary->inferred.is_unsigned_numeric())
             return;
         if ((binary->op == "==" || binary->op == "!=") &&
             binary->left->inferred != binary->right->inferred) {
@@ -6240,6 +6449,15 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                  native_flag | native_id(f.native_name)});
             continue;
         }
+        for (const auto &parameter : f.parameters) {
+            if (!parameter.type.is_unsigned_numeric())
+                continue;
+            const auto slot = locals.at(parameter.name);
+            out.code.push_back({bytecode::OpCode::LLCL, 0, 0, slot});
+            out.code.push_back({bytecode::OpCode::checked_unsigned, 0, 0, 0,
+                                parameter.type == Type::unsigned_floating ? 1u : 0u});
+            out.code.push_back({bytecode::OpCode::SLCL, 0, 0, slot});
+        }
         auto intern_string = [&](const std::string &value) {
             auto found = std::find(out.strings.begin(), out.strings.end(), value);
             if (found != out.strings.end())
@@ -6368,6 +6586,12 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             }
             inline_call(callee, arguments, receiver.get());
         };
+        const auto emit_unsigned_binary = [&](const BinaryExpr &binary) {
+            using bytecode::OpCode;
+            out.code.push_back({OpCode::checked_unsigned, 0, 0,
+                                static_cast<std::uint32_t>(unsigned_opcode(binary.op)),
+                                binary.inferred == Type::unsigned_floating ? 1u : 0u});
+        };
         expr = [&](Expr &e) {
             if (auto *read = dynamic_cast<NullableReadExpr *>(&e)) {
                 expr(*read->value);
@@ -6432,7 +6656,9 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                                     calculation.receiver_right ? operand : previous});
                 out.code.push_back({bytecode::OpCode::LLCL, 0, 0,
                                     calculation.receiver_right ? previous : operand});
-                if (calculation.overloaded) {
+                if (calculation.inferred.is_unsigned_numeric() && !calculation.overloaded) {
+                    emit_unsigned_binary(calculation);
+                } else if (calculation.overloaded) {
                     emit_call(fn_index.at(calculation.resolved_symbol), 2);
                 } else if (calculation.op == "-") {
                     out.code.push_back({bytecode::OpCode::negate});
@@ -6554,6 +6780,12 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 return;
             }
             if (auto *x = dynamic_cast<CallExpr *>(&e)) {
+                if (x->name == "$unsigned_int" || x->name == "$unsigned_float") {
+                    expr(*x->arguments.front());
+                    out.code.push_back({bytecode::OpCode::checked_unsigned, 0, 0, 0,
+                                        x->name == "$unsigned_float" ? 1u : 0u});
+                    return;
+                }
                 if (x->name == "$interpolate" && x->arguments.at(0)->inferred == Type::string) {
                     expr(*x->arguments.front());
                     return;
@@ -6896,6 +7128,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             }
             expr(*cast_114->left);
             expr(*cast_114->right);
+            if (e.inferred.is_unsigned_numeric()) {
+                emit_unsigned_binary(*cast_114);
+                return;
+            }
             if (cast_114->op == "-") {
                 out.code.push_back({bytecode::OpCode::negate});
                 out.code.push_back({bytecode::OpCode::ADD});
@@ -6945,7 +7181,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     else if (base.is_array())
                         out.code.push_back(typed_array(out, base.element_type(), 0));
                     else {
-                        if (base == Type::floating)
+                        if (base.kind == TypeKind::floating)
                             out.constants.emplace_back(0.0);
                         else if (base == Type::boolean)
                             out.constants.emplace_back(false);
@@ -6975,7 +7211,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
                     return;
                 }
-                if (target < 16) {
+                if (target < 16 && !e.inferred.is_unsigned_numeric()) {
                     if (auto *null_value = dynamic_cast<NullExpr *>(&e);
                         null_value && !null_value->builtin_default) {
                         auto key = null_value->resolved_origin.empty()
@@ -7047,6 +7283,12 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                             expr(x->receiver_right ? *x->left : *x->right);
                             out.code.push_back({bytecode::OpCode::LCALL, 0, 0,
                                                 fn_index.at(x->resolved_symbol), 2, target});
+                            return;
+                        }
+                        if (x->left->inferred.is_unsigned_numeric() ||
+                            x->right->inferred.is_unsigned_numeric()) {
+                            expr(e);
+                            out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
                             return;
                         }
                         auto *left = dynamic_cast<NameExpr *>(x->left.get());
@@ -7474,8 +7716,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     for (const auto &instruction : out.code) {
         if (instruction.opcode == bytecode::OpCode::push_local ||
             instruction.opcode == bytecode::OpCode::pop_local) {
-            out.minor = 8;
-            break;
+            out.minor = std::max<std::uint16_t>(out.minor, 8);
         }
         if (instruction.opcode >= bytecode::OpCode::SHL &&
             instruction.opcode <= bytecode::OpCode::LSHR) {
@@ -7496,6 +7737,17 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         out.minor = 9;
     if (out.flags & bytecode::managed_heap_flag)
         out.minor = 10;
+    if (std::any_of(out.code.begin(), out.code.end(), [](const auto &instruction) {
+            return instruction.opcode == bytecode::OpCode::checked_unsigned;
+        }) ||
+        std::any_of(out.constants.begin(), out.constants.end(), [](const auto &constant) {
+            const auto *integer = std::get_if<std::int64_t>(&constant);
+            return integer && *integer > axiom_int_max;
+        }) ||
+        std::any_of(out.functions.begin(), out.functions.end(), [](const auto &function) {
+            return function.symbol.find("__axiom_unsigned_") != std::string::npos;
+        }))
+        out.minor = 11;
     const bool debug_requested =
         !out.debug_records.empty() ||
         std::any_of(units.begin(), units.end(), [](const FunctionAst *fn) {
@@ -7546,14 +7798,6 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     if (out.debug_records.empty())
         (void)bytecode::optimize(out);
     return out;
-}
-
-static double number(const Value &v) {
-    if (auto *i = std::get_if<std::int64_t>(&v))
-        return static_cast<double>(*i);
-    if (auto *f = std::get_if<double>(&v))
-        return *f;
-    throw SourceError("numeric value required");
 }
 
 namespace {
@@ -9145,6 +9389,13 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 locals.at(i.c) = std::move(result);
                 break;
             }
+            case bytecode::OpCode::checked_unsigned: {
+                const auto operation = static_cast<bytecode::OpCode>(i.a);
+                const auto right = pop();
+                const auto left = operation == bytecode::OpCode::nop ? Value{} : pop();
+                stack.push_back(evaluate_unsigned(operation, i.b != 0, left, right));
+                break;
+            }
             case bytecode::OpCode::SHL:
             case bytecode::OpCode::SHR: {
                 auto count = pop();
@@ -9459,6 +9710,10 @@ std::vector<std::string> split_type_list(const std::string &text) {
 }
 
 Type symbol_type(std::string text) {
+    if (text == "unsigned int")
+        return Type::unsigned_integer;
+    if (text == "unsigned float")
+        return Type::unsigned_floating;
     if (text.ends_with("?"))
         return Type::nullable(symbol_type(text.substr(0, text.size() - 1)));
     if (text.starts_with("fhandle<") && text.ends_with(">")) {
@@ -9660,7 +9915,8 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         if (kind == "class" || kind == "enum") {
             SpaceAst space;
             space.name = fields[0];
-            space.base_name = fields[4];
+            space.unsigned_class = fields[4].starts_with("unsigned,");
+            space.base_name = space.unsigned_class ? fields[4].substr(9) : fields[4];
             space.visibility = Visibility::public_access;
             space.non_type = true;
             space.enumeration = kind == "enum";
@@ -10152,7 +10408,8 @@ std::string symbol_text(ModuleAst &module) {
             continue;
         }
         output << space.name << '|' << (space.enumeration ? "enum" : "class") << '|'
-               << space_symbol(space.name) << '|' << space.name << '|' << space.base_name << '\n';
+               << space_symbol(space.name) << '|' << space.name << '|'
+               << (space.unsigned_class ? "unsigned," : "") << space.base_name << '\n';
         for (const auto &item : space.friends) {
             const auto tag = item.kind == FriendKind::function     ? "friend_function"
                              : item.kind == FriendKind::class_type ? "friend_class"

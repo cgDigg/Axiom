@@ -100,8 +100,11 @@ enum class OpCode : std::uint16_t {
     LSHL = OPLSHL,
     LSHR = OPLSHR,
     push_local = OPPUSH_LOCAL,
-    pop_local = OPPOP_LOCAL
+    pop_local = OPPOP_LOCAL,
+    checked_unsigned = 70
 };
+
+inline constexpr std::int64_t unsigned_integer_max = 8589934591LL;
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
 

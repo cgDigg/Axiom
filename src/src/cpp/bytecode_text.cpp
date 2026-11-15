@@ -98,6 +98,8 @@ std::array<std::string_view, 3> fields(OpCode op) {
     switch (op) {
     case OpCode::constant:
         return {"const", "", ""};
+    case OpCode::checked_unsigned:
+        return {"operation", "floating", ""};
     case OpCode::LLCL:
     case OpCode::SLCL:
     case OpCode::free_local:
@@ -268,7 +270,7 @@ Program parse_assembly(std::string_view source) {
     std::string scope;
     std::vector<Fixup> fixups;
     std::map<std::string, OpCode> opcodes;
-    for (unsigned value = 0; value <= static_cast<unsigned>(OpCode::pop_local); ++value) {
+    for (unsigned value = 0; value <= static_cast<unsigned>(OpCode::checked_unsigned); ++value) {
         const auto opcode = static_cast<OpCode>(value);
         opcodes.emplace(upper(opcode_name(opcode)), opcode);
     }

@@ -2,6 +2,34 @@
 set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source_dir="$(cd -- "$script_dir/../src" && pwd -P)"
+source "$script_dir/build-options.sh"
+for option in "$@"; do
+    if [[ "$option" == --help ]]; then axiom_build_help; exit 0; fi
+done
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        ps_args=()
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --check) ps_args+=(-Check) ;;
+                -j)
+                    [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }
+                    ps_args+=(-Jobs "$2"); shift ;;
+                -j[0-9]*) ps_args+=(-Jobs "${1#-j}") ;;
+                [1-9]*) ps_args+=(-Jobs "$1") ;;
+                *) ps_args+=("$1") ;;
+            esac
+            shift
+        done
+        exec pwsh -NoProfile -File "$(cygpath -w "$source_dir/build.ps1")" "${ps_args[@]}" ;;
+esac
+for option in "$@"; do
+    case "$option" in
+        --with-pdb) printf '%s\n' '--with-pdb requires Windows with MSVC' >&2; exit 2 ;;
+        --build-wix|build_wix|--build_wix|--wix-update|wix_update|--wix_update)
+            printf '%s\n' 'WiX MSI builds require Windows' >&2; exit 2 ;;
+    esac
+done
 backend="${AXIOM_BUILD_SYSTEM:-auto}"
 case "$backend" in auto|cmake|make) ;; *) printf 'AXIOM_BUILD_SYSTEM must be auto, cmake or make\n' >&2; exit 2 ;; esac
 if [[ "$backend" == make ]] || { [[ "$backend" == auto ]] && ! command -v cmake >/dev/null; }; then
@@ -13,10 +41,14 @@ mode=Debug
 mode_flag=
 check=0
 no_test=0
+save_cache=0
+add_docs=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) check=1; shift ;;
         --notest) no_test=1; shift ;;
+        --save-cache) save_cache=1; shift ;;
+        --add-docs) add_docs=1; shift ;;
         -j) [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || { printf '%s\n' '-j requires a positive integer' >&2; exit 2; }; jobs="$2"; shift 2 ;;
         -j*) jobs="${1#-j}"; [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2; shift ;;
         --debug|--release)
@@ -54,8 +86,12 @@ cmake --build "$build" --config "$mode" --parallel "$jobs"
 if [[ "$no_test" == 0 ]]; then
     ctest --test-dir "$build" -C "$mode" --output-on-failure
 fi
-cmake --install "$build" --config "$mode" --prefix "${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
-target="$(cd -- "$build" && pwd -P)"
-[[ "$target" == "$source_dir/build-cmake/$mode" ]] || { printf 'Unsafe CMake cache cleanup\n' >&2; exit 1; }
-rm -r -- "$target"
+prefix="${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
+cmake --install "$build" --config "$mode" --prefix "$prefix"
+if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
+if [[ "$save_cache" == 0 ]]; then
+    target="$(cd -- "$build" && pwd -P)"
+    [[ "$target" == "$source_dir/build-cmake/$mode" ]] || { printf 'Unsafe CMake cache cleanup\n' >&2; exit 1; }
+    rm -r -- "$target"
+fi
 printf 'CMake build and installation completed\n'

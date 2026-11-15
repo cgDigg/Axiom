@@ -81,8 +81,50 @@ bash<span class="w"> </span>build.sh<span class="w"> </span>--config<span class=
 <p>需要只编译和安装时，使用 <code class="docutils literal notranslate"><span class="pre">pwsh</span> <span class="pre">-File</span> <span class="pre">build.ps1</span> <span class="pre">--release</span> <span class="pre">--notest</span></code> 或
 <code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--notest</span></code>。CMake、GNU Make 与 NMake 都会跳过测试执行，
 仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给
-<code class="docutils literal notranslate"><span class="pre">install</span></code> 目标传入 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code>。
-PowerShell 的 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code> 是 <code class="docutils literal notranslate"><span class="pre">-Jobs</span> <span class="pre">8</span></code> 的别名；Bash 支持 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code>、<code class="docutils literal notranslate"><span class="pre">-j8</span></code>，
+<code class="docutils literal notranslate"><span class="pre">install</span></code> 目标传入 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code>。</p>
+</section>
+<section id="id3">
+<h2>构建帮助与打包选项<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">--help</span></code> 显示构建用法并退出。构建成功后默认清理缓存；
+加上 <code class="docutils literal notranslate"><span class="pre">--save-cache</span></code> 可保留所选配置及 Release 的引导缓存。
+<code class="docutils literal notranslate"><span class="pre">--add-docs</span></code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
+<code class="docutils literal notranslate"><span class="pre">dist/docs</span></code>。PowerShell 和 Bash 均支持这三个选项。</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-save-cache</span> <span class="p">-</span><span class="n">-add-docs</span>
+</pre></div>
+</div>
+</section>
+<section id="windows-wix">
+<h2>Windows WiX 安装包<a class="headerlink" href="#windows-wix" title="Link to this heading">¶</a></h2>
+<p>Windows 上可使用 <code class="docutils literal notranslate"><span class="pre">--build-wix``（或</span> <span class="pre">``build_wix</span></code>）构建 MSI。
+先正常构建并安装 SDK，再从 <code class="docutils literal notranslate"><span class="pre">src</span></code> 目录调用 Python 生成 WiX 源文件，
+然后调用 WiX Toolset v3 的 <code class="docutils literal notranslate"><span class="pre">candle.exe</span></code> 和 <code class="docutils literal notranslate"><span class="pre">light.exe</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-build-wix</span>
+<span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-wix-update</span>
+</pre></div>
+</div>
+<p>产物位于 <code class="docutils literal notranslate"><span class="pre">src/dist/wix</span></code>，包括 <code class="docutils literal notranslate"><span class="pre">axiom.wxs</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom.wixobj</span></code> 和
+<code class="docutils literal notranslate"><span class="pre">axiom.msi</span></code>。链接使用 <code class="docutils literal notranslate"><span class="pre">WixUIExtension</span></code> 和 <code class="docutils literal notranslate"><span class="pre">zh-cn</span></code>。
+<code class="docutils literal notranslate"><span class="pre">--wix-update``（或</span> <span class="pre">``wix_update</span></code>）另外向生成器传入 <code class="docutils literal notranslate"><span class="pre">--update</span></code>，
+递增 <code class="docutils literal notranslate"><span class="pre">src/build.json</span></code> 的安装包版本并轮换 ProductCode。若生成、汇编或
+链接失败，脚本恢复构建前的配置。MSI 的文件清单由 <code class="docutils literal notranslate"><span class="pre">src/build.json</span></code> 控制。
+WiX 选项在非 Windows 环境中会在构建前报错。</p>
+</section>
+<section id="windows">
+<h2>Windows 调试符号<a class="headerlink" href="#windows" title="Link to this heading">¶</a></h2>
+<p>用 MSVC 构建 SDK 时，可在 Debug 或 Release 加上 <code class="docutils literal notranslate"><span class="pre">--with-pdb</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-with-pdb</span> <span class="n">-j</span> <span class="n">8</span>
+</pre></div>
+</div>
+<p>CMake 和 NMake 会把工具及 DLL 的链接器 PDB 安装在对应二进制旁边，
+例如 <code class="docutils literal notranslate"><span class="pre">src/dist/bin/axiom.pdb</span></code> 和 <code class="docutils literal notranslate"><span class="pre">src/dist/bin/AxiomCore.pdb</span></code>。
+Release 仍使用 Release 优化。直接使用 CMake 时传入
+<code class="docutils literal notranslate"><span class="pre">-DAXIOM_WITH_PDB=ON</span></code>，直接使用 NMake 时传入 <code class="docutils literal notranslate"><span class="pre">WITH_PDB=1</span></code>。
+Windows 上的 Git Bash 可以通过 <code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--with-pdb</span></code> 调用
+PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
+</section>
+<section id="id4">
+<h2>并行数与构建后端<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>PowerShell 的 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code> 是 <code class="docutils literal notranslate"><span class="pre">-Jobs</span> <span class="pre">8</span></code> 的别名；Bash 支持 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code>、<code class="docutils literal notranslate"><span class="pre">-j8</span></code>，
 并保留原有位置数字写法。并行数必须是正整数。
 默认是 Debug；<code class="docutils literal notranslate"><span class="pre">AXIOM_BUILD_JOBS</span></code> 可设置默认并发数。
 也兼容旧的 CMAKE_BUILD_PARALLEL_LEVEL 环境变量名。</p>
@@ -101,8 +143,8 @@ CMake 缓存单独存放在 src/build-cmake/Debug 或 Release，成功后清理�
 测试失败不安装到目标 dist；成功后安装到 src/dist，并清理本轮配置及引导缓存。
 失败缓存保留便于诊断；不要删除其他任务正在使用的目录。</p>
 </section>
-<section id="id3">
-<h2>直接使用 make<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2>直接使用 make<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span>-j4<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>all
 make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span><span class="nb">test</span>
 make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>install<span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span>/path/to/sdk
@@ -127,8 +169,8 @@ BUILD=build-make/bootstrap 或 build-nmake/bootstrap 执行 runtime-object，
 再以 RUNTIME_REWRITE=1、RUNTIME_OBJECT=生成的绝对路径构建最终目标。
 Make 变量不是 CMake 的 -D 选项，不能混用。</p>
 </section>
-<section id="id4">
-<h2>安装内容与验证<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>安装内容与验证<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>安装包含六个主工具、tools 下的汇编/链接占位工具、AxiomCore 和 AxiomStd 动态库、
 开发用静态/导入库、公开 C/C++ 头文件、实体标准库头文件及 Axiom 源码、AXBIN、symbol、axdb。
 Windows 八个工具仍嵌入 SICON.ico；Linux 使用 SONAME 和相对 ORIGIN 运行路径，
@@ -235,8 +277,12 @@ tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不�
 <li class="toctree-l1 current"><a class="current reference internal" href="#">独立 Make 构建与安装</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">构建依赖</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">推荐的一键入口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">直接使用 make</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">安装内容与验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">构建帮助与打包选项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows-wix">Windows WiX 安装包</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows">Windows 调试符号</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">并行数与构建后端</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">直接使用 make</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">安装内容与验证</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#cmake">CMake 默认入口</a></li>
 </ul>
 </li>

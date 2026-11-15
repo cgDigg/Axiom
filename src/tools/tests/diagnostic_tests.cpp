@@ -42,6 +42,51 @@ template <class Action> void expect_error(Action action, const std::string &reas
 } // namespace
 
 int main() {
+    {
+        const auto program = axiom::compile_source(R"(
+            class unsigned Meter {
+                value signed:int=-1;
+                func init:void(){}
+                func read:int(){return self.signed;}
+            }
+            const large:unsigned int=8589934591;
+            func inc:unsigned int(value:unsigned int) { return value+1; }
+            func main:int() {
+                value x:unsigned int=4294967296;
+                value unit:unsigned int=1;
+                value sum:unsigned int=x+unit;
+                value y:unsigned float=inc(x)/2;
+                value meter:Meter=Meter();
+                if large==8589934591 and sum==4294967297 and y==2147483648.5 and meter.read()==-1; {return 42;}
+                return 0;
+            }
+        )");
+        check(program.minor == 11, "unsigned operations must select AXBIN 1.11");
+        axiom::VirtualMachine vm(program);
+        check(std::get<std::int64_t>(vm.call("main")) == 42, "unsigned VM arithmetic failed");
+    }
+    for (const auto *code : {
+             "value n:unsigned int=-1;",
+             "value n:unsigned float=-1.0;",
+             "value n:unsigned bool=true;",
+             "value n:unsigned int=1; value other:int=n;"}) {
+        try {
+            (void)axiom::compile_source("func main:int(){" + std::string(code) + "return 0;}");
+            check(false, std::string("expected unsigned type rejection: ") + code);
+        } catch (const axiom::SourceError &) {
+        }
+    }
+    for (const auto *code : {
+             "value n:unsigned int=8589934591; n++;",
+             "value n:unsigned int=0; n--;",
+             "value f:unsigned float=1.0; f-=2.0;",
+             "value s:float=-1.0; value f:unsigned float=unsigned float(s);"}) {
+        expect_error([&] {
+            axiom::VirtualMachine vm(axiom::compile_source(
+                "func main:int(){" + std::string(code) + "return 0;}"));
+            (void)vm.call("main");
+        }, "out of range");
+    }
     expect_error([] {
         (void)axiom::compile_source(
             "import std;func main:int(){ioput::input(\"start:\");return 0;}");

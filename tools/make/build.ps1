@@ -1,16 +1,21 @@
 #requires -Version 7.0
 param([Parameter(Mandatory)][string]$SourceDirectory,
       [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
-      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check, [switch]$NoTest)
+      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check, [switch]$NoTest, [switch]$WithPdb,
+      [switch]$SaveCache, [switch]$AddDocs, [switch]$BuildWix, [switch]$WixUpdate)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if ($Jobs -lt 1) { throw 'Jobs must be positive' }
 $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
 if (-not $IsWindows) {
+    if ($BuildWix -or $WixUpdate) { throw 'WiX MSI builds require Windows' }
+    if ($WithPdb) { throw '--with-pdb requires Windows with MSVC' }
     $arguments = @((Join-Path $PSScriptRoot 'build.sh'),"$Jobs",'--config',$Configuration)
     if ($Check) { $arguments += '--check' }
     if ($NoTest) { $arguments += '--notest' }
+    if ($SaveCache) { $arguments += '--save-cache' }
+    if ($AddDocs) { $arguments += '--add-docs' }
     if ($InstallDirectory) { $env:AXIOM_INSTALL_PREFIX = [IO.Path]::GetFullPath($InstallDirectory) }
     & bash @arguments
     exit $LASTEXITCODE
@@ -42,13 +47,20 @@ try {
         $rewrite = 1
         $runtime = Join-Path $source 'build-nmake/bootstrap/runtime/primitives.obj'
     }
-    $options = @('/nologo','/f','Makefile.msvc',"MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime")
+    $pdbFlag = if ($WithPdb) { 1 } else { 0 }
+    $options = @('/nologo','/f','Makefile.msvc',"MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime","WITH_PDB=$pdbFlag")
     & nmake @options all
     if ($LASTEXITCODE -ne 0) { throw 'NMake compilation failed' }
     $noTestFlag = if ($NoTest) { 1 } else { 0 }
     & nmake @options "PREFIX=$InstallDirectory" "NOTEST=$noTestFlag" install
     if ($LASTEXITCODE -ne 0) { throw 'Tests or installation failed' }
-    & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build "build-nmake/$Configuration"
-    if ($Configuration -eq 'Release') { & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build 'build-nmake/bootstrap' }
+    if ($AddDocs -or $BuildWix -or $WixUpdate) {
+        & (Join-Path $PSScriptRoot '../package-sdk.ps1') -SourceDirectory $source -InstallDirectory $InstallDirectory `
+            -AddDocs:$AddDocs -BuildWix:$BuildWix -WixUpdate:$WixUpdate
+    }
+    if (-not $SaveCache) {
+        & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build "build-nmake/$Configuration"
+        if ($Configuration -eq 'Release') { & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build 'build-nmake/bootstrap' }
+    }
 } finally { Set-Location $previous; $lock.Dispose() }
 Write-Host 'NMake build and installation completed'

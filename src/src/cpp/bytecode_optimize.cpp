@@ -356,6 +356,10 @@ Analysis analyze(const Program &program, const Function &function) {
             consume(1);
             terminal = true;
             break;
+        case OpCode::checked_unsigned:
+            consume(instruction.a == 0 ? 1 : 2);
+            state.stack.push_back(true);
+            break;
         case OpCode::BITNOT:
             consume(1);
             state.stack.push_back(true);
