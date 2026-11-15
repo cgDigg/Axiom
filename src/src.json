@@ -8,7 +8,8 @@
         "src/*",
         "Clib/*",
         "include/*",
-        "examples/*"
+        "examples/*",
+        "^tools/tools/*"
     ],
     "//1": "可以是通配符或者是具体名称",
     "setting": {

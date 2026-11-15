@@ -1,6 +1,6 @@
 # Axiom
 
-当前版本：**1.11.0**。参见 [版本说明](docs/version/1.11.0.md)、[字节码汇编教程](docs/rst/bytecode-assembly.rst) 和 [跨平台系统标准库教程](docs/rst/system-library.rst)。
+当前版本：**1.23.0**。参见 [版本说明](docs/version/1.11.0.md)、[字节码汇编教程](docs/rst/bytecode-assembly.rst) 和 [跨平台系统标准库教程](docs/rst/system-library.rst)。
 总构建：`pwsh -File build.ps1 -Jobs 8` 或 `bash build.sh 8`。
 
 Axiom 是一个使用 C++20 实现的静态类型语言工具链。仓库包含编译器前端、

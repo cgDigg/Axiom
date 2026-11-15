@@ -215,17 +215,42 @@ JSON 中以 `//0`、`//1` 等命名的属性只是说明文字，生成器不会
 
 #### `addfile`
 
-相对 `rootpath` 的文件规则数组，可以使用具体名称或通配符。
+相对 `rootpath` 的文件规则数组，可以使用具体名称或通配符。以 `^` 开头的规则改为相对 `build.json` 所在目录查找。
+
+```json
+"software file": {
+    "rootpath": "dist",
+    "addfile": [
+        "bin/*",
+        "^assets/logo.png",
+        "^README.md"
+    ]
+}
+```
 
 说明：
 
 - `*` 匹配当前目录中的项目。
 - `**` 配合 `recursive` 语义递归匹配子目录。
 - 只会打包文件，不会把空目录加入 MSI。
-- 匹配到的文件必须位于 `rootpath` 之内。
+- 普通规则的匹配结果必须位于 `rootpath` 之内；`^` 规则的匹配结果必须位于 `build.json` 所在目录之内。
 - 匹配不到任何文件时生成失败。
 - 单个规则没有匹配项时显示警告；只要其他规则仍匹配到文件，生成可以继续。
 - `rootpath` 指向 `build.json` 目录之外时显示警告，仍会继续生成。
+
+#### `^` 规则：回到 build.json 目录
+
+`^` 用于引用 `rootpath` 之外、但又在 `build.json` 目录里的文件。它的查找起点和安装位置都改用 `build.json` 相对路径：
+
+| rootpath | 规则 | 文件来源 | 安装后的位置 |
+|---|---|---|---|
+| `dist` | `bin/*` | `build.json目录\dist\bin\*` | `[INSTALLFOLDER]\bin\` |
+| `dist` | `^README.md` | `build.json目录\README.md` | `[INSTALLFOLDER]\README.md` |
+| `dist` | `^assets/*.png` | `build.json目录\assets\*.png` | `[INSTALLFOLDER]\assets\` |
+
+典型场景：程序在 `dist/bin`（`rootpath` 设为 `dist` 让文件直接落在安装根下），而 `README.md`、图标等文件在 `build.json` 旁边的目录里——不想为了它们把 `rootpath` 退回上层、破坏主布局时，用 `^` 单独引用。
+
+注意：`CA.ChooseInstall[].install` 的规则匹配的是文件在安装包里的路径。普通文件用 `rootpath` 相对路径匹配；`^` 引入的文件要用 `build.json` 相对路径匹配（如上例中的 `assets/*.png`）。
 
 #### 旧数组形式
 
@@ -451,6 +476,7 @@ PATH 由 MSI 的 `Environment` 表管理，安装时追加、卸载时移除，�
 ```
 
 - 规则**只能匹配 `software file` 已经添加的文件**；某条规则一个文件都没匹配到时直接报错停止生成。
+- 匹配基准是文件在安装包里的路径：普通文件按 `rootpath` 相对路径匹配，`^` 引入的文件按 `build.json` 相对路径匹配。
 - 被匹配到的文件会从主功能 `ProductFeature` 移到该选项自己的 `Feature`，因此默认不勾选 = 不安装。
 - 同一文件被多个选项匹配时，勾选任意一个都会安装它。
 
@@ -594,7 +620,11 @@ Language="2052" Codepage="936"
 
 ### `software file 不能包含 rootpath 之外的文件`
 
-`addfile` 里出现了 `..` 等跳出 `rootpath` 的规则，或使用了指向 `rootpath` 之外的绝对路径。
+`addfile` 里出现了 `..` 等跳出 `rootpath` 的规则，或使用了指向 `rootpath` 之外的绝对路径。需要引用 `rootpath` 之外、`build.json` 目录之内的文件时，把规则改成 `^` 开头（见 `addfile` 一节）。
+
+### `software file 不能包含 build.json 所在目录之外的文件`
+
+`^` 开头的规则跳出了 `build.json` 所在目录。`^` 规则不能包含 `..`，也不接受指向该目录之外的绝对路径。
 
 ### `CA.ChooseInstall[n].install 未匹配到任何已添加文件`
 

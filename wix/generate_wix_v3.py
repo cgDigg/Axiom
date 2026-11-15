@@ -516,15 +516,31 @@ def validate_dependencies(config: dict, files: list[Path]) -> None:
         )
 
 
-def collect_files(root: Path, patterns: list[str], config_path: Path, output: Path) -> list[Path]:
-    """Collect files under root; returned paths are relative to root (= install layout)."""
+def collect_files(
+    root: Path, patterns: list[str], config_path: Path, output: Path, base: Path
+) -> tuple[list[Path], dict[Path, Path]]:
+    """Collect files; returned paths are relative to their anchor (= install layout).
+
+    A pattern is resolved against ``root`` (the configured rootpath). Prefixing the
+    pattern with ``^`` anchors it at ``base`` (the build.json directory) instead,
+    which also places the file at its build.json-relative path in the installer.
+
+    Returns (sorted install-relative paths, mapping of each path to its source).
+    """
     excluded = {config_path.resolve(), output.resolve()}
     found: dict[str, Path] = {}
+    sources: dict[Path, Path] = {}
     for pattern in patterns:
         if not isinstance(pattern, str) or not pattern.strip():
             continue
+        anchor = root
+        if pattern.startswith("^"):
+            pattern = pattern[1:]
+            anchor = base.resolve()
+            if not pattern.strip():
+                continue
         candidate = Path(pattern)
-        absolute_pattern = str(candidate.resolve()) if candidate.is_absolute() else str((root / pattern).resolve())
+        absolute_pattern = str(candidate.resolve()) if candidate.is_absolute() else str((anchor / pattern).resolve())
         matches = glob.glob(absolute_pattern, recursive=True)
         if not matches:
             print(f"警告: 未匹配文件: {pattern}", file=sys.stderr)
@@ -533,14 +549,17 @@ def collect_files(root: Path, patterns: list[str], config_path: Path, output: Pa
             if not path.is_file() or path in excluded:
                 continue
             try:
-                relative = path.relative_to(root)
+                relative = path.relative_to(anchor)
             except ValueError:
-                raise ValueError(f"software file 不能包含 rootpath 之外的文件: {path}") from None
+                if anchor == root:
+                    raise ValueError(f"software file 不能包含 rootpath 之外的文件: {path}") from None
+                raise ValueError(f"software file 不能包含 build.json 所在目录之外的文件: {path}") from None
             found[relative.as_posix().lower()] = relative
+            sources[relative] = path
     files = [found[key] for key in sorted(found)]
     if not files:
         raise ValueError("software file 没有匹配到任何文件")
-    return files
+    return files, sources
 
 
 def rtf_escape(text: str) -> str:
@@ -591,6 +610,7 @@ def make_xml(
     base: Path,
     root: Path,
     files: list[Path],
+    sources: dict[Path, Path],
     license_path: Path | None,
     script_path: Path | None,
 ) -> str:
@@ -676,7 +696,7 @@ def make_xml(
             component_ids.append(comp_id)
             component_of[path] = comp_id
             file_ids[path] = file_id
-            source = str((root / path).resolve())
+            source = str(sources.get(path, root / path).resolve())
             lines.append(f'{indent}<Component Id={quoteattr(comp_id)} Guid={quoteattr(guid(namespace, path.as_posix()))}>')
             lines.append(f'{indent}  <File Id={quoteattr(file_id)} Source={quoteattr(source)} KeyPath="yes" />')
             lines.append(f'{indent}</Component>')
@@ -912,7 +932,7 @@ def main() -> int:
         base = config_path.parent
         rootpath, patterns = normalize_file_spec(config)
         root = resolve_root(base, rootpath)
-        files = collect_files(root, patterns, config_path, output)
+        files, sources = collect_files(root, patterns, config_path, output, base)
         validate_dependencies(config, files)
         license_path = prepare_license(config, base, output)
         culture, language_id, codepage = get_language(config)
@@ -924,7 +944,7 @@ def main() -> int:
             script_path = output.with_name(output.stem + ".download.js")
             script_path.write_text(DOWNLOAD_SCRIPT, encoding="utf-8")
         output.write_text(
-            make_xml(config, base, root, files, license_path, script_path), encoding="utf-8"
+            make_xml(config, base, root, files, sources, license_path, script_path), encoding="utf-8"
         )
     except (ValueError, OSError) as exc:
         print(f"错误: {exc}", file=sys.stderr)
