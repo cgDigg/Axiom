@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>函数</h2>
+<p>本章从函数签名解释调用、重载、inline、const 和函数句柄。配套实验 C06、C07、C08、C12、C13 展示了这些规则如何在错误输入上生效。</p>
+<p><code>inline</code> 展开与 <code>const</code> 编译期求值的完整示例、只读实例规则和常见报错，<br>
+参见 <a href="inline-and-const.html">inline-and-const</a>。</p>
+<h3>声明与调用</h3>
+<pre><code>func add:int(left:int, right:int) {
+    return left + right;
+}
+
+func main:int() {
+    return add(20, 22);
+}</code></pre>
+<p>编译器也接受 <code>function</code> 关键字，以及 <code>int left</code> 形式的参数声明。<br>
+非 <code>void</code> 函数的所有有效执行路径都必须返回兼容类型的值。</p>
+<h3>无返回值函数</h3>
+<pre><code>func observe:void(value:int) {
+    if value == 0; {
+        return;
+    }
+}</code></pre>
+<p><code>void</code> 调用可以作为独立语句，但不能用于赋值、运算或返回值表达式。</p>
+<h3>重载</h3>
+<p>函数可以按参数类型重载；只有返回类型不同不能构成重载：</p>
+<pre><code>func twice:int(value:int) {
+    return value * 2;
+}
+
+func twice:float(value:float) {
+    return value * 2;
+}</code></pre>
+<p>数组和自定义类也可以作为参数类型。数组参数仍需写明长度，例如 <code>int[4]</code>。</p>
+<h3>inline 函数</h3>
+<p>冒号之后、参数表之前，<code>inline</code>、其他修饰符与返回类型可任意排列。<br>
+它支持自由函数、成员函数、初始化方法和成员操作符。编译器将函数体展开到调用处，<br>
+该调用不生成 <code>CALL</code> 或 <code>LCALL</code>，VM 和汇编 AOT 使用相同的展开结果。<br>
+实参可以是运行时的值，按从左到右的顺序各求值一次；参数和局部变量拥有<br>
+独立的槽，提前 <code>return</code> 只结束这次展开，不结束调用者。</p>
+<pre><code>func twice:inline int(number:int) {
+    return number + number;
+}
+
+func calculate:int(number:int) {
+    return twice(number);
+}</code></pre>
+<p>允许重载、<code>auto</code> 泛型、控制流、<code>void</code> 和自由操作符。<br>
+展开链中的直接或间接循环会报错；最大展开深度为 32，<br>
+每个被编译函数最多展开 4096 次。<code>inline</code> 不意味着必须产生常量，<br>
+也不会自动把普通函数变成 <code>const</code>。<br>
+展开不改变后端原有的支持范围：例如 <code>try</code> / <code>catch</code> 可以在 VM<br>
+中内联，但汇编 AOT 目前仍会明确拒绝异常处理指令。</p>
+<h3>const 编译期函数</h3>
+<p><code>const</code> 自由函数和类方法必须在编译期求值，不能退回运行时执行。<br>
+参数、局部变量、全局常量，以及读取的实例成员必须在调用处可确定。<br>
+调用结果替换为常量，<code>const</code> 函数体不写入运行时字节码。<br>
+可以组合 <code>inline const</code>；此时优先执行 <code>const</code> 的编译期求值规则。</p>
+<pre><code>func sum:const int(count:int) {
+    value total:int = 0;
+    while count &gt; 0; {
+        total = total + count;
+        count = count - 1;
+    }
+    return total;
+}
+
+value answer:const int = sum(8);
+
+func main:int() {
+    compif sum(2) == 3; {
+        return answer + 6;
+    } else {
+        return 0;
+    }
+}</code></pre>
+<p>支持局部计算、赋值、自增减、分支、循环、<code>switch</code>、递归、重载和<br>
+具体化后的 <code>auto</code>。计算结果可物化为 <code>int</code>、<code>byte</code>、<code>float</code>、<br>
+<code>bool</code>、<code>str</code>、数组或 <code>List</code>；目前不支持返回自定义对象常量，<br>
+也不在编译期运行原生 <code>string</code> 的构造或成员函数。<br>
+全局常量初始化可以调用可确定的 <code>const</code> 自由函数；原始调用仍会经过<br>
+普通的重载和类型检查，不会因为提前求值而绕过语言规则。</p>
+<p><code>const</code> 的函数体只能调用有源码定义的其他 <code>const</code> 函数，<br>
+包括相应的操作符重载。禁止文件、IO、OS、C/C++ 扩展或其他外部资源；<br>
+普通函数也不能调用，哪怕它看起来没有副作用。<br>
+禁止修改实例成员、静态成员、全局变量、数组元素或其他引用指向的值；<br>
+可以改变自己的局部标量和按值传入的标量参数。<br>
+不能读取可变静态成员，不能使用 <code>handle</code>、<code>free</code>、<code>throw</code> 或 <code>try</code>。<br>
+未调用的非泛型 <code>const</code> 函数也会接受这些只读和调用限制检查；<br>
+泛型函数在实例化后检查。<br>
+<code>main</code> 和 <code>init</code> 不能声明为 <code>const</code>。</p>
+<h3>只读实例方法</h3>
+<p><code>const</code> 方法可以读取私有或公开实例成员，仍遵守普通访问权限，<br>
+但不能修改它们，也不能调用非 <code>const</code> 方法。</p>
+<pre><code>class Box {
+    value base:private int = 0;
+
+    func init:public void(number:int) {
+        member$base = number;
+    }
+
+    func add:public const int(number:int) {
+        return member$base + number;
+    }
+}
+
+func main:int() {
+    value box:Box = Box(40);
+    return box.add(2);
+}</code></pre>
+<p>这里的实例状态可以通过确定的构造实参、成员初值，以及构造方法内<br>
+对 <code>self</code> 的初始化计算出来；编译期分析不会执行外部代码。<br>
+如果构造需要外部资源、实例来自运行时输入，或实例后来被修改或传给<br>
+可能修改它的普通函数，就不能把它当作编译期已知实例。<br>
+运行时分支和循环会保守地清除局部已知值，无法证明时明确报错。<br>
+类型空间的 <code>static const</code> 方法、非类型空间的 <code>const</code> 方法也受相同规则约束。</p>
+<p>每次编译期求值最多 100000 步，函数递归深度最多 32；超限、除零、越界、<br>
+整数溢出或未知实参会在编译阶段报告调用位置、处理中的函数和求值调用链，<br>
+泛型链包含 <code>auto</code> 的具体类型。<br>
+在普通或 <code>inline</code> 函数体内调用 <code>const</code> 时，也必须能在该处确定实参；<br>
+不能依赖日后内联调用者传入的值来满足这个要求。</p>
+<h3>库和测试</h3>
+<p>含 <code>inline</code> 或 <code>const</code> 声明的库，其 <code>.symbol</code> 带有<br>
+<code>__compile_time__|source_required||void|</code> 记录。<br>
+导入时使用同目录的 <code>.ax</code>，保留修饰符、泛型和函数体；只分发<br>
+<code>.symbol</code> / <code>.axbin</code> 而不带源码会报错。<br>
+普通库的二进制导入方式不变。</p>
+<p><code>inline_and_const_functions</code> 验证语义、错误位置、只读规则、库导入和<br>
+字节码展开；<code>compile_time_aot_execution</code> 用真实汇编器和链接器<br>
+执行相同案例，验证 AOT 与 VM 一致。</p>
+<h3>函数指针 fhandle</h3>
+<p><code>fhandle&lt;返回类型,参数类型...&gt;</code> 是显式签名的函数指针类型。<br>
+第一个类型是返回类型，后续类型依次对应参数；无参数函数写成 <code>fhandle&lt;int&gt;</code>，<br>
+无返回值函数可以写成 <code>fhandle&lt;void,int&gt;</code>。参数不能是 <code>void</code>，签名不能含 <code>auto</code>。</p>
+<p>绝对函数地址以 <code>::</code> 从根开始，例如 <code>::calculate</code>、<code>::math::calculate</code><br>
+或 <code>::Ops::calculate</code>。签名用于选择重载；不存在匹配或存在多个匹配时报告错误。<br>
+局部变量和形参不能遮蔽绝对地址，函数名称本身不是整数地址，不能通过整数伪造函数指针。</p>
+<pre><code>func first:int(x:int) {
+    return x + 1;
+}
+
+func second:int(x:int) {
+    return x + 2;
+}
+
+func main:int() {
+    value callback:fhandle&lt;int,int&gt; = ::first;
+    value a:int = callback.call(20);
+    callback = ::second;
+    return a + callback.call(19);
+}</code></pre>
+<p>普通 <code>value</code> 可以改变指向；<code>const</code> 局部变量不能重新赋值。<br>
+新目标必须与原签名完全一致，不能改变返回类型、参数数量或参数类型。<br>
+未初始化的函数指针不能读取或调用，也没有默认的 <code>null</code> 函数指针。</p>
+<p><code>.call(...)</code> 在编译时检查参数数量和类型，参数从左到右求值一次。<br>
+调用先读取函数指针当前值，再计算参数；参数求值期间即使修改原变量，也不改变本次调用目标。<br>
+调用结果类型是签名中的返回类型；<code>void</code> 结果不能用于赋值。<br>
+函数指针可以作为参数、返回值、实例成员和 <code>List</code> 元素使用，例如：</p>
+<pre><code>func invoke:int(callback:fhandle&lt;int,int&gt;, x:int) {
+    return callback.call(x);
+}
+
+func select:fhandle&lt;int,int&gt;() {
+    return ::first;
+}</code></pre>
+<p>当前可取地址的目标是具体自由函数、命名空间自由函数、静态类方法和非类型空间方法。<br>
+实例方法需要接收者，不会自动绑定对象，因此不能直接取地址；未实例化的泛型和<br>
+仅允许编译期求值的 <code>const</code> 函数也不能取地址。<br>
+运行时指针不能在 <code>const</code> 函数或 <code>compif</code> 中间接执行。<br>
+全局常量及成员声明的初始化仍受现有自包含初始化表达式规则限制，不能直接填写函数地址；<br>
+实例成员可在 <code>init</code> 中赋值。外部库是否能调用仍取决于原有后端支持的库类型和签名。</p>
+<p>字节码含函数指针时使用 AXBIN 1.4：<code>function_ref a</code> 加载函数表引用；<br>
+<code>call_indirect a b c</code> 使用栈上的函数引用，<code>a</code> 为签名字串索引，<br>
+<code>b</code> 为参数数，<code>c</code> 为返回类型编号。VM 运行时再次检查目标签名；<br>
+汇编 AOT 生成真实函数地址和 <code>call r11</code>，不生成 VM 模拟调用。<br>
+库链接会重定位函数引用和签名字串，反汇编器显示目标函数及调用签名。<br>
+没有函数指针或动态位运算指令的程序仍使用原有 AXBIN 1.3，工具可读取 1.2、1.3、1.4、1.5、1.6、1.7。<br>
+二元位运算使用 AXBIN 1.5，单目 <code>!</code> 使用 1.6，移位使用 1.7；含函数指针及位运算时采用较新版本。</p>
+<p><code>function_handles</code> 和 <code>fhandle_aot_execution</code> 覆盖签名匹配、重新赋值、<br>
+高阶函数、重载、成员、参数寄存器/栈传递、库重定位和真实原生执行。<br>
+完整示例为 <code>src/examples/fhandle.ax</code>。本次功能更新标记为 <code>1.3.0</code>。</p>
+</body>
+</html>

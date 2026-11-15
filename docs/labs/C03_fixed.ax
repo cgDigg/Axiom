@@ -1,0 +1,6 @@
+// C03 读取未初始化变量 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int;
+    answer=42;
+    return answer;
+}

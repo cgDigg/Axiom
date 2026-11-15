@@ -1,0 +1,10 @@
+import sample;
+
+func main:int() {
+    try {
+        sample::crash();
+        return 0;
+    } catch {
+        return 42;
+    }
+}

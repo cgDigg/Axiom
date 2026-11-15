@@ -1,0 +1,10 @@
+from std import system;
+func main:int(){
+    value config:std::Config=std::Config("settings.ini");
+    if not config.set("app","title","Axiom");{return 1;}
+    if not config.set_int("app","width",800);{return 2;}
+    if not config.set_bool("app","enabled",true);{return 3;}
+    if config.get_int("app","width",640)!=800;{return 4;}
+    if not config.get_bool("app","enabled",false);{return 5;}
+    return 0;
+}

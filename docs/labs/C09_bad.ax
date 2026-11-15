@@ -1,0 +1,4 @@
+// C09 抛出的不是错误对象 — 错误版：预期失败。
+func main:int() {
+    throw "failed";
+}

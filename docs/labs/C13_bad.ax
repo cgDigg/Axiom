@@ -1,0 +1,7 @@
+// C13 返回类型不一致 — 错误版：预期失败。
+func answer:int() {
+    return "42";
+}
+func main:int() {
+    return answer();
+}

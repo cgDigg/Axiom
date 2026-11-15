@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>路径标准库 pathlib &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="os 操作系统库" href="os-library.html" />
+    <link rel="prev" title="实用标准库（1.13.0）" href="utility-libraries.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="pathlib">
+<h1>路径标准库 pathlib<a class="headerlink" href="#pathlib" title="Link to this heading">¶</a></h1>
+<p>本章说明路径文本操作与文件系统存在检查的区别。路径拼接成功并不表示目标存在；部署时同时核对 Axiom 包装和 AxiomStd 依赖。</p>
+<p><code class="docutils literal notranslate"><span class="pre">pathlib</span></code> 是随 SDK 构建、安装的实体标准库，所有函数位于 <code class="docutils literal notranslate"><span class="pre">std::pathlib</span></code>。
+实现位于现有 AxiomStd 动态库，不增加独立 DLL，也不静态链接标准库。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import pathlib;
+func main:int(){
+    value path:str=std::pathlib::join("assets","config.ini");
+    if std::pathlib::is_file(path);{return 0;}
+    if std::pathlib::error()!="";{return 2;}
+    return 1;
+}
+</pre></div>
+</div>
+<section id="id1">
+<h2>接口<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">exists(path:str):bool</span></code>：目标存在，包含文件、目录和其他文件系统对象。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">is_file(path:str):bool</span></code>：目标是普通文件。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">is_dir(path:str):bool</span></code>：目标是目录。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">filename(path:str):str</span></code>：取最后一个路径分量，不查询磁盘。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">parent(path:str):str</span></code>：取父路径，不查询磁盘；单个文件名返回空串。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">join(left:str,right:str):str</span></code>：按宿主系统路径规则连接；右侧绝对路径可以替换左侧，
+不适合直接拼接未经验证的沙盒路径，不消除 <code class="docutils literal notranslate"><span class="pre">..</span></code>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">error():str</span></code>：最近一次系统库操作的线程局部错误；与 <code class="docutils literal notranslate"><span class="pre">std::system_error</span></code> 共用。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">extension(path:str):str</span></code>：最后一个扩展名（含点），archive.tar.gz 返回 .gz。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stem(path:str):str</span></code>：移除最后扩展名的文件名，archive.tar.gz 返回 archive.tar。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">absolute(path:str):str</span></code>：返回基于当前目录的绝对路径并做词法规范化，不检查存在性。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">is_absolute(path:str):bool</span></code>：按当前平台判断是否为绝对路径，不查询磁盘。</p></li>
+</ul>
+<p>extension/stem 遵循 std::filesystem 规则，隐藏文件 .profile 的扩展名为空。
+absolute 的词法消除 .. 不解析符号链接，不等价于 realpath，也不能用作沙盒安全检查。</p>
+<p>查询跟随符号链接；断开的链接、目标不存在或中间分量不是目录返回 false，错误为空。
+权限不足、IO 故障等返回 false 并设置错误。字符串操作失败返回空串并设置错误。
+每次操作清除上一次错误，<code class="docutils literal notranslate"><span class="pre">error()</span></code> 本身不清除；请立即读取它以区分不存在和失败。
+查询是瞬时状态，不保证后续打开文件仍然成功，也不能用于替代访问控制。</p>
+<p>路径使用 UTF-8，单个输入或输出最多 512 字节，遵循 <code class="docutils literal notranslate"><span class="pre">str</span></code> 的 C ABI 约束；
+不支持内嵌 NUL。相对路径基于进程当前工作目录。Windows 支持系统的反斜杠与正斜杠，
+Linux/macOS 的反斜杠是普通字符。大小写、符号链接和权限规则由文件系统决定。
+此库不创建、删除、移动文件，也不执行 shell 命令。</p>
+</section>
+<section id="id2">
+<h2>构建和部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>PowerShell 总构建 <code class="docutils literal notranslate"><span class="pre">./build.ps1</span> <span class="pre">--debug</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--release</span></code>，Bash 使用
+<code class="docutils literal notranslate"><span class="pre">./build.sh</span> <span class="pre">--debug</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--release</span></code>。全部原生 SDK/工具/测试程序构建完成后，
+<code class="docutils literal notranslate"><span class="pre">axiom_pathlib_library</span></code> 自动使用本次 axiomc 编译 <code class="docutils literal notranslate"><span class="pre">src/std/pathlib.ax</span></code>。
+标准库不再是需要用户另行复制的可选附件。</p>
+<p>安装包含 <code class="docutils literal notranslate"><span class="pre">bin/std/pathlib.ax</span></code>、<code class="docutils literal notranslate"><span class="pre">pathlib.axbin</span></code>、<code class="docutils literal notranslate"><span class="pre">pathlib.symbol</span></code>、
+<code class="docutils literal notranslate"><span class="pre">bin/include/AxiomStd.hpp</span></code> 及平台对应的 AxiomStd.dll/libAxiomStd.so/libAxiomStd.dylib。
+Windows 的导入库也按现有 SDK 安装规则分发。VM/混合 JIT 和原生 AOT 使用同一个动态库；
+不支持系统调用的严格纯 JIT 模式仍遵循原有拒绝规则。</p>
+<p>C++ 可包含 <code class="docutils literal notranslate"><span class="pre">AxiomStd.hpp</span></code> 并动态链接 AxiomStd，调用 <code class="docutils literal notranslate"><span class="pre">path_exists</span></code>、
+<code class="docutils literal notranslate"><span class="pre">path_is_file</span></code>、<code class="docutils literal notranslate"><span class="pre">path_is_dir</span></code>、<code class="docutils literal notranslate"><span class="pre">path_filename</span></code>、<code class="docutils literal notranslate"><span class="pre">path_parent</span></code>、<code class="docutils literal notranslate"><span class="pre">path_join</span></code>，
+用 <code class="docutils literal notranslate"><span class="pre">system_error()</span></code> 查询错误。返回文本在同线程下一次返回文本的系统库调用前有效。
+部署程序时必须同时携带 AxiomStd 和 pathlib 的 AXBIN/符号文件。</p>
+<p>测试覆盖普通文件、目录、缺失路径、中间分量错误、UTF-8 文件名、链接（权限允许时）、
+输入和结果容量、错误重置、VM/混合 JIT 封装、AOT 汇编生成和原生执行，
+以及真实安装后导入运行。Windows 和 Linux 均有回归；macOS 使用同一 C++ 路径实现，
+本次未在 macOS 机器上验证。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">路径标准库 pathlib</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">构建和部署</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="utility-libraries.html" title="previous chapter">实用标准库（1.13.0）</a></li>
+      <li>Next: <a href="os-library.html" title="next chapter"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/pathlib.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

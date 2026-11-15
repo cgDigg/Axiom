@@ -1,0 +1,5 @@
+// C01 赋值类型不一致 — 错误版：预期失败。
+func main:int() {
+    value answer:int=true;
+    return answer;
+}

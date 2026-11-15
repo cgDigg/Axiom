@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>注解、调试映射与 AsmJit</h2>
+<p>本章区分优化提示与实际执行行为，并说明调试记录如何关联源码。注解不会自动使不受支持的代码变成可执行的 JIT 程序。</p>
+<p>注解写在紧随其后的函数、<code>if</code>、<code>while</code> 或语句块之前。<br>
+同一位置可组合多种注解；未知名称、重复名称、<code>@like @unlike</code> 和<br>
+<code>@hot @unhot</code> 冲突会报告带行列位置的编译错误。<br>
+不支持注解参数或将注解放在变量、表达式、类声明之前。</p>
+<h3>显式对象调用</h3>
+<p><code>@withobj</code> 标记可实例化类中的普通实例方法。调用时使用<br>
+<code>对象.方法(参数)</code>，在类内部可以使用 <code>self.方法(参数)</code>。<br>
+编译器检查对象的类型、方法的参数和访问权限。通过类名、直接写方法名或使用<br>
+<code>member$方法(...)</code> 都会报错。库的符号表也会保存该约束。<br>
+自由函数、静态方法、构造函数和运算符方法不能使用该注解。</p>
+<pre><code>class Box {
+    func init:void() {}
+    @withobj
+    func read:int() { return 42; }
+}
+func main:int() {
+    value box:Box = Box();
+    return box.read();
+}</code></pre>
+<h3>分支和冷热提示</h3>
+<p><code>@like</code> 表示条件更可能为真，<code>@unlike</code> 表示更可能为假。<br>
+它们只能用于 <code>if</code> 和 <code>while</code>，不改变条件求值或分支结果。<br>
+<code>if</code> 默认真分支在前；<code>@unlike if</code> 改为假分支在前，VM/AOT 保持相同语义，<br>
+JIT 将紧邻的分支作为机器码直通路径，避免额外无条件跳转。<br>
+循环提示作为优化元数据保留，不保证每个后端都会改变循环布局。</p>
+<p><code>@hot</code> 标记热点函数或代码块，<code>@unhot</code> 标记冷代码。<br>
+AsmJit 后端会提前编译支持的 <code>@hot</code> 函数；<code>@unhot</code> 函数直接交给 VM。<br>
+代码块的冷热标记保留在元数据中，启用调试映射时也写入调试文件，目前不单独拆分为 JIT 区域。<br>
+这些都是建议或执行策略，不是关于运行结果的承诺。</p>
+<pre><code>@debug
+@hot
+func main:int() {
+    value number:int = 40;
+    @unlike
+    if number &lt; 0; { return 0; }
+    else { return number + 2; }
+}</code></pre>
+<h3>调试文件和源码对应关系</h3>
+<p>编译含 <code>@debug</code> 的程序时，<code>axiomc</code> 在输出字节码旁生成同名 <code>.axdb</code> 文件：</p>
+<pre><code>axiomc example.ax -o example.axbin
+axiom-debug example.axbin --source example.ax
+axiom-debug example.axbin --source example.ax --line 6</code></pre>
+<p><code>@debug</code> 保留函数或语句块中的源码行、列、完整函数符号、指令范围及注解。<br>
+调试工具读取提供的源文件，逐项显示源码行和对应字节码指令，包含指令名称、<br>
+操作数以及 CALL/常量说明。同一源码行可能对应多个指令；嵌套块的范围可以重叠。<br>
+映射使用字节码指令地址。<code>--source</code> 模式用于查看映射。</p>
+<p>文件格式为 <code>AXDB 1</code>，包含字节码指纹和源文件指纹；提供过期字节码或修改过的<br>
+源码会拒绝解析。这里的指纹用于避免误配，不是安全认证。<br>
+源文件应与编译时路径对应，<code>.axdb</code> 不嵌入完整源码。<br>
+启用 <code>@debug</code> 产生调试映射时会保留生成的指令布局，不进行会破坏地址范围的字节码窥孔优化；<br>
+编译期常量折叠、泛型实例化和内联仍可发生。<br>
+没有运行时指令的编译期函数和未实例化模板仍保留声明和注解，指令范围为空。<br>
+<code>.axdb</code> 与 <code>.axbin</code> 是分离产物，运行程序不要求调试文件存在。</p>
+<h3>交互调试</h3>
+<p><code>axiom-debug --run example.axbin [arguments...]</code> 使用 VM 执行 <code>main</code>，<br>
+在第一条字节码执行前暂停。文件名后的参数传给被调试程序。<br>
+命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。</p>
+<ul>
+<li><code>run [counts]</code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。</li>
+</ul>
+<p>每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，<br>
+包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。</p>
+<ul>
+<li><code>run opcode [operands...]</code> 在暂停帧手动执行一条字节码，原程序地址不前进。</li>
+</ul>
+<p>例如 <code>run LLCL 0</code> 将槽 0 压栈，<code>run pop</code> 弹出栈顶，<br>
+<code>run constant 0</code> 将常量 0 压栈，<code>run LADD 0 1 2</code> 将槽 0 和槽 1<br>
+相加后写入槽 2。操作数使用十进制索引，助记符不区分大小写。<br>
+手动执行支持上述槽和栈操作、<code>SLCL</code>、<code>nop</code>、普通算术及比较。<br>
+成功的操作会改变当前帧。失败会恢复原槽和求值栈，由调试器报告错误。<br>
+跳转、调用、返回、抛出和异常处理指令不可手动执行。</p>
+<ul>
+<li><code>show track</code> 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，</li>
+</ul>
+<p>布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。</p>
+<ul>
+<li><code>show slot [slot]</code> 查看当前帧的局部变量槽。</li>
+<li><code>show const [const]</code> 查看当前字节码模块的常量池。</li>
+</ul>
+<p>槽和常量索引从零开始，省略索引显示全部。</p>
+<ul>
+<li><code>quit</code> 退出。程序正常结束时，调试器打印 <code>finished</code> 和整数返回值。</li>
+</ul>
+<p>遇到 <code>throw</code> 或运行时错误时，调试器先打印故障指令和从当前帧到入口的调用链，<br>
+再由 VM 匹配原有 <code>catch</code>。成功捕获后按剩余指令预算继续运行。<br>
+有匹配的同名 <code>.axdb</code> 时还会显示源码位置，否则显示函数符号和字节码地址。</p>
+<h3>AsmJit 运行后端</h3>
+<p><code>axiom</code> 默认使用新的混合执行器，直接静态链接 <code>src/libs/asmjit</code> 源码，<br>
+不依赖已有的 AsmJit DLL。支持的函数生成并执行真实机器指令，不调用 VM 包装函数。</p>
+<p>首批 JIT 支持 x86-64 Windows/Linux ABI 上的无参数标量函数：<br>
+Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；<br>
+两端均执行机器码而非 VM 包装函数，Ubuntu 22.04 已通过实际原生 JIT 回归。<br>
+整数/布尔常量、局部变量、加减乘、负号、比较、条件分支和循环。<br>
+函数必须返回 <code>int</code> 或 <code>bool</code>，局部槽最多 128 个。<br>
+字节码中的运算类型、地址及初始化状态会先检查；整数运算保留 Axiom 的值域限制。<br>
+<code>@hot</code> 可提前生成整函数代码；没有控制流的普通函数仍在第一次调用时生成。<br>
+普通循环和分支使用 <a href="adaptive-jit.html">adaptive-jit</a> 的动态热点计数与区域缓存策略。</p>
+<p>整函数后端不支持有参数函数、对象、字符串、动态列表、外部调用、异常和浮点。<br>
+自适应区域后端可在有参数函数及 VM 内部调用的函数中编译整数/布尔区域；<br>
+调用、对象等不支持的指令仍由 VM 执行，非 x86-64 平台也使用 VM。<br>
+没有把解释器完全删除。<br>
+<code>axiom --jit-only program.axbin</code> 禁止执行 VM 回退；不支持的函数或原生检查失败会明确报错。<br>
+<code>axiom --vm program.axbin</code> 明确只运行原 VM，可用于同一程序的性能对照。<br>
+这个选项不扩大指令覆盖，也不把调用 VM 的包装函数算作原生 JIT。<br>
+整函数后端只对不产生外部副作用的标量代码进行 JIT，安全检查失败可以交回 VM。<br>
+自适应区域后端在检查失败时保留已经完成的操作，从失败指令恢复 VM，不从头执行函数。<br>
+混合模式的整函数后端保留一百万指令预算；标量原生循环最多连续执行一百万次，之后交回 VM。<br>
+严格 <code>--jit-only</code> / <code>--just-jit</code> 不使用这个混合调度上限，避免拒绝合法长循环。<br>
+这不是内存沙盒，也不是所有程序都会更快。</p>
+<p>当前简单优化包括：无操作指令不生成实际操作；跳到下一条指令时直接直通；<br>
+同一槽的 <code>LLCL/SLCL</code> 在无分支跳入中间且不保留栈值时合并；<br>
+原生指令预算按基本块统一扣减，减少逐条检查，仍保留有界执行检查。<br>
+这些优化只改变生成的机器码，不改变调试文件对应的字节码地址。</p>
+<p><code>annotations_debug_and_jit</code> 检查注解诊断、源码行/指令映射、过期调试文件、<br>
+原生整数运行、冷函数和对象回退；<code>asmjit_source_execution</code> 检查源库机器码生成和释放。</p>
+</body>
+</html>

@@ -1,0 +1,51 @@
+export;
+
+// Compare up to four unsigned bytes, packed little-endian in two uint32 words.
+func axiom_vm_compare_bytes:public int(a:int, b:int, count:int) {
+    if a == b; { return 0; }
+    value index:int = 0;
+    while index < count; {
+        value left:int = a & 255;
+        value right:int = b & 255;
+        if left < right; { return -1; }
+        if left > right; { return 1; }
+        a = a >> 8;
+        b = b >> 8;
+        index++;
+    }
+    return 0;
+}
+
+// Inspect up to four candidate starts. The second word supplies cross-block bytes.
+// Return (next-relative-position * 4 + match-relative-position), or -1.
+func axiom_vm_find_character:public int(first:int, second:int, candidates:int, pattern:int, width:int) {
+    value position:int = 0;
+    while position < candidates; {
+        value matched:bool = true;
+        value index:int = 0;
+        while index < width; {
+            value offset:int = position + index;
+            value word:int = first;
+            if offset >= 4; {
+                offset -= 4;
+                word = second;
+            }
+            value shift:int = offset * 8;
+            value actual:int = word >> shift;
+            actual = actual & 255;
+            value expected:int = pattern >> (index * 8);
+            expected = expected & 255;
+            if actual != expected; {
+                matched = false;
+                break;
+            }
+            index++;
+        }
+        if matched; {
+            value next:int = position + width;
+            return next * 4 + position;
+        }
+        position++;
+    }
+    return -1;
+}

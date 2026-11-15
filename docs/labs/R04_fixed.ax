@@ -1,0 +1,7 @@
+// R04 整数结果越界 — 修复版：按 manifest.json 核对退出码。
+func next:int(value:int) {
+    return value+1;
+}
+func main:int() {
+    return next(41);
+}

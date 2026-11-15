@@ -1,0 +1,66 @@
+#requires -Version 7.0
+param([Parameter(Mandatory)][string]$SourceDirectory,
+      [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
+      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check, [switch]$NoTest, [switch]$WithPdb,
+      [switch]$SaveCache, [switch]$AddDocs, [switch]$BuildWix, [switch]$WixUpdate)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+if ($Jobs -lt 1) { throw 'Jobs must be positive' }
+$source = (Resolve-Path -LiteralPath $SourceDirectory).Path
+if (-not $IsWindows) {
+    if ($BuildWix -or $WixUpdate) { throw 'WiX MSI builds require Windows' }
+    if ($WithPdb) { throw '--with-pdb requires Windows with MSVC' }
+    $arguments = @((Join-Path $PSScriptRoot 'build.sh'),"$Jobs",'--config',$Configuration)
+    if ($Check) { $arguments += '--check' }
+    if ($NoTest) { $arguments += '--notest' }
+    if ($SaveCache) { $arguments += '--save-cache' }
+    if ($AddDocs) { $arguments += '--add-docs' }
+    if ($InstallDirectory) { $env:AXIOM_INSTALL_PREFIX = [IO.Path]::GetFullPath($InstallDirectory) }
+    & bash @arguments
+    exit $LASTEXITCODE
+}
+if (@(@('cl.exe','nmake.exe','rc.exe','ml64.exe','link.exe') | Where-Object { -not (Get-Command $_ -ErrorAction SilentlyContinue) }).Count) {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
+    if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Use an x64 MSVC developer terminal' }
+    $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $installation) { throw 'MSVC x64 tools not found' }
+    $environment = Join-Path $installation 'Common7/Tools/VsDevCmd.bat'
+    $settings = & cmd.exe /d /c "chcp 65001 >nul && call `"$environment`" -arch=x64 -host_arch=x64 >nul && set"
+    if ($LASTEXITCODE -ne 0) { throw 'MSVC environment initialization failed' }
+    foreach ($line in $settings) {
+        if ($line -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1],$Matches[2],'Process') }
+    }
+}
+foreach ($command in @('cl.exe','nmake.exe','lib.exe','link.exe','ml64.exe','rc.exe','pwsh')) { Get-Command $command -ErrorAction Stop | Out-Null }
+if ($Check) { Write-Host "NMake environment ready; configuration=$Configuration; parallel jobs=$Jobs"; exit 0 }
+if (-not $InstallDirectory) { $InstallDirectory = Join-Path $source 'dist' }
+$lock = [IO.File]::Open((Join-Path $source '.build-nmake.lock'),'OpenOrCreate','ReadWrite','None')
+$previous = Get-Location
+try {
+    Set-Location $source
+    $rewrite = 0
+    $runtime = ''
+    if ($Configuration -eq 'Release') {
+        & nmake /nologo /f Makefile.msvc "BUILD=build-nmake/bootstrap" MODE=Release RUNTIME_REWRITE=0 "JOBS=$Jobs" runtime-object
+        if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compiler/AOT or runtime object build failed' }
+        $rewrite = 1
+        $runtime = Join-Path $source 'build-nmake/bootstrap/runtime/primitives.obj'
+    }
+    $pdbFlag = if ($WithPdb) { 1 } else { 0 }
+    $options = @('/nologo','/f','Makefile.msvc',"MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime","WITH_PDB=$pdbFlag")
+    & nmake @options all
+    if ($LASTEXITCODE -ne 0) { throw 'NMake compilation failed' }
+    $noTestFlag = if ($NoTest) { 1 } else { 0 }
+    & nmake @options "PREFIX=$InstallDirectory" "NOTEST=$noTestFlag" install
+    if ($LASTEXITCODE -ne 0) { throw 'Tests or installation failed' }
+    if ($AddDocs -or $BuildWix -or $WixUpdate) {
+        & (Join-Path $PSScriptRoot '../package-sdk.ps1') -SourceDirectory $source -InstallDirectory $InstallDirectory `
+            -AddDocs:$AddDocs -BuildWix:$BuildWix -WixUpdate:$WixUpdate
+    }
+    if (-not $SaveCache) {
+        & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build "build-nmake/$Configuration"
+        if ($Configuration -eq 'Release') { & (Join-Path $PSScriptRoot 'windows.ps1') -Action Clean -Build 'build-nmake/bootstrap' }
+    }
+} finally { Set-Location $previous; $lock.Dispose() }
+Write-Host 'NMake build and installation completed'

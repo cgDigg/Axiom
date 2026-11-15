@@ -1,0 +1,30 @@
+export
+import os;
+
+func main:public int() {
+    if os::command("exit 0") != 0; {
+        return 1;
+    }
+    if os::command("exit 23"s) != 23; {
+        return 2;
+    }
+    if os::command("") != -1; {
+        return 3;
+    }
+    if os::command("exit 23\0ignored") != -1; {
+        return 4;
+    }
+    return 42;
+}
+
+func invoke:public int(command:str) {
+    return os::command(command);
+}
+
+func arguments:public List<str>() {
+    return os::argv();
+}
+
+func platform:public str() {
+    return os::platform();
+}

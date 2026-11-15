@@ -1,0 +1,16 @@
+export
+
+public class BinaryVault {
+    friend function ::read_binary_vault;
+
+    value secret:private int;
+
+    func init:public void(value:int) {
+        self.secret = value;
+        return;
+    }
+
+    func hidden:private int() {
+        return self.secret;
+    }
+}

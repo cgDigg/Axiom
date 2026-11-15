@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2><code>null</code> 空值生成</h2>
+<p>本章解释 null 的默认值生成与操作符重载。它与表示缺失值的 None 不同；需要缺失值语义时，应同时阅读可空类型章节。</p>
+<p><code>null</code> 是一个可重载的空值生成操作符表达式。它不是类型，因此不能写成<br>
+<code>value item:null</code>。编译器为内置类型以及导入后可见的标准库类型提供默认空值：</p>
+<ul>
+<li><code>int</code>、<code>byte</code> 为 <code>0</code>；</li>
+<li><code>float</code> 为 <code>0.0</code>；</li>
+<li><code>bool</code> 为 <code>false</code>；</li>
+<li><code>str</code> 和标准库 <code>string</code> 为空字符串；</li>
+<li><code>List&lt;T&gt;</code> 为空列表；</li>
+<li>标准库 <code>file</code> 为空文件对象，必须重新赋予有效对象后才能进行文件操作。</li>
+</ul>
+<p>用户类型可通过无参数的顶层或成员 <code>null</code> 操作符定义空值；用户声明的精确或泛型重载<br>
+优先于上述默认生成规则：</p>
+<pre><code>func null:operator int() {
+    return 0;
+}
+
+func main:int() {
+    value count:int = null;
+    return count;
+}</code></pre>
+<p>编译器根据赋值目标、变量声明或实参位置推断 <code>null</code> 的类型。用户重载会编译为对<br>
+相应操作符函数的 <code>CALL</code> 或 <code>LCALL</code>；默认空值由编译器生成。<code>null</code> 不能声明<br>
+为类成员，不能接收参数，并且用户重载的返回类型必须带有 <code>operator</code> 设置。</p>
+<h3>显式选择类型</h3>
+<p>当上下文不足或希望明确选择某个重载时，使用 <code>null:&lt;类型&gt;</code>：</p>
+<pre><code>func null:operator int() { return 0; }
+func null:operator float() { return 0.0; }
+
+func main:int() {
+    value decimal:float = null:float;
+    return 0;
+}</code></pre>
+<p>冒号后的内容只是重载选择提示，不会让 <code>null</code> 成为类型。显式类型与上下文类型不<br>
+一致时，编译器会报错；没有上下文的 <code>auto</code> 变量也不能直接用裸 <code>null</code> 初始化。</p>
+<h3>成员空值生成函数</h3>
+<p>类内 <code>null</code> 要求返回类型包含 <code>operator</code>，无参数且返回非 void 值。<br>
+它没有隐式实例，不能声明 <code>self</code> 参数或读取 <code>self</code>、实例成员。<br>
+即使声明为 <code>public</code>，也按无实例函数处理，可以写 <code>类名::null()</code>，<br>
+不能通过 <code>实例.null()</code> 调用。允许创建和操作新的对象，也可组合 <code>inline</code>。<br>
+私有 <code>null</code> 保留访问权限；可访问的成员候选和自由函数候选按返回类型匹配，<br>
+多个同类型候选报二义性，不按声明顺序挑选。</p>
+<pre><code>class Empty {
+    value count:public int = 0;
+    func init:public void() { return; }
+    func null:public inline operator Empty() { return Empty(); }
+}
+func main:int() {
+    value item:Empty = null:Empty;
+    return item.count;
+}</code></pre>
+<h3>泛型 <code>null</code></h3>
+<p><code>null</code> 操作符可以使用受限泛型。编译器会按实际需要的具体类型分别实例化代码：</p>
+<pre><code>func null:operator auto&lt;int,float&gt;() {
+    compif Type()==int; { return 0; }
+    else { return 0.0; }
+}
+
+func choose:auto(auto left,auto right) {
+    return left+right;
+}
+
+func main:int() {
+    value integer:int = null;
+    value decimal:float = null:float;
+    return choose(42, null);
+}</code></pre>
+<p>泛型调用会先由其他实参确定具体类型，再为裸 <code>null</code> 选择同一类型的生成函数。<br>
+例如 <code>choose(1, null:float)</code> 中两个泛型位置需要同一具体类型，因此会被拒绝。</p>
+</body>
+</html>

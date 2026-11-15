@@ -1,0 +1,8 @@
+// R01 除数为零 — 错误版：预期失败。
+func divide:float(value:int) {
+    return 10/value;
+}
+func main:int() {
+    value result:float=divide(0);
+    return 0;
+}

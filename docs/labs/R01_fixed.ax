@@ -1,0 +1,10 @@
+// R01 除数为零 — 修复版：按 manifest.json 核对退出码。
+func divide:float(value:int) {
+    return 10/value;
+}
+func main:int() {
+    if divide(2)==5.0; {
+        return 42;
+    }
+    return 0;
+}

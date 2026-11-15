@@ -1,0 +1,17 @@
+export;
+
+// All inputs are validated unsigned byte scalars. No pointers cross this ABI.
+func axiom_vm_hex_digit:public int(value:int) {
+    if value>=48 and value<=57;{return value-48;}
+    if value>=65 and value<=70;{return value-55;}
+    if value>=97 and value<=102;{return value-87;}
+    return -1;
+}
+
+func axiom_vm_utf8_width:public int(value:int) {
+    if value<128;{return 1;}
+    if value>=194 and value<=223;{return 2;}
+    if value>=224 and value<=239;{return 3;}
+    if value>=240 and value<=244;{return 4;}
+    return 0;
+}

@@ -1,0 +1,35 @@
+export;
+import os;
+
+func sample:public int(bound:int) {
+    return os::radom(bound);
+}
+
+func main:public int() {
+    value bounds:int[6] = {1, 2, 10, 256, 65537, 4294967295};
+    value index:int = 0;
+    while index < 6; {
+        value count:int = 0;
+        while count < 64; {
+            value result:int = sample(bounds[index]);
+            if result < 0 or result >= bounds[index]; {
+                return 1;
+            }
+            count++;
+        }
+        index++;
+    }
+    return 42;
+}
+
+func arguments:public List<str>() {
+    return os::argv();
+}
+
+func platform:public str() {
+    return os::platform();
+}
+
+func command:public int() {
+    return os::command("exit 0");
+}

@@ -1,0 +1,10 @@
+// C09 抛出的不是错误对象 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    try {
+        throw Error("expected");
+    }
+    catch(Error) {
+        return 42;
+    }
+    return 0;
+}

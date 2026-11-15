@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>自适应热点 JIT（1.8.0） &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="JIT 和 AOT 的局部寄存器优化" href="register-allocation.html" />
+    <link rel="prev" title="注解、调试映射与 AsmJit" href="annotations-and-jit.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="jit-1-8-0">
+<h1>自适应热点 JIT（1.8.0）<a class="headerlink" href="#jit-1-8-0" title="Link to this heading">¶</a></h1>
+<p>本章说明热点统计、后台编译、回退和回收之间的关系。先理解 VM 与混合执行的区别，再根据统计数据判断一段代码是否真正进入机器码。</p>
+<p>普通 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">program.axbin</span></code> 自动统计当前执行器中每个循环和条件分支。
+计数属于字节码位置，重复调用和退出后再次进入都会累计；不同执行器不共享计数或机器码。
+<code class="docutils literal notranslate"><span class="pre">--vm</span></code> 不统计或执行 JIT；<code class="docutils literal notranslate"><span class="pre">--jit-only</span></code> 保持立即整函数编译，并禁止 VM 回退。
+显式 <code class="docutils literal notranslate"><span class="pre">&#64;hot</span></code> 的可支持无参数函数保留提前整函数编译策略，<code class="docutils literal notranslate"><span class="pre">&#64;unhot</span></code> 函数不进行热点编译。</p>
+<section id="id1">
+<h2>循环阈值和复用<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>同一循环前 30 次进入循环体由 VM 执行，第 31 次开始提交后台 JIT 编译。
+机器码尚未准备好时继续 VM，准备好后在后续安全入口切换，不保证恰好第 31 次执行机器码。
+条件为假且没有进入循环体，不增加循环体执行次数；<code class="docutils literal notranslate"><span class="pre">continue</span></code> 的回边属于同一个循环。
+循环退出后保留计数和缓存，再次进入可以直接复用，不必重新等待 30 次。
+简单整数/布尔循环将比较、运算和回边生成真实机器指令，剩余迭代直接通过机器跳转执行。
+<code class="docutils literal notranslate"><span class="pre">while</span> <span class="pre">true</span></code> 配合 <code class="docutils literal notranslate"><span class="pre">if</span> <span class="pre">...</span> <span class="pre">break</span></code> 的标量循环也可整体生成机器码；
+内部标量分支、前向跳转和循环回边会检查每个控制流入口的栈/局部类型是否一致。
+带调用、对象或暂不支持指令的复杂循环，可只编译其中支持的连续标量区域。
+它们仍有 VM/JIT 切换成本，不保证比纯 VM 更快。</p>
+</section>
+<section id="id2">
+<h2>后台多线程编译<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>每个执行器有两个编译工作线程，处理独立区域；执行线程提交任务后继续 VM，
+不等待机器码生成。函数调用本身不被并行化，语言的执行顺序不变。
+同一热点、入口和类型组合的任务去重，等待队列最多 64 项，拥挤时继续 VM 并稍后重试。
+编译过程使用独立生成器，只有分配/释放机器码与发布缓存需要短时间加锁。
+缓存过期或命中率下降会使旧任务失效，旧编译结果不能重新装回已被取消的缓存。
+析构时通知并等待工作线程结束，再释放机器码；测试注入自定义单调时钟时，
+使用同步生成以便精确验证阈值和过期边界，另有真实后台线程的执行回归。
+这里的多线程 JIT 与 SDK 的 <code class="docutils literal notranslate"><span class="pre">build.ps1</span> <span class="pre">-Jobs</span> <span class="pre">N</span></code> 多线程 C++ 构建是不同功能。</p>
+</section>
+<section id="id3">
+<h2>条件分支的两侧<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>真、假两侧分别保存命中次数，分母是该条件分支的累计判断次数。
+判断次数超过 5 次，并且某侧命中率达到 40% 时，可以编译该侧的标量区域。
+例如前 5 次不会编译，第 6 次开始检查；10 次判断中某侧命中 4 次，正好满足 40%。
+机器码已存在时，20% 到 40% 之间继续复用，避免反复编译。
+低于 20% 时释放该侧缓存；正好 20% 不释放，另一侧不受影响。
+统计数据不因释放而清零，之后恢复到 40% 可重新提交编译。
+循环自身的入口条件也统计两侧，但由循环阈值控制编译，不会在第 6 次绕过循环的 30 次门槛。
+分支区域覆盖选中侧的连续标量基本块；后续不支持的指令继续在 VM 执行。</p>
+</section>
+<section id="id4">
+<h2>30 秒过期和执行保护<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>循环仍在执行时不计闲置时间，包括循环内暂时执行 VM 指令或调用其他函数的时间。
+退出循环才开始连续 30 秒的闲置计时；再次进入会暂停计时，下次退出重新开始。
+分支机器码在执行结束后开始闲置计时，下一次使用会刷新时间。
+正常时钟下后台回收线程每约 100 毫秒检查一次，因此到期释放可能有少量调度延迟。
+正在运行的机器码不会被释放，计数与缓存回收由锁保护；调用者仍应串行使用同一个执行器。</p>
+</section>
+<section id="vm">
+<h2>安全检查和 VM 恢复<a class="headerlink" href="#vm" title="Link to this heading">¶</a></h2>
+<p>区域生成前检查操作数类型、栈形状、地址和指令支持范围，并按运行时标量类型专门化。
+整数运算保留溢出及 Axiom 值域检查。不生成“失败后从函数入口重跑”的回滚路径。
+无法编译的区域直接由 VM 执行；机器码检查失败时，已完成的指令结果正常同步到 VM，
+失败指令本身没有修改其操作数，VM 从该指令继续，原有异常和 <code class="docutils literal notranslate"><span class="pre">catch</span></code> 仍然有效。
+正常退出区域也需要同步标量局部变量与表达式栈；这属于两种执行方式的状态衔接，
+不是撤销已完成操作，也不是将旧状态覆盖运行结果。
+调用和对象副作用不在区域内重放；原生循环的连续执行预算耗尽同样从当前位置交回 VM。</p>
+<p>区域最多使用 128 个局部槽、64 个表达式栈槽；完整标量循环最多包含 256 条字节码，
+并使用一个栈槽记录原生迭代计数。普通连续区域最多 64 条字节码。
+每个热点最多记录 256 种区域/类型组合，超过限制继续 VM，避免缓存无限增长。
+目前支持 x86-64 Windows 和 Linux，其他架构继续 VM。</p>
+</section>
+<section id="id5">
+<h2>运行模式参数<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>模式选项只能位于字节码文件名前，<code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 等同 <code class="docutils literal notranslate"><span class="pre">--jit-only</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-vm</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
+<span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
+<span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-just-jit</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
+<span class="p">./</span><span class="n">axiom</span><span class="p">.</span><span class="n">exe</span> <span class="p">-</span><span class="n">-jit-only</span> <span class="n">xn</span><span class="p">.</span><span class="n">axbin</span>
+</pre></div>
+</div>
+<p>文件名前的 <code class="docutils literal notranslate"><span class="pre">--vm</span></code> 与严格 JIT 选项互斥，未知选项会报错。
+文件名后的全部内容原样传给 <code class="docutils literal notranslate"><span class="pre">os::argv()</span></code>，不再识别运行模式或分隔符。
+例如 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">xn.axbin</span> <span class="pre">--vm</span></code> 使用默认运行模式，并向程序传入 <code class="docutils literal notranslate"><span class="pre">--vm</span></code>；
+<code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">--vm</span> <span class="pre">xn.axbin</span> <span class="pre">--just-jit</span> <span class="pre">--</span></code> 使用 VM，并传入 <code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--</span></code>。
+文件名前仍可使用 <code class="docutils literal notranslate"><span class="pre">--</span></code> 结束选项解析。
+旧速度报告中位于文件名后的运行模式参数，复测时应移到文件名前；历史数据保持不变。
+严格 JIT 不启动 VM 执行，也不采用混合模式的一百万指令调度上限；
+仍保留整数溢出、值域、栈和类型检查，不支持的函数仍报错。
+因此合法长循环可以完成，但无限循环不会因调度预算自动结束，需要外部终止。</p>
+</section>
+<section id="id6">
+<h2>测试和观测<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>C++ <code class="docutils literal notranslate"><span class="pre">ExecutionEngine::jit_profiles()</span></code> 返回循环/分支计数、编译次数、原生进入次数、
+缓存数量、释放次数和检查失败次数。<code class="docutils literal notranslate"><span class="pre">last_call_native()</span></code> 表示本次调用执行过机器码，
+并不保证整个函数都在机器码中运行。
+<code class="docutils literal notranslate"><span class="pre">collect_jit()</span></code> 可主动检查过期缓存；构造函数的可选单调时钟用于无休眠的确定性测试。
+<code class="docutils literal notranslate"><span class="pre">adaptive_loop_and_branch_jit</span></code> 测试 30/31、5/6、40%/20%、重入、过期、执行保护、
+原生迭代统计、预算恢复、冷函数，以及带异常和对象操作的混合执行。
+速度数据见 <a class="reference internal" href="performance-adaptive-jit-20261014.html"><span class="doc">自适应 JIT 性能分析（2026-10-14）</span></a>，不覆盖旧报告。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">自适应热点 JIT（1.8.0）</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">循环阈值和复用</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">后台多线程编译</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">条件分支的两侧</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">30 秒过期和执行保护</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vm">安全检查和 VM 恢复</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">运行模式参数</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">测试和观测</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="annotations-and-jit.html" title="previous chapter">注解、调试映射与 AsmJit</a></li>
+      <li>Next: <a href="register-allocation.html" title="next chapter">JIT 和 AOT 的局部寄存器优化</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/adaptive-jit.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

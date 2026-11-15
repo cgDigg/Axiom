@@ -1,0 +1,17 @@
+func step:int(int index, int total) {
+    return total + index % 7;
+}
+
+func calculate:int(int limit) {
+    value index:int = 0;
+    value total:int = 0;
+    while index < limit; {
+        total = step(index, total);
+        index = index + 1;
+    }
+    return total;
+}
+
+func main:int() {
+    return calculate(2000000) - 5999995;
+}

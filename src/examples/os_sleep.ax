@@ -1,0 +1,6 @@
+import os;
+
+func main:int() {
+    os::sleep(1000);
+    return 0;
+}

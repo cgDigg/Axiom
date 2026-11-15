@@ -1,0 +1,59 @@
+{
+    "software name": "Axiom",
+    "software version": "1.0.21",
+    "software file": {
+        "rootpath": "dist/bin/",
+        "//0": "搜索根目录，相对 build.json；空表示 build.json 所在目录。安装包内的目录结构相对此目录",
+        "addfile": [
+            "*",
+            "tools/*",
+            "include/*",
+            "std/*",
+            "^tools/tools/*"
+        ],
+        "//1": "相对 rootpath 的通配符或具体文件名"
+    },
+    "setting": {
+        "language": "zh-CN",
+        "//0": "安装包语言，例如 zh-CN、en-US、ja-JP",
+        "add path": {
+            "chioce": true,
+            "//0": "是否把安装目录加入系统 PATH（false 表示不加入）",
+            "path": "",
+            "//1": "叠加在 [INSTALLFOLDER] 之后的路径，空=[INSTALLFOLDER]，bin=[INSTALLFOLDER]\\bin，也可以写绝对路径"
+        },
+        "//1": "安装时写入系统 PATH 的目录设置",
+        "add folder": false,
+        "//2": "是否询问用户增加桌面快捷方式",
+        "normal install path": "",
+        "//3": "软件默认安装位置,null就是默认原来的",
+        "lisense": {
+            "setting": true,
+            "lisense": "$../LICENSE",
+            "//4": "软件的许可证，如果开头是$那么是显示的是指定文件的内容"
+        },
+        "password": {
+            "seting": false,
+            "//5": "是否需要凭据安装",
+            "password": "",
+            "//6": "凭据"
+        },
+        "AgreeLowerInstall": false,
+        "//7": "是否允许降级安装",
+        "dependents": [],
+        "//8": "依赖（具体名称）",
+        "GUID": {
+            "ProductCode": "031BD4E9-DF70-440A-AD82-8FB18B8B8C5A",
+            "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
+            "GradeCode": "5A2E4F2D-AE66-4262-B84A-E38C0870B349",
+            "//10": "版本号，空就会自动生成并填入此json",
+            "ProductCodeDigitalVersion": 12
+        }
+    },
+    "CA": {
+        "ChooseInstall": [],
+        "//0": "可选安装组件；配置后重新运行安装包会多出“补充下载（More Install）”入口"
+    },
+    "software digital version": 12,
+    "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
+}

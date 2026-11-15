@@ -1,93 +1,89 @@
 # Axiom
 
+当前版本：**1.23.0**。参见 [版本说明](docs/version/1.11.0.md)、[字节码汇编教程](docs/rst/bytecode-assembly.rst) 和 [跨平台系统标准库教程](docs/rst/system-library.rst)。
+总构建：`pwsh -File build.ps1 -Jobs 8` 或 `bash build.sh 8`。
 
+Axiom 是一个使用 C++20 实现的静态类型语言工具链。仓库包含编译器前端、
+Axiom 字节码格式与虚拟机、命令行程序、字节码检查工具、语言文档和 Windows
+安装包生成脚本。
 
-## Getting started
+## 目录
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+| 路径 | 内容 |
+| --- | --- |
+| `src/` | 编译器、字节码库、虚拟机、命令行程序和测试 |
+| `stdlib/` | 不依赖 VM 的 C++20 实体标准库与平台扩展 |
+| `tools/` | 符号生成、字节码信息查看和反汇编工具 |
+| `md/` | 语言规范、语法和构建文档 |
+| `src/examples/` | 可直接阅读和运行的示例程序 |
+| `wix/` | WiX v3 安装包配置与生成脚本 |
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+`src/dist/`、`tools/dist/`、各级 `build/` 以及生成的二进制文件都是本地构建
+产物，不应提交到版本库。
 
-## Add your files
+## 环境要求
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- CMake 3.24 或更高版本
+- 支持 C++20 的编译器（Windows 推荐 Visual Studio 2022 Build Tools）
+- Python 3（仅生成 WiX 安装描述时需要）
+- WiX Toolset v3（仅构建 MSI 时需要）
 
+完整要求见 [构建要求](md/构建要求.md)。
+
+## 构建编译器
+
+在仓库根目录运行：
+
+```powershell
+src\build.bat --check
+src\build.bat
 ```
-cd existing_repo
-git remote add origin http://localhost/weareroots/axiom.git
-git branch -M main
-git push -uf origin main
+
+构建脚本会运行测试，并把可用文件安装到 `src/dist/`。主要程序为：
+
+- `langcl.exe`：将 `.lang` 源文件编译为 Axiom程序；
+- `lang.exe`：运行 Axiom 程序；
+- `mclbc-dump.exe`：输出 Axiom 文件内容。
+
+更详细的编译器说明见 [src/README.md](src/README.md)。
+
+## 构建配套工具
+
+```powershell
+tools\build.bat --check
+tools\build.bat
 ```
 
-## Integrate with your tools
+构建结果位于 `tools/dist/bin/`，包含 `axiom-symbol.exe`、`axiom-info.exe` 和
+`axiom-disasm.exe`。使用方式见 [tools/README.md](tools/README.md)。
 
-* [Set up project integrations](http://localhost/weareroots/axiom/-/settings/integrations)
+## 快速使用
 
-## Collaborate with your team
+```powershell
+src\dist\bin\axiomc.exe src\examples\basic.ax -o basic.axbin
+src\dist\bin\axiom.exe basic.axbin
+tools\dist\bin\axiom-dump.exe basic.axiom
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+语言文档从 [md/README.md](md/README.md) 开始阅读。
 
-## Test and Deploy
+## 开发约定
 
-Use the built-in continuous integration in GitLab.
+- 源代码使用 C++20；
+- 可提交的示例以 `.ax` 源文件为主，生成的 `.ax`、`.axbin`、`.symbol`、
+  `.exe` 和 `.lib` 文件由构建流程产生；
+- 修改 `src/` 后运行 `src\build.bat`；修改 `tools/` 后运行
+  `tools\build.bat`，两个脚本都会执行对应测试。
+- 在编译中一旦出现警告必须消除。
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+## 教程
 
-***
+看教程可以到这两个地方：
+- [html版](docs/html/index.html)
+- [rst版](docs/rst/index.rst)
 
-# Editing this README
+## 许可证
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Axiom 按 GNU Lesser General Public License v3.0（LGPLv3）发布。完整的
+LGPLv3 附加条款及其并入的 GNU General Public License v3.0 正文见
+[LICENSE](LICENSE)。

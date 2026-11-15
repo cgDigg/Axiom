@@ -1,0 +1,92 @@
+{
+  "name": "Axiom Bytecode Assembly",
+  "scopeName": "source.axiom.assembly",
+  "fileTypes": [
+    "axasm"
+  ],
+  "patterns": [
+    {
+      "match": "#.*$|//.*$",
+      "name": "comment.line.axiom.assembly"
+    },
+    {
+      "patterns": [
+        {
+          "match": "\\\\.",
+          "name": "constant.character.escape.axiom.assembly"
+        }
+      ],
+      "name": "string.quoted.double.axiom.assembly",
+      "begin": "\"",
+      "end": "\""
+    },
+    {
+      "match": "(?<!\\w)\\.(?:axasm|program|code|string|dependency|constant|function|signature|debug)\\b",
+      "name": "keyword.control.directive.axiom.assembly"
+    },
+    {
+      "captures": {
+        "3": {
+          "name": "entity.name.function.axiom.assembly"
+        },
+        "1": {
+          "name": "storage.modifier.axiom.assembly"
+        },
+        "4": {
+          "name": "punctuation.separator.axiom.assembly"
+        },
+        "2": {
+          "name": "keyword.control.axiom.assembly"
+        }
+      },
+      "match": "\\b(?:(public)\\s+)?(func)\\s+([A-Za-z_][A-Za-z_0-9]*)(:)"
+    },
+    {
+      "captures": {
+        "2": {
+          "name": "punctuation.separator.axiom.assembly"
+        },
+        "1": {
+          "name": "entity.name.label.axiom.assembly"
+        }
+      },
+      "match": "^[ \\t]*([A-Za-z_][A-Za-z_0-9]*)(:)"
+    },
+    {
+      "captures": {
+        "1": {
+          "name": "keyword.control.instruction.axiom.assembly"
+        }
+      },
+      "match": "(?i)(?:^|(?<=[;{:]))[ \\t]*(ADD|array_size|BITAND|BITNOT|BITOR|BITXOR|BR|call|call_indirect|constant|container_type|divide|equal|floor_divide|free_local|function_ref|greater|greater_equal|jump|LADD|LAND|LBITAND|LBITNOT|LBITOR|LBITXOR|LCALL|LDIV|LEQ|less|less_equal|LGE|LGT|LIFJUMP|list_delete|list_new|LLCL|LLE|LLT|LMOD|LMUL|LNE|LNEG|load_index|load_member|load_static|LOR|LSHL|LSHR|LSUB|make_array|make_container|modulo|multiply|negate|new_object|nop|not_equal|pop|POP_LOCAL|push|RET|SHL|SHR|SLCL|store_index|store_member|store_static|throw_value|try_begin|try_end)\\b"
+    },
+    {
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*(?=\\s*=)",
+      "name": "variable.parameter.axiom.assembly"
+    },
+    {
+      "match": "(?<!\\w)-?(?:0[xX][0-9A-Fa-f]+|[0-9]+(?:\\.[0-9]+)?)(?!\\w)",
+      "name": "constant.numeric.axiom.assembly"
+    },
+    {
+      "match": "\\b(?:int|bool|float|byte|str|void)\\b",
+      "name": "storage.type.axiom.assembly"
+    },
+    {
+      "match": "\\b(?:true|false|null)\\b",
+      "name": "constant.language.axiom.assembly"
+    },
+    {
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*\\b",
+      "name": "variable.other.axiom.assembly"
+    },
+    {
+      "match": "=",
+      "name": "keyword.operator.axiom.assembly"
+    },
+    {
+      "match": "[,;:]",
+      "name": "punctuation.axiom.assembly"
+    }
+  ]
+}

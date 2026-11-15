@@ -1,0 +1,80 @@
+受控引用 ` handle `
+---------------
+
+:: config{
+backcolor: 248,250,252
+}
+
+
+本章说明 handle 的读取、操作者权限与写授权。把“持有引用”与“获得写权限”分开理解，再检查 point/free 和 agree 的适用范围。
+
+创建与读取
++++++
+
+
+` handle<T> ` 是目标类型固定为 ` T ` 的受控共享引用。使用 ` handle<T>(value) ` 创建，
+使用前缀 ` * ` 解引用：
+
+:: codebox{
+value target:handle<int> = handle<int>(40);
+value current:int = *target;
+}
+
+handle 作为参数传递时仍然指向同一个目标。所有接收 handle 的函数默认只有读取权限。
+handle 不能作为函数或方法的返回值，也不能存入全局变量或类成员；这样创建者和权限边界
+在编译期始终明确。
+
+写权限与 ` agree `
+++++++++++++++
+
+
+创建 handle 的函数称为该 handle 的操作者。操作者可以直接通过解引用写入：
+
+:: codebox{
+*target = 41;
+}
+
+其他函数默认不能写入。操作者可把函数名传给 ` agree `，授予该函数写权限：
+
+:: codebox{
+func increase:void(handle<int> target) {
+    *target = *target + 1;
+}
+
+func main:int() {
+    value target:handle<int> = handle<int>(40);
+    target.agree(increase);
+    increase(target);
+    return *target;
+}
+}
+
+` agree ` 的参数必须是一个真实函数名，而且该函数必须至少有一个类型相同的 handle
+参数。未获许可的函数尝试通过 ` * `、成员或下标赋值时，编译器会拒绝程序。
+
+` free ` 与 ` point `
+++++++++++++++++++++
+
+
+只有操作者可以使用这两个成员：
+
+:: list{
+` target.free() ` 解除当前目标；解除后解引用会产生运行时错误。
+` target.point(value) ` 指向一个新目标；新值的类型必须仍然是原来的 ` T `。
+}
+
+
+:: codebox{
+target.free();
+target.point(42);
+return *target;
+}
+
+即使某个函数通过 ` agree ` 获得写权限，它仍不能调用 ` free ` 或 ` point `。
+
+实现说明
+++++
+
+
+handle 在字节码中使用共享引用表示，因此传参不会复制目标对象。权限规则由编译器静态
+检查；` free ` 后的悬空读取则由虚拟机和 AOT 运行时检查。

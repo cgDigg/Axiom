@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>泛型与编译期分支</h2>
+<p>本章说明 auto 如何在编译期具体化，以及 compif 如何选择可确定的分支。先用实验 C08 检查约束，再观察实例化诊断中的实际类型。</p>
+<h3><code>auto</code> 泛型</h3>
+<p>在函数或方法的参数、返回类型中使用 <code>auto</code>，会把声明变成泛型模板：</p>
+<pre><code>func identity:auto(auto value) {
+    return value;
+}
+
+func main:int() {
+    return identity(42);
+}</code></pre>
+<p>编译器不会为模板本身生成运行时代码。每遇到一种实际类型，就在编译期生成一个具体<br>
+版本；例如分别调用 <code>identity(42)</code> 与 <code>identity(1.5)</code> 会生成 <code>int</code> 和<br>
+<code>float</code> 两个版本。完全相同的具体版本只生成一次。普通的非泛型精确重载优先于泛型。</p>
+<p>同一声明中的多个 <code>auto</code> 参数会分别推导，不要求绑定为相同类型。因此下面的<br>
+<code>pair(1, 2.5)</code> 会生成参数为 <code>(int, float)</code> 的具体版本：</p>
+<pre><code>func pair:auto(auto left, auto right) {
+    return left;
+}</code></pre>
+<p>返回类型 <code>auto</code>、无参数的 <code>Type()</code> 以及函数体内需要主泛型类型的位置，以第一个<br>
+泛型参数的绑定为准。查询其他参数应使用 <code>Type(right)</code> 或 <code>right.Type()</code>。</p>
+<h3>允许类型集合</h3>
+<p><code>auto&lt;a,b,...&gt;</code> 限制泛型可以绑定的类型：</p>
+<pre><code>func add:auto&lt;int,float&gt;(auto&lt;int,float&gt; left,
+                         auto&lt;int,float&gt; right) {
+    return left + right;
+}</code></pre>
+<p>每个参数分别检查自己的允许集合。<code>add(1, 2.0)</code> 也可以生成 <code>(int, float)</code> 版本；<br>
+<code>add(true, false)</code> 会在编译期报错。<br>
+约束列表中的名称必须是已知且非 <code>void</code> 的类型。</p>
+<p>类的实例方法、静态方法和 <code>init</code> 构造方法都可以使用相同语法。泛型构造方法仍须<br>
+遵守 <code>init</code> 的可见性和继承规则。</p>
+<h3>变量类型推断</h3>
+<p>局部变量、全局常量和成员变量也可以用 <code>auto</code>，但必须有初始化器：</p>
+<pre><code>value count:auto = 42;
+value ratio:auto&lt;int,float&gt; = 1.5;</code></pre>
+<p>初始化器类型必须属于 <code>auto&lt;...&gt;</code> 的允许集合。全局变量仍只能声明为 <code>const</code>。</p>
+<h3><code>compif</code></h3>
+<p><code>compif</code> 是编译期条件分支。条件必须能在编译期求值为 <code>bool</code>；否则编译失败。<br>
+只有被选中的分支会接受类型检查并进入生成代码，另一分支会被彻底删除：</p>
+<pre><code>func increase:auto&lt;int,float&gt;(auto&lt;int,float&gt; value) {
+    compif Type() == int; {
+        return value + 1;
+    } else {
+        return value + 0.5;
+    }
+}</code></pre>
+<p><code>compif</code> 支持整型、浮点型、布尔型和字符串字面量的常量运算与比较，也支持类型值；<br>
+可以使用 <code>and</code>、<code>or</code> 组合布尔条件。例如 <code>compif 1 + 1 == 2;</code> 会在编译期<br>
+直接选择真分支。</p>
+<h3>类型查询</h3>
+<p>泛型的每个具体版本都可以在 <code>compif</code> 中查询类型：</p>
+<ul>
+<li><code>Type()</code>：当前泛型绑定的类型。</li>
+<li><code>Type(value)</code>：表达式 <code>value</code> 的静态类型。</li>
+<li><code>value.Type()</code>：同样取得 <code>value</code> 的静态类型。</li>
+</ul>
+<p><code>Tyoe</code> 是为兼容早期拼写保留的别名，例如 <code>Tyoe()</code> 和 <code>value.Tyoe()</code>；新代码<br>
+建议使用 <code>Type</code>。这些查询只存在于编译期，不能作为普通运行时函数调用。</p>
+<h3>模板可见性</h3>
+<p>单态化需要模板的函数体，因此调用方必须能看到泛型源码。预编译符号文件只描述已经<br>
+生成的具体函数，不携带泛型模板函数体。跨库使用时，应在库中显式使用所需类型以导出<br>
+对应具体版本，或者把模板放在调用方会一同编译的源码中。</p>
+</body>
+</html>

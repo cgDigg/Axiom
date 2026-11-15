@@ -1,0 +1,6 @@
+// C05 可空值直接赋给非可空类型 — 错误版：预期失败。
+func main:int() {
+    value maybe:int?=42;
+    value answer:int=maybe;
+    return answer;
+}

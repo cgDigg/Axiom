@@ -1,0 +1,57 @@
+export;
+import std;
+
+func encode_int:public List<byte>(value:int) {
+    return object::int_bytes(value);
+}
+func decode_int:public int(value:List<byte>) {
+    return object::bytes_int(value);
+}
+func encode_float:public List<byte>(value:float) {
+    return object::float_bytes(value);
+}
+func decode_float:public float(value:List<byte>) {
+    return object::bytes_float(value);
+}
+func float_round:public float(value:float) {
+    return object::bytes_float(object::float_bytes(value));
+}
+func decode_bool:public bool(value:List<byte>) {
+    return object::bytes_bool(value);
+}
+func decode_byte:public byte(value:List<byte>) {
+    return object::bytes_byte(value);
+}
+func decode_str:public str(value:List<byte>) {
+    return object::bytes_str(value);
+}
+func decode_string:public string(value:List<byte>) {
+    return object::bytes_string(value);
+}
+func main:public int() {
+    if object::bytes_int(object::int_bytes(-4294967296)) != -4294967296; {
+        return 1;
+    }
+    if object::bytes_int(object::int_bytes(4294967296)) != 4294967296; {
+        return 2;
+    }
+    if object::bytes_float(object::float_bytes(-2.5)) != -2.5; {
+        return 3;
+    }
+    if object::bytes_bool(object::bool_bytes(true)) != true; {
+        return 4;
+    }
+    value byte_value:byte = 255;
+    if object::bytes_byte(object::byte_bytes(byte_value)) != byte_value; {
+        return 5;
+    }
+    value text:str = "A\0B";
+    if object::bytes_str(object::str_bytes(text)) != text; {
+        return 6;
+    }
+    value dynamic:string = string(text);
+    if object::bytes_string(object::string_bytes(dynamic)) != dynamic; {
+        return 7;
+    }
+    return 42;
+}

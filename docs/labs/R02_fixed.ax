@@ -1,0 +1,10 @@
+// R02 数组越界 — 修复版：按 manifest.json 核对退出码。
+func read:int(index:int) {
+    value items:int[2]= {
+        20,22
+    };
+    return items[index];
+}
+func main:int() {
+    return read(1);
+}

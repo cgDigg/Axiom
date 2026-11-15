@@ -1,0 +1,28 @@
+export;
+import os;
+
+func wait:public void(a:int) {
+    os::sleep(a);
+}
+
+func main:public int() {
+    os::sleep(0);
+    wait(25);
+    return 42;
+}
+
+func arguments:public List<str>() {
+    return os::argv();
+}
+
+func platform:public str() {
+    return os::platform();
+}
+
+func command:public int() {
+    return os::command("exit 0");
+}
+
+func sample:public int() {
+    return os::radom(10);
+}

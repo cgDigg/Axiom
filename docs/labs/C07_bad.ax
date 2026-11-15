@@ -1,0 +1,9 @@
+// C07 const 调用外部资源 — 错误版：预期失败。
+import os;
+func platform:const str() {
+    return os::platform();
+}
+func main:int() {
+    value name:str=platform();
+    return 42;
+}

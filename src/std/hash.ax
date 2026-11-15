@@ -1,0 +1,20 @@
+export;
+import cpp;
+import std;
+namespace std { namespace hash {
+    func crc32:public int(data:List<byte>){return cpp::crc32(data);}
+    // Adler-32 is a checksum, not a cryptographic hash.
+    func adler32:public int(data:List<byte>){
+        value a:int=1;
+        value b:int=0;
+        value index:int=0;
+        while index<data.size();{
+            a=a+ioput::byte_int(data[index]);
+            a=a%65521;
+            b=b+a;
+            b=b%65521;
+            index++;
+        }
+        return (b<<16) | a;
+    }
+} }

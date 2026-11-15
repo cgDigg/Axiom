@@ -1,0 +1,8 @@
+// C05 可空值直接赋给非可空类型 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value maybe:int?=42;
+    if maybe.has_value; {
+        return maybe.value;
+    }
+    return 0;
+}

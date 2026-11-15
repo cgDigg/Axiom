@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>调用者限定符 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="类型限定符" href="type-qualifiers.html" />
+    <link rel="prev" title="全局常量" href="global-constants.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>调用者限定符<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本章解决同名变量或函数来自哪里的问题。限定符只确定查找范围，不会跳过类型、权限或初始化检查。</p>
+<section id="id2">
+<h2>用途<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>名称前可以使用 <code class="docutils literal notranslate"><span class="pre">限定符$名称</span></code> 明确指定查找范围。变量读取、赋值目标以及函数调用
+使用同一套写法：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>local$total
+argv$value
+member$count
+namespace$limit
+static$helper()
+lib_math$add(20, 22)
+</pre></div>
+</div>
+<p>这里的限定符用于选择值或函数的来源。类型位置使用的 <code class="docutils literal notranslate"><span class="pre">type$</span></code>、<code class="docutils literal notranslate"><span class="pre">class$</span></code> 和
+<code class="docutils literal notranslate"><span class="pre">enum$</span></code> 属于另一组语法，参见 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
+</section>
+<section id="id3">
+<h2>支持的限定符<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">local$</span></code></dt><dd><p>选择当前函数中声明的局部变量，不包括形参。Axiom 目前不支持局部函数，因此
+<code class="docutils literal notranslate"><span class="pre">local$name()</span></code> 会报错。</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">argv$</span></code></dt><dd><p>选择当前函数的形参。Axiom 目前不支持函数类型的形参，因此 <code class="docutils literal notranslate"><span class="pre">argv$name()</span></code> 会报错。</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">member$</span></code></dt><dd><p>选择当前空间实例的成员或方法，等价于显式写 <code class="docutils literal notranslate"><span class="pre">self.成员</span></code> 或 <code class="docutils literal notranslate"><span class="pre">self.方法()</span></code>。
+只能在实例方法内使用；在普通函数、静态方法或非类型空间函数中使用会报错。</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">namespace$</span></code></dt><dd><p>选择当前命名空间中的全局常量或函数。在文件的根作用域中，它选择根命名空间。</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">static$</span></code></dt><dd><p>选择当前源文件根作用域中的全局常量或函数。这里的 <code class="docutils literal notranslate"><span class="pre">static</span></code> 表示文件来源，
+不会改变声明的存储期或可见性。</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">lib_库名$</span></code></dt><dd><p>选择指定导入库根作用域中的全局常量或函数。例如 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">math</span></code> 后可以写
+<code class="docutils literal notranslate"><span class="pre">lib_math$pi</span></code> 或 <code class="docutils literal notranslate"><span class="pre">lib_math$round(value)</span></code>。库名必须与 <code class="docutils literal notranslate"><span class="pre">import</span></code> 使用的名字一致。</p>
+</dd>
+</dl>
+</section>
+<section id="id4">
+<h2>示例<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value score:const int = 1;
+
+func helper:int() { return 2; }
+
+namespace game {
+    value score:const int = 20;
+
+    func helper:int() { return 3; }
+
+    func calculate:int(int input) {
+        value temporary:int = 11;
+        return namespace$score + static$score
+             + argv$input + local$temporary
+             + namespace$helper() + static$helper();
+    }
+}
+
+class Box {
+    value number:private int;
+
+    func init:public void(int number) {
+        member$number = argv$number;
+        return;
+    }
+
+    func read:public int() {
+        return member$number;
+    }
+}
+</pre></div>
+</div>
+</section>
+<section id="id5">
+<h2>二义性<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>不写 <code class="docutils literal notranslate"><span class="pre">$</span></code> 限定符时，编译器收集当前可见的同名候选。多个候选都匹配时会在编译期
+报告二义性，不会按照某个隐式优先级任选一个。例如局部变量与全局常量同名，或两个
+导入库都导出同签名函数时，必须加限定符：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import alpha;
+import beta;
+
+func main:int() {
+    return lib_alpha$choose() + lib_beta$choose();
+}
+</pre></div>
+</div>
+<p>函数重载仍先按参数类型匹配；同一查找范围内若匹配到多个候选，同样报告二义性。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">调用者限定符</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">用途</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">支持的限定符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">示例</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">二义性</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="global-constants.html" title="previous chapter">全局常量</a></li>
+      <li>Next: <a href="type-qualifiers.html" title="next chapter">类型限定符</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/caller-qualifiers.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

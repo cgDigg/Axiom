@@ -1,0 +1,59 @@
+# Local dependencies and caches
+ANTRL/
+__pycache__/
+tool/
+*.py[cod]
+test/
+# CMake and compiler output
+**/build/
+**/build-pwsh/
+src/build-native-stdlib/
+src/build-gas-stdlib/
+**/dist/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+*.obj
+*.o
+*.lib
+*.pdb
+*.ilk
+*.exe
+*.dll
+# Generated language artifacts
+*.lbc
+*.mclbc
+*.symbol
+src/examples/speed/compile_stress.generated.ax
+# Generated build artifacts
+src/build-make/
+src/build-cmake/
+src/.build-cmake.lockdir/
+src/build-nmake/
+src/.build-make.lock/
+src/.build-nmake.lock
+*.filters
+*.sln
+*.tlog
+*.vcxproj
+*recipe
+
+# Test output written by the native standard-library tests
+native_std_test.txt
+
+# Local packaging output
+*.msi
+*.wixobj
+*.wixpdb
+*.wxs
+docs/make/
+docs/language.fts
+docs/language.html
+
+# Bash total-build cache and exclusive lock
+**/build-bash/
+**/.build-bash.lock/
+# AI files
+.workbuddy/
+AGENTS.md

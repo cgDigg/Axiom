@@ -1,0 +1,10 @@
+// R02 数组越界 — 错误版：预期失败。
+func read:int(index:int) {
+    value items:int[2]= {
+        20,22
+    };
+    return items[index];
+}
+func main:int() {
+    return read(2);
+}

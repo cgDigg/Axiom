@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>独立 Make 构建与安装</h2>
+<p>本章说明如何选择构建后端、并行数和安装位置。排查时保留失败阶段日志，先确认原生编译完成，再验证标准库编译与安装。</p>
+<p>总构建现在默认优先使用 CMake/CTest；1.15.0 新增的独立 Make 构建仍可使用，<br>
+其 SDK、标准库、测试与安装不依赖 CMake/CTest。<br>
+<code>src/Makefile</code> 是手写 GNU Make 规则，不再是含固定 WSL 路径的生成文件。<br>
+Windows 使用 <code>src/Makefile.msvc</code>，由 NMake 直接调用 MSVC、LIB、LINK、MASM、RC。<br>
+两种语法分别维护入口，共用 <code>tools/make/targets.mk</code> 的目标和源码清单。<br>
+不是通过 make 再转调 CMake。</p>
+<h3>构建依赖</h3>
+<p>默认后端需要 CMake 3.22.1 或更新版本及配套的 CTest；Windows 的 Visual Studio<br>
+生成器会使用 MSBuild。以下编译器依赖也适用于独立 Make 后端。</p>
+<p>Linux/macOS 需要 GNU Make、Bash 4.4+、C++20 编译器、C 编译器、ar、as 和 ld。<br>
+Linux 已验证 GCC 11 与 GNU Make；macOS 提供 dylib、install_name、loader_path 规则，<br>
+但本机没有执行 macOS 实机回归。可通过 <code>MAKE=gmake</code> 选择 GNU Make，<br>
+<code>CC</code>、<code>CXX</code>、<code>AR</code> 和 <code>AS</code> 选择工具，默认使用系统工具。<br>
+不支持 BSD Make 直接解析 GNU Makefile；macOS 如有需要应安装 GNU Make 和新版 Bash。</p>
+<p>Windows 需要 PowerShell 7、x64 MSVC C++20 和 Windows SDK，包含 nmake、lib、link、ml64、rc。<br>
+推荐使用 x64 开发者终端；总脚本也可通过 vswhere 初始化安装好的开发环境。<br>
+独立 NMake 后端不需要 Ninja、MSBuild 或 CMake。NMake 不使用 GNU 的 -j，<br>
+而通过 MSVC /MP 按源文件并行编译核心与 AsmJit。<br>
+编译器和 SDK 属于开发依赖，运行安装后的 Axiom SDK 不需要这些工具。</p>
+<p>独立 Make 后端的源目录和缓存目录不能带空白字符；会明确报错，不会生成错误路径。<br>
+安装目标目录和单独标准库输出目录可以带空格。<br>
+安装包依赖的 x64 系统运行库与原有构建一致；发布版本使用 Release。</p>
+<h3>推荐的一键入口</h3>
+<pre><code>./build.ps1 --debug -Jobs 4
+./build.ps1 --release -j 8
+./build.ps1 --config Release -Check
+$env:AXIOM_BUILD_SYSTEM = 'make'
+./build.ps1 --release -j 8</code></pre>
+<pre><code>bash build.sh 4 --debug
+bash build.sh -j 8 --release
+bash build.sh -j8 --release
+bash build.sh --config Release --check
+AXIOM_BUILD_SYSTEM=make MAKE=gmake CXX=clang++ bash build.sh 4 --release</code></pre>
+<p>根目录和 src 下的入口等价。保留 --debug、--release、--config 及正整数并发数，<br>
+冲突或非法参数会失败。<code>-Check</code>/<code>--check</code> 只检查环境，不编译和安装。</p>
+<p>需要只编译和安装时，使用 <code>pwsh -File build.ps1 --release --notest</code> 或<br>
+<code>bash build.sh --release --notest</code>。CMake、GNU Make 与 NMake 都会跳过测试执行，<br>
+仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给<br>
+<code>install</code> 目标传入 <code>NOTEST=1</code>。</p>
+<h3>构建帮助与打包选项</h3>
+<p><code>--help</code> 显示构建用法并退出。构建成功后默认清理缓存；<br>
+加上 <code>--save-cache</code> 可保留所选配置及 Release 的引导缓存。<br>
+<code>--add-docs</code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到<br>
+<code>dist/docs</code>。PowerShell 和 Bash 均支持这三个选项。</p>
+<pre><code>./build.ps1 --release --save-cache --add-docs</code></pre>
+<h3>Windows WiX 安装包</h3>
+<p>Windows 上可使用 <code>--build-wix</code>（或 <code>build_wix</code>）构建 MSI。<br>
+先正常构建并安装 SDK，再从 <code>src</code> 目录调用 Python 生成 WiX 源文件，<br>
+然后调用 WiX Toolset v3 的 <code>candle.exe</code> 和 <code>light.exe</code>：</p>
+<pre><code>./build.ps1 --release --build-wix
+./build.ps1 --release --wix-update</code></pre>
+<p>产物位于 <code>src/dist/wix</code>，包括 <code>axiom.wxs</code>、<code>axiom.wixobj</code> 和<br>
+<code>axiom.msi</code>。链接使用 <code>WixUIExtension</code> 和 <code>zh-cn</code>。<br>
+<code>--wix-update</code>（或 <code>wix_update</code>）另外向生成器传入 <code>--update</code>，<br>
+递增 <code>src/build.json</code> 的安装包版本并轮换 ProductCode。若生成、汇编或<br>
+链接失败，脚本恢复构建前的配置。MSI 的文件清单由 <code>src/build.json</code> 控制。<br>
+WiX 选项在非 Windows 环境中会在构建前报错。</p>
+<h3>Windows 调试符号</h3>
+<p>用 MSVC 构建 SDK 时，可在 Debug 或 Release 加上 <code>--with-pdb</code>：</p>
+<pre><code>./build.ps1 --release --with-pdb -j 8</code></pre>
+<p>CMake 和 NMake 会把工具及 DLL 的链接器 PDB 安装在对应二进制旁边，<br>
+例如 <code>src/dist/bin/axiom.pdb</code> 和 <code>src/dist/bin/AxiomCore.pdb</code>。<br>
+Release 仍使用 Release 优化。直接使用 CMake 时传入<br>
+<code>-DAXIOM_WITH_PDB=ON</code>，直接使用 NMake 时传入 <code>WITH_PDB=1</code>。<br>
+Windows 上的 Git Bash 可以通过 <code>bash build.sh --release --with-pdb</code> 调用<br>
+PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
+<h3>并行数与构建后端</h3>
+<p>PowerShell 的 <code>-j 8</code> 是 <code>-Jobs 8</code> 的别名；Bash 支持 <code>-j 8</code>、<code>-j8</code>，<br>
+并保留原有位置数字写法。并行数必须是正整数。<br>
+默认是 Debug；<code>AXIOM_BUILD_JOBS</code> 可设置默认并发数。<br>
+也兼容旧的 CMAKE_BUILD_PARALLEL_LEVEL 环境变量名。</p>
+<p>AXIOM_BUILD_SYSTEM 默认为 auto：发现 cmake 时使用 CMake 和 CTest，<br>
+没有 cmake 时回退 GNU Make/NMake。设为 cmake 或 make 可以显式指定后端。<br>
+配置、编译或测试失败时，脚本会停止。启用测试时需要 CTest。<br>
+CMake 编译使用 --parallel 传递并行数；Make 后端保留 -j 和 MSVC /MP。<br>
+CMake 缓存单独存放在 src<em>build-cmake</em>Debug 或 Release，成功后清理，<br>
+并与 Bash/PowerShell 共用目录锁；拒绝把符号链接或目录联接当作缓存。<br>
+若进程被强制终止而遗留 src/.build-cmake.lockdir，确认没有构建运行后再移除该锁目录。</p>
+<p>Debug 直接使用 C++ 运行时。Release 先构建独立 C++ 引导编译器和 AOT，<br>
+再编译 crc32、numeric、text、classify 为真实 primitives.obj/o，<br>
+最后构建链接该 object 的完整 SDK。默认仍按已有性能策略使用较快的 C++/CRC 查表，<br>
+不会因为更换构建系统而强制切换慢的细粒度实验内核。<br>
+原生 SDK、工具和测试程序全部完成后才编译 Axiom 标准库。<br>
+测试失败不安装到目标 dist；成功后安装到 src/dist，并清理本轮配置及引导缓存。<br>
+失败缓存保留便于诊断；不要删除其他任务正在使用的目录。</p>
+<h3>直接使用 make</h3>
+<pre><code>make -C src -j4 MODE=Release all
+make -C src MODE=Release test
+make -C src MODE=Release install PREFIX=/path/to/sdk
+make -C src MODE=Release clean</code></pre>
+<pre><code>cd src
+nmake /f Makefile.msvc MODE=Release JOBS=4 all
+nmake /f Makefile.msvc MODE=Release test
+nmake /f Makefile.msvc MODE=Release install PREFIX=D:\AxiomSDK
+nmake /f Makefile.msvc MODE=Release clean</code></pre>
+<p>all 编译 SDK 和标准库；test 在 all 完成后执行回归；install 先测试再复制。<br>
+native 只构建原生目标，stdlib 等待 native 完成；runtime-object 构建引导工具及 Axiom object。<br>
+GNU 缓存位于 src<em>build-make</em>模式，NMake 位于 src<em>build-nmake</em>模式。<br>
+GNU Make 有对象级头文件依赖；NMake 核心与 AsmJit 按批次编译，并跟踪头文件和配置。<br>
+不要同时在同一缓存中运行多个构建。调整编译器或自定义编译参数后先 clean。</p>
+<p>直接 all 默认编译所选优化级别的 C++ 运行时；要完整执行 Release 自举流程，<br>
+推荐使用一键 --release。手工流水线可以先用 RUNTIME_REWRITE=0 和<br>
+BUILD=build-make<em>bootstrap 或 build-nmake</em>bootstrap 执行 runtime-object，<br>
+再以 RUNTIME_REWRITE=1、RUNTIME_OBJECT=生成的绝对路径构建最终目标。<br>
+Make 变量不是 CMake 的 -D 选项，不能混用。</p>
+<h3>安装内容与验证</h3>
+<p>安装包含六个主工具、tools 下的汇编/链接占位工具、AxiomCore 和 AxiomStd 动态库、<br>
+开发用静态<em>导入库、公开 C</em>C++ 头文件、实体标准库头文件及 Axiom 源码、AXBIN、symbol、axdb。<br>
+Windows 八个工具仍嵌入 SICON.ico；Linux 使用 SONAME 和相对 ORIGIN 运行路径，<br>
+复制或移动 SDK 后不依赖原来的构建目录。不会把测试程序装入正式 bin。</p>
+<p>Make 回归覆盖原来的原生语言、字节码、JIT、AOT、C ABI 和标准库可运行测试组，<br>
+并使用真实编译器验证 C++ AOT、动态库导出和隔离安装包。<br>
+依赖缺失源码的 practical 测试及原先未注册的测试保持未注册，不伪造通过。<br>
+原有 .cmake 驱动的测试保留给 CMake 兼容工程；新 Make 的对应安装、C++ AOT、<br>
+标准库和命令行检查由独立 Bash/PowerShell 驱动，不运行 cmake -P。</p>
+<p>完整的不依赖验证入口会把 cmake 和 ctest 替换为一调用就失败的测试程序：</p>
+<pre><code>./tools/make/verify.ps1 -Mode Release -Jobs 4</code></pre>
+<pre><code>bash tools/make/verify.sh Release 4</code></pre>
+<p>它们把产物安装到隔离目录，删除构建缓存后再用安装后的编译器和 AOT 生成并运行原生程序，<br>
+验证没有隐含依赖。本次已在 Windows 和 Linux 验证 Debug/Release 流水线。</p>
+<h3>CMake 默认入口</h3>
+<p>原 CMakeLists.txt、cmake 模块和 CTest 注册用于默认构建，也支持直接运行<br>
+cmake -S src -B 路径等命令。标准库继续在全部原生目标完成后编译，测试通过后才安装。<br>
+tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不迁移、不删除，也不复用为新缓存。</p>
+</body>
+</html>

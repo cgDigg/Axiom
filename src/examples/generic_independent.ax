@@ -1,0 +1,16 @@
+func first:auto(auto left, auto right) {
+    compif right.Type() == float; { return left; }
+    else { return left; }
+}
+
+func constrained:auto<int,float>(auto<int,float> left, auto<bool,str> right) {
+    return left;
+}
+
+func null:operator float() { return 1.5; }
+
+func keep:auto(auto left, auto right) { return left; }
+
+func main:int() {
+    return first(20, 1.5) + constrained(2, true) + keep(20, null:float);
+}

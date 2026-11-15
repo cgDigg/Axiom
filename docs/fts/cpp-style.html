@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>C++ 源码格式</h2>
+<p>本章规定项目自有 C++ 源码的排版与校验方式，供 SDK 维护者使用。示例中的格式约束与 Axiom 语言语法是两件事。</p>
+<p>项目自有 C++ 使用仓库根目录 <code>.clang-format</code> 统一排版：<br>
+4 空格缩进，建议行宽 100；连续语句拆行，短函数、条件体和循环体不挤在一行。<br>
+这样可以逐行阅读、定位错误和评审修改，不改变运行语义。</p>
+<pre><code>int example(int count) {
+    int result = 0;
+    for (int i = 0; i &lt; count; ++i) {
+        result += i;
+    }
+    return result;
+}</code></pre>
+<p>不是直接对字符 <code>;</code> 做替换：<code>for</code> 头部的分号属于同一个语法结构，<br>
+字符串、原始字符串里的分号属于数据，多行宏也必须保持预处理语义。<br>
+嵌入的 Axiom 源码、生成汇编和错误消息不应被当成 C++ 语句改写。<br>
+保留 include 顺序，不拆分字符串字面量，不重排或改写注释内容。</p>
+<h3>格式化和检查</h3>
+<p>使用 clang-format 22，工具本身不是运行 Axiom SDK 的依赖。</p>
+<pre><code>./tools/format-cpp.ps1
+./tools/format-cpp.ps1 -Check
+./tools/format-cpp.ps1 -ListFiles
+./tools/format-cpp.ps1 -Formatter 'C:/path/to/clang-format.exe'</code></pre>
+<p>脚本选择 Git 跟踪的 <code>src</code>、<code>stdlib</code>、<code>tools-refuse</code> 下的<br>
+<code>.cpp</code>、<code>.hpp</code>、<code>.h</code>，首轮整理覆盖 93 个文件，数量随新文件加入而增长。<br>
+第三方 <code>src/libs</code>、安装目录 <code>dist</code>、构建目录和未跟踪的 <code>src/tools/tools</code> 不参与。<br>
+不通过机械换行修改第三方源代码，也不直接修改已经生成的安装头文件副本。<br>
+新增 C++ 文件应加入版本控制后再运行格式检查。<br>
+<code>-Check</code> 不修改文件，排版不符合配置时返回失败。</p>
+<p><code>cpp_format_policy</code> 验证格式配置和目标文件范围；提交前再运行格式工具的完整检查，<br>
+并重新编译、执行测试，确保大量排版变化没有隐藏行为修改。<br>
+本次也修复了旧工具工程的过期分支指令名称和旧符号分隔符兼容，<br>
+并用不同变量名消除遮蔽警告；这些兼容修复有独立分支显示和所属类回归。</p>
+</body>
+</html>

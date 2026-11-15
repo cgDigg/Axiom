@@ -1,0 +1,65 @@
+export;
+import cpp;
+import std;
+
+func checksum:public int(a:List<byte>) {
+    return cpp::crc32(a);
+}
+
+func bytes:public List<byte>(text:string) {
+    return text.bytes();
+}
+
+func convert:public List<byte>(text:string) {
+    return object::string_bytes(text);
+}
+
+func from_text:public int(text:str) {
+    return cpp::crc32(string(text).bytes());
+}
+
+func main:public int() {
+    value text:string = "123456789"S;
+    value a:List<byte> = text.bytes();
+    value b:List<byte> = object::string_bytes(text);
+    value zero:byte = 0;
+    value digit:byte = 49;
+    if a.size() != 9 or b.size() != 9; {
+        return 1;
+    }
+    if cpp::crc32(a) != 3421780262 or cpp::crc32(b) != 3421780262; {
+        return 2;
+    }
+    a[0] = 0;
+    if b[0] != digit or text.size() != 9; {
+        return 3;
+    }
+    value empty:List<byte>;
+    if cpp::crc32(empty) != 0; {
+        return 4;
+    }
+    value nul:string = "A\0B"S;
+    value nul_bytes:List<byte> = nul.bytes();
+    if nul_bytes.size() != 3 or nul_bytes[1] != zero or cpp::crc32(nul_bytes) != 382410329; {
+        return 5;
+    }
+    value unicode:string = "汉"S;
+    value utf8:List<byte> = unicode.bytes();
+    value first:byte = 230;
+    value second:byte = 177;
+    value third:byte = 137;
+    if utf8.size() != 3 or utf8[0] != first or utf8[1] != second or utf8[2] != third; {
+        return 6;
+    }
+    if cpp::crc32(utf8) != 999608701; {
+        return 7;
+    }
+    value high:List<byte>;
+    high.new(128);
+    high.new(255);
+    high.new(0);
+    if cpp::crc32(high) != 2370846688; {
+        return 8;
+    }
+    return 42;
+}

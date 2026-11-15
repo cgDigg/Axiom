@@ -1,0 +1,7 @@
+// C13 返回类型不一致 — 修复版：按 manifest.json 核对退出码。
+func answer:int() {
+    return 42;
+}
+func main:int() {
+    return answer();
+}

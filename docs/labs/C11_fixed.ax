@@ -1,0 +1,8 @@
+// C11 内插花括号不完整 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    if $"{{{answer}}}"=="{42}"; {
+        return 42;
+    }
+    return 0;
+}

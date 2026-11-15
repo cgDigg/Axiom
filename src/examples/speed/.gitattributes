@@ -1,0 +1,2 @@
+# Keep fixed benchmark source bytes stable across Windows checkouts.
+*.ax text eol=lf

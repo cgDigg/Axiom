@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>创建和使用库 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="动态导入与显式签名" href="dynamic-import.html" />
+    <link rel="prev" title="编译与运行诊断逐条索引" href="diagnostic-reference.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>创建和使用库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>需要把库文件检查延迟到运行时，或从程序参数取得库路径时，见 <a class="reference internal" href="dynamic-import.html"><span class="doc">动态导入与显式签名</span></a>。</p>
+<section id="id2">
+<h2>源码库<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>可导入的库必须以 <code class="docutils literal notranslate"><span class="pre">export</span></code> 开头。创建 <code class="docutils literal notranslate"><span class="pre">math.ax</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>export
+
+func add:public int(int left, int right) {
+    return left + right;
+}
+
+func helper:static int() {
+    return 7;
+}
+</pre></div>
+</div>
+<p>应用通过 <code class="docutils literal notranslate"><span class="pre">import</span></code> 使用公开声明：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import math;
+
+func main:int() {
+    return add(20, 22);
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 会先搜索可执行文件旁边的 <code class="docutils literal notranslate"><span class="pre">std</span></code> 目录，然后搜索 <code class="docutils literal notranslate"><span class="pre">-I</span></code> 或
+<code class="docutils literal notranslate"><span class="pre">--library-path</span></code> 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库
+在查找同一类型的导入文件时，会优先于项目中的同名库：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">app</span><span class="p">.</span><span class="n">ax</span> <span class="n">-I</span> <span class="n">libs</span> <span class="n">-I</span> <span class="n">vendor</span> <span class="n">-o</span> <span class="n">app</span><span class="p">.</span><span class="n">axbin</span>
+</pre></div>
+</div>
+</section>
+<section id="id3">
+<h2>同名文件的优先级<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>编译应用或使用 <code class="docutils literal notranslate"><span class="pre">--library</span></code> 编译库时，可以指定一种导入文件优先查找：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--source-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.ax</span></code> 源码。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--header-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.axi</span></code> 接口声明。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cheader-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.h</span></code> 或 <code class="docutils literal notranslate"><span class="pre">name.hpp</span></code> 和配套的原生动态库。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--symbol-first</span></code> 优先读取 <code class="docutils literal notranslate"><span class="pre">name.symbol</span></code> 和配套的 <code class="docutils literal notranslate"><span class="pre">name.axbin</span></code>。</p></li>
+</ul>
+<p>例如 <code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">app.ax</span> <span class="pre">--header-first</span> <span class="pre">-I</span> <span class="pre">libs</span></code> 会先在所有允许的目录查找 AXI。
+这四项互斥。找不到指定类型时，按默认规则查找其余类型；选中的文件有错误时会直接报告。
+默认规则是：没有同名源码时先查 AXI，然后查符号表、C 头文件及源码。
+该选项适用于间接导入，也适用于 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">std</span></code> 和 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">local</span></code> 允许的目录。
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span></code> 始终直接链接源码，内置库和动态导入使用各自的规则。</p>
+</section>
+<section id="id4">
+<h2>限定导入来源<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">from</span></code> 可以限制库的查找来源：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import collections;
+from local import project_math;
+from file import helpers;
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">std</span></code> 只查询编译器旁边的 <code class="docutils literal notranslate"><span class="pre">std</span></code> 目录；<code class="docutils literal notranslate"><span class="pre">local</span></code> 只查询当前源文件目录，并要求目标
+库以 <code class="docutils literal notranslate"><span class="pre">export</span></code> 开头；<code class="docutils literal notranslate"><span class="pre">file</span></code> 直接链接当前目录下的 <code class="docutils literal notranslate"><span class="pre">helpers.ax</span></code>，不要求 <code class="docutils literal notranslate"><span class="pre">export</span></code>，
+其效果相当于项目源文件的一部分。原有的 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">name;</span></code> 保持兼容，并按完整搜索顺序
+查询。</p>
+</section>
+<section id="id5">
+<h2>多源文件编译<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 可以一次接收多个 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">main</span><span class="p">.</span><span class="n">ax</span> <span class="n">helpers</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">application</span>
+</pre></div>
+</div>
+<p>编译器先生成 <code class="docutils literal notranslate"><span class="pre">application.ax</span></code>，内容由传入的源文件依次拼接而成，再编译为
+<code class="docutils literal notranslate"><span class="pre">application.axbin</span></code>。没有 <code class="docutils literal notranslate"><span class="pre">-o</span></code> 时生成 <code class="docutils literal notranslate"><span class="pre">output.ax</span></code> 和 <code class="docutils literal notranslate"><span class="pre">output.axbin</span></code>。也可以将
+<code class="docutils literal notranslate"><span class="pre">-o</span></code> 写成 <code class="docutils literal notranslate"><span class="pre">application.ax</span></code> 或 <code class="docutils literal notranslate"><span class="pre">application.axbin</span></code>；编译器会自动推导另一个文件名。</p>
+<p>多文件工程可在入口中写 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span> <span class="pre">helpers;</span></code>。当 <code class="docutils literal notranslate"><span class="pre">helpers.ax</span></code> 同时作为命令行
+输入参与拼接时，生成文件会把这条链接声明转换成注释，避免重复载入同一份声明。</p>
+</section>
+<section id="id6">
+<h2>二进制库<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>使用库模式生成 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span><span class="p">.</span><span class="n">exe</span> <span class="n">math</span><span class="p">.</span><span class="n">ax</span> <span class="p">-</span><span class="n">-library</span>
+</pre></div>
+</div>
+<p>部署时，库的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 必须与应用字节码位于同一目录。编译应用时，如果搜索路径中
+同时存在 <code class="docutils literal notranslate"><span class="pre">math.symbol</span></code> 与 <code class="docutils literal notranslate"><span class="pre">math.axbin</span></code>，编译器会使用它们而不读取 <code class="docutils literal notranslate"><span class="pre">math.ax</span></code>。</p>
+</section>
+<section id="id7">
+<h2>公开接口<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<p>顶层 <code class="docutils literal notranslate"><span class="pre">public</span></code> 函数和 <code class="docutils literal notranslate"><span class="pre">public</span> <span class="pre">class</span></code> 会写入符号表；顶层 <code class="docutils literal notranslate"><span class="pre">static</span></code> 声明只在库内
+可见。类成员仍遵守各自的 <code class="docutils literal notranslate"><span class="pre">public</span></code>、<code class="docutils literal notranslate"><span class="pre">private</span></code>、<code class="docutils literal notranslate"><span class="pre">static</span></code> 和 <code class="docutils literal notranslate"><span class="pre">override</span></code> 规则。</p>
+</section>
+<section id="id8">
+<h2>符号表格式<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 每行包含五个以 <code class="docutils literal notranslate"><span class="pre">|</span></code> 分隔的字段。符号种类统一使用英文 ASCII 标签，
+不会输出中文标签；名称与简记符号的编码规则不变：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
+add|function|_Faddiii|int|int,int
+nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
+nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List&lt;string&gt;|private,0
+nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List&lt;string&gt;|
+Tools::answer|static_method|_NI_CTools_____Fansweri|int|
+</pre></div>
+</div>
+<p>符号种类与补充信息：</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 45.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">kind</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">type</span></code> 与 <code class="docutils literal notranslate"><span class="pre">metadata</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">function</span></code>、<code class="docutils literal notranslate"><span class="pre">free_operator</span></code></p></td>
+<td><p>返回类型与逗号分隔的形参类型。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">global</span></code></p></td>
+<td><p>常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">class</span></code>、<code class="docutils literal notranslate"><span class="pre">enum</span></code></p></td>
+<td><p>类或枚举自身的类型名与基类名（没有基类时为空）。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">member</span></code>、<code class="docutils literal notranslate"><span class="pre">override_member</span></code></p></td>
+<td><p>成员类型与访问级别、const 标志；枚举成员另带整数值。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">method</span></code>、<code class="docutils literal notranslate"><span class="pre">static_method</span></code>、<code class="docutils literal notranslate"><span class="pre">private_method</span></code>、<code class="docutils literal notranslate"><span class="pre">private_static_method</span></code>、<code class="docutils literal notranslate"><span class="pre">override_method</span></code></p></td>
+<td><p>返回类型与逗号分隔的形参类型。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">operator_left</span></code>、<code class="docutils literal notranslate"><span class="pre">operator_right</span></code>、<code class="docutils literal notranslate"><span class="pre">private_operator_left</span></code>、<code class="docutils literal notranslate"><span class="pre">private_operator_right</span></code></p></td>
+<td><p>操作符返回类型与形参类型；left/right 表示隐式 self 的位置。</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">friend_function</span></code>、<code class="docutils literal notranslate"><span class="pre">friend_class</span></code>、<code class="docutils literal notranslate"><span class="pre">friend_method</span></code></p></td>
+<td><p>类型字段为 <code class="docutils literal notranslate"><span class="pre">void</span></code>，简记符号字段为空，补充信息为友元绝对目标的规范化名称。</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">class</span></code> 同时记录类型空间与非类型空间；是否有可访问的 <code class="docutils literal notranslate"><span class="pre">init</span></code> 决定其能否实例化。
+实例方法名称使用 <code class="docutils literal notranslate"><span class="pre">.</span></code>，静态方法使用 <code class="docutils literal notranslate"><span class="pre">::</span></code>。成员布局仍可包含私有字段，但导出记录
+不授予私有访问权。编译器仍可读取旧版本使用中文种类标签的符号表；重新编译库后，
+新生成的符号表全部采用上述英文标签。</p>
+</section>
+<section id="c">
+<h2>C 扩展<a class="headerlink" href="#c" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">sample;</span></code> 也可以导入配套头文件和 DLL/共享库组成的 C 扩展。头文件中的函数
+使用 <code class="docutils literal notranslate"><span class="pre">AXIOM_C_EXPORT</span></code> 或 <code class="docutils literal notranslate"><span class="pre">extern</span> <span class="pre">&quot;C&quot;</span></code> 声明，语言侧通过 <code class="docutils literal notranslate"><span class="pre">sample::function(...)</span></code>
+调用。当前 C ABI 支持基础类型，单个函数最多四个参数；数组和类对象不能跨 C ABI 传递。</p>
+<p>VM 与 AOT 后端按函数简记符号的 <code class="docutils literal notranslate"><span class="pre">_F...</span></code> 部分调用动态库。例如语言接口
+<code class="docutils literal notranslate"><span class="pre">sample::add(int,int):int</span></code> 对应导出名 <code class="docutils literal notranslate"><span class="pre">_Faddiii</span></code>。动态库可以继续额外导出 <code class="docutils literal notranslate"><span class="pre">add</span></code>
+供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 <code class="docutils literal notranslate"><span class="pre">_F...</span></code> ABI 声明不会被
+重复导入为语言函数。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">创建和使用库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">源码库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">同名文件的优先级</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">限定导入来源</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">多源文件编译</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">二进制库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">公开接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">符号表格式</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#c">C 扩展</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="diagnostic-reference.html" title="previous chapter">编译与运行诊断逐条索引</a></li>
+      <li>Next: <a href="dynamic-import.html" title="next chapter">动态导入与显式签名</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/libraries.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

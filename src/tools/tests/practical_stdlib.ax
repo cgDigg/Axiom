@@ -1,0 +1,124 @@
+from std import text;
+from std import numbers;
+from std import collections;
+import std;
+
+func main:int() {
+    if std::Text::trim(" \tAxiom\r\n"S) != "Axiom"S; {
+        return 1;
+    }
+    if std::Text::trim(" \n"S).size() != 0; {
+        return 2;
+    }
+    if std::Text::trim("car"S) != "car"S or std::Text::trim("\rcar\r"S) != "car"S; {
+        return 15;
+    }
+    if not std::Text::starts_with("abc"S, ""S) or
+        not std::Text::ends_with("abc"S, "bc"S) or
+        std::Text::starts_with("abc"S, "abcd"S); {
+        return 3;
+    }
+    if std::Text::find("banana"S, "ana"S, 2) != 3 or
+        std::Text::find("abc"S, ""S, 3) != 3 or
+        std::Text::find("abc"S, "z"S, 0) != -1; {
+        return 4;
+    }
+    if std::Text::slice("abc"S, 3, 0) != ""S or
+        std::Text::slice("abc"S, 1, 2) != "bc"S or
+        not std::Text::contains("abc"S, "b"S); {
+        return 5;
+    }
+    if std::Text::replace("aaaa"S, "aa"S, "b"S) != "bb"S or
+        std::Text::replace("a"S, "a"S, "aa"S) != "aa"S or
+        std::Text::replace("abc"S, "z"S, "q"S) != "abc"S; {
+        return 6;
+    }
+    value parts:List<string> = List<string>();
+    parts.new("a"S);
+    parts.new(""S);
+    parts.new("c"S);
+    if std::Text::join(parts, "--"S) != "a----c"S; {
+        return 7;
+    }
+    if std::Text::join(List<string>(), "--"S) != ""S; {
+        return 8;
+    }
+    value integers:List<int> = List<int>();
+    integers.new(-2);
+    integers.new(4);
+    integers.new(1);
+    if std::Numbers::sum(integers) != 3 or std::Numbers::mean(integers) != 1. or
+        std::Numbers::minimum(integers) != -2 or std::Numbers::maximum(integers) != 4; {
+        return 9;
+    }
+    if std::Numbers::gcd(-48, 18) != 6 or std::Numbers::gcd(0, 0) != 0 or
+        std::Numbers::clamp(7, 1, 5) != 5 or std::Numbers::clamp(-1, 0, 9) != 0 or
+        std::Numbers::clamp(3, 1, 5) != 3 or std::Numbers::sum(List<int>()) != 0; {
+        return 10;
+    }
+    value stack:std::IntStack = std::IntStack();
+    stack.push(40);
+    stack.push(2);
+    value snapshot:List<int> = stack.to_list();
+    snapshot[0] = 99;
+    if stack.peek() != 2 or stack.pop() != 2 or stack.pop() != 40 or not stack.empty(); {
+        return 11;
+    }
+    stack.push(7);
+    stack.clear();
+    if not stack.empty(); {
+        return 12;
+    }
+    value queue:std::StringQueue = std::StringQueue();
+    queue.enqueue("first"S);
+    queue.enqueue("second"S);
+    value queued:List<string> = queue.to_list();
+    queued[0] = "changed"S;
+    if queue.peek() != "first"S or queue.dequeue() != "first"S or
+        queue.dequeue() != "second"S or not queue.empty(); {
+        return 13;
+    }
+    queue.enqueue("again"S);
+    queue.clear();
+    if not queue.empty(); {
+        return 14;
+    }
+    return 42;
+}
+
+func invalid_slice:int() {
+    std::Text::slice("abc"S, 0, 4);
+    return 0;
+}
+
+func invalid_find:int() {
+    std::Text::find("abc"S, "a"S, -1);
+    return 0;
+}
+
+func invalid_replace:int() {
+    std::Text::replace("abc"S, ""S, "q"S);
+    return 0;
+}
+
+func invalid_clamp:int() {
+    return std::Numbers::clamp(0, 3, 1);
+}
+
+func invalid_minimum:int() {
+    return std::Numbers::minimum(List<int>());
+}
+
+func invalid_mean:float() {
+    return std::Numbers::mean(List<int>());
+}
+
+func empty_stack:int() {
+    value stack:std::IntStack = std::IntStack();
+    return stack.pop();
+}
+
+func empty_queue:string() {
+    value queue:std::StringQueue = std::StringQueue();
+    return queue.dequeue();
+}

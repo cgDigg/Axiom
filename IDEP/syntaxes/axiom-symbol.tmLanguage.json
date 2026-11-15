@@ -1,0 +1,77 @@
+{
+  "name": "Axiom Export Symbols",
+  "scopeName": "source.axiom.symbol",
+  "fileTypes": [
+    "symbol"
+  ],
+  "patterns": [
+    {
+      "captures": {
+        "3": {
+          "name": "keyword.control.axiom.symbol"
+        },
+        "1": {
+          "name": "entity.name.type.axiom.symbol"
+        },
+        "2": {
+          "name": "punctuation.separator.axiom.symbol"
+        }
+      },
+      "match": "^([^|]+)(\\|)(class|enum)(?=\\|)"
+    },
+    {
+      "captures": {
+        "3": {
+          "name": "keyword.control.axiom.symbol"
+        },
+        "1": {
+          "name": "variable.other.axiom.symbol"
+        },
+        "2": {
+          "name": "punctuation.separator.axiom.symbol"
+        }
+      },
+      "match": "^([^|]+)(\\|)(global|member|override_member)(?=\\|)"
+    },
+    {
+      "match": "^[^|]+",
+      "name": "entity.name.function.axiom.symbol"
+    },
+    {
+      "match": "(?<=\\|)(?:function|free_operator|private_operator_left|private_operator_right|operator_left|operator_right|private_static_method|private_method|override_method|static_method|method|friend_function|friend_class|friend_method|source_required)(?=\\|)",
+      "name": "keyword.control.axiom.symbol"
+    },
+    {
+      "match": "\\b_[A-Za-z_][A-Za-z_0-9]*\\b",
+      "name": "entity.name.function.symbol.axiom"
+    },
+    {
+      "match": "\\b(?:int|float|bool|byte|str|void|List|handle|fhandle|container|auto|gc)\\b",
+      "name": "storage.type.axiom.symbol"
+    },
+    {
+      "match": "\\b(?:public|private|static|override)\\b",
+      "name": "storage.modifier.axiom.symbol"
+    },
+    {
+      "match": "%[0-9A-Fa-f]{2}",
+      "name": "constant.character.escape.axiom.symbol"
+    },
+    {
+      "match": "\\b[0-9]+\\b",
+      "name": "constant.numeric.axiom.symbol"
+    },
+    {
+      "match": "[|,<>\\[\\]]",
+      "name": "punctuation.separator.axiom.symbol"
+    },
+    {
+      "name": "storage.modifier.nullable.axiom.symbol",
+      "match": "\\?"
+    },
+    {
+      "match": "\\b[A-Za-z_][A-Za-z_0-9]*\\b",
+      "name": "entity.name.type.axiom.symbol"
+    }
+  ]
+}

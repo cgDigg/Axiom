@@ -1,0 +1,12 @@
+import cpp;
+import std;
+
+func main:int() {
+    value text:string = "123456789"S;
+    value data:List<byte> = text.bytes();
+    value checksum:int = cpp::crc32(data);
+    if checksum == 3421780262; {
+        return 0;
+    }
+    return 1;
+}

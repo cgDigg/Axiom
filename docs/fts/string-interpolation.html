@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>字符串内插</h2>
+<p>本章说明如何把受支持的表达式插入文本。实验 C11 与 C12 分别验证花括号转义和 const/inline 声明，运行时空值行为可对照 R03。</p>
+<h3>基本用法</h3>
+<p>在双引号前加 <code>$</code>，用 <code>{表达式}</code> 将值插入文本：</p>
+<pre><code>import std;
+
+func main:int() {
+    value name:str = "Axiom";
+    value answer:int = 40;
+    value text:str = $"Hello {name}, answer={answer + 2}";
+    ioput::printf($"{text}\n"S);
+    return 0;
+}</code></pre>
+<p><code>$"..."</code> 和 <code>$"..."s</code> 返回内置 <code>str</code>，不需要导入标准库。<br>
+<code>$"..."S</code> 将构建好的文本转换为 <code>string</code>，与普通 <code>string</code> 用法一样需要 <code>import std</code>。<br>
+内插文本先按 <code>str</code> 规则构建，因此即使用 <code>S</code> 后缀，构建结果也最多为 512 字节。<br>
+文字片段超过限制在编译期报错，运行时构建超长文本会报错。</p>
+<h3>支持的值与顺序</h3>
+<p>插入值支持 <code>int</code>、<code>float</code>、<code>bool</code>、<code>byte</code>、<code>str</code> 和虚拟标准库的 <code>string</code>：</p>
+<ul>
+<li>整数使用十进制；<code>byte</code> 也输出十进制整数，而不是字符。</li>
+<li>布尔值输出 <code>true</code> 或 <code>false</code>。</li>
+<li>浮点数沿用现有数值转文本规则，例如 <code>3.5</code> 输出 <code>3.500000</code>。</li>
+<li><code>str</code> 和 <code>string</code> 插入文本内容，不增加引号。</li>
+</ul>
+<p>每个表达式从左到右恰好求值一次。可以调用函数、读取成员、使用下标和嵌套内插，<br>
+并保留表达式自己的括号边界：</p>
+<pre><code>value text:str = $"first={counter.next()}, second={counter.next()}";
+value nested:str = $"outer {$"inner {answer}"}";
+value quoted:str = $"result={echo("}")}";</code></pre>
+<p>}</p>
+<p>泛型实例化后按照具体类型检查；不支持的类、集合、handle 等值会在编译期报错，<br>
+应先显式转换为支持的类型。内插不提供格式说明符或对齐参数，<br>
+例如 <code>{number:04d}</code> 不属于当前语法。</p>
+<p>可空值使用与普通运算相同的检查：有值时插入基础值，None 时抛出<br>
+<code>NullReferenceException</code>。裸 <code>None</code> 没有基础类型，不能直接插入。<br>
+原生 AOT 沿用 <a href="nullable.html">nullable</a> 中的空值失败与异常展开限制。</p>
+<h3>花括号与转义</h3>
+<p><code>{{</code> 输出 <code>{</code>，<code>}}</code> 输出 <code>}</code>；单独的右花括号、空表达式或缺失的结束括号会报错。</p>
+<pre><code>value number:int = 42;
+value text:str = $"{{{number}}}"; // 结果为 {42}</code></pre>
+<p><code>\n</code>、<code>\r</code>、<code>\t</code>、<code>\0</code>、<code>\"</code> 和 <code>\\</code> 沿用普通字符串的转义规则。<br>
+表达式内的字符串与注释不会提前结束花括号。普通 <code>"{name}"</code> 不进行内插。<br>
+当前只支持 <code>$"..."</code> 前缀，不提供单引号内插字符串。</p>
+<h3>编译与执行</h3>
+<p>内插在编译时展开为已有的字符串拼接和类型转换，不引入新的字节码指令或 native ID。<br>
+常量部分可以折叠；<code>const</code> 函数可以使用内插，但其中调用的其他函数仍须满足<br>
+编译期求值和禁止外部资源的规则。<code>inline</code> 函数可以插入运行时参数。</p>
+<p>VM、混合 JIT 和原生 AOT 使用同样的转换规则。原生 AOT 调用现有 AxiomStd 文本转换，<br>
+不嵌入 VM；<code>--just-jit</code> 继续遵守现有纯 JIT 的受支持指令限制。<br>
+表达式的诊断行列指向原始源码中的位置，而不是展开后的虚构代码。</p>
+</body>
+</html>

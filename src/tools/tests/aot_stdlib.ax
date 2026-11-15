@@ -1,0 +1,208 @@
+export
+import std;
+import cpp;
+import os;
+
+class Box {
+    value number:private int;
+    func init:void(number:int) {
+        self.number = argv$number;
+    }
+    func get:int() {
+        return self.number;
+    }
+}
+
+func probe:public int(path:str) {
+    value output:file = file(path);
+    if output.overwrite("ab"S) != 2; {
+        return 1;
+    }
+    if output.write("c"S) != 1; {
+        return 2;
+    }
+    if output.read() != "abc"S; {
+        return 3;
+    }
+    if output.size() != 3 or output.binary(); {
+        return 4;
+    }
+    value bytes:List<byte> = {0, 128, 255};
+    value zero:byte = 0;
+    value maximum:byte = 255;
+    value answer:byte = 42;
+    if output.boverwrite(bytes) != 3; {
+        return 5;
+    }
+    if output.bwrite(bytes) != 3; {
+        return 6;
+    }
+    value loaded:List<byte> = output.bread();
+    if loaded.size() != 6 or loaded[0] != zero or loaded[2] != maximum; {
+        return 7;
+    }
+    if not output.binary(); {
+        return 8;
+    }
+    if output.read().size() != 6; {
+        return 30;
+    }
+    loaded[0] = 42;
+    loaded.delete(1);
+    loaded.new(0);
+    if loaded[0] != answer or loaded[1] != maximum or loaded.size() != 6; {
+        return 9;
+    }
+    value parts:List<string> = "a,,b,"S.cut(","S);
+    if parts.size() != 4 or parts[1] != ""S or parts[3] != ""S; {
+        return 10;
+    }
+    if "Ab"S.upper() != "AB"S or "Ab"S.lower() != "ab"S; {
+        return 11;
+    }
+    if "abc"S[1] != "b"S or "abc"S.index(2) != "c"; {
+        return 12;
+    }
+    if string::paste("a"S, "b"S) != "ab"S or ("a"S + "b"S) != "ab"S; {
+        return 13;
+    }
+    if string::int_str(42) != "42"S; {
+        return 14;
+    }
+    value left:str = "a";
+    value right:str = "b";
+    left += right;
+    if left != "ab" or not (right > "a") or not (right >= "b"); {
+        return 15;
+    }
+    value numbers:List<int>;
+    numbers.new(0);
+    numbers.new(1);
+    numbers[1] += 2;
+    numbers.delete(0);
+    if numbers[0] != 3; {
+        return 16;
+    }
+    value floating:List<float>;
+    floating.new(0.);
+    floating.new(1.5);
+    floating.new(2.5);
+    floating[1] = 4.;
+    floating.delete(0);
+    if floating[0] != 4. or floating[1] != 2.5; {
+        return 17;
+    }
+    value flags:List<bool>;
+    flags.new(false);
+    flags.new(true);
+    flags.new(false);
+    flags.delete(1);
+    if flags[0] or flags[1]; {
+        return 18;
+    }
+    value texts:List<str>;
+    texts.new("a");
+    texts.new("b");
+    texts.new("c");
+    texts[0] = "z";
+    texts.delete(1);
+    if texts[0] != "z" or texts[1] != "c"; {
+        return 19;
+    }
+    value boxes:List<Box>;
+    boxes.new(Box(42));
+    if boxes[0].get() != 42; {
+        return 20;
+    }
+    value fixed:int[3] = {1, 2, 3};
+    fixed[0] = 42;
+    if fixed[0] != 42; {
+        return 21;
+    }
+    if cpp::abs(-42) != 42 or cpp::min(1, 2) != 1 or cpp::max(1, 2) != 2; {
+        return 22;
+    }
+    if cpp::stoi(cpp::to_string(42)) != 42 or cpp::stod("4.5") != 4.5; {
+        return 23;
+    }
+    if cpp::sqrt(4) != 2. or cpp::sqrt(9.) != 3.; {
+        return 24;
+    }
+    if cpp::pow(2, 3) != 8. or cpp::pow(2., 3) != 8.; {
+        return 25;
+    }
+    if cpp::pow(2, 3.) != 8. or cpp::pow(2., 3.) != 8.; {
+        return 26;
+    }
+    if cpp::sin(0) != 0. or cpp::sin(0.) != 0.; {
+        return 27;
+    }
+    if cpp::cos(0) != 1. or cpp::cos(0.) != 1.; {
+        return 28;
+    }
+    value empty:List<byte> = null;
+    if empty.size() != 0; {
+        return 29;
+    }
+    return 42;
+}
+
+func arguments:public List<str>() {
+    return os::argv();
+}
+func platform:public str() {
+    return os::platform();
+}
+func floating:public float(number:float) {
+    return cpp::sqrt(number) + cpp::pow(number, 2.);
+}
+func large:public int(path:str) {
+    value data:string = "abc"S;
+    value count:int = 0;
+    while count < 10 {
+        data = data + data;
+        count++;
+    }
+    value output:file = file(path);
+    if output.overwrite(data) != 3072; {
+        return 1;
+    }
+    value readback:string = output.read();
+    if readback == data and readback.upper().size() == 3072; {
+        return readback.cut("b"S).size();
+    }
+    return 2;
+}
+func io:public int() {
+    value line:string = ioput::input("prompt:"S);
+    oiput::printf(line);
+    return ioput::printf("\n"S);
+}
+func invalid:public int(kind:int, path:str) {
+    if kind == 0; {
+        return cpp::stoi("invalid");
+    }
+    if kind == 1; {
+        return "a"S.cut("xx"S).size();
+    }
+    if kind == 2; {
+        value output:file = file(path);
+        return output.size();
+    }
+    if kind == 3; {
+        return object::bool_int(true);
+    }
+    if kind == 4; {
+        value floating_number:float = object::bool_float(true);
+        return 0;
+    }
+    if kind == 5; {
+        value byte_number:byte = object::bool_byte(true);
+        return 0;
+    }
+    if kind == 6; {
+        value oversized_number:byte = object::int_byte(256);
+        return 0;
+    }
+    return 0;
+}

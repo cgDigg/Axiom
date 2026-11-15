@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>os 操作系统库 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="跨平台系统标准库（1.10.0）" href="system-library.html" />
+    <link rel="prev" title="路径标准库 pathlib" href="pathlib.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="os">
+<h1><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库<a class="headerlink" href="#os" title="Link to this heading">¶</a></h1>
+<p>本章说明参数、平台信息、命令、随机数和休眠接口。它们依赖运行时环境；实验 C07 展示了为什么不能在 const 函数中查询这些资源。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os</span></code> 是非类型空间，使用前需要导入：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    value arguments:List&lt;str&gt; = os::argv();
+    value system:str = os::platform();
+    return arguments.size();
+}
+</pre></div>
+</div>
+<section id="os-argv-list-str">
+<h2><code class="docutils literal notranslate"><span class="pre">os::argv():</span> <span class="pre">List&lt;str&gt;</span></code><a class="headerlink" href="#os-argv-list-str" title="Link to this heading">¶</a></h2>
+<p>返回传给 Axiom 程序的参数，不包含运行器、字节码文件或 AOT 可执行文件自身的路径。
+字节码程序可以这样接收参数：</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">axiom program.axbin first second</span>
+</pre></div>
+</div>
+<p>此时 <code class="docutils literal notranslate"><span class="pre">os::argv()</span></code> 返回 <code class="docutils literal notranslate"><span class="pre">{&quot;first&quot;,</span> <span class="pre">&quot;second&quot;}</span></code>。AOT 程序的行为相同：</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">program.exe first second</span>
+</pre></div>
+</div>
+<p>每次调用都会返回一个新的 <code class="docutils literal notranslate"><span class="pre">List&lt;str&gt;</span></code>，修改该列表不会影响后续调用。</p>
+</section>
+<section id="os-platform-str">
+<h2><code class="docutils literal notranslate"><span class="pre">os::platform():</span> <span class="pre">str</span></code><a class="headerlink" href="#os-platform-str" title="Link to this heading">¶</a></h2>
+<p>返回编译或运行目标的平台标识：</p>
+<ul class="simple">
+<li><p>Windows：<code class="docutils literal notranslate"><span class="pre">&quot;windows&quot;</span></code>；</p></li>
+<li><p>Linux：<code class="docutils literal notranslate"><span class="pre">&quot;linux&quot;</span></code>；</p></li>
+<li><p>macOS：<code class="docutils literal notranslate"><span class="pre">&quot;macos&quot;</span></code>；</p></li>
+<li><p>其他平台：<code class="docutils literal notranslate"><span class="pre">&quot;unknown&quot;</span></code>。</p></li>
+</ul>
+<p>返回值是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不需要导入 <code class="docutils literal notranslate"><span class="pre">std</span></code>。单独导入 <code class="docutils literal notranslate"><span class="pre">os</span></code> 时，编译器也会提供
+<code class="docutils literal notranslate"><span class="pre">List</span></code> 类型，以便声明 <code class="docutils literal notranslate"><span class="pre">argv()</span></code> 的返回值。</p>
+</section>
+<section id="os-command-command-str-int">
+<h2><code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code><a class="headerlink" href="#os-command-command-str-int" title="Link to this heading">¶</a></h2>
+<p>执行系统 shell 命令，等待命令结束并返回退出码。只需 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os;</span></code>，
+不需要导入 <code class="docutils literal notranslate"><span class="pre">std</span></code>、<code class="docutils literal notranslate"><span class="pre">process</span></code> 或部署 axiom_process 扩展。VM 和原生汇编 AOT
+均支持此接口；AOT 仍需按普通内置库规则部署 AxiomStd.dll 或对应的 .so/.dylib。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    value status:int = os::command("echo Axiom"s);
+    return status;
+}
+</pre></div>
+</div>
+<p>参数是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不是动态 <code class="docutils literal notranslate"><span class="pre">string</span></code>，长度上限仍为 512 字节。
+默认字符串字面量或 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code> 可以直接传入。</p>
+<ul class="simple">
+<li><p>正常结束时返回 shell 的退出码，0 通常表示成功；命令不存在时返回 shell 的非零退出码，不保证是 -1。</p></li>
+<li><p>Unix 返回已解码的退出码，而非原始 wait 状态；如果 shell 被信号终止，返回 128 加信号号。</p></li>
+<li><p>空命令、包含 NUL 的命令、无法创建或等待 shell 时返回 -1；含 NUL 的命令不会被截断执行。</p></li>
+<li><p>Windows 将 UTF-8 转为 UTF-16，调用 _wsystem；非法 UTF-8 返回 -1。Unix 调用 system，命令按原始字节传递。</p></li>
+<li><p>Windows 命令按 cmd 的语法解释；Unix 按 /bin/sh 的语法解释。退出码及命令内容可能因平台而异。</p></li>
+</ul>
+<p>此调用会解析 shell 的重定向、管道和其他元字符，不是沙箱；不要直接拼接不可信输入。
+命令继承当前进程的环境、工作目录及标准输入输出；不捕获输出、不设置超时，也不会
+自动异步执行。运行长时间命令会阻塞调用者。启动不经过 shell 的软件可使用
+<code class="docutils literal notranslate"><span class="pre">std::Process::start</span></code>，其部署和支持范围见 <a class="reference internal" href="practical-standard-library.html"><span class="doc">实用标准库与进程扩展</span></a>。</p>
+<p>新增内置调用 ID 为 64，已有 ID 保持不变；简记符号为
+<code class="docutils literal notranslate"><span class="pre">_NI_Cos_____Fcommandsi</span></code>。执行包含此调用的字节码或 AOT 产物需要更新运行器或
+实体标准库，旧版 AxiomStd 不提供 <code class="docutils literal notranslate"><span class="pre">axiom_native_builtin_64</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os_command_builtin</span></code> 与 <code class="docutils literal notranslate"><span class="pre">os_command_aot_execution</span></code> 回归测试覆盖退出码、
+空命令、嵌入 NUL、空格/UTF-8 路径以及实际 VM、原生 EXE 和动态库执行。
+测试仅执行 shell 内置 exit 和专用探针，不启动用户的软件。</p>
+<p>底层系统接口说明：
+<a class="reference external" href="https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem">https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/system-wsystem</a>
+与 <a class="reference external" href="https://man7.org/linux/man-pages/man3/system.3.html">https://man7.org/linux/man-pages/man3/system.3.html</a> 。</p>
+</section>
+<section id="os-radom-bound-int-int">
+<h2><code class="docutils literal notranslate"><span class="pre">os::radom(bound:int):</span> <span class="pre">int</span></code><a class="headerlink" href="#os-radom-bound-int-int" title="Link to this heading">¶</a></h2>
+<p>返回 <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">result</span> <span class="pre">&lt;</span> <span class="pre">bound</span></code> 的伪随机整数。名称保留为 <code class="docutils literal notranslate"><span class="pre">radom</span></code>，
+不是 <code class="docutils literal notranslate"><span class="pre">random</span></code>；需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os;</span></code>，VM 和汇编 AOT 均支持。
+参数必须在 <code class="docutils literal notranslate"><span class="pre">1..4294967295</span></code>，上界不包含在结果中；<code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">==</span> <span class="pre">1</span></code> 总是返回 0。
+返回值是 Axiom 的 <code class="docutils literal notranslate"><span class="pre">int</span></code>，可以表示大于有符号 32 位最大值的结果。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    value number:int = os::radom(100);
+    if number &gt;= 0 and number &lt; 100; {
+        return 0;
+    }
+    return 1;
+}
+</pre></div>
+</div>
+<section id="id1">
+<h3>生成方式<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<p>使用时间戳初始化 64 位状态，之后用 SplitMix64 产生完整的无符号 64 位值。
+在 x86/x64 上通过 <code class="docutils literal notranslate"><span class="pre">__rdtsc()</span></code> 读取 <code class="docutils literal notranslate"><span class="pre">EDX:EAX</span></code>；x64 使用编译器内建函数，
+不依赖 MSVC 不支持的 x64 <code class="docutils literal notranslate"><span class="pre">__asm</span></code>。其他架构使用 <code class="docutils literal notranslate"><span class="pre">steady_clock</span></code> 的计数播种。
+时间戳只用于首次播种，不会每次直接执行 <code class="docutils literal notranslate"><span class="pre">RDTSC</span> <span class="pre">%</span> <span class="pre">bound</span></code>。</p>
+<p>范围转换采用拒绝采样：先丢弃不能组成完整分组的最小一段 64 位值，
+再取余数，避免直接取模的范围偏差。状态通过原子操作更新，支持并发调用；
+VM 与实体 AOT 运行库共享实现，但不保证两个执行环境产生相同的序列。
+状态由执行环境和运行库维护，不与单个字节码文件绑定；
+当前不提供用户设置种子的接口。
+SplitMix64 的参考实现： <a class="reference external" href="https://prng.di.unimi.it/splitmix64.c">https://prng.di.unimi.it/splitmix64.c</a> 。</p>
+<p>这是非密码学安全的伪随机接口：时间戳不是安全熵源，状态和输出可能被预测。
+不要用于密码、密钥、验证码、安全令牌或其他安全决策。
+重复值是正常的，不保证连续两次返回不同结果，也不提供原始时间戳或除法商。
+函数不读取输入、不显示提示、不输出文本、不调用 shell。</p>
+</section>
+<section id="id2">
+<h3>错误与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">&lt;=</span> <span class="pre">0</span></code> 或 <code class="docutils literal notranslate"><span class="pre">bound</span> <span class="pre">&gt;</span> <span class="pre">4294967295</span></code> 会在消耗生成器状态前报运行时错误。
+VM 抛出带范围说明的 <code class="docutils literal notranslate"><span class="pre">SourceError</span></code>；实体 AOT 按已有运行时保护机制
+打印错误并以退出码 1 结束，不会出现除零或整数截断。
+错误的参数类型、参数数量或缺少 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os</span></code> 在编译阶段报错。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os::radom</span></code> 是运行时资源接口，不能在 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中使用。
+新增内置调用 ID 为 65，已有 ID 62/63/64 等保持不变，简记符号为
+<code class="docutils literal notranslate"><span class="pre">_NI_Cos_____Fradomii</span></code>。AOT 调用实体运行库的 <code class="docutils literal notranslate"><span class="pre">axiom_native_builtin_65</span></code>，
+不使用 VM 模拟；运行包含此调用的产物需要新版运行器和
+<code class="docutils literal notranslate"><span class="pre">AxiomStd.dll</span></code> / <code class="docutils literal notranslate"><span class="pre">.so</span></code> / <code class="docutils literal notranslate"><span class="pre">.dylib</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os_radom_builtin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os_radom_aot_execution</span></code> 测试覆盖 SplitMix64 固定向量、
+拒绝采样、64 位高位、32 位上界、并发状态、类型错误、无效范围、
+字节码往返、旧调用 ID，以及真实 VM、原生 EXE 和动态库执行。
+测试不依赖样本的随机分布或连续值不重复，因此不会因正常随机结果而偶发失败。</p>
+</section>
+</section>
+<section id="os-sleep-a-int-void">
+<h2><code class="docutils literal notranslate"><span class="pre">os::sleep(a:int):</span> <span class="pre">void</span></code><a class="headerlink" href="#os-sleep-a-int-void" title="Link to this heading">¶</a></h2>
+<p>使当前线程休眠 <code class="docutils literal notranslate"><span class="pre">a</span></code> 毫秒。需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">os;</span></code>，VM 和汇编 AOT 均支持。
+没有返回值，应作为独立语句调用，不能用于赋值或算术表达式。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+func main:int() {
+    os::sleep(1000);
+    return 0;
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">==</span> <span class="pre">0</span></code> 立即返回；负数会报运行时错误。
+允许范围为 Axiom <code class="docutils literal notranslate"><span class="pre">int</span></code> 的非负范围 <code class="docutils literal notranslate"><span class="pre">0..4294967296</span></code>；
+64 位毫秒时长不会被截断成 32 位，原生扩展或宿主传入的越界值也会拒绝。
+很大的有效值可能使程序休眠数天，调用前应自行限制等待时长。</p>
+<p>实现使用 <code class="docutils literal notranslate"><span class="pre">std::this_thread::sleep_for</span></code>，等待期间不忙循环，不主动消耗 CPU。
+它只阻塞调用线程，其他线程仍可运行；并非异步定时器。
+系统计时粒度和调度可能使实际休眠比请求时间更长，因此不能作为精确定时保证。
+该函数不打印文本，不提供取消或提前唤醒接口，也不会执行 shell 命令。
+它是运行时资源调用，不能在 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中使用。</p>
+<p>VM 对非法时长抛出 <code class="docutils literal notranslate"><span class="pre">SourceError</span></code>；实体 AOT 沿用运行时保护机制，
+打印错误并以退出码 1 结束。类型错误、参数数量错误或缺少导入会在编译阶段报错。
+新增内置 ID 为 66，原有 62/63/64/65 等 ID 不变；简记符号为
+<code class="docutils literal notranslate"><span class="pre">_NI_Cos_____Fsleepiv</span></code>，实体入口为 <code class="docutils literal notranslate"><span class="pre">axiom_native_builtin_66</span></code>。
+AOT 使用真实调用而非 VM 模拟，部署时需要新版
+<code class="docutils literal notranslate"><span class="pre">AxiomStd.dll</span></code> / <code class="docutils literal notranslate"><span class="pre">.so</span></code> / <code class="docutils literal notranslate"><span class="pre">.dylib</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">os_sleep_builtin</span></code> 和 <code class="docutils literal notranslate"><span class="pre">os_sleep_aot_execution</span></code> 覆盖毫秒计时、<code class="docutils literal notranslate"><span class="pre">void</span></code> 返回值、
+零等待、负数和越界保护、64 位时长转换、类型检查、字节码往返、
+旧内置 ID，以及真实 VM、原生 EXE 和动态库执行。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#os-argv-list-str"><code class="docutils literal notranslate"><span class="pre">os::argv():</span> <span class="pre">List&lt;str&gt;</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-platform-str"><code class="docutils literal notranslate"><span class="pre">os::platform():</span> <span class="pre">str</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-command-command-str-int"><code class="docutils literal notranslate"><span class="pre">os::command(command:str):</span> <span class="pre">int</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-radom-bound-int-int"><code class="docutils literal notranslate"><span class="pre">os::radom(bound:int):</span> <span class="pre">int</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#os-sleep-a-int-void"><code class="docutils literal notranslate"><span class="pre">os::sleep(a:int):</span> <span class="pre">void</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="pathlib.html" title="previous chapter">路径标准库 pathlib</a></li>
+      <li>Next: <a href="system-library.html" title="next chapter">跨平台系统标准库（1.10.0）</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/os-library.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

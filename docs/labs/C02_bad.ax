@@ -1,0 +1,4 @@
+// C02 名称不在作用域内 — 错误版：预期失败。
+func main:int() {
+    return answer;
+}

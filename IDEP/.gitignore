@@ -1,0 +1,17 @@
+**/node_modules/
+**/.npm-cache/
+**/bin/
+**/obj/
+**/.vs/
+!vscodep/src/test/
+!vscodep/src/test/**
+*.vsix
+vscodep/server/
+vscodep/syntaxes/
+visualstudio/server/
+visualstudio/Grammars/
+.vscodep-git-backup/
+vscodep/out/
+*.log
+.build-*/
+.build.lock/

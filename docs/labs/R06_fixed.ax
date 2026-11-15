@@ -1,0 +1,19 @@
+// R06 错误沿调用链传播 — 修复版：按 manifest.json 核对退出码。
+func fail:void() {
+    throw Error("lab failure");
+}
+func middle:void() {
+    fail();
+}
+func main:int() {
+    try {
+        middle();
+    }
+    catch(Error) {
+        if Error.message=="lab failure"; {
+            return 42;
+        }
+        return 1;
+    }
+    return 0;
+}

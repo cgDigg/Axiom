@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>值、类型与数组 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="条件与控制流" href="control-flow.html" />
+    <link rel="prev" title="编辑器插件" href="editor-plugins.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>值、类型与数组<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本章建立类型、初始化、只读与数组的基本规则。建议先运行实验 C01、C03、C04，再观察 R02 的越界保护。</p>
+<section id="id2">
+<h2>变量声明<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>变量使用 <code class="docutils literal notranslate"><span class="pre">value</span></code> 声明，类型写在名称后面：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value count:int = 3;
+value ratio:float = 0.5;
+value message:str = "hello";
+value ready:bool = true;
+value flag:byte = 255;
+</pre></div>
+</div>
+<p>内置基础类型包括 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code> 和 <code class="docutils literal notranslate"><span class="pre">byte</span></code>。
+<code class="docutils literal notranslate"><span class="pre">void</span></code> 只能作为函数返回类型。<code class="docutils literal notranslate"><span class="pre">byte</span></code> 的范围是 0 到 255。
+需要显式验证类型类别时，可以使用 <code class="docutils literal notranslate"><span class="pre">type$</span></code>、<code class="docutils literal notranslate"><span class="pre">class$</span></code> 和 <code class="docutils literal notranslate"><span class="pre">enum$</span></code>；完整规则参见
+<a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
+<p>浮点字面量可以省略小数点一侧的零。<code class="docutils literal notranslate"><span class="pre">.5</span></code> 等价于 <code class="docutils literal notranslate"><span class="pre">0.5</span></code>，<code class="docutils literal notranslate"><span class="pre">2.</span></code> 等价于
+<code class="docutils literal notranslate"><span class="pre">2.0</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">.</span></code> 仍然是成员访问符，因此 <code class="docutils literal notranslate"><span class="pre">item.value</span></code> 的含义不变。</p>
+</section>
+<section id="id3">
+<h2>无符号数值和类<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> 的值域是 0 到 8589934591。<code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float</span></code> 使用
+64 位 IEEE 754 表示，接受从零到最大有限值的浮点数。无符号整数和浮点数
+分别拥有独立的类型，函数签名可以区分它们与对应的有符号类型。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class unsigned Counter {
+    value count:unsigned int = 4294967296;
+    func init:void() {}
+    func next:unsigned int() { self.count++; return self.count; }
+}
+
+func main:int() {
+    value counter:Counter = Counter();
+    value n:unsigned int = counter.next();
+    value half:unsigned float = n / 2;
+    if half == 2147483648.5; { return 0; }
+    return 1;
+}
+</pre></div>
+</div>
+<p>初始化、赋值、返回值和同类型运算可以直接使用相应的非负字面量。
+有符号变量通过 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int(x)</span></code> 或 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float(x)</span></code> 显式转换。
+转换时检查值域。调用无符号形参的函数时，可以用这个转换指定重载。</p>
+<p>两个相同无符号类型支持加减乘除和比较，除法结果为 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float</span></code>。
+<code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> 还支持余数 <code class="docutils literal notranslate"><span class="pre">%</span></code>、整除赋值 <code class="docutils literal notranslate"><span class="pre">//=</span></code> 以及 <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>、<code class="docutils literal notranslate"><span class="pre">|</span></code>、<code class="docutils literal notranslate"><span class="pre">^</span></code>。
+产生负值、整数溢出、浮点非有限值或除零会在运行时报错。
+AOT 的 <code class="docutils literal notranslate"><span class="pre">-O</span></code> 仍执行无符号范围检查，混合 JIT 可回退到 VM 执行无符号指令。</p>
+<p><code class="docutils literal notranslate"><span class="pre">class</span> <span class="pre">unsigned</span> <span class="pre">Counter</span></code> 将类标记为 unsigned。字段仍按各自声明的
+类型检查，类可以在自己的方法中实现额外的取值约束。</p>
+</section>
+<section id="id4">
+<h2>整数字面量的进制<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>普通整数使用十进制。用 <code class="docutils literal notranslate"><span class="pre">0x</span></code> 或 <code class="docutils literal notranslate"><span class="pre">0X</span></code> 开头表示十六进制，可使用
+<code class="docutils literal notranslate"><span class="pre">0</span></code> 至 <code class="docutils literal notranslate"><span class="pre">9</span></code> 和大小写 <code class="docutils literal notranslate"><span class="pre">A</span></code> 至 <code class="docutils literal notranslate"><span class="pre">F</span></code>。多位整数以 <code class="docutils literal notranslate"><span class="pre">0</span></code> 开头时使用八进制，
+可使用 <code class="docutils literal notranslate"><span class="pre">0</span></code> 至 <code class="docutils literal notranslate"><span class="pre">7</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">0</span></code> 表示零。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value color:int = 0xAAA;     # 十进制 2730
+value permissions:int = 0755; # 十进制 493
+value offset:int = -0x10;   # 十进制 -16
+value items:int[0x2] = {010, 0X10}; # 长度为 2，元素为 8 和 16
+</pre></div>
+</div>
+<p>这些写法也适用于枚举的显式整数值。三种进制使用相同的整数范围检查。
+<code class="docutils literal notranslate"><span class="pre">0x</span></code> 缺少数字，<code class="docutils literal notranslate"><span class="pre">0x1G</span></code> 包含非法十六进制数字，<code class="docutils literal notranslate"><span class="pre">089</span></code> 包含非法八进制数字，
+都会在编译时指出字面量的位置。需要十进制整数时请省略前导零，例如将
+<code class="docutils literal notranslate"><span class="pre">010</span></code> 写成 <code class="docutils literal notranslate"><span class="pre">10</span></code>。带小数点的 <code class="docutils literal notranslate"><span class="pre">010.5</span></code> 仍是十进制浮点数 <code class="docutils literal notranslate"><span class="pre">10.5</span></code>。</p>
+</section>
+<section id="id5">
+<h2>初始化与读取<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>变量可以先声明后赋值，但读取之前必须在所有可能的控制流路径上完成初始化：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value answer:int;
+answer = 42;
+return answer;
+</pre></div>
+</div>
+</section>
+<section id="id6">
+<h2>常量与释放<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">const</span></code> 变量必须立即初始化，之后不能重新赋值：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const limit:int = 10;
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">名称:类型</span></code> 适用于局部、全局、命名空间和类成员声明。类成员仍可在
+冒号后指定可见性，例如 <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">limit:public</span> <span class="pre">int</span> <span class="pre">=</span> <span class="pre">10;</span></code>。已有源码中的
+<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">limit:const</span> <span class="pre">int</span></code> 仍可编译。</p>
+<p><code class="docutils literal notranslate"><span class="pre">free</span></code> 显式结束局部变量的生命周期。释放后不能继续读写，但可以重新声明同名变量：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value buffer:byte[3] = {1, 2, 3};
+free buffer;
+value buffer:int = 42;
+</pre></div>
+</div>
+<p>模块顶层也可以声明变量，但只能是立即初始化的 <code class="docutils literal notranslate"><span class="pre">const</span></code>。完整规则参见
+<a class="reference internal" href="global-constants.html"><span class="doc">全局常量</span></a>。</p>
+</section>
+<section id="id7">
+<h2>自动管理对象<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">gc</span></code> 是局部变量声明中的限定符，适用于类对象、定长数组和 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code>。
+它不属于函数签名、成员类型或全局类型。一个声明只限定它声明的变量。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
+    value amount:public int;
+    func init:void(n:int) { self.amount = n; }
+}
+func make:Box() {
+    value box:gc Box = Box(42);
+    return box;
+}
+func main:int() {
+    value shared:Box = make();
+    return shared.amount;
+}
+</pre></div>
+</div>
+<p>含 <code class="docutils literal notranslate"><span class="pre">gc</span></code> 的程序使用 AXBIN 1.10 并启用托管堆。变量可以共享对象，
+也可以把对象传给函数或返回。解除一个变量的引用不会影响其他引用。
+VM 使用引用计数和周期性循环引用检测。原生 AOT 可执行程序生成分配和收集器调用，
+保守扫描活动栈帧、静态槽和托管堆，可能延后释放仍有疑似指针的对象。
+原生 AOT 的托管堆适用于独立可执行程序，原生库导出及外部库调用会报告编译错误。</p>
+</section>
+<section id="id8">
+<h2>定长数组<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+<p>源码中的数组必须写明大于零的固定长度：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value numbers:int[4] = {10, 20, 30, 40};
+value second:int = numbers[1];
+numbers[1] = 22;
+value length:int = numbers.size();
+</pre></div>
+</div>
+<p>下标从零开始。越界访问由虚拟机在运行时拒绝。也可以先创建数组，再逐项初始化：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value pair:int[2];
+pair[0] = 40;
+pair[1] = 2;
+</pre></div>
+</div>
+<p>使用变量下标读取时，编译器要求数组的所有元素都已初始化。</p>
+</section>
+<section id="id9">
+<h2>字符串转义<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
+<p>字符串转义 <code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\0</span></code> 分别生成换行、制表符、回车和
+NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code>。例如
+<code class="docutils literal notranslate"><span class="pre">&quot;A\0B&quot;</span></code> 的长度为 3，不会把 NUL 当成字符串结束位置；向系统 C 字符串接口
+传递时必须进行相应检查，<code class="docutils literal notranslate"><span class="pre">os::command</span></code> 会拒绝含 NUL 的命令并返回 -1。</p>
+</section>
+<section id="id10">
+<h2>运算<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
+<p>数值支持 <code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code> 和 <code class="docutils literal notranslate"><span class="pre">%</span></code>。<code class="docutils literal notranslate"><span class="pre">int</span></code> 与 <code class="docutils literal notranslate"><span class="pre">float</span></code> 可以混合
+参与数值运算，除法结果总是 <code class="docutils literal notranslate"><span class="pre">float</span></code>。两个 <code class="docutils literal notranslate"><span class="pre">str</span></code> 可以使用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，
+但不会把数字隐式转换成字符串。</p>
+<p><code class="docutils literal notranslate"><span class="pre">==</span></code> 和 <code class="docutils literal notranslate"><span class="pre">!=</span></code> 会优先查询操作符重载。没有匹配重载且两边类型不同时，编译器直接将
+<code class="docutils literal notranslate"><span class="pre">==</span></code> 折叠为 <code class="docutils literal notranslate"><span class="pre">false</span></code>、将 <code class="docutils literal notranslate"><span class="pre">!=</span></code> 折叠为 <code class="docutils literal notranslate"><span class="pre">true</span></code>，不会在运行时尝试错误的类型转换。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">值、类型与数组</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">变量声明</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">无符号数值和类</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">整数字面量的进制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">初始化与读取</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">常量与释放</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">自动管理对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">定长数组</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id9">字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id10">运算</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="editor-plugins.html" title="previous chapter">编辑器插件</a></li>
+      <li>Next: <a href="control-flow.html" title="next chapter">条件与控制流</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/values-and-types.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

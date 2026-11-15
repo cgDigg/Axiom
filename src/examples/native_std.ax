@@ -1,0 +1,7 @@
+import std;
+
+func main:int() {
+    value text:string = string("hello");
+    value number:string = string::int_str(37);
+    return text.size() + object::string_int(number);
+}

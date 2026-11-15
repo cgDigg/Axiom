@@ -1,0 +1,186 @@
+#include "axiom/language.hpp"
+#include "axiom/debug.hpp"
+#include "axiom/assembler.hpp"
+#include <fstream>
+#include <iostream>
+#include <regex>
+#include <sstream>
+#include <unordered_set>
+#include <vector>
+
+namespace {
+std::string read_source(const std::filesystem::path &path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input)
+        throw axiom::SourceError("cannot open source file: " + path.string());
+    return {std::istreambuf_iterator<char>(input), {}};
+}
+
+void write_source(const std::filesystem::path &path, const std::string &text) {
+    if (!path.parent_path().empty())
+        std::filesystem::create_directories(path.parent_path());
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output)
+        throw axiom::SourceError("cannot write text output file: " + path.string());
+    output << text;
+    if (!output)
+        throw axiom::SourceError("cannot finish text output file: " + path.string());
+}
+
+std::string neutralize_linked_imports(std::string text,
+                                      const std::unordered_set<std::string> &linked_names) {
+    for (const auto &name : linked_names) {
+        const std::regex declaration("(^|\\n)([ \\t]*)from[ \\t]+file[ \\t]+import[ \\t]+" + name +
+                                         "[ \\t]*;",
+                                     std::regex::ECMAScript);
+        text =
+            std::regex_replace(text, declaration, "$1$2// linked from file import " + name + ";");
+    }
+    return text;
+}
+} // namespace
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        std::cerr
+            << "usage: axiomc <input.ax> [more.ax ...] [--library] [/asm|--asm] [-o output|output.ax|output.axbin] [-I directory|--library-path directory]\n"
+               "       [--source-first|--header-first|--cheader-first|--symbol-first]\n";
+        return 2;
+    }
+    std::filesystem::path diagnostic_input;
+    try {
+        std::vector<std::filesystem::path> inputs;
+        std::filesystem::path requested_output;
+        std::vector<std::filesystem::path> libraries;
+        bool library_mode{};
+        bool emit_assembly{};
+        using Priority = axiom::ImportPriority;
+        auto priority = Priority::default_order;
+        const auto set_priority = [&](Priority selected) {
+            if (priority != Priority::default_order && priority != selected)
+                throw axiom::SourceError("import priority options are mutually exclusive");
+            priority = selected;
+        };
+        libraries.push_back(
+            (std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path() / "std")
+                .lexically_normal());
+        for (int index = 1; index < argc; ++index) {
+            std::string argument = argv[index];
+            if (argument == "--library")
+                library_mode = true;
+            else if (argument == "--source-first")
+                set_priority(Priority::source);
+            else if (argument == "--header-first")
+                set_priority(Priority::header);
+            else if (argument == "--cheader-first")
+                set_priority(Priority::c_header);
+            else if (argument == "--symbol-first")
+                set_priority(Priority::symbol);
+            else if (argument == "/asm" || argument == "--asm")
+                emit_assembly = true;
+            else if (argument == "-o") {
+                if (++index >= argc)
+                    throw axiom::SourceError("-o requires a path");
+                requested_output = argv[index];
+            } else if (argument == "-I" || argument == "--library-path") {
+                if (++index >= argc)
+                    throw axiom::SourceError(argument + " requires a directory");
+                libraries.emplace_back(argv[index]);
+            } else
+                inputs.emplace_back(argument);
+        }
+        if (inputs.empty())
+            throw axiom::SourceError("missing input source file");
+        for (const auto &input : inputs)
+            if (input.extension() != ".ax")
+                throw axiom::SourceError("Axiom source files must use the .ax extension: " +
+                                         input.string());
+        std::filesystem::path source = inputs.front(), output = requested_output;
+        if (inputs.size() > 1) {
+            std::filesystem::path combined;
+            if (output.empty()) {
+                combined = "output.ax";
+                output = "output.axbin";
+            } else if (output.extension() == ".ax") {
+                combined = output;
+                output.replace_extension(".axbin");
+            } else if (output.extension() == ".axbin") {
+                combined = output;
+                combined.replace_extension(".ax");
+            } else if (output.extension().empty()) {
+                combined = output;
+                combined.replace_extension(".ax");
+                output.replace_extension(".axbin");
+            } else
+                throw axiom::SourceError(
+                    "multi-source -o must name a base, .ax source, or .axbin output");
+            std::unordered_set<std::string> linked_names;
+            for (const auto &input : inputs)
+                linked_names.insert(input.stem().string());
+            std::ostringstream merged;
+            for (std::size_t index = 0; index < inputs.size(); ++index) {
+                if (index)
+                    merged << "\n// ---- linked source: " << inputs[index].filename().string()
+                           << " ----\n";
+                merged << neutralize_linked_imports(read_source(inputs[index]), linked_names)
+                       << '\n';
+            }
+            write_source(combined, merged.str());
+            source = combined;
+            std::cout << "generated combined source " << combined.string() << '\n';
+        } else {
+            if (output.empty())
+                output = source, output.replace_extension(".axbin");
+            if (output.extension() != ".axbin")
+                throw axiom::SourceError("Axiom bytecode output must use the .axbin extension");
+        }
+        diagnostic_input = source;
+        const auto write_assembly = [&](const axiom::bytecode::Program &program) {
+            if (!emit_assembly)
+                return;
+            auto assembly = output;
+            assembly.replace_extension(".axasm");
+            write_source(assembly, axiom::bytecode::format_assembly(program));
+            std::cout << "generated bytecode assembly " << assembly.string() << '\n';
+        };
+        std::vector<axiom::SourceWarning> warnings;
+        if (library_mode) {
+            auto artifacts = axiom::compile_library_file(source, libraries, &warnings, priority);
+            axiom::bytecode::write_file(artifacts.program, output);
+            axiom::write_debug_file(artifacts.program, output);
+            write_assembly(artifacts.program);
+            auto symbol_path = output;
+            symbol_path.replace_extension(".symbol");
+            std::ofstream symbols(symbol_path, std::ios::binary | std::ios::trunc);
+            if (!symbols)
+                throw axiom::SourceError("cannot write symbol file: " + symbol_path.string());
+            symbols << artifacts.symbols;
+            if (!symbols)
+                throw axiom::SourceError("cannot finish symbol file: " + symbol_path.string());
+            std::cout << "generated " << output.string() << " and " << symbol_path.string() << '\n';
+        } else {
+            auto program = axiom::compile_file(source, libraries, &warnings, priority);
+            axiom::bytecode::write_file(program, output);
+            axiom::write_debug_file(program, output);
+            write_assembly(program);
+            std::cout << "generated " << output.string() << '\n';
+        }
+        for (const auto &warning : warnings) {
+            const auto path = warning.path.empty() ? source : std::filesystem::path(warning.path);
+            std::cerr << axiom::format_source_warning(read_source(path), warning, path.string())
+                      << '\n';
+        }
+        return 0;
+    } catch (const axiom::SourceError &e) {
+        if (e.has_location() && !diagnostic_input.empty()) {
+            auto text = read_source(diagnostic_input);
+            std::cerr << axiom::format_source_diagnostic(text, e, diagnostic_input.string())
+                      << '\n';
+        } else
+            std::cerr << "compile error: " << e.what() << '\n';
+        return 1;
+    } catch (const std::exception &e) {
+        std::cerr << "compile error: " << e.what() << '\n';
+        return 1;
+    }
+}

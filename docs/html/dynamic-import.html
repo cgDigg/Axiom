@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>动态导入与显式签名 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="标准库与 C++ 包装" href="standard-library.html" />
+    <link rel="prev" title="创建和使用库" href="libraries.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>动态导入与显式签名<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本章按“声明签名、选择库、运行时加载”解释延迟导入。编译成功只说明声明与调用匹配，不能据此保证运行机器上存在对应库。</p>
+<p><code class="docutils literal notranslate"><span class="pre">dimport</span></code> 声明调用接口，编译器不查找库文件，也不读取其源码、头文件、AXBIN 或符号表。
+<code class="docutils literal notranslate"><span class="pre">import(path)</span></code> 和 <code class="docutils literal notranslate"><span class="pre">import(path,</span> <span class="pre">alias)</span></code> 是运行时函数，执行到调用时才加载库。
+普通 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">name;</span></code> 仍按原有方式在编译时导入声明。</p>
+<section id="axi">
+<h2>AXI 声明文件<a class="headerlink" href="#axi" title="Link to this heading">¶</a></h2>
+<p>没有源码时，可以把显式接口单独放在 <code class="docutils literal notranslate"><span class="pre">math.axi</span></code> 中：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func add:int(a:int, b:int);
+</pre></div>
+</div>
+<p>使用方 main.ax：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from local import math;
+func main:int() {
+    return add(20, 22);
+}
+</pre></div>
+</div>
+<p>编译器只读取 math.axi 检查函数调用，不读取或检查 math.axbin、math.symbol、
+DLL 或共享库是否存在。接口中的函数是自由函数，也可以用 <code class="docutils literal notranslate"><span class="pre">lib_math$add</span></code> 指定调用来源。
+函数声明必须以分号结束，不能包含函数体；参数和返回类型沿用下文的 dimport 标量限制。
+AXI 只写函数签名，不写 export、class、全局变量、导入语句或泛型实现。</p>
+<p>默认运行时库名是 math.axbin；首次调用才加载，并需要其公开 .symbol 导出表。
+也可以在调用前执行 <code class="docutils literal notranslate"><span class="pre">import(运行时路径,</span> <span class="pre">&quot;math&quot;)</span></code>，改为加载其他 AXBIN 或原生动态库。
+原生 AOT 的默认库格式限制与下文一致，加载原生库时应显式提供 DLL/so/dylib 路径。</p>
+<p>声明文件遵循 import、from local import、from std import 和 -I 的原有搜索目录。
+同名 .ax 源文件存在时不读取 .axi，继续原有源码/符号导入流程；直接提供 .ax 源码
+无需制作 AXI。明确使用 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span> <span class="pre">math;</span></code> 会直接链接 math.ax，也不会读取 AXI。
+这样可以在交付源码与仅交付接口之间切换，保持 add(...) 的调用写法一致。
+同一个 AXI 文件重复导入不会重复声明，格式错误会显示该 .axi 文件及对应代码位置。
+std 目录中的 .axi 文件随 CMake 和 Make 安装流程一起打包；声明文件不作为可执行源文件编译。</p>
+</section>
+<section id="id2">
+<h2>声明接口<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>dimport plugin {
+    func add:int(a:int, b:int);
+    func label:str(a:int);
+}
+
+func main:int() {
+    return plugin::add(20, 22);
+}
+</pre></div>
+</div>
+<p>这里 <code class="docutils literal notranslate"><span class="pre">plugin</span></code> 是接口别名，也是默认库名。未指定路径时默认尝试 <code class="docutils literal notranslate"><span class="pre">plugin.axbin</span></code>。
+库缺失不影响编译或创建运行实例；首次真正调用 <code class="docutils literal notranslate"><span class="pre">plugin::add</span></code> 时才自动加载。
+未使用的声明不会加载库，也不会执行库代码。</p>
+<p>可以在声明时给出固定路径：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>dimport plugin = "plugins/math.axbin" {
+    func add:int(a:int, b:int);
+}
+
+dimport native = "math.dll" {
+    func add:int(a:int, b:int);
+}
+</pre></div>
+</div>
+<p>别名必须是标识符。等号后的路径必须是编译期字符串字面量，不能为空或包含 NUL、竖线。
+路径最多 512 字节，随字节码保存；相对路径在运行时解析，不是相对于编译器工作目录固定下来。
+无接口成员的 <code class="docutils literal notranslate"><span class="pre">dimport</span> <span class="pre">plugin;</span></code> 也合法，但不会自动得知任何函数签名。</p>
+<p>接口只允许以分号结束的函数声明，不能写函数体、泛型、inline、const、self、init 或操作符。
+参数支持 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>，最多四个；返回值还允许 <code class="docutils literal notranslate"><span class="pre">void</span></code>。
+本版使用这组统一的标量 ABI，不跨动态库接口传递类对象、List、handle 或 fhandle。
+参数数量、参数类型和重载选择仍在编译时检查；声明同名重载时按完整签名选择。</p>
+</section>
+<section id="id3">
+<h2>运行时决定路径<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import os;
+
+dimport plugin {
+    func add:int(a:int, b:int);
+}
+
+func main:int() {
+    value arguments:List&lt;str&gt; = os::argv();
+    import(arguments[0], "plugin");
+    return plugin::add(20, 22);
+}
+</pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">axiomc main.ax -o main.axbin</span>
+<span class="go">axiom main.axbin plugins/math.axbin</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">import</span></code> 返回 <code class="docutils literal notranslate"><span class="pre">void</span></code>。它的路径参数是 <code class="docutils literal notranslate"><span class="pre">str</span></code>，可以来自形参、变量、文件或程序参数，
+编译时不需要知道值。第二个 <code class="docutils literal notranslate"><span class="pre">str</span></code> 参数将实际文件绑定到声明中的别名。
+在本例中，接口默认名虽然是 plugin.axbin，实际加载文件可以是 math.axbin。
+第一次调用前执行 <code class="docutils literal notranslate"><span class="pre">import</span></code> 就能覆盖默认文件选择。</p>
+<p>只传路径时从文件名推断别名：math.axbin、math.dll 对应 math；libmath.so、
+libmath.dylib 对应 math。需要无歧义绑定时使用两个参数。
+同一别名重复加载同一个规范化路径是无操作；重新绑定到其他文件会报错。
+不提供卸载接口，函数执行期间不会因别名重绑而失去指向的库。
+VM 中的别名由同一运行实例及其动态依赖共享；原生 AOT 中由同一运行线程共享。</p>
+<p>VM 从主字节码所在目录及 SDK 库搜索目录查找相对路径。
+原生 AOT 先检查工作目录，再检查可执行文件所在目录及其 std 子目录。
+需要明确定位时传入绝对路径。
+普通 import 的编译期 <code class="docutils literal notranslate"><span class="pre">-I</span></code> 搜索路径不会自动变成运行时搜索路径。</p>
+</section>
+<section id="id4">
+<h2>库文件与错误<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>VM 和混合 JIT 支持 AXBIN、DLL、so、dylib。
+AXBIN 库使用 <code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">library.ax</span> <span class="pre">--library</span></code> 生成，并部署同名 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 导出表：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>export;
+func add:public int(a:int, b:int) {
+    return a + b;
+}
+</pre></div>
+</div>
+<p>加载器仅允许通过接口调用导出表中公开的自由函数，按参数和返回值的完整符号匹配。
+私有函数不因动态加载而变成公开函数。
+缺少文件、损坏的字节码、缺少导出表、没有匹配的公开签名，均在运行时报告错误。
+声明返回 int 而库只导出 float 版本时，也属于签名不匹配。
+AXBIN 库内部的普通依赖在加载时解析；动态依赖仍保持延迟加载。</p>
+<p>原生动态库必须导出 Axiom 简记符号，例如 <code class="docutils literal notranslate"><span class="pre">add(int,int):int</span></code> 对应 <code class="docutils literal notranslate"><span class="pre">_Faddiii</span></code>。
+<code class="docutils literal notranslate"><span class="pre">int</span></code> 对应有符号 64 位整数，float 对应 double，byte 对应 8 位无符号整数，
+bool 对应 C++ bool，str 对应以 NUL 结束的 const char*，void 无返回值。
+str 返回值会复制到 Axiom 值中，最多 512 字节；原生库需保证该指针在返回时有效。
+原生导出符号必须与真实 C ABI 一致；动态加载器无法从机器码证明 C 函数签名正确。
+原生扩展是受信任的宿主代码，不能当作字节码沙盒使用。</p>
+</section>
+<section id="aot-jit">
+<h2>原生 AOT 与 JIT<a class="headerlink" href="#aot-jit" title="Link to this heading">¶</a></h2>
+<p>原生 AOT 及 <code class="docutils literal notranslate"><span class="pre">--cpp-allow</span></code> 使用 AxiomStd 的动态加载桥接，实际执行原生函数调用，
+不嵌入 AXBIN 或 VM。部署时需要配套版本的 AxiomStd 动态库。
+AOT 的 import() 只接受 DLL/so/dylib；要动态使用 Axiom 写的库，先将其 AOT 编译为原生库。
+MSVC 的 C++ AOT 库同时导出完整简记符号及兼容的 axiom_export_N 入口。
+跨两种运行方式的动态接口应使用上述标量 C ABI；本版 Axiom AOT 的原生导出直接兼容
+int、float、bool、byte、void，str 接口需由 C/C++ 包装为上述 const char* ABI。</p>
+<p>混合 JIT 在动态调用处使用 VM 桥接，外围受支持的热点区域仍可 JIT。
+<code class="docutils literal notranslate"><span class="pre">--just-jit</span></code> 不会为动态加载绕过其禁止 VM 回退的规则。
+import() 是运行时外部操作，不能出现在必须编译期求值的 const 函数中；inline 展开后
+仍在运行时执行它，不会在编译时加载库。
+原生 AOT 加载错误沿用原生标准库的错误退出路径；不会跨汇编帧抛出宿主 C++ 异常。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">动态导入与显式签名</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#axi">AXI 声明文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">声明接口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">运行时决定路径</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">库文件与错误</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot-jit">原生 AOT 与 JIT</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="libraries.html" title="previous chapter">创建和使用库</a></li>
+      <li>Next: <a href="standard-library.html" title="next chapter">标准库与 C++ 包装</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/dynamic-import.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

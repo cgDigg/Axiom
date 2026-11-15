@@ -1,0 +1,4 @@
+func main:int() {
+    value broken:flaot;
+    return 0;
+}

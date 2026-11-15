@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>独立 Make 构建与安装 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="运行时源码与分阶段构建" href="runtime-build.html" />
+    <link rel="prev" title="AxiomCore 动态链接库" href="dynamic-library.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="make">
+<h1>独立 Make 构建与安装<a class="headerlink" href="#make" title="Link to this heading">¶</a></h1>
+<p>本章说明如何选择构建后端、并行数和安装位置。排查时保留失败阶段日志，先确认原生编译完成，再验证标准库编译与安装。</p>
+<p>总构建现在默认优先使用 CMake/CTest；1.15.0 新增的独立 Make 构建仍可使用，
+其 SDK、标准库、测试与安装不依赖 CMake/CTest。
+<code class="docutils literal notranslate"><span class="pre">src/Makefile</span></code> 是手写 GNU Make 规则，不再是含固定 WSL 路径的生成文件。
+Windows 使用 <code class="docutils literal notranslate"><span class="pre">src/Makefile.msvc</span></code>，由 NMake 直接调用 MSVC、LIB、LINK、MASM、RC。
+两种语法分别维护入口，共用 <code class="docutils literal notranslate"><span class="pre">tools/make/targets.mk</span></code> 的目标和源码清单。
+不是通过 make 再转调 CMake。</p>
+<section id="id1">
+<h2>构建依赖<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>默认后端需要 CMake 3.22.1 或更新版本及配套的 CTest；Windows 的 Visual Studio
+生成器会使用 MSBuild。以下编译器依赖也适用于独立 Make 后端。</p>
+<p>Linux/macOS 需要 GNU Make、Bash 4.4+、C++20 编译器、C 编译器、ar、as 和 ld。
+Linux 已验证 GCC 11 与 GNU Make；macOS 提供 dylib、install_name、loader_path 规则，
+但本机没有执行 macOS 实机回归。可通过 <code class="docutils literal notranslate"><span class="pre">MAKE=gmake</span></code> 选择 GNU Make，
+<code class="docutils literal notranslate"><span class="pre">CC</span></code>、<code class="docutils literal notranslate"><span class="pre">CXX</span></code>、<code class="docutils literal notranslate"><span class="pre">AR</span></code> 和 <code class="docutils literal notranslate"><span class="pre">AS</span></code> 选择工具，默认使用系统工具。
+不支持 BSD Make 直接解析 GNU Makefile；macOS 如有需要应安装 GNU Make 和新版 Bash。</p>
+<p>Windows 需要 PowerShell 7、x64 MSVC C++20 和 Windows SDK，包含 nmake、lib、link、ml64、rc。
+推荐使用 x64 开发者终端；总脚本也可通过 vswhere 初始化安装好的开发环境。
+独立 NMake 后端不需要 Ninja、MSBuild 或 CMake。NMake 不使用 GNU 的 -j，
+而通过 MSVC /MP 按源文件并行编译核心与 AsmJit。
+编译器和 SDK 属于开发依赖，运行安装后的 Axiom SDK 不需要这些工具。</p>
+<p>独立 Make 后端的源目录和缓存目录不能带空白字符；会明确报错，不会生成错误路径。
+安装目标目录和单独标准库输出目录可以带空格。
+安装包依赖的 x64 系统运行库与原有构建一致；发布版本使用 Release。</p>
+</section>
+<section id="id2">
+<h2>推荐的一键入口<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-debug</span> <span class="n">-Jobs</span> <span class="n">4</span>
+<span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="n">-j</span> <span class="n">8</span>
+<span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-config</span> <span class="n">Release</span> <span class="n">-Check</span>
+<span class="nv">$env:AXIOM_BUILD_SYSTEM</span> <span class="p">=</span> <span class="s1">'make'</span>
+<span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="n">-j</span> <span class="n">8</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>build.sh<span class="w"> </span><span class="m">4</span><span class="w"> </span>--debug
+bash<span class="w"> </span>build.sh<span class="w"> </span>-j<span class="w"> </span><span class="m">8</span><span class="w"> </span>--release
+bash<span class="w"> </span>build.sh<span class="w"> </span>-j8<span class="w"> </span>--release
+bash<span class="w"> </span>build.sh<span class="w"> </span>--config<span class="w"> </span>Release<span class="w"> </span>--check
+<span class="nv">AXIOM_BUILD_SYSTEM</span><span class="o">=</span>make<span class="w"> </span><span class="nv">MAKE</span><span class="o">=</span>gmake<span class="w"> </span><span class="nv">CXX</span><span class="o">=</span>clang++<span class="w"> </span>bash<span class="w"> </span>build.sh<span class="w"> </span><span class="m">4</span><span class="w"> </span>--release
+</pre></div>
+</div>
+<p>根目录和 src 下的入口等价。保留 --debug、--release、--config 及正整数并发数，
+冲突或非法参数会失败。<code class="docutils literal notranslate"><span class="pre">-Check</span></code>/<code class="docutils literal notranslate"><span class="pre">--check</span></code> 只检查环境，不编译和安装。</p>
+<p>需要只编译和安装时，使用 <code class="docutils literal notranslate"><span class="pre">pwsh</span> <span class="pre">-File</span> <span class="pre">build.ps1</span> <span class="pre">--release</span> <span class="pre">--notest</span></code> 或
+<code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--notest</span></code>。CMake、GNU Make 与 NMake 都会跳过测试执行，
+仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给
+<code class="docutils literal notranslate"><span class="pre">install</span></code> 目标传入 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code>。</p>
+</section>
+<section id="id3">
+<h2>构建帮助与打包选项<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">--help</span></code> 显示构建用法并退出。构建成功后默认清理缓存；
+加上 <code class="docutils literal notranslate"><span class="pre">--save-cache</span></code> 可保留所选配置及 Release 的引导缓存。
+<code class="docutils literal notranslate"><span class="pre">--add-docs</span></code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
+<code class="docutils literal notranslate"><span class="pre">dist/docs</span></code>。PowerShell 和 Bash 均支持这三个选项。</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-save-cache</span> <span class="p">-</span><span class="n">-add-docs</span>
+</pre></div>
+</div>
+</section>
+<section id="windows-wix">
+<h2>Windows WiX 安装包<a class="headerlink" href="#windows-wix" title="Link to this heading">¶</a></h2>
+<p>Windows 上可使用 <code class="docutils literal notranslate"><span class="pre">--build-wix``（或</span> <span class="pre">``build_wix</span></code>）构建 MSI。
+先正常构建并安装 SDK，再从 <code class="docutils literal notranslate"><span class="pre">src</span></code> 目录调用 Python 生成 WiX 源文件，
+然后调用 WiX Toolset v3 的 <code class="docutils literal notranslate"><span class="pre">candle.exe</span></code> 和 <code class="docutils literal notranslate"><span class="pre">light.exe</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-build-wix</span>
+<span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-wix-update</span>
+</pre></div>
+</div>
+<p>产物位于 <code class="docutils literal notranslate"><span class="pre">src/dist/wix</span></code>，包括 <code class="docutils literal notranslate"><span class="pre">axiom.wxs</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom.wixobj</span></code> 和
+<code class="docutils literal notranslate"><span class="pre">axiom.msi</span></code>。链接使用 <code class="docutils literal notranslate"><span class="pre">WixUIExtension</span></code> 和 <code class="docutils literal notranslate"><span class="pre">zh-cn</span></code>。
+<code class="docutils literal notranslate"><span class="pre">--wix-update``（或</span> <span class="pre">``wix_update</span></code>）另外向生成器传入 <code class="docutils literal notranslate"><span class="pre">--update</span></code>，
+递增 <code class="docutils literal notranslate"><span class="pre">src/build.json</span></code> 的安装包版本并轮换 ProductCode。若生成、汇编或
+链接失败，脚本恢复构建前的配置。MSI 的文件清单由 <code class="docutils literal notranslate"><span class="pre">src/build.json</span></code> 控制。
+WiX 选项在非 Windows 环境中会在构建前报错。</p>
+</section>
+<section id="windows">
+<h2>Windows 调试符号<a class="headerlink" href="#windows" title="Link to this heading">¶</a></h2>
+<p>用 MSVC 构建 SDK 时，可在 Debug 或 Release 加上 <code class="docutils literal notranslate"><span class="pre">--with-pdb</span></code>：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-with-pdb</span> <span class="n">-j</span> <span class="n">8</span>
+</pre></div>
+</div>
+<p>CMake 和 NMake 会把工具及 DLL 的链接器 PDB 安装在对应二进制旁边，
+例如 <code class="docutils literal notranslate"><span class="pre">src/dist/bin/axiom.pdb</span></code> 和 <code class="docutils literal notranslate"><span class="pre">src/dist/bin/AxiomCore.pdb</span></code>。
+Release 仍使用 Release 优化。直接使用 CMake 时传入
+<code class="docutils literal notranslate"><span class="pre">-DAXIOM_WITH_PDB=ON</span></code>，直接使用 NMake 时传入 <code class="docutils literal notranslate"><span class="pre">WITH_PDB=1</span></code>。
+Windows 上的 Git Bash 可以通过 <code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--with-pdb</span></code> 调用
+PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
+</section>
+<section id="id4">
+<h2>并行数与构建后端<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>PowerShell 的 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code> 是 <code class="docutils literal notranslate"><span class="pre">-Jobs</span> <span class="pre">8</span></code> 的别名；Bash 支持 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code>、<code class="docutils literal notranslate"><span class="pre">-j8</span></code>，
+并保留原有位置数字写法。并行数必须是正整数。
+默认是 Debug；<code class="docutils literal notranslate"><span class="pre">AXIOM_BUILD_JOBS</span></code> 可设置默认并发数。
+也兼容旧的 CMAKE_BUILD_PARALLEL_LEVEL 环境变量名。</p>
+<p>AXIOM_BUILD_SYSTEM 默认为 auto：发现 cmake 时使用 CMake 和 CTest，
+没有 cmake 时回退 GNU Make/NMake。设为 cmake 或 make 可以显式指定后端。
+配置、编译或测试失败时，脚本会停止。启用测试时需要 CTest。
+CMake 编译使用 --parallel 传递并行数；Make 后端保留 -j 和 MSVC /MP。
+CMake 缓存单独存放在 src/build-cmake/Debug 或 Release，成功后清理，
+并与 Bash/PowerShell 共用目录锁；拒绝把符号链接或目录联接当作缓存。
+若进程被强制终止而遗留 src/.build-cmake.lockdir，确认没有构建运行后再移除该锁目录。</p>
+<p>Debug 直接使用 C++ 运行时。Release 先构建独立 C++ 引导编译器和 AOT，
+再编译 crc32、numeric、text、classify 为真实 primitives.obj/o，
+最后构建链接该 object 的完整 SDK。默认仍按已有性能策略使用较快的 C++/CRC 查表，
+不会因为更换构建系统而强制切换慢的细粒度实验内核。
+原生 SDK、工具和测试程序全部完成后才编译 Axiom 标准库。
+测试失败不安装到目标 dist；成功后安装到 src/dist，并清理本轮配置及引导缓存。
+失败缓存保留便于诊断；不要删除其他任务正在使用的目录。</p>
+</section>
+<section id="id5">
+<h2>直接使用 make<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span>-j4<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>all
+make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span><span class="nb">test</span>
+make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>install<span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span>/path/to/sdk
+make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>clean
+</pre></div>
+</div>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cd src
+nmake /f Makefile.msvc MODE=Release JOBS=4 all
+nmake /f Makefile.msvc MODE=Release test
+nmake /f Makefile.msvc MODE=Release install PREFIX=D:\AxiomSDK
+nmake /f Makefile.msvc MODE=Release clean
+</pre></div>
+</div>
+<p>all 编译 SDK 和标准库；test 在 all 完成后执行回归；install 先测试再复制。
+native 只构建原生目标，stdlib 等待 native 完成；runtime-object 构建引导工具及 Axiom object。
+GNU 缓存位于 src/build-make/模式，NMake 位于 src/build-nmake/模式。
+GNU Make 有对象级头文件依赖；NMake 核心与 AsmJit 按批次编译，并跟踪头文件和配置。
+不要同时在同一缓存中运行多个构建。调整编译器或自定义编译参数后先 clean。</p>
+<p>直接 all 默认编译所选优化级别的 C++ 运行时；要完整执行 Release 自举流程，
+推荐使用一键 --release。手工流水线可以先用 RUNTIME_REWRITE=0 和
+BUILD=build-make/bootstrap 或 build-nmake/bootstrap 执行 runtime-object，
+再以 RUNTIME_REWRITE=1、RUNTIME_OBJECT=生成的绝对路径构建最终目标。
+Make 变量不是 CMake 的 -D 选项，不能混用。</p>
+</section>
+<section id="id6">
+<h2>安装内容与验证<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>安装包含六个主工具、tools 下的汇编/链接占位工具、AxiomCore 和 AxiomStd 动态库、
+开发用静态/导入库、公开 C/C++ 头文件、实体标准库头文件及 Axiom 源码、AXBIN、symbol、axdb。
+Windows 八个工具仍嵌入 SICON.ico；Linux 使用 SONAME 和相对 ORIGIN 运行路径，
+复制或移动 SDK 后不依赖原来的构建目录。不会把测试程序装入正式 bin。</p>
+<p>Make 回归覆盖原来的原生语言、字节码、JIT、AOT、C ABI 和标准库可运行测试组，
+并使用真实编译器验证 C++ AOT、动态库导出和隔离安装包。
+依赖缺失源码的 practical 测试及原先未注册的测试保持未注册，不伪造通过。
+原有 .cmake 驱动的测试保留给 CMake 兼容工程；新 Make 的对应安装、C++ AOT、
+标准库和命令行检查由独立 Bash/PowerShell 驱动，不运行 cmake -P。</p>
+<p>完整的不依赖验证入口会把 cmake 和 ctest 替换为一调用就失败的测试程序：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">tools</span><span class="p">/</span><span class="n">make</span><span class="p">/</span><span class="n">verify</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Mode</span> <span class="n">Release</span> <span class="n">-Jobs</span> <span class="n">4</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>tools/make/verify.sh<span class="w"> </span>Release<span class="w"> </span><span class="m">4</span>
+</pre></div>
+</div>
+<p>它们把产物安装到隔离目录，删除构建缓存后再用安装后的编译器和 AOT 生成并运行原生程序，
+验证没有隐含依赖。本次已在 Windows 和 Linux 验证 Debug/Release 流水线。</p>
+</section>
+<section id="cmake">
+<h2>CMake 默认入口<a class="headerlink" href="#cmake" title="Link to this heading">¶</a></h2>
+<p>原 CMakeLists.txt、cmake 模块和 CTest 注册用于默认构建，也支持直接运行
+cmake -S src -B 路径等命令。标准库继续在全部原生目标完成后编译，测试通过后才安装。
+tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不迁移、不删除，也不复用为新缓存。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">独立 Make 构建与安装</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">构建依赖</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">推荐的一键入口</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">构建帮助与打包选项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows-wix">Windows WiX 安装包</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#windows">Windows 调试符号</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">并行数与构建后端</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">直接使用 make</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">安装内容与验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cmake">CMake 默认入口</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="dynamic-library.html" title="previous chapter">AxiomCore 动态链接库</a></li>
+      <li>Next: <a href="runtime-build.html" title="next chapter">运行时源码与分阶段构建</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/make-build.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

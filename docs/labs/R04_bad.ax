@@ -1,0 +1,7 @@
+// R04 整数结果越界 — 错误版：预期失败。
+func next:int(value:int) {
+    return value+1;
+}
+func main:int() {
+    return next(4294967296);
+}

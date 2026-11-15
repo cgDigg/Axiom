@@ -1,0 +1,70 @@
+from std import core;
+
+func main:int() {
+    value left:std::Int = std::Int(20);
+    value right:std::Int = std::Int("22"s);
+    if left + right != 42; {
+        return 1;
+    }
+
+    value decimal:std::Float = std::Float(9);
+    if decimal.value() != 9.0; {
+        return 2;
+    }
+
+    value flag:std::Bool = std::Bool(1);
+    if flag.value() != true; {
+        return 3;
+    }
+
+    value octet:std::Byte = std::Byte(42);
+    if object::byte_int(octet.value()) != 42; {
+        return 4;
+    }
+
+    value raw:std::Str = std::Str("Ax"s);
+    if raw + std::Str("iom"s) != "Axiom"s; {
+        return 5;
+    }
+
+    value text:std::String = std::String("Axiom"s);
+    if text.size() != 5 or text[0] != std::String("A"s); {
+        return 10;
+    }
+
+    value values:std::List<int> = std::List<int>();
+    std::append(values, 40);
+    std::append(values, 2);
+    std::set(values, 0, 42);
+    std::erase(values, 1);
+    if std::length(values) != 1; {
+        return 6;
+    }
+
+    value output:std::File = std::File("axiom_std_entity_test.txt"s);
+    output.overwrite("ok"S);
+    if output.size() != 2 or output.read() != "ok"S; {
+        return 7;
+    }
+
+    value bytes:std::List<byte> = std::List<byte>();
+    bytes.new(40);
+    bytes.new(2);
+    output.boverwrite(bytes);
+    value stored:std::List<byte> = output.bread();
+    if object::byte_int(stored[0]) + object::byte_int(stored[1]) != 42; {
+        return 11;
+    }
+
+    if std::sqrt(81) != 9.0; {
+        return 8;
+    }
+
+    value system:str = std::platform();
+    value arguments:std::List<str> = std::argv();
+    if system == ""s or arguments.size() != 2; {
+        return 9;
+    }
+
+    return std::at(values, 0);
+}

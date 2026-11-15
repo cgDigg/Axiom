@@ -1,0 +1,15 @@
+import os;
+from local import axi_provider;
+func main:int() {
+    value arguments:List<str> = os::argv();
+    import(arguments[0], "axi_provider");
+    observe(1);
+    if half(4) != 2.0; { return 1; }
+    if label(42) != "value=42"; { return 2; }
+    value b:byte = 1;
+    if mix(38, 2.0, b, true) != 42; { return 3; }
+    if echo("argument text") != "argument text"; { return 4; }
+    if not truth(true); { return 5; }
+    if identity(b) != b; { return 6; }
+    return add(20, 22);
+}

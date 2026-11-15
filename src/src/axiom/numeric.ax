@@ -1,0 +1,35 @@
+export;
+
+func axiom_vm_min:public int(a:int, b:int) {
+    if b < a; { return b; }
+    return a;
+}
+
+func axiom_vm_max:public int(a:int, b:int) {
+    if a < b; { return b; }
+    return a;
+}
+
+// Host supplies a validated byte as an integer scalar.
+func axiom_vm_byte_not:public int(input:int) {
+    return input ^ 255;
+}
+
+func axiom_vm_byte_shift:public int(input:int, count:int, left:bool) {
+    if count >= 8; { return 0; }
+    if left; {
+        value shifted:int = input << count;
+        return shifted & 255;
+    }
+    return input >> count;
+}
+
+func axiom_vm_pow:public int(base:int, exponent:int) {
+    if exponent < 0; { return 0; }
+    value result:int = 1;
+    while exponent > 0; {
+        result *= base;
+        exponent--;
+    }
+    return result;
+}

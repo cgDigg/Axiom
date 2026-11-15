@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>条件与控制流</h2>
+<p>本章说明条件、分支、循环与空语句的执行顺序。先写出各条路径的返回值，再用实验 C03 检查初始化是否覆盖所有读取路径。</p>
+<p>条件必须得到 bool。分支决定执行路径，循环重复执行路径；每条路径仍需遵守初始化和返回值规则。</p>
+<h3>无操作语句 pass</h3>
+<p><code>pass;</code> 是空语句，可在函数、方法和任何语句块中占位：</p>
+<pre><code>func placeholder:void(){
+    pass;
+}
+func main:int(){
+    if true;{pass;}else{pass;}
+    pass;
+    return 0;
+}</code></pre>
+<p>必须带分号；不接受参数，不是表达式，也不能直接放在文件或类的声明区域。<br>
+pass 不读取或修改变量，不结束循环或函数，不等同于 break、continue 或 return。<br>
+只有 pass 的 void 函数正常返回；非 void 函数仍需要 return，pass 也不能初始化变量。<br>
+支持泛型、inline、const 和 compif；编译时移除，不为 pass 单独生成 NOP 或运行指令，<br>
+因此调试映射没有 pass 对应的独立指令。所在 if/while 的条件仍正常求值，<br>
+<code>while true;{pass;}</code> 仍是无限循环，不会自动休眠或让出线程。</p>
+<h3>运算规则</h3>
+<p>比较运算符包括 <code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&gt;</code>、<code>&lt;=</code> 和 <code>&gt;=</code>。<br>
+逻辑运算使用 <code>and</code>、<code>or</code> 和 <code>not</code>；内置 <code>and</code> 与 <code>or</code> 仍短路，但两者同级，<br>
+从左到右结合。算术强于位运算，位运算强于比较，比较强于 <code>not</code>，最后是 <code>and/or</code>。<code>!</code> 是单目位取反，不是逻辑 <code>not</code> 的别名。<br>
+<code>not a == b</code> 是 <code>not (a == b)</code>；<code>true or false and false</code> 为 false。<br>
+函数参数保留括号边界，完整优先级和兼容性见 <a href="operator-overloading.html">operator-overloading</a>。<br>
+<code>&amp;</code> <em><code>|</code> 已不再是逻辑别名，<code>&amp;</code></em> <code>|</code> <em><code>^</code></em> <code>&lt;&lt;</code> / <code>&gt;&gt;</code> 为同级的二元位运算。</p>
+<h3>条件分支</h3>
+<p>注意 <code>if</code> 和 <code>elif</code> 的条件后需要分号：</p>
+<pre><code>if score &gt;= 90; {
+    grade = 3;
+} elif score &gt;= 60; {
+    grade = 2;
+} else {
+    grade = 1;
+}</code></pre>
+<h3>循环</h3>
+<p><code>while</code> 在每次迭代前检查条件，<code>loop</code> 创建无限循环：</p>
+<pre><code>value index:int = 0;
+while index &lt; 10; {
+    index = index + 1;
+    if index == 5; {
+        continue;
+    }
+    if index == 8; {
+        break;
+    }
+}</code></pre>
+<p><code>break</code> 可结束最近的循环或 <code>switch</code>，<code>continue</code> 进入最近循环的下一次迭代。</p>
+<h3>选择语句</h3>
+<pre><code>switch(value) {
+    case 1 { return 10; }
+    case 2 { return 20; }
+    case default { return 0; }
+}</code></pre>
+<p>每个 <code>case</code> 的类型必须与 <code>switch</code> 值一致。</p>
+<p>值类型重载了 <code>==</code> 运算符时（例如标准 <code>string</code> 类），<code>case</code> 通过该运算符<br>
+比较，因此可以直接匹配 <code>"..."S</code> 文本内容：</p>
+<pre><code>func describe:string(name:string) {
+    switch(name) {
+        case "int"S { return "integer"S; }
+        case "str"S { return "text"S; }
+        case default { return "other"S; }
+    }
+    return ""S;
+}</code></pre>
+<p>没有 <code>==</code> 重载的类型按标量值比较。</p>
+<h3>自增、自减与复合赋值</h3>
+<p><code>++</code>、<code>--</code> 支持可写的 <code>int</code> 和 <code>float</code> 目标。前置形式返回更新后的值，<br>
+后置形式返回更新前的值；二者都可以作为表达式使用。</p>
+<pre><code>value count:int = 1;
+value old:int = count++;
+value current:int = ++count;
+count--;
+--count;</code></pre>
+<p><code>+=</code>、<code>-=</code>、<code>*=</code>、<code>/=</code>、<code>//=</code> 是复合赋值语句，要求结果类型与目标类型<br>
+一致。前四种使用对应二元运算的类型规则和已有重载（例如 <code>str += str</code> 使用拼接，<br>
+类的 <code>+=</code> 使用其 <code>+</code> 重载）。<code>/</code> 总是产生 <code>float</code>，所以 <code>int /= int</code><br>
+会报类型错误；需要整除时使用 <code>//=</code>。</p>
+<pre><code>count += 2;
+count -= 1;
+count *= 3;
+count //= 2;
+value fraction:float = 7.;
+fraction /= 2;</code></pre>
+<p><code>//=</code> 两侧必须为 <code>int</code>，结果向下取整，例如 <code>7 //= 2</code> 得到 <code>3</code>，<br>
+<code>-7 //= 2</code> 得到 <code>-4</code>。除零和整数越界会产生运行错误，失败时不写入目标。<br>
+<code>//=</code> 优先识别为运算符，其余 <code>//</code> 仍表示单行注释；独立的 <code>//</code> 并未成为<br>
+二元运算符。</p>
+<p>目标可以是局部变量、形参、可写成员、静态成员、数组或 <code>List</code> 元素以及允许写入<br>
+的 handle 解引用。接收者、下标只求值一次，然后读取旧值、计算右侧并写回。<br>
+const、全局 const、私有访问、handle 写权限、未初始化值的限制全部保留。<br>
+VM 和原生 AOT 均支持数值更新；类或字符串运算的 AOT 支持仍受现有原生后端限制。</p>
+</body>
+</html>

@@ -1,0 +1,5 @@
+// C11 内插花括号不完整 — 错误版：预期失败。
+func main:int() {
+    value text:str=$"answer=}";
+    return 0;
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>全局常量</h2>
+<p>本章说明模块级状态的初始化与只读规则。全局 const 与局部 const 都约束写入，但只有满足编译期求值条件的函数调用才能提前计算。</p>
+<h3>声明</h3>
+<p>模块顶层可以声明全局变量，但必须使用 <code>const</code> 并立即初始化：</p>
+<pre><code>const answer:int = 42;
+const names:str[2] = {"Axiom", "Lang"};
+
+func main:int() {
+    return answer;
+}</code></pre>
+<p>非 <code>const</code> 的全局变量和没有初始化器的全局常量都会在编译期被拒绝。全局常量<br>
+可以写在文件顶层，也可以声明在 <code>namespace</code> 内。</p>
+<h3>初始化规则</h3>
+<p>全局初始化器必须是自包含表达式，可以使用字面量、数组字面量、算术或字符串表达式，<br>
+也可以创建空的 <code>List&lt;T&gt;</code>。初始化器不能读取其他变量或调用函数。这使初始化顺序<br>
+保持明确，并保证 VM 与 AOT 后端行为一致。</p>
+<h3>只读规则</h3>
+<p>函数可以直接读取全局常量。如果局部、命名空间、当前文件或导入库中存在多个同名候选，<br>
+未限定的名称会产生二义性错误；使用 <code>local$</code>、<code>namespace$</code>、<code>static$</code> 或<br>
+<code>lib_库名$</code> 明确选择。完整规则见 <a href="caller-qualifiers.html">caller-qualifiers</a>。不能对全局常量执行：</p>
+<ul>
+<li>普通赋值；</li>
+<li><code>free</code>；</li>
+<li>数组或列表的下标赋值；</li>
+<li><code>List.new</code> 或 <code>List.delete</code>。</li>
+</ul>
+<pre><code>import cpp;
+
+const limit:int = 40 + 2;
+const empty:List&lt;int&gt; = List&lt;int&gt;();
+
+func main:int() {
+    return limit + empty.size();
+}</code></pre>
+</body>
+</html>

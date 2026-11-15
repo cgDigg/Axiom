@@ -1,0 +1,10 @@
+// C10 访问私有成员 — 错误版：预期失败。
+class Box {
+    value number:private int=42;
+    func init:public void() {
+    }
+}
+func main:int() {
+    value box:Box=Box();
+    return box.number;
+}

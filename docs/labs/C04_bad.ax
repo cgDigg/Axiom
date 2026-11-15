@@ -1,0 +1,6 @@
+// C04 修改只读变量 — 错误版：预期失败。
+func main:int() {
+    value answer:const int=40;
+    answer=42;
+    return answer;
+}

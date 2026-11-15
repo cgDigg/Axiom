@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>编辑器插件 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="值、类型与数组" href="values-and-types.html" />
+    <link rel="prev" title="源码实验：从错误到修复" href="source-labs.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>编辑器插件<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本章说明编辑器提示、实际编译检查和运行工具的职责。补全与高亮帮助书写；实际可用语法由正在调用的 SDK 决定。</p>
+<p>仓库的 <code class="docutils literal notranslate"><span class="pre">IDEP/</span></code> 提供 VS Code 与 Visual Studio 2022 x64 插件源码。
+两个插件共用 TextMate 高亮和 LSP 服务，识别 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件，
+打开或保存时调用 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 提供编译期语法、类型错误及警告。
+检查不会运行用户程序，临时编译产物在检查结束后删除。</p>
+<section id="id2">
+<h2>一键构建插件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">build.bat</span></code> 使用 Windows PowerShell 5.1，<code class="docutils literal notranslate"><span class="pre">build.ps1</span></code> 同时支持 PowerShell 7。
+构建和包校验均显式按 UTF-8 读取 JSON/XML 清单，避免中文别名因系统 ANSI 编码而损坏。
+旧脚本若在 <code class="docutils literal notranslate"><span class="pre">ConvertFrom-Json</span></code> 报错，应更新构建脚本及 <code class="docutils literal notranslate"><span class="pre">tests/</span></code> 后重试；
+已安装依赖时可以添加 <code class="docutils literal notranslate"><span class="pre">-SkipInstall</span></code>，不需要改写清单中的中文。</p>
+<p>Windows 下在仓库根目录执行 <code class="docutils literal notranslate"><span class="pre">.\IDEP\build.ps1</span></code> 或 <code class="docutils literal notranslate"><span class="pre">IDEP\build.bat</span></code>。
+默认检查工具、按锁文件安装 npm 依赖、运行编译/lint/自动测试、构建两个 VSIX 并验证包内容。
+产物统一放在 <code class="docutils literal notranslate"><span class="pre">IDEP/dist/</span></code>，版本读取插件清单；失败时停止，验证通过前不覆盖旧包，最后清理构建缓存。</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Target</span> <span class="n">VSCode</span>
+<span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Target</span> <span class="n">VisualStudio</span>
+<span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Target</span> <span class="n">VSCode</span> <span class="n">-SkipInstall</span>
+<span class="p">.\</span><span class="n">IDEP</span><span class="p">\</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-CompilerPath</span> <span class="s1">'D:\Axiom\axiomc.exe'</span> <span class="n">-OutputDirectory</span> <span class="s1">'D:\packages'</span>
+</pre></div>
+</div>
+<p>需要 Node.js 22、Axiom SDK；构建 Visual Studio 插件还需要 MSBuild、扩展开发工具和
+.NET Framework 4.7.2 targeting pack。首次安装需要 npm/NuGet 网络连接。
+MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code class="docutils literal notranslate"><span class="pre">-MSBuildPath</span></code> 指定。
+编译器默认使用 <code class="docutils literal notranslate"><span class="pre">AXIOM_COMPILER</span></code> 或 PATH 中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>。
+<code class="docutils literal notranslate"><span class="pre">-SkipInstall</span></code> 只跳过 npm 安装；NuGet 仍会还原。
+扩展宿主测试通过 <code class="docutils literal notranslate"><span class="pre">npm</span> <span class="pre">run</span> <span class="pre">test:ide</span></code> 单独运行。
+并发构建由 <code class="docutils literal notranslate"><span class="pre">.build.lock</span></code> 阻止；强制终止后须确认构建已停止，才可删除遗留锁和临时目录。</p>
+</section>
+<section id="id3">
+<h2>代码补全建议（0.1.8）<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>VS Code 与 Visual Studio 共用 LSP <code class="docutils literal notranslate"><span class="pre">textDocument/completion</span></code>，支持 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> / <code class="docutils literal notranslate"><span class="pre">.axi</span></code>。
+输入标识符会得到按前缀筛选的建议，也可按 <code class="docutils literal notranslate"><span class="pre">Ctrl+Space</span></code> 手动调用（可自定义快捷键）。
+输入 <code class="docutils literal notranslate"><span class="pre">.</span></code>、<code class="docutils literal notranslate"><span class="pre">::</span></code>、<code class="docutils literal notranslate"><span class="pre">$</span></code> 或 <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> 会触发成员、限定名称或注解建议。
+建议包括关键字、类型、语言值、五种注解，以及当前未保存文档的变量、参数、函数、
+类、枚举、命名空间和导入库名；函数附声明签名。
+支持 <code class="docutils literal notranslate"><span class="pre">self.</span></code>、已声明类型的对象成员、命名空间与当前文档 <code class="docutils literal notranslate"><span class="pre">dimport</span></code> 接口成员，
+显式 private/protected 成员不会在外部对象建议中列出。
+可空变量提供只读 <code class="docutils literal notranslate"><span class="pre">value</span></code> / <code class="docutils literal notranslate"><span class="pre">has_value</span></code> 属性说明，AXI 的基础列表仅含 func 与标量类型。</p>
+<p>接受建议会替换当前完整标识符。字符串和注释不提供语言建议，离开的局部块及其他函数的变量不会进入列表。
+补全无需编译器；保存时语义诊断仍由真实编译器提供。
+当前实现只索引当前文档，不读取导入文件或标准库导出，不解析继承、复杂接收者及完整泛型/重载语义；
+auto 只识别直接构造函数形式的对象类型。复杂代码以编译结果为准。
+VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
+</section>
+<section id="vs-code">
+<h2>VS Code<a class="headerlink" href="#vs-code" title="Link to this heading">¶</a></h2>
+<p>0.1.12 增加 <code class="docutils literal notranslate"><span class="pre">gc</span></code> 类型高亮和源码补全，例如在 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">item:g</span></code> 处可以选择 <code class="docutils literal notranslate"><span class="pre">gc</span></code>。
+符号表也按类型高亮。AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。</p>
+<p>0.1.11 同步 SDK 1.20 的前置 <code class="docutils literal notranslate"><span class="pre">const</span> <span class="pre">名称:类型</span></code> 声明和十六进制、八进制整数字面量。
+常量名独立高亮并进入对应作用域的补全，旧 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">名称:const</span> <span class="pre">类型</span></code> 仍可补全；
+VS Code 新增 <code class="docutils literal notranslate"><span class="pre">ax-const</span></code> 片段。<code class="docutils literal notranslate"><span class="pre">0x2A</span></code> 和 <code class="docutils literal notranslate"><span class="pre">0755</span></code> 使用不同数字作用域，
+<code class="docutils literal notranslate"><span class="pre">010.5</span></code> 仍是十进制浮点；非法数字不作为变量名建议。颜色取决于主题，诊断由 SDK 提供。
+新语法的检查和插件构建回归需要 SDK 1.20+，可用 <code class="docutils literal notranslate"><span class="pre">-CompilerPath</span></code> 指定编译器。</p>
+<p>0.1.10 同步当前教程的函数声明顺序：冒号后、参数表前的实际返回类型与
+public/static/inline/const 可以任意排列。例如
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:int</span> <span class="pre">const</span> <span class="pre">public</span> <span class="pre">inline</span> <span class="pre">static(number:int)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">number;</span> <span class="pre">}</span></code>
+与 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">digit:public</span> <span class="pre">static</span> <span class="pre">inline</span> <span class="pre">const</span> <span class="pre">int(number:int)</span> <span class="pre">{</span> <span class="pre">return</span> <span class="pre">number;</span> <span class="pre">}</span></code> 等价（示例分别使用）。
+插件在函数头建议尚未使用的修饰符，已有完整返回类型后不推荐第二种类型。
+public/private/override 不混用，static 不与 private/override 组合；AXI/dimport 仍仅建议标量类型。
+两端高亮、函数签名和参数补全通过五项全部 120 种排列回归；编译能力仍由实际 SDK 决定。</p>
+<p>0.1.9 增加字符串内插的编辑支持：<code class="docutils literal notranslate"><span class="pre">$&quot;xxx{表达式}xxx&quot;</span></code> 的文本按字符串高亮，
+<code class="docutils literal notranslate"><span class="pre">{...}</span></code> 内复用源代码高亮，并提供变量、函数及成员等当前文档建议。
+例如声明 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">result:int?=42;</span></code> 后，在 <code class="docutils literal notranslate"><span class="pre">$&quot;result={result.ha}&quot;</span></code> 中可补全 <code class="docutils literal notranslate"><span class="pre">has_value</span></code>。
+编辑规则识别反斜杠转义、<code class="docutils literal notranslate"><span class="pre">{{</span></code> / <code class="docutils literal notranslate"><span class="pre">}}</span></code> 字面括号、内层字符串与嵌套括号，
+也支持未完成的 <code class="docutils literal notranslate"><span class="pre">{表达式</span></code> 补全；文本、注释、普通或内层字符串保持无语言补全。
+插件提供高亮和补全；SDK 1.19.0 起提供内插解析、类型检查和执行，语义见 <a class="reference internal" href="string-interpolation.html"><span class="doc">字符串内插</span></a>。
+已有 SDK 仍可能在保存/编译时报错；着色或建议并不表示该语法可以编译。</p>
+<p>0.1.7 按 SDK 1.18 教程增加 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 后缀、<code class="docutils literal notranslate"><span class="pre">None</span></code> 和 <code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code> 高亮，
+并在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 的可空签名中识别 <code class="docutils literal notranslate"><span class="pre">?</span></code>。<code class="docutils literal notranslate"><span class="pre">result.value</span></code>、<code class="docutils literal notranslate"><span class="pre">result.has_value</span></code> 使用成员属性作用域，
+声明语句的 <code class="docutils literal notranslate"><span class="pre">value</span></code> 仍是关键字；字符串、注释和 <code class="docutils literal notranslate"><span class="pre">NoneCount</span></code> 等普通标识符保持原有分类。
+VS Code 新增 <code class="docutils literal notranslate"><span class="pre">ax-nullable</span></code> 可空结果函数和 <code class="docutils literal notranslate"><span class="pre">ax-null-check</span></code> 非空检查/读取片段。
+检查不会把变量从 <code class="docutils literal notranslate"><span class="pre">T?</span></code> 改成 <code class="docutils literal notranslate"><span class="pre">T</span></code>，向普通参数或返回值传值应显式使用只读的 <code class="docutils literal notranslate"><span class="pre">.value</span></code>。
+<code class="docutils literal notranslate"><span class="pre">None</span></code> 区分大小写，并与既有 <code class="docutils literal notranslate"><span class="pre">null</span></code> 操作符不同。
+可空语义检查和插件构建回归要求 SDK 1.18+，可通过 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 或构建脚本
+<code class="docutils literal notranslate"><span class="pre">-CompilerPath</span></code> 选择新编译器。AXI/dimport 动态 C ABI 仍禁止可空签名。</p>
+<p>0.1.6 补齐 <code class="docutils literal notranslate"><span class="pre">.axi``（Axiom接口声明文件</span> <span class="pre">/</span> <span class="pre">Axiom</span> <span class="pre">Interface</span> <span class="pre">Declaration）的文件类型、</span>
+<span class="pre">资源图标、签名高亮和打开/保存检查。AXI</span> <span class="pre">只含以分号结束的标量函数声明，</span>
+<span class="pre">没有</span> <span class="pre">``export</span></code>、函数体、类、全局变量或导入语句；参数最多四个，
+参数类型为 int/float/bool/byte/str，返回值还允许 void。
+插件通过临时 AXI 副本和库模式导入包装调用真实编译器，不加载库，不写项目产物，
+不受同名源码遮蔽；错误行列对应原文件。新检查和构建回归需要 SDK 1.17+，
+旧 SDK 会提示更新或设置 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code>。
+AXI 不能直接编译、运行或 AOT，应构建导入它的 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 应用。
+VS Code 增加 <code class="docutils literal notranslate"><span class="pre">axi-func</span></code> 声明片段和 <code class="docutils literal notranslate"><span class="pre">ax-import-axi</span></code> 导入片段；
+<code class="docutils literal notranslate"><span class="pre">lib_math$add</span></code> 来源限定调用也有命名空间/函数高亮。
+Windows 文件关联注册命令现包含 AXI，保留中英名称、完整扩展名显示及原值恢复。</p>
+<p>0.1.4 使用各插件 <code class="docutils literal notranslate"><span class="pre">resource</span></code> 目录的 PNG/ICO 图标，覆盖插件自身及
+<code class="docutils literal notranslate"><span class="pre">.ax</span></code>、<code class="docutils literal notranslate"><span class="pre">.axbin</span></code>、<code class="docutils literal notranslate"><span class="pre">.axasm</span></code>、<code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 文件。
+VS Code 语言名称随界面语言显示为 Axiom源文件、Axiom编译二进制、Axiom字节码汇编、
+Axiom导出符号，或对应的 Axiom Source File、Axiom Compiled Binary、
+Axiom Bytecode Assembly、Axiom Export Symbols。
+如果当前图标主题覆盖默认语言图标，可手动选择 <code class="docutils literal notranslate"><span class="pre">Axiom</span> <span class="pre">File</span> <span class="pre">Icons</span></code> 文件图标主题。
+Visual Studio 使用同一资源的 ImageManifest 图标映射。</p>
+<p>Windows 文件资源管理器可通过 VS Code 的 <code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Register</span> <span class="pre">Windows</span> <span class="pre">File</span> <span class="pre">Types</span></code> 命令注册，
+<code class="docutils literal notranslate"><span class="pre">axiom.fileTypeLanguage</span></code> 支持 <code class="docutils literal notranslate"><span class="pre">Auto</span></code>、<code class="docutils literal notranslate"><span class="pre">zh-CN</span></code>、<code class="docutils literal notranslate"><span class="pre">en</span></code> 和 <code class="docutils literal notranslate"><span class="pre">Both</span></code>。
+关联只写当前用户 HKCU，图标复制到本地稳定目录，四种扩展名始终显示；不修改全局隐藏扩展名设置或 UserChoice。
+原值备份后可用 <code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Restore</span> <span class="pre">Windows</span> <span class="pre">File</span> <span class="pre">Types</span></code> 恢复。
+Visual Studio 用户也可运行 <code class="docutils literal notranslate"><span class="pre">IDEP/server/file-types.ps1</span></code>，传入其 <code class="docutils literal notranslate"><span class="pre">resource/SICON.ico</span></code> 路径；
+<code class="docutils literal notranslate"><span class="pre">-Language</span> <span class="pre">Both</span></code> 同时显示中英文，<code class="docutils literal notranslate"><span class="pre">-Action</span> <span class="pre">Restore</span></code> 恢复。
+如果系统已有明确的默认应用选择，需通过 Windows 打开方式选择相应编辑器。
+注册不随插件启动自动执行，完整使用步骤见 <code class="docutils literal notranslate"><span class="pre">IDEP/README.md</span></code>。</p>
+<p>安装 Axiom SDK，将 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 加入 PATH，或在用户设置中指定
+<code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code>。<code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code> 为额外导入目录数组，
+相对路径以当前检查文件的目录解析。</p>
+<p>使用 Node.js 22 和 npm 打包：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="nb">cd </span><span class="n">IDEP</span><span class="p">/</span><span class="n">vscode</span>
+<span class="n">npm</span> <span class="n">install</span>
+<span class="n">npm</span> <span class="n">run</span> <span class="n">package</span>
+</pre></div>
+</div>
+<p>在 VS Code 的扩展菜单选择从 VSIX 安装。未信任工作区不会启动检查。</p>
+</section>
+<section id="aot">
+<h2>编译、运行和 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h2>
+<p>0.1.2 的 VS Code 插件增加三个命令：<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Compile</span> <span class="pre">File</span></code>、
+<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Run</span> <span class="pre">File</span></code>、<code class="docutils literal notranslate"><span class="pre">Axiom:</span> <span class="pre">Build</span> <span class="pre">AOT</span></code>，分别查找环境变量 <code class="docutils literal notranslate"><span class="pre">PATH</span></code>
+中的 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code>。将 SDK 的工具目录加入 PATH 后重启编辑器即可，
+不需要填写工具绝对路径。两种编辑器的自动诊断也使用相同的编译器查找规则。</p>
+<p>在 VS Code 中先打开项目文件夹，再使用命令面板或文件右键菜单。
+运行和 AOT 接受 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 或 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>；源文件会先保存并编译，编译失败或取消时不会运行旧产物。
+输出显示在任务终端中，可输入内容或停止任务。字节码和本机产物写入源文件目录，覆盖同名产物。
+源码库支持编译及 AOT 共享库构建，不能直接运行；AOT 需要完整的原生工具链。
+Visual Studio 当前提供高亮和自动诊断，这三个任务命令是 VS Code 功能。</p>
+<p>如需覆盖默认查找，可设置 <code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom.runtimePath</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom.aotPath</span></code>，
+或设置 <code class="docutils literal notranslate"><span class="pre">AXIOM_COMPILER</span></code>、<code class="docutils literal notranslate"><span class="pre">AXIOM_RUNTIME</span></code>、<code class="docutils literal notranslate"><span class="pre">AXIOM_AOT</span></code>。
+优先级为显式自定义设置、工具环境变量、PATH；保留默认工具名时仍允许环境变量覆盖。</p>
+</section>
+<section id="visual-studio">
+<h2>Visual Studio<a class="headerlink" href="#visual-studio" title="Link to this heading">¶</a></h2>
+<p>使用 Visual Studio 2022 扩展开发工具、.NET Framework 4.7.2
+targeting pack 和 NuGet 还原依赖后构建：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">node</span> <span class="n">IDEP</span><span class="p">/</span><span class="n">prepare</span><span class="p">.</span><span class="n">js</span>
+<span class="n">msbuild</span> <span class="n">IDEP</span><span class="p">/</span><span class="n">visualstudio</span><span class="p">/</span><span class="n">Axiom</span><span class="p">.</span><span class="n">VisualStudio</span><span class="p">.</span><span class="n">csproj</span> <span class="p">/</span><span class="n">restore</span> <span class="p">/</span><span class="n">p</span><span class="p">:</span><span class="n">Configuration</span><span class="p">=</span><span class="n">Release</span>
+</pre></div>
+</div>
+<p>安装输出目录的 VSIX 并重启 IDE，通过打开文件或文件夹使用。
+运行语言服务需要 Node.js 22。<code class="docutils literal notranslate"><span class="pre">AXIOM_NODE</span></code> 可指定 Node.js 完整路径，
+<code class="docutils literal notranslate"><span class="pre">AXIOM_COMPILER</span></code> 可指定编译器完整路径；更改环境变量后重启 IDE。
+打开文件夹时也支持 <code class="docutils literal notranslate"><span class="pre">.vs/VSWorkspaceSettings.json</span></code> 中的
+<code class="docutils literal notranslate"><span class="pre">axiom.compilerPath</span></code> 和 <code class="docutils literal notranslate"><span class="pre">axiom.libraryPaths</span></code>。</p>
+</section>
+<section id="id4">
+<h2>检查边界<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>编辑后清除旧诊断，保存后重新检查；尚未保存的新文件不检查。
+导入文件使用磁盘内容，修改依赖后需要重新保存使用它的文件。
+检查结果与编译器一致，通常一次报告第一个错误。
+当前不提供补全、重命名或调试功能。每次检查限制 15 秒和 2 MiB 输出。</p>
+<p>高亮支持关键字、类型、数字、单双引号字符串、转义、运算符和注释。
+0.1.1 增加变量声明和引用、普通标识符、成员变量、函数声明和调用、泛型调用、
+导入库名与命名空间，以及类和枚举声明名的分类。
+例如 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">total:int</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">total</span></code> 是变量，<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">add:int</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">add</span></code> 是函数，
+<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">math</span></code> 和 <code class="docutils literal notranslate"><span class="pre">math::add()</span></code> 中的 <code class="docutils literal notranslate"><span class="pre">math</span></code> 是库名或命名空间。
+分类根据语法位置确定，普通标识符默认按变量处理，暂不做跨文件符号类型推断。
+颜色由编辑器主题决定，某些主题可能为不同分类使用相同颜色。
+<code class="docutils literal notranslate"><span class="pre">//</span></code> 和 <code class="docutils literal notranslate"><span class="pre">#</span></code> 是行注释，<code class="docutils literal notranslate"><span class="pre">//=</span></code> 保持为运算符。
+0.1.3 补齐 <code class="docutils literal notranslate"><span class="pre">case</span></code> 和无操作语句 <code class="docutils literal notranslate"><span class="pre">pass;</span></code> 的关键字高亮；更新插件后重载编辑器窗口即可生效。
+完整安装、设置、测试和手动验收步骤见 <code class="docutils literal notranslate"><span class="pre">IDEP/README.md</span></code>。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">编辑器插件</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">一键构建插件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">代码补全建议（0.1.8）</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vs-code">VS Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#aot">编译、运行和 AOT</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#visual-studio">Visual Studio</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">检查边界</a></li>
+</ul>
+</li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="source-labs.html" title="previous chapter">源码实验：从错误到修复</a></li>
+      <li>Next: <a href="values-and-types.html" title="next chapter">值、类型与数组</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/editor-plugins.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

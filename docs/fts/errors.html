@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>错误与异常</h2>
+<p>本章解释诊断格式、失败阶段和异常传播。逐条错误原文、源码位置、原因与处理方法<br>
+见 <a href="diagnostic-reference.html">diagnostic-reference</a>；可运行的错误/修复对照见 <a href="source-labs.html">source-labs</a>。</p>
+<h3>先确认失败阶段</h3>
+<p>.. list-table:: 失败阶段与第一步<br>
+:header-rows: 1</p>
+<p>* - 现象<br>
+- 意味着什么<br>
+- 首先检查<br>
+* - axiomc 返回 1<br>
+- 编译检查或输出失败，本次产物不能视为有效。<br>
+- 第一条 error、标记前一行的语法、实际类型和导入路径。<br>
+* - axiom 输出 runtime error<br>
+- 程序已开始执行，某条路径触发错误。<br>
+- 最内层原因、调用链、实际输入；先以 --vm 作对照。<br>
+* - AOT error<br>
+- 生成、汇编或链接阶段失败。<br>
+- 函数与指令位置、原生支持范围、工具路径及依赖。<br>
+* - AXBIN/AXDB 校验失败<br>
+- 文件、版本、指纹或元数据不匹配。<br>
+- 重新生成配套产物；不要手改版本号来规避校验。<br>
+* - strict JIT 拒绝函数<br>
+- 当前函数不在严格 JIT 的支持子集中。<br>
+- 使用默认混合模式或仅采用已支持的指令。</p>
+<p>程序退出码与工具失败要分开判断。实验程序返回 42 是正常的约定结果，<br>
+编译错误的实验则要求编译器返回 1，并匹配清单中的诊断片段。<br>
+不要只搜索最后一行；后续错误可能由第一处语法或类型问题连锁产生。</p>
+<h3>源码诊断</h3>
+<p><code>axiomc</code> 会输出文件、行列、出错源码和范围标记。<code>-</code> 表示定位点之前的正常源码，<br>
+<code>^</code> 用于警告范围，<code>~</code> 用于错误范围：</p>
+<pre><code>example.ax:4:12: error: no matching function overload: choose
+selected: choose(bool)
+candidates:
+  func choose(value:int) -&gt; int
+  func choose(value:str) -&gt; str
+  |
+4 |     return choose(true);
+  | -----------~~~~~~</code></pre>
+<p>函数和方法的参数不匹配时，<code>selected</code> 显示本次调用的实参类型，<br>
+<code>candidates</code> 列出该名称及限定范围下的注册签名。<br>
+例如 <code>ioput::input("start:")</code> 会列出<br>
+<code>func nsp_ioput_input(arg0:string) -&gt; string</code>，帮助定位 <code>str</code><br>
+和 <code>string</code> 的差异。命名空间及类限定名以 <code>nsp_</code> 形式展开。<br>
+来自库元数据或内置接口的参数可显示为 <code>arg0</code>、<code>arg1</code> 等。</p>
+<p>表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 <code>auto</code><br>
+展开的实际参数类型，并把标记定位到失败的操作符，而不是整个 <code>return</code> 语句：</p>
+<pre><code>CS.ax:3:13: error: in function combine&lt;int,bool&gt;, binary instruction '+': invalid operand types: int and bool
+  |
+3 |     return b+c;
+  | ------------~</code></pre>
+<p>重载或泛型匹配失败时，<code>selected</code> 显示当前调用推导出的实参类型，<code>candidates</code><br>
+列出可见候选、返回类型、泛型标记以及参数数量不匹配信息。</p>
+<p>未被 <code>catch</code> 处理的运行错误会附加调用链。每一帧包含函数名、完整简记符号以及<br>
+发生错误的字节码 <code>pc</code>，从实际出错函数一直列到入口函数。</p>
+<p>警告表示编译器发现了需要检查的情况，不等于当前输入已经被拒绝。<br>
+例如可确定的超位宽移位会提示警告，处理方法应按诊断对应规则判断。<br>
+字节码 <code>pc</code> 是指令位置，不是源码行号；有配套 AXDB 和源码时可使用<br>
+<code>axiom-debug --source</code> 查看映射。用实验 R06 观察错误从 fail 经 middle 传播到 main。</p>
+<h3>抛出 Error</h3>
+<p><code>throw</code> 只接受内置 <code>Error</code> 类或其派生类的对象。不能直接抛出 <code>str</code>：</p>
+<pre><code>func fail:void() {
+    throw Error("operation failed");
+}</code></pre>
+<p><code>Error(str message)</code> 创建错误对象，其 <code>message</code> 成员保存错误消息。</p>
+<h3>捕获异常</h3>
+<pre><code>func main:int() {
+    try {
+        throw Error("expected");
+    } catch(Error) {
+        value message:str = Error.message;
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<p><code>catch(错误类型)</code> 捕获该类型及其派生类型；括号内的类型必须是 <code>Error</code> 或其<br>
+派生类，可以使用命名空间限定名，例如 <code>catch(std::FileNotFoundError)</code>。<br>
+同一个 <code>try</code> 可以紧接多个 <code>catch</code>，按源码顺序选择第一个匹配分支。<br>
+不匹配时查找下一个分支，全部不匹配则继续向外层 <code>try</code> 或调用者传播。<br>
+分支自身再次抛出的错误不会交给同一 <code>try</code> 的其他 <code>catch</code>。</p>
+<p><code>catch { ... }</code> 和 <code>catch() { ... }</code> 均表示捕获全部错误，保留原有写法。<br>
+VM 运行错误和受保护 FFI 调用故障按 <code>Error</code> 匹配，不会误匹配某个自定义派生类。</p>
+<p>所有捕获分支均使用只读的 <code>Error.message</code> 获取消息，类型是 <code>str</code>。<br>
+即使捕获的是 <code>ParseError</code>，也不能改写成 <code>ParseError.message</code>。<br>
+该表达式只在捕获分支内有效；嵌套捕获时读取当前分支的消息，离开内层分支后<br>
+恢复外层消息。消息不包含传播时追加的诊断调用链。</p>
+<pre><code>try {
+    parse();
+} catch(ParseError) {
+    value text:str = Error.message;
+} catch(Error) {
+    value text:str = Error.message;
+}</code></pre>
+<p>这些异常语法由字节码编译器和 VM 支持；原生 AOT 尚不支持异常执行，遇到异常<br>
+指令仍明确报错，不会退回 VM 模拟。</p>
+<h3>原生终止与语言异常</h3>
+<p>原生 AOT 的受保护检查可能跳转到 <code>axiom_native_trap</code> 并执行 <code>ud2</code>。<br>
+此时操作系统报告的是进程异常终止，不一定存在一条 <code>runtime error</code> 文本，<br>
+也不会形成 VM 的 <code>Error.message</code> 或调用链。溢出、除零、下标和对象布局检查<br>
+可能经过这条路径，应回到对应函数、汇编注释和输入边界检查，而不是继续执行损坏状态。</p>
+<p><code>AOT runtime error: ...</code> 表示 AxiomStd 的原生操作拒绝了输入；<br>
+可空读取还会输出 <code>NullReferenceException</code> 并退出。<br>
+这些路径与普通程序主动 <code>return 1</code> 不能仅凭同一个整数退出码区分，<br>
+因此排查时应同时保存 stderr、完整命令和产物。<br>
+<code>-O</code> 省略的是规定范围内的保守整数检查，不应作为修复非法输入的方法。</p>
+<h3>自定义错误</h3>
+<p>错误子类必须声明自己的 <code>init</code>，因为初始化方法不能继承：</p>
+<pre><code>class ParseError {
+    extends Error;
+
+    func init:public void(str text) {
+        self.message = text;
+        return;
+    }
+}
+
+func parse:void() {
+    throw ParseError("invalid token");
+}</code></pre>
+<p>错误对象的 <code>message</code> 是可继承成员，派生错误在初始化方法中使用<br>
+<code>self.message</code> 设置消息；捕获时则统一使用 <code>Error.message</code> 读取。</p>
+</body>
+</html>

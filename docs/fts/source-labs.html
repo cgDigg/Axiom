@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>源码实验：从错误到修复</h2>
+<h3>实验约定</h3>
+<p>本章包含 21 组、42 个完整 UTF-8 源文件，位于 <code>docs/labs</code>。每组分别提供错误版和修复版。<br>
+错误版用于观察诊断，不应作为正确用法复制到生产代码中；修复版注明预期退出码。<br>
+阅读顺序是：先预测结果，再运行错误版，记录第一条诊断，最后比较修复版。</p>
+<p>从仓库根目录运行自动实验（需要 Python 3 和已构建的 SDK；Python 只用于测试，不是 SDK 运行依赖）：</p>
+<pre><code>python tools/docs/run_labs.py --bin src/dist/bin --mode vm
+python tools/docs/run_labs.py --bin src/dist/bin --mode mixed
+python tools/docs/run_labs.py --bin src/dist/bin --mode mixed --aot-assembly
+python tools/docs/run_labs.py --bin src/dist/bin --case R03</code></pre>
+<p>测试器使用临时输出目录，检查编译/运行阶段、诊断片段和退出码；编译失败后不运行旧产物。<br>
+每个子进程有超时限制。退出码 42 是这些实验的成功结果，不是工具失败。<br>
+<code>--aot-assembly</code> 另外检查清单中允许的 19 个修复版能否生成原生汇编；<br>
+它不执行汇编器或链接器，也不代表已运行原生程序。含 catch 的两个修复版按当前后端限制跳过该阶段。</p>
+<p>不用 Python 也可手动复现。以下命令按仓库根目录执行：</p>
+<pre><code>./src/dist/bin/axiomc.exe docs/labs/C01_bad.ax -o C01.axbin
+$LASTEXITCODE  # 预期为 1；此时停止，不执行 C01.axbin
+./src/dist/bin/axiomc.exe docs/labs/C01_fixed.ax -o C01.axbin
+if ($LASTEXITCODE -eq 0) { ./src/dist/bin/axiom.exe --vm C01.axbin }
+$LASTEXITCODE  # 预期为 42</code></pre>
+<p>Linux/macOS 使用同名无 .exe 后缀工具，并在每次命令后用 <code>echo $?</code> 查看状态。<br>
+本章默认使用 VM 观察可捕获的语言错误。AOT 的保护终止与 catch 限制见 <a href="errors.html">errors</a>；<br>
+不能将 VM 的错误实验直接当作原生 AOT 必须接受的程序。</p>
+<h3>C01：赋值类型不一致</h3>
+<p>bool 不能直接赋给 int。</p>
+<p>处理：让初始化表达式和声明类型一致。</p>
+<p>错误版：<code>docs/labs/C01_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>initializer type mismatch</code>。</p>
+<pre><code>// C01 赋值类型不一致 — 错误版：预期失败。
+func main:int() {
+    value answer:int=true;
+    return answer;
+}</code></pre>
+<p>修复版：<code>docs/labs/C01_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C01 赋值类型不一致 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}</code></pre>
+<h3>C02：名称不在作用域内</h3>
+<p>当前函数没有定义或导入 answer。</p>
+<p>处理：在使用前声明变量，或使用正确的来源限定符。</p>
+<p>错误版：<code>docs/labs/C02_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>undefined variable</code>。</p>
+<pre><code>// C02 名称不在作用域内 — 错误版：预期失败。
+func main:int() {
+    return answer;
+}</code></pre>
+<p>修复版：<code>docs/labs/C02_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C02 名称不在作用域内 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}</code></pre>
+<h3>C03：读取未初始化变量</h3>
+<p>类型声明不等于已经写入有效值。</p>
+<p>处理：保证所有读取路径先完成赋值。</p>
+<p>错误版：<code>docs/labs/C03_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>uninitialized</code>。</p>
+<pre><code>// C03 读取未初始化变量 — 错误版：预期失败。
+func main:int() {
+    value answer:int;
+    return answer;
+}</code></pre>
+<p>修复版：<code>docs/labs/C03_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C03 读取未初始化变量 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int;
+    answer=42;
+    return answer;
+}</code></pre>
+<h3>C04：修改只读变量</h3>
+<p>const 禁止对变量重新赋值。</p>
+<p>处理：确实需要更新时使用可变局部变量，或创建新常量。</p>
+<p>错误版：<code>docs/labs/C04_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>cannot assign const</code>。</p>
+<pre><code>// C04 修改只读变量 — 错误版：预期失败。
+func main:int() {
+    value answer:const int=40;
+    answer=42;
+    return answer;
+}</code></pre>
+<p>修复版：<code>docs/labs/C04_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C04 修改只读变量 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=40;
+    answer=42;
+    return answer;
+}</code></pre>
+<h3>C05：可空值直接赋给非可空类型</h3>
+<p>即使当前有值，int? 仍不能隐式变成 int。</p>
+<p>处理：检查 has_value 后显式读取 value。</p>
+<p>错误版：<code>docs/labs/C05_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>initializer type mismatch</code>。</p>
+<pre><code>// C05 可空值直接赋给非可空类型 — 错误版：预期失败。
+func main:int() {
+    value maybe:int?=42;
+    value answer:int=maybe;
+    return answer;
+}</code></pre>
+<p>修复版：<code>docs/labs/C05_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C05 可空值直接赋给非可空类型 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value maybe:int?=42;
+    if maybe.has_value; {
+        return maybe.value;
+    }
+    return 0;
+}</code></pre>
+<h3>C06：没有匹配的重载</h3>
+<p>choose 只声明了整数形参。</p>
+<p>处理：对照 selected/candidates 调整实参，或声明所需重载。</p>
+<p>错误版：<code>docs/labs/C06_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>no matching function overload</code>。</p>
+<pre><code>// C06 没有匹配的重载 — 错误版：预期失败。
+func choose:int(value:int) {
+    return value;
+}
+func main:int() {
+    return choose(true);
+}</code></pre>
+<p>修复版：<code>docs/labs/C06_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C06 没有匹配的重载 — 修复版：按 manifest.json 核对退出码。
+func choose:int(value:int) {
+    return value;
+}
+func main:int() {
+    return choose(42);
+}</code></pre>
+<h3>C07：const 调用外部资源</h3>
+<p>平台查询是运行时资源，不可在 const 函数中调用。</p>
+<p>处理：把依赖环境的函数声明为普通函数。</p>
+<p>错误版：<code>docs/labs/C07_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>const function may only call const functions</code>。</p>
+<pre><code>// C07 const 调用外部资源 — 错误版：预期失败。
+import os;
+func platform:const str() {
+    return os::platform();
+}
+func main:int() {
+    value name:str=platform();
+    return 42;
+}</code></pre>
+<p>修复版：<code>docs/labs/C07_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C07 const 调用外部资源 — 修复版：按 manifest.json 核对退出码。
+import os;
+func platform:str() {
+    return os::platform();
+}
+func main:int() {
+    value name:str=platform();
+    return 42;
+}</code></pre>
+<h3>C08：泛型约束不匹配</h3>
+<p>auto&lt;int&gt; 的允许集合不包含 bool。</p>
+<p>处理：传入允许的类型，或依据实际设计扩展约束。</p>
+<p>错误版：<code>docs/labs/C08_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>no matching function overload</code>。</p>
+<pre><code>// C08 泛型约束不匹配 — 错误版：预期失败。
+func identity:auto&lt;int&gt;(value:auto&lt;int&gt;) {
+    return value;
+}
+func main:int() {
+    value result:bool=identity(true);
+    return 0;
+}</code></pre>
+<p>修复版：<code>docs/labs/C08_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C08 泛型约束不匹配 — 修复版：按 manifest.json 核对退出码。
+func identity:auto&lt;int&gt;(value:auto&lt;int&gt;) {
+    return value;
+}
+func main:int() {
+    return identity(42);
+}</code></pre>
+<h3>C09：抛出的不是错误对象</h3>
+<p>throw 只接受 Error 或派生类实例。</p>
+<p>处理：创建错误对象，并在适当边界捕获。</p>
+<p>错误版：<code>docs/labs/C09_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>throw expression must be Error</code>。</p>
+<pre><code>// C09 抛出的不是错误对象 — 错误版：预期失败。
+func main:int() {
+    throw "failed";
+}</code></pre>
+<p>修复版：<code>docs/labs/C09_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C09 抛出的不是错误对象 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    try {
+        throw Error("expected");
+    }
+    catch(Error) {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<h3>C10：访问私有成员</h3>
+<p>外部函数不能直接读取 Box 的私有成员。</p>
+<p>处理：通过公开方法读取，不移除封装边界。</p>
+<p>错误版：<code>docs/labs/C10_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>private member access</code>。</p>
+<pre><code>// C10 访问私有成员 — 错误版：预期失败。
+class Box {
+    value number:private int=42;
+    func init:public void() {
+    }
+}
+func main:int() {
+    value box:Box=Box();
+    return box.number;
+}</code></pre>
+<p>修复版：<code>docs/labs/C10_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C10 访问私有成员 — 修复版：按 manifest.json 核对退出码。
+class Box {
+    value number:private int=42;
+    func init:public void() {
+    }
+    func get:public int() {
+        return self.number;
+    }
+}
+func main:int() {
+    value box:Box=Box();
+    return box.get();
+}</code></pre>
+<h3>C11：内插花括号不完整</h3>
+<p>文字右花括号必须用 }} 转义。</p>
+<p>处理：用双花括号表示文字，用单花括号包住表达式。</p>
+<p>错误版：<code>docs/labs/C11_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>unescaped</code>。</p>
+<pre><code>// C11 内插花括号不完整 — 错误版：预期失败。
+func main:int() {
+    value text:str=$"answer=}";
+    return 0;</code></pre>
+<p>}</p>
+<p>修复版：<code>docs/labs/C11_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C11 内插花括号不完整 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    if $"{{{answer}}}"=="{42}"; {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<h3>C12：重复修饰符</h3>
+<p>顺序可以变化，但 inline 不能重复出现。</p>
+<p>处理：每个修饰符只声明一次，保留唯一返回类型。</p>
+<p>错误版：<code>docs/labs/C12_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>duplicate function modifier</code>。</p>
+<pre><code>// C12 重复修饰符 — 错误版：预期失败。
+func digit:const public inline inline str() {
+    return "0123456789";
+}
+func main:int() {
+    return 0;
+}</code></pre>
+<p>修复版：<code>docs/labs/C12_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C12 重复修饰符 — 修复版：按 manifest.json 核对退出码。
+func digit:const public inline str() {
+    return "0123456789";
+}
+func main:int() {
+    if $"{digit()}"=="0123456789"; {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<h3>C13：返回类型不一致</h3>
+<p>文本字面量不是整数值。</p>
+<p>处理：返回所声明的类型，或显式执行受支持的转换。</p>
+<p>错误版：<code>docs/labs/C13_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>return type mismatch</code>。</p>
+<pre><code>// C13 返回类型不一致 — 错误版：预期失败。
+func answer:int() {
+    return "42";
+}
+func main:int() {
+    return answer();
+}</code></pre>
+<p>修复版：<code>docs/labs/C13_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C13 返回类型不一致 — 修复版：按 manifest.json 核对退出码。
+func answer:int() {
+    return 42;
+}
+func main:int() {
+    return answer();
+}</code></pre>
+<h3>C14：缺少分号</h3>
+<p>变量声明没有以分号结束。</p>
+<p>处理：先检查定位处的前一条语句，补齐分号。</p>
+<p>错误版：<code>docs/labs/C14_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>expected</code>。</p>
+<pre><code>// C14 缺少分号 — 错误版：预期失败。
+func main:int() {
+    value answer:int=42 return answer;
+}</code></pre>
+<p>修复版：<code>docs/labs/C14_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C14 缺少分号 — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int=42;
+    return answer;
+}</code></pre>
+<h3>C15：嵌套 List</h3>
+<p>当前语言禁止直接嵌套 List。</p>
+<p>处理：使用单层 List，或用类显式组织一组元素。</p>
+<p>错误版：<code>docs/labs/C15_bad.ax</code>。预期编译失败，退出码 1；诊断片段：<code>nested List</code>。</p>
+<pre><code>// C15 嵌套 List — 错误版：预期失败。
+import cpp;
+func main:int() {
+    value items:List&lt;List&lt;int&gt;&gt;=List&lt;List&lt;int&gt;&gt;();
+    return 0;
+}</code></pre>
+<p>修复版：<code>docs/labs/C15_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// C15 嵌套 List — 修复版：按 manifest.json 核对退出码。
+import cpp;
+func main:int() {
+    value items:List&lt;int&gt;=List&lt;int&gt;();
+    items.new(42);
+    return items[0];
+}</code></pre>
+<h3>R01：除数为零</h3>
+<p>编译时类型正确不代表运行时除数必定非零。</p>
+<p>处理：在运算前检查除数。</p>
+<p>错误版：<code>docs/labs/R01_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>division by zero</code>。</p>
+<pre><code>// R01 除数为零 — 错误版：预期失败。
+func divide:float(value:int) {
+    return 10/value;
+}
+func main:int() {
+    value result:float=divide(0);
+    return 0;
+}</code></pre>
+<p>修复版：<code>docs/labs/R01_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// R01 除数为零 — 修复版：按 manifest.json 核对退出码。
+func divide:float(value:int) {
+    return 10/value;
+}
+func main:int() {
+    if divide(2)==5.0; {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<h3>R02：数组越界</h3>
+<p>长度为 2 的数组只有下标 0 和 1。</p>
+<p>处理：采用从零开始的索引，并校验 index &lt; size。</p>
+<p>错误版：<code>docs/labs/R02_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>array index out of bounds</code>。</p>
+<pre><code>// R02 数组越界 — 错误版：预期失败。
+func read:int(index:int) {
+    value items:int[2]= {
+        20,22
+    };
+    return items[index];
+}
+func main:int() {
+    return read(2);
+}</code></pre>
+<p>修复版：<code>docs/labs/R02_fixed.ax</code>。预期正常运行，退出码 22。</p>
+<pre><code>// R02 数组越界 — 修复版：按 manifest.json 核对退出码。
+func read:int(index:int) {
+    value items:int[2]= {
+        20,22
+    };
+    return items[index];
+}
+func main:int() {
+    return read(1);
+}</code></pre>
+<h3>R03：读取 None</h3>
+<p>可空值的基础值在当前路径上不存在。</p>
+<p>处理：先检查 has_value，或在 VM 中捕获 NullReferenceException。</p>
+<p>错误版：<code>docs/labs/R03_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>NullReferenceException</code>。</p>
+<pre><code>// R03 读取 None — 错误版：预期失败。
+func main:int() {
+    value answer:int?=None;
+    return answer.value;
+}</code></pre>
+<p>修复版：<code>docs/labs/R03_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// R03 读取 None — 修复版：按 manifest.json 核对退出码。
+func main:int() {
+    value answer:int?=None;
+    if answer.has_value; {
+        return answer.value;
+    }
+    return 42;
+}</code></pre>
+<h3>R04：整数结果越界</h3>
+<p>int 的最大值加一超出语言范围。</p>
+<p>处理：约束输入并在边界处采用明确的替代处理。</p>
+<p>错误版：<code>docs/labs/R04_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>int value out of range</code>。</p>
+<pre><code>// R04 整数结果越界 — 错误版：预期失败。
+func next:int(value:int) {
+    return value+1;
+}
+func main:int() {
+    return next(4294967296);
+}</code></pre>
+<p>修复版：<code>docs/labs/R04_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// R04 整数结果越界 — 修复版：按 manifest.json 核对退出码。
+func next:int(value:int) {
+    return value+1;
+}
+func main:int() {
+    return next(41);
+}</code></pre>
+<h3>R05：运行时文本超过容量</h3>
+<p>两个合法的 300 字节片段拼接成了超长 str。</p>
+<p>处理：分块处理文本，检查拼接后的总字节数。</p>
+<p>错误版：<code>docs/labs/R05_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>str value exceeds 512</code>。</p>
+<pre><code>// R05 运行时文本超过容量 — 错误版：预期失败。
+func repeat:str(count:int) {
+    value result:str = "";
+    while count &gt; 0; {
+        result = result + "x";
+        count--;
+    }
+    return result;
+}
+func join:str(a:str, b:str) {
+    return a + b;
+}
+func main:int() {
+    value part:str = repeat(300);
+    value result:str = join(part, part);
+    return 0;
+}</code></pre>
+<p>修复版：<code>docs/labs/R05_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
+func join:str(a:str,b:str) {
+    return a+b;
+}
+func main:int() {
+    if join("Ax","iom")=="Axiom"; {
+        return 42;
+    }
+    return 0;
+}</code></pre>
+<h3>R06：错误沿调用链传播</h3>
+<p>错误没有在内部函数处理，逐层传播到入口。</p>
+<p>处理：在能够决定恢复策略的边界捕获，并用 Error.message 读取消息。</p>
+<p>错误版：<code>docs/labs/R06_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>lab failure</code>。</p>
+<pre><code>// R06 错误沿调用链传播 — 错误版：预期失败。
+func fail:void() {
+    throw Error("lab failure");
+}
+func middle:void() {
+    fail();
+}
+func main:int() {
+    middle();
+    return 0;
+}</code></pre>
+<p>修复版：<code>docs/labs/R06_fixed.ax</code>。预期正常运行，退出码 42。</p>
+<pre><code>// R06 错误沿调用链传播 — 修复版：按 manifest.json 核对退出码。
+func fail:void() {
+    throw Error("lab failure");
+}
+func middle:void() {
+    fail();
+}
+func main:int() {
+    try {
+        middle();
+    }
+    catch(Error) {
+        if Error.message=="lab failure"; {
+            return 42;
+        }
+        return 1;
+    }
+    return 0;
+}</code></pre>
+</body>
+</html>

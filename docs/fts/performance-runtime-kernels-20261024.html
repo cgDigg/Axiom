@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>运行时内核筛选（2026-10-24）</h2>
+<p>本章是带日期和环境约束的历史实验记录。请保留原始数据与版本上下文；当前工具用法参见 <a href="getting-started.html">getting-started</a>，不能把历史测量直接视为当前机器的性能承诺。</p>
+<p>新增报告，不覆盖旧 VM<em>JIT</em>AOT 报告。结论：本次测试的细粒度 Axiom AOT 桥接均慢于<br>
+相应 C++ 路径，因此 1.13.0 默认保留 C++ 数值、字节、扫描与 CRC 查表实现。<br>
+候选 Axiom object 保留用于等价性回归和后续优化，不把“完成重写”等同于提速。</p>
+<h3>方法</h3>
+<p>同一台 i7-13700KF x86-64：Windows <em>MSVC 19.51 Release（</em>O2）以及<br>
+WSL Ubuntu 22.04 <em>GCC 11.4 Release（-O3、-Werror）。AOT 使用真实 ml64</em>as，<br>
+保留默认检查，不使用 -O 省略溢出保护。比较进程内调用，不含启动、SDK 编译或装载成本。<br>
+每项先逐个验证 65536 个输入，计时阶段交替执行两种实现，<br>
+每轮 100000 次，取七轮每次操作的纳秒中位数，并核对 checksum。<br>
+时间包含包装、位打包和调用，不能解释为纯 CPU 指令延迟；纳秒级数字受调频、<br>
+编译器内联和系统调度影响，不作为 CI 的固定阈值，也不代表端到端程序倍率。</p>
+<h3>Windows 结果</h3>
+<ul>
+<li>内核 | C++ ns | Axiom AOT ns | AOT/C++</li>
+<li>min | 0.944 | 1.887 | 2.00</li>
+<li>byte_not | 0.943 | 2.105 | 2.23</li>
+<li>hex_digit | 1.361 | 3.866 | 2.84</li>
+<li>UTF-8 首字节宽度 | 1.318 | 2.597 | 1.97</li>
+<li>CRC32 单字节更新 | 0.944 | 16.913 | 17.92</li>
+<li>四字节比较 | 1.099 | 13.202 | 12.01</li>
+<li>512 字节扫描 | 4.625 | 1470.620 | 317.97</li>
+</ul>
+<h3>Linux 结果</h3>
+<ul>
+<li>内核 | C++ ns | Axiom AOT ns | AOT/C++</li>
+<li>min | 0.952 | 1.911 | 2.01</li>
+<li>byte_not | 0.761 | 2.084 | 2.74</li>
+<li>hex_digit | 1.169 | 3.750 | 3.21</li>
+<li>UTF-8 首字节宽度 | 1.058 | 2.684 | 2.54</li>
+<li>CRC32 单字节更新 | 0.952 | 17.518 | 18.41</li>
+<li>四字节比较 | 0.914 | 13.637 | 14.92</li>
+<li>512 字节扫描 | 3.472 | 1496.810 | 431.14</li>
+</ul>
+<h3>输入与判断</h3>
+<p>min 使用相反符号整数；byte_not<em>hex</em>UTF-8 覆盖所有字节；CRC 使用变化的 32 位状态<br>
+和字节，C++ 为 256 项查表，Axiom 为八轮按位算法。比较输入前三字节相等、<br>
+最后字节变化；扫描交替查找首字节即命中和整段未命中，Axiom 每四个候选位置调用一次。<br>
+这种 ABI 很适合隔离指针，但逐字节/小块过桥抹掉了原生执行收益。<br>
+min/max 等短函数的调用、分支和寄存器搬运也可能比操作本身贵。</p>
+<p>编码只测十六进制数字转换；UTF-8 项仅测首字节分类，不是完整解码。<br>
+完整 UTF-8 验证、Unicode 规范化、浮点 pow/sqrt、内存分配、文件系统、线程、<br>
+动态库加载和 AsmJit 机器码生成继续使用 C++，不能把其中依赖 OS 或成熟数学库的部分<br>
+直接当成可安全替换的纯标量算法。未对这些未迁移项宣称提速。</p>
+<p>默认选择较快的宿主实现；显式 <code>AXIOM_RUNTIME_EXPERIMENTAL_KERNELS=ON</code> 才测试旧的<br>
+细粒度替换。下一步应先支持批量/数组 ABI、跨函数内联或整段循环生成，再考虑迁移。<br>
+新标准库仍可用 Axiom 提供便携算法，但不把该微基准当成标准库吞吐保证。<br>
+本次没有替换整个解释器，也没有以关闭语言安全检查取得速度。</p>
+<h3>复现</h3>
+<p>按 <a href="runtime-build.html">runtime-build</a> 先生成 Release 的 primitives.obj/o，配置最终构建并保留缓存。<br>
+然后执行 <code>runtime_kernel_bench</code>（Windows 在 Release 子目录）。<br>
+<code>runtime_kernel_bench --check</code> 只做等价性检查，已纳入 CTest，不测试耗时阈值。<br>
+相同源文件 <code>src/tools/tests/runtime_kernel_bench.cpp</code> 在 Windows/Linux 都可用。<br>
+SDK 总构建成功后会清理缓存，需要手动保留独立测试目录才能重复执行基准。</p>
+<h3>验证异常记录</h3>
+<p>Windows 验证过程中曾各出现一次 CRC32 Release 测试和 runtime_rewrite Debug 测试的<br>
+0xc0000005 异常退出。CRC32 单独重复十次、runtime_rewrite 单独及 CTest 各重复六十次<br>
+均未重现。没有关闭检查或使用失败重试掩盖错误；之后按构建、测试串行执行完整回归。<br>
+这不足以证明异常根因已消除；若再出现，需要保留当次可执行文件、PDB 和崩溃转储继续定位。</p>
+</body>
+</html>

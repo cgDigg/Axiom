@@ -1,0 +1,6 @@
+from std import system;
+func main:int(){
+    value result:int=std::MessageBox("Axiom","Continue?",3);
+    if result<0;{return 1;}
+    return 0;
+}

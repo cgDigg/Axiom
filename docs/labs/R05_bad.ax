@@ -1,0 +1,17 @@
+// R05 运行时文本超过容量 — 错误版：预期失败。
+func repeat:str(count:int) {
+    value result:str = "";
+    while count > 0; {
+        result = result + "x";
+        count--;
+    }
+    return result;
+}
+func join:str(a:str, b:str) {
+    return a + b;
+}
+func main:int() {
+    value part:str = repeat(300);
+    value result:str = join(part, part);
+    return 0;
+}

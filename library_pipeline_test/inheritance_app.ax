@@ -1,0 +1,1 @@
+import inheritance;func main:int(){value child:Child=Child(42);return child.answer();}

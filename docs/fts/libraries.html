@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>创建和使用库</h2>
+<p>需要把库文件检查延迟到运行时，或从程序参数取得库路径时，见 <a href="dynamic-import.html">dynamic-import</a>。</p>
+<h3>源码库</h3>
+<p>可导入的库必须以 <code>export</code> 开头。创建 <code>math.ax</code>：</p>
+<pre><code>export
+
+func add:public int(int left, int right) {
+    return left + right;
+}
+
+func helper:static int() {
+    return 7;
+}</code></pre>
+<p>应用通过 <code>import</code> 使用公开声明：</p>
+<pre><code>import math;
+
+func main:int() {
+    return add(20, 22);
+}</code></pre>
+<p><code>axiomc</code> 会先搜索可执行文件旁边的 <code>std</code> 目录，然后搜索 <code>-I</code> 或<br>
+<code>--library-path</code> 指定的目录，最后搜索当前源文件目录。这样随编译器发布的标准实体库<br>
+在查找同一类型的导入文件时，会优先于项目中的同名库：</p>
+<pre><code>axiomc.exe app.ax -I libs -I vendor -o app.axbin</code></pre>
+<h3>同名文件的优先级</h3>
+<p>编译应用或使用 <code>--library</code> 编译库时，可以指定一种导入文件优先查找：</p>
+<ul>
+<li><code>--source-first</code> 优先读取 <code>name.ax</code> 源码。</li>
+<li><code>--header-first</code> 优先读取 <code>name.axi</code> 接口声明。</li>
+<li><code>--cheader-first</code> 优先读取 <code>name.h</code> 或 <code>name.hpp</code> 和配套的原生动态库。</li>
+<li><code>--symbol-first</code> 优先读取 <code>name.symbol</code> 和配套的 <code>name.axbin</code>。</li>
+</ul>
+<p>例如 <code>axiomc app.ax --header-first -I libs</code> 会先在所有允许的目录查找 AXI。<br>
+这四项互斥。找不到指定类型时，按默认规则查找其余类型；选中的文件有错误时会直接报告。<br>
+默认规则是：没有同名源码时先查 AXI，然后查符号表、C 头文件及源码。<br>
+该选项适用于间接导入，也适用于 <code>from std</code> 和 <code>from local</code> 允许的目录。<br>
+<code>from file import</code> 始终直接链接源码，内置库和动态导入使用各自的规则。</p>
+<h3>限定导入来源</h3>
+<p><code>from</code> 可以限制库的查找来源：</p>
+<pre><code>from std import collections;
+from local import project_math;
+from file import helpers;</code></pre>
+<p><code>std</code> 只查询编译器旁边的 <code>std</code> 目录；<code>local</code> 只查询当前源文件目录，并要求目标<br>
+库以 <code>export</code> 开头；<code>file</code> 直接链接当前目录下的 <code>helpers.ax</code>，不要求 <code>export</code>，<br>
+其效果相当于项目源文件的一部分。原有的 <code>import name;</code> 保持兼容，并按完整搜索顺序<br>
+查询。</p>
+<h3>多源文件编译</h3>
+<p><code>axiomc</code> 可以一次接收多个 <code>.ax</code> 文件：</p>
+<pre><code>axiomc.exe main.ax helpers.ax -o application</code></pre>
+<p>编译器先生成 <code>application.ax</code>，内容由传入的源文件依次拼接而成，再编译为<br>
+<code>application.axbin</code>。没有 <code>-o</code> 时生成 <code>output.ax</code> 和 <code>output.axbin</code>。也可以将<br>
+<code>-o</code> 写成 <code>application.ax</code> 或 <code>application.axbin</code>；编译器会自动推导另一个文件名。</p>
+<p>多文件工程可在入口中写 <code>from file import helpers;</code>。当 <code>helpers.ax</code> 同时作为命令行<br>
+输入参与拼接时，生成文件会把这条链接声明转换成注释，避免重复载入同一份声明。</p>
+<h3>二进制库</h3>
+<p>使用库模式生成 <code>.axbin</code> 和 <code>.symbol</code>：</p>
+<pre><code>axiomc.exe math.ax --library</code></pre>
+<p>部署时，库的 <code>.axbin</code> 必须与应用字节码位于同一目录。编译应用时，如果搜索路径中<br>
+同时存在 <code>math.symbol</code> 与 <code>math.axbin</code>，编译器会使用它们而不读取 <code>math.ax</code>。</p>
+<h3>公开接口</h3>
+<p>顶层 <code>public</code> 函数和 <code>public class</code> 会写入符号表；顶层 <code>static</code> 声明只在库内<br>
+可见。类成员仍遵守各自的 <code>public</code>、<code>private</code>、<code>static</code> 和 <code>override</code> 规则。</p>
+<h3>符号表格式</h3>
+<p><code>.symbol</code> 每行包含五个以 <code>|</code> 分隔的字段。符号种类统一使用英文 ASCII 标签，<br>
+不会输出中文标签；名称与简记符号的编码规则不变：</p>
+<pre><code>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
+add|function|_Faddiii|int|int,int
+nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
+nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List&lt;string&gt;|private,0
+nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List&lt;string&gt;|
+Tools::answer|static_method|_NI_CTools_____Fansweri|int|</code></pre>
+<p>符号种类与补充信息：</p>
+<ul>
+<li><code>kind</code> | <code>type</code> 与 <code>metadata</code></li>
+<li><code>function</code>、<code>free_operator</code> | 返回类型与逗号分隔的形参类型。</li>
+<li><code>global</code> | 常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码。</li>
+<li><code>class</code>、<code>enum</code> | 类或枚举自身的类型名与基类名（没有基类时为空）。</li>
+<li><code>member</code>、<code>override_member</code> | 成员类型与访问级别、const 标志；枚举成员另带整数值。</li>
+<li><code>method</code>、<code>static_method</code>、<code>private_method</code>、<code>private_static_method</code>、<code>override_method</code> | 返回类型与逗号分隔的形参类型。</li>
+<li><code>operator_left</code>、<code>operator_right</code>、<code>private_operator_left</code>、<code>private_operator_right</code> | 操作符返回类型与形参类型；left/right 表示隐式 self 的位置。</li>
+<li><code>friend_function</code>、<code>friend_class</code>、<code>friend_method</code> | 类型字段为 <code>void</code>，简记符号字段为空，补充信息为友元绝对目标的规范化名称。</li>
+</ul>
+<p><code>class</code> 同时记录类型空间与非类型空间；是否有可访问的 <code>init</code> 决定其能否实例化。<br>
+实例方法名称使用 <code>.</code>，静态方法使用 <code>::</code>。成员布局仍可包含私有字段，但导出记录<br>
+不授予私有访问权。编译器仍可读取旧版本使用中文种类标签的符号表；重新编译库后，<br>
+新生成的符号表全部采用上述英文标签。</p>
+<h3>C 扩展</h3>
+<p><code>import sample;</code> 也可以导入配套头文件和 DLL/共享库组成的 C 扩展。头文件中的函数<br>
+使用 <code>AXIOM_C_EXPORT</code> 或 <code>extern "C"</code> 声明，语言侧通过 <code>sample::function(...)</code><br>
+调用。当前 C ABI 支持基础类型，单个函数最多四个参数；数组和类对象不能跨 C ABI 传递。</p>
+<p>VM 与 AOT 后端按函数简记符号的 <code>_F...</code> 部分调用动态库。例如语言接口<br>
+<code>sample::add(int,int):int</code> 对应导出名 <code>_Faddiii</code>。动态库可以继续额外导出 <code>add</code><br>
+供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 <code>_F...</code> ABI 声明不会被<br>
+重复导入为语言函数。</p>
+</body>
+</html>

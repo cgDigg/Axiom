@@ -1,0 +1,39 @@
+{
+    "software name": "lang tools",
+    "software version": "0.0.1",
+    "software file": [
+        "*"
+    ],
+    "//1": "可以是通配符或者是具体名称",
+    "setting": {
+        "language": "zh-CN",
+        "//0": "安装包语言，例如 zh-CN、en-US、ja-JP",
+        "add path": true,
+        "//1": "是否询问用户把安装位置加入path",
+        "add folder": false,
+        "//2": "是否询问用户增加桌面快捷方式",
+        "normal install path": "",
+        "//3": "软件默认安装位置,null就是默认原来的",
+        "lisense": {
+            "setting": true,
+            "lisense": "$README.md",
+            "//4": "软件的许可证，如果开头是$那么是显示的是指定文件的内容"
+        },
+        "password": {
+            "seting": true,
+            "//5": "是否需要凭据安装",
+            "password": "password",
+            "//6": "凭据"
+        },
+        "AgreeLowerInstall": false,
+        "//7": "是否允许降级安装",
+        "dependents": [],
+        "//8": "依赖（具体名称）",
+        "GUID": {
+            "ProductCode": "FFF8E72D-5086-41A2-8762-FC6FD4CAF83C",
+            "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
+            "GradeCode": "FB59B53A-0464-4255-A5A3-86441BB8C8EB",
+            "//10": "版本号，空就会自动生成并填入此json"
+        }
+    }
+}

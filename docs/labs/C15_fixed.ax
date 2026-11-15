@@ -1,0 +1,7 @@
+// C15 嵌套 List — 修复版：按 manifest.json 核对退出码。
+import cpp;
+func main:int() {
+    value items:List<int>=List<int>();
+    items.new(42);
+    return items[0];
+}

@@ -1,0 +1,12 @@
+func add:int(int a, int b) {
+    return a + b;
+}
+
+func main:int() {
+    value answer:int = add(20, 22);
+    if answer == 42; {
+        return answer;
+    } else {
+        return 0;
+    }
+}
