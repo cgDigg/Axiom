@@ -71,6 +71,37 @@ try {
         -not $commands[1].Contains($Linker) -or -not $commands[1].Contains($quotedLinked)) {
         throw 'Expected assembler and linker commands in execution order'
     }
+    $asmDir = Join-Path $directory 'assembly files'
+    $objDir = Join-Path $directory 'object files'
+    $exeDir = Join-Path $directory 'linked files'
+    $asmName = 'relocated' + $assembly.Extension
+    $objName = 'relocated' + $extension
+    $exeName = 'relocated executable'
+    & $Aot $binary --asm-outdir $asmDir --obj-outdir $objDir --exe-outdir $exeDir `
+        --assembly (Join-Path $directory $asmName) --object-output $objName -o $exeName `
+        --assembler $Assembler --linker $Linker --placeholder-tools
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $asmDir $asmName)) -or
+        -not (Test-Path (Join-Path $objDir $objName)) -or
+        -not (Test-Path (Join-Path $exeDir $exeName)) -or (Test-Path (Join-Path $directory $asmName))) {
+        throw 'Full pipeline failed to relocate outputs while preserving filenames'
+    }
+    & $Aot $binary --asm --asm-outdir $asmDir --assembler $missing --linker $missing
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $asmDir $assembly.Name))) {
+        throw 'Assembly stage did not use the requested directory'
+    }
+    $keptDir = Join-Path $directory 'retained assembly'
+    & $Aot $binary -obj --obj-outdir $objDir --asm-outdir $keptDir `
+        --assembler $Assembler --linker $missing --placeholder-tools
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $objDir ('main' + $extension))) -or
+        -not (Test-Path (Join-Path $keptDir $assembly.Name))) {
+        throw 'Object stage did not relocate the object and retain the assembly'
+    }
+    & $Aot $binary --asm --obj-outdir $objDir
+    if ($LASTEXITCODE -eq 0) { throw 'Assembly-only accepted an object output directory' }
+    & $Aot $binary --object --exe-outdir $exeDir
+    if ($LASTEXITCODE -eq 0) { throw 'Object-only accepted a linked output directory' }
+    & $Aot $binary --asm-outdir --asm
+    if ($LASTEXITCODE -eq 0) { throw 'A stage option was consumed as a directory' }
     & $Aot $binary --asm --object
     if ($LASTEXITCODE -eq 0) { throw 'Conflicting stages were accepted' }
     & $Aot $binary --asm -o $binary

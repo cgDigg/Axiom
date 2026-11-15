@@ -81,13 +81,19 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>example.ax:4:12: error: no matching function overload: choose
 selected: choose(bool)
 candidates:
-  choose(int) -&gt; int
-  choose(str) -&gt; str
+  func choose(value:int) -&gt; int
+  func choose(value:str) -&gt; str
   |
 4 |     return choose(true);
   | -----------~~~~~~
 </pre></div>
 </div>
+<p>函数和方法的参数不匹配时，<code class="docutils literal notranslate"><span class="pre">selected</span></code> 显示本次调用的实参类型，
+<code class="docutils literal notranslate"><span class="pre">candidates</span></code> 列出该名称及限定范围下的注册签名。
+例如 <code class="docutils literal notranslate"><span class="pre">ioput::input(&quot;start:&quot;)</span></code> 会列出
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">nsp_ioput_input(arg0:string)</span> <span class="pre">-&gt;</span> <span class="pre">string</span></code>，帮助定位 <code class="docutils literal notranslate"><span class="pre">str</span></code>
+和 <code class="docutils literal notranslate"><span class="pre">string</span></code> 的差异。命名空间及类限定名以 <code class="docutils literal notranslate"><span class="pre">nsp_</span></code> 形式展开。
+来自库元数据或内置接口的参数可显示为 <code class="docutils literal notranslate"><span class="pre">arg0</span></code>、<code class="docutils literal notranslate"><span class="pre">arg1</span></code> 等。</p>
 <p>表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 <code class="docutils literal notranslate"><span class="pre">auto</span></code>
 展开的实际参数类型，并把标记定位到失败的操作符，而不是整个 <code class="docutils literal notranslate"><span class="pre">return</span></code> 语句：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>CS.ax:3:13: error: in function combine&lt;int,bool&gt;, binary instruction '+': invalid operand types: int and bool

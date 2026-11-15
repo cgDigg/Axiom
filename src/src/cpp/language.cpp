@@ -3516,9 +3516,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             return true;
         };
         auto overload_message = [&](const std::string &name, std::vector<ExprPtr> &arguments,
-                                    const std::vector<FunctionAst *> &candidates) {
+                                    const std::vector<FunctionAst *> &candidates,
+                                    std::string_view reason = "no matching function overload: ") {
             std::ostringstream message;
-            message << "no matching function overload: " << name << "\nselected: " << name << '(';
+            message << reason << name << "\nselected: " << name << '(';
             for (std::size_t i = 0; i < arguments.size(); ++i) {
                 if (i)
                     message << ", ";
@@ -3528,13 +3529,21 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 else
                     message << expr(*arguments[i]).display();
             }
-            message << ")\ncandidates:";
+            message << ')';
+            if (!candidates.empty())
+                message << "\ncandidates:";
             for (const auto *candidate : candidates) {
-                message << "\n  " << candidate->name << '(';
+                const auto registered = candidate->owner.empty()
+                    ? lower_namespace_name(candidate->name)
+                    : candidate->owner.starts_with("nsp_")
+                        ? candidate->owner + "_" + candidate->name
+                        : lower_namespace_name(candidate->owner + "::" + candidate->name);
+                message << "\n  func " << registered << '(';
                 for (std::size_t i = 0; i < candidate->parameters.size(); ++i) {
                     if (i)
                         message << ", ";
-                    message << candidate->parameters[i].type.display();
+                    const auto &parameter = candidate->parameters[i];
+                    message << parameter.name << ':' << parameter.type.display();
                 }
                 message << ") -> " << candidate->result.display();
                 if (candidate->generic_template)
@@ -3692,7 +3701,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     for (auto &argument : x->arguments)
                         argument_types.push_back(expr(*argument));
                     std::vector<FunctionAst *> candidates;
+                    std::vector<FunctionAst *> registered;
                     auto consider = [&](FunctionAst *candidate) {
+                        registered.push_back(candidate);
                         if (candidate->parameters.size() != argument_types.size())
                             return;
                         for (std::size_t n = 0; n < argument_types.size(); ++n)
@@ -3722,8 +3733,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (candidates.size() > 1)
                         throw SourceError("ambiguous function reference: " + source_name);
                     if (candidates.empty())
-                        throw SourceError("no matching function for qualifier " + q +
-                                          "$: " + source_name);
+                        throw SourceError(overload_message(q + "$" + source_name, x->arguments,
+                                                           registered, "no matching function for qualifier "));
                     auto *selected = candidates.front();
                     x->name = selected->name;
                     x->resolved_origin = selected->origin;
@@ -3737,6 +3748,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         throw SourceError("class$ requires a class: " + source_name);
                     if (space.non_type)
                         throw SourceError("space is not a constructible type: " + space.name);
+                    std::vector<FunctionAst *> registered;
                     FunctionAst *init{};
                     FunctionAst *generic_init{};
                     std::optional<GenericBindings> generic_binding;
@@ -3748,6 +3760,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (method.name != "init" || !accessible_init) {
                             continue;
                         }
+                        registered.push_back(&method);
                         GenericBindings binding;
                         if (!match_arguments(method, x->arguments, binding)) {
                             continue;
@@ -3769,7 +3782,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         init = generic_init;
                     }
                     if (!init) {
-                        throw SourceError("no matching accessible init: " + space.name);
+                        throw SourceError(overload_message(space.name, x->arguments, registered,
+                                                           "no matching accessible init: "));
                     }
                     resolve_null_arguments(*init, x->arguments,
                                            init->generic_template
@@ -3852,6 +3866,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         FunctionAst *generic_selected{};
                         std::optional<GenericBindings> generic_binding;
                         bool needs_object{};
+                        std::vector<FunctionAst *> registered;
                         for (auto &method : owner->second->methods) {
                             if (method.name == method_name &&
                                 std::any_of(method.annotations.begin(), method.annotations.end(),
@@ -3861,6 +3876,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                                 owner->second->non_type;
                             if (method.name != method_name || !scoped)
                                 continue;
+                            if (method.visibility != Visibility::private_access ||
+                                has_private_access(*owner->second, f))
+                                registered.push_back(&method);
                             GenericBindings binding;
                             if (!match_arguments(method, x->arguments, binding))
                                 continue;
@@ -3881,7 +3899,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (!selected && needs_object)
                             throw SourceError("@withobj method requires an object: " + source_name);
                         if (!selected)
-                            throw SourceError("no matching method: " + source_name);
+                            throw SourceError(overload_message(source_name, x->arguments, registered,
+                                                               "no matching method: "));
                         if (selected->visibility == Visibility::private_access &&
                             !has_private_access(*owner->second, f))
                             throw SourceError("private method access: " + source_name);
@@ -4029,6 +4048,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 FunctionAst *generic_selected{};
                 std::optional<GenericBindings> generic_binding;
                 SpaceAst *selected_owner{}, *generic_owner{};
+                std::vector<FunctionAst *> registered;
                 auto consider = [&](SpaceAst &candidate, bool inherited) {
                     for (auto &method : candidate.methods) {
                         if (inherited && (method.name == "init" ||
@@ -4038,6 +4058,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                                    candidate.non_type || method.name == "null";
                         if (method.name != x->name || (space_access != scoped_method))
                             continue;
+                        if (method.visibility != Visibility::private_access ||
+                            has_private_access(candidate, f))
+                            registered.push_back(&method);
                         GenericBindings binding;
                         if (!match_arguments(method, x->arguments, binding))
                             continue;
@@ -4068,7 +4091,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     selected_owner = generic_owner;
                 }
                 if (!selected)
-                    throw SourceError("no matching method: " + owner.name + "." + x->name);
+                    throw SourceError(overload_message(owner.name + "." + x->name, x->arguments,
+                                                       registered, "no matching method: "));
                 if (x->implicit_receiver &&
                     std::any_of(selected->annotations.begin(), selected->annotations.end(),
                                 [](const Annotation &a) { return a.name == "withobj"; }))

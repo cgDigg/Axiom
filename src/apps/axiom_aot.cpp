@@ -72,7 +72,8 @@ int main(int argc, char **argv) {
         std::cerr
             << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
                "[-O] [--asm|--object|-obj|--cpp-allow] [--assembly path] [--object-output path] "
-               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools] [--cmd]\n";
+               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools] [--cmd]\n"
+               "       [--asm-outdir directory] [--obj-outdir directory] [--exe-outdir directory]\n";
         return 2;
     }
     try {
@@ -80,6 +81,9 @@ int main(int argc, char **argv) {
         std::filesystem::path linked_output;
         std::filesystem::path assembly_output;
         std::filesystem::path object_output;
+        std::filesystem::path asm_outdir;
+        std::filesystem::path obj_outdir;
+        std::filesystem::path exe_outdir;
         auto toolchain = default_toolchain(argv[0]);
         bool library_mode = false;
         bool unchecked_integer = false;
@@ -131,6 +135,16 @@ int main(int argc, char **argv) {
                     throw axiom::SourceError("--object-output requires a path");
                 }
                 object_output = argv[index];
+            } else if (argument == "--asm-outdir" || argument == "--obj-outdir" ||
+                       argument == "--exe-outdir") {
+                if (++index >= argc || std::string_view(argv[index]).empty() ||
+                    std::string_view(argv[index]).starts_with('-')) {
+                    throw axiom::SourceError(argument + " requires a directory");
+                }
+                auto &directory = argument == "--asm-outdir" ? asm_outdir
+                                 : argument == "--obj-outdir" ? obj_outdir
+                                                             : exe_outdir;
+                directory = argv[index];
             } else if (argument == "--assembler") {
                 if (++index >= argc) {
                     throw axiom::SourceError("--assembler requires a path or command name");
@@ -161,8 +175,10 @@ int main(int argc, char **argv) {
         }
         if (stage == Stage::cpp_source) {
             if (!assembly_output.empty() || !object_output.empty())
+                throw axiom::SourceError("--assembly/--object-output are not used with --cpp-allow");
+            if (!asm_outdir.empty() || !obj_outdir.empty() || !exe_outdir.empty())
                 throw axiom::SourceError(
-                    "--assembly/--object-output are not used with --cpp-allow");
+                    "assembly, object and linked output directories are not used with --cpp-allow");
             if (linked_output.empty()) {
                 linked_output = input;
                 linked_output.replace_extension(".cpp");
@@ -186,12 +202,14 @@ int main(int argc, char **argv) {
                 throw axiom::SourceError("use either -o or an explicit object output path");
             object_output = linked_output;
         }
-        if (stage == Stage::assembly && !object_output.empty())
+        if (stage == Stage::assembly && (!object_output.empty() || !obj_outdir.empty()))
             throw axiom::SourceError("object output is not used with --asm");
+        if (stage != Stage::linked && !exe_outdir.empty())
+            throw axiom::SourceError("--exe-outdir requires the link stage");
         if (linked_output.empty()) {
             linked_output = default_linked_output(input, library_mode);
         }
-        const bool keep_assembly = !assembly_output.empty();
+        const bool keep_assembly = !assembly_output.empty() || !asm_outdir.empty();
         if (assembly_output.empty()) {
             assembly_output =
                 stage == Stage::object && !object_output.empty() ? object_output : input;
@@ -202,6 +220,12 @@ int main(int argc, char **argv) {
             object_output = input;
             object_output.replace_extension(axiom::object_file_extension());
         }
+        if (!asm_outdir.empty())
+            assembly_output = asm_outdir / assembly_output.filename();
+        if (!obj_outdir.empty())
+            object_output = obj_outdir / object_output.filename();
+        if (!exe_outdir.empty())
+            linked_output = exe_outdir / linked_output.filename();
 
         const auto source_path = std::filesystem::absolute(input).lexically_normal();
         const auto protects_input = [&](const std::filesystem::path &path) {

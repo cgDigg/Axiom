@@ -43,6 +43,21 @@ template <class Action> void expect_error(Action action, const std::string &reas
 
 int main() {
     expect_error([] {
+        (void)axiom::compile_source(
+            "import std;func main:int(){ioput::input(\"start:\");return 0;}");
+    }, "func nsp_ioput_input(arg0:string) -> string");
+    expect_error([] {
+        (void)axiom::compile_source(
+            "namespace test{func choose:int(n:int){return n;}"
+            "func wrong:int(){return namespace$choose(true);}}func main:int(){return 0;}");
+    }, "func nsp_test_choose(n:int) -> int");
+    expect_error([] {
+        (void)axiom::compile_source(
+            "namespace test{class Box{func init:void(){}"
+            "func pick:int(n:int){return n;}}}"
+            "func main:int(){value box:test::Box=test::Box();return box.pick(false);}");
+    }, "func nsp_test_Box_pick(n:int) -> int");
+    expect_error([] {
         (void)axiom::compile_source("func main:int(){value n:gc int=42;return n;}");
     }, "gc requires a class, array or List variable");
     {
@@ -634,8 +649,9 @@ func main:int() {
         } catch (const axiom::SourceError &error) {
             const auto diagnostic = axiom::format_source_diagnostic(source, error, "sample.ax");
             assert(diagnostic.find("selected: choose(bool)") != std::string::npos);
-            assert(diagnostic.find("choose(int) -> int") != std::string::npos);
-            assert(diagnostic.find("choose(str) -> str") != std::string::npos);
+            check(diagnostic.find("func choose(value:int) -> int") != std::string::npos &&
+                      diagnostic.find("func choose(value:str) -> str") != std::string::npos,
+                  "overload diagnostic must display registered signatures");
             assert(diagnostic.find("return choose(true)") != std::string::npos);
             assert(diagnostic.find('~') != std::string::npos);
         }
