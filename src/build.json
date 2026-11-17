@@ -1,6 +1,6 @@
 {
     "software name": "Axiom",
-    "software version": "1.0.21",
+    "software version": "1.0.22",
     "software file": {
         "rootpath": "dist/bin/",
         "//0": "搜索根目录，相对 build.json；空表示 build.json 所在目录。安装包内的目录结构相对此目录",
@@ -43,17 +43,17 @@
         "dependents": [],
         "//8": "依赖（具体名称）",
         "GUID": {
-            "ProductCode": "031BD4E9-DF70-440A-AD82-8FB18B8B8C5A",
+            "ProductCode": "F2CBD414-7EC8-4D16-834A-6DA989A7C38A",
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode": "5A2E4F2D-AE66-4262-B84A-E38C0870B349",
             "//10": "版本号，空就会自动生成并填入此json",
-            "ProductCodeDigitalVersion": 12
+            "ProductCodeDigitalVersion": 13
         }
     },
     "CA": {
         "ChooseInstall": [],
         "//0": "可选安装组件；配置后重新运行安装包会多出“补充下载（More Install）”入口"
     },
-    "software digital version": 12,
+    "software digital version": 13,
     "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ImageManifest>
-  <Images>
-    <Image Guid="{C7F94122-FB02-47A4-AF29-B86A26A6972A}" ID="1" AllowColorInversion="false">
-      <Source Uri="$(ManifestFolder)\SICON.png"><Size Value="32" /></Source>
-    </Image>
-  </Images>
-</ImageManifest>
