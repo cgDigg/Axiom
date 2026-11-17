@@ -1,6 +1,0 @@
-{
-  "name": "Axiom Interface Declaration",
-  "scopeName": "source.axiom.interface",
-  "fileTypes": ["axi"],
-  "patterns": [{ "include": "source.axiom" }]
-}

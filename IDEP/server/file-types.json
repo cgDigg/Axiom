@@ -1,7 +1,0 @@
-[
-  { "extension": "ax", "languageId": "axiom", "en": "Axiom Source File", "zh-CN": "Axiom源文件" },
-  { "extension": "axi", "languageId": "axiom-interface", "en": "Axiom Interface Declaration", "zh-CN": "Axiom接口声明文件" },
-  { "extension": "axbin", "languageId": "axiom-binary", "en": "Axiom Compiled Binary", "zh-CN": "Axiom编译二进制" },
-  { "extension": "axasm", "languageId": "axiom-assembly", "en": "Axiom Bytecode Assembly", "zh-CN": "Axiom字节码汇编" },
-  { "extension": "symbol", "languageId": "axiom-symbol", "en": "Axiom Export Symbols", "zh-CN": "Axiom导出符号" }
-]
