@@ -1,3 +1,6 @@
 [submodule "wix"]
 	path = wix
 	url = http://127.0.0.1/weareroots/wix
+[submodule "IDEP"]
+	path = IDEP
+	url = http://localhost/weareroots/ax-idep.git
