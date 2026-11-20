@@ -8318,10 +8318,46 @@ VirtualMachine::~VirtualMachine() {
 }
 
 Value VirtualMachine::call(std::string_view name, const std::vector<Value> &args) {
+    if (name == "main" && (program_.flags & bytecode::stripped_symbols_flag))
+        return execute(program_.entry_function, args);
     for (std::uint32_t i = 0; i < program_.functions.size(); ++i)
         if (program_.functions[i].name == name)
             return execute(i, args);
     throw SourceError("unknown function");
+}
+
+void restore_native_function_symbols(bytecode::Program &program) {
+    if (!(program.flags & bytecode::stripped_symbols_flag))
+        return;
+    ModuleAst builtins;
+    install_std(builtins);
+    install_cpp(builtins);
+    install_os(builtins);
+    install_core(builtins);
+    std::vector<const FunctionAst *> candidates;
+    for (const auto &function : builtins.functions)
+        candidates.push_back(&function);
+    for (const auto &space : builtins.spaces)
+        for (const auto &function : space.methods)
+            candidates.push_back(&function);
+    for (auto &function : program.functions) {
+        if (!(function.flags & native_flag))
+            continue;
+        const auto marker = function.symbol.rfind("_F" + function.name);
+        if (marker == std::string::npos)
+            throw SourceError("invalid anonymous native signature");
+        const auto owner = function.symbol.substr(0, marker + 2);
+        const auto signature = function.symbol.substr(marker + 2 + function.name.size());
+        const auto found = std::find_if(candidates.begin(), candidates.end(), [&](const auto *candidate) {
+            return !candidate->native_name.empty() &&
+                   (native_flag | native_id(candidate->native_name)) == function.flags &&
+                   ast_function_symbol(*candidate) == owner + candidate->name + signature;
+        });
+        if (found == candidates.end())
+            throw SourceError("unknown anonymous native function");
+        function.name = (*found)->name;
+        function.symbol = ast_function_symbol(**found);
+    }
 }
 
 void VirtualMachine::load_dynamic(const std::string &path, const std::string &requested_alias) {
@@ -9555,8 +9591,8 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 hooks_.fault(error);
             report_instruction(nullptr, &error);
             if (!handle_error(error)) {
-                auto message = error.message() + "\n  at " + f.name + " [" + f.symbol +
-                               "] pc=" + std::to_string(pc - 1);
+                auto message = error.message() + "\n  at " + bytecode::function_label(program_, f) +
+                               " pc=" + std::to_string(pc - 1);
                 SourceError propagated(std::move(message), error.line(), error.column(),
                                        error.object(), error.original_message());
                 if (hooks_.fault)

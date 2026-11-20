@@ -4,7 +4,8 @@
 
 namespace axiom {
 std::uint64_t source_fingerprint(const std::filesystem::path &);
-void write_debug_file(const bytecode::Program &, const std::filesystem::path &binary);
+void write_debug_file(const bytecode::Program &, const std::filesystem::path &binary,
+                      const std::vector<bytecode::Program::DebugRecord> *records = nullptr);
 std::vector<bytecode::Program::DebugRecord> read_debug_file(const bytecode::Program &,
                                                             const std::filesystem::path &binary);
 } // namespace axiom

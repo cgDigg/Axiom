@@ -58,6 +58,15 @@ int main() {
             "func main:int(){value a:unsigned int=4294967296;a+=42;"
             "if a==4294967338;{return 42;}return 0;}"));
         auto debug = axiom::compile_source("@debug func main:int(){return 42;}");
+        auto stripped = axiom::compile_source(
+            "func original_name:int(x:int){return x+1;}func main:int(){return original_name(41);}");
+        axiom::bytecode::strip_function_symbols(stripped);
+        const auto restored_stripped = axiom::bytecode::assemble_program(
+            axiom::bytecode::format_assembly(stripped));
+        require(axiom::bytecode::encode(stripped) == axiom::bytecode::encode(restored_stripped),
+                "stripped text assembly did not round-trip");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(restored_stripped).call("main")) == 42,
+                "stripped round-trip lost the entry point");
         require(!debug.debug_records.empty(), "debug fixture has no records");
         debug.debug_records.front().source_hash = UINT64_MAX;
         const auto restored =

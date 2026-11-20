@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 1.24.0：axiomc 新增 `--nosymbol` 和 AXBIN 1.12 匿名函数标记，分离二进制函数名与 AXDB 映射。dump 和运行时调用链以 `??` 显示匿名函数；调试器支持独立符号文件、槽与求值栈修改以及 `run uc/ur`。补充符号移除、实际执行、调试交互和文本往返回归。
+
 - 构建入口新增 `--help`、`--save-cache` 和 `--add-docs`，Windows 支持 `build_wix`、`wix_update` 按 Python、candle、light 的顺序生成 MSI，失败时回滚安装包配置。补充缓存、文档分发、命令参数与更新回归。
 
 - Windows SDK 构建新增 `--with-pdb`，保持 Debug/Release 模式与 Release 优化，支持 CMake/NMake 生成并安装 PDB，补充参数传递、实际 PDB 安装回归及构建教程。

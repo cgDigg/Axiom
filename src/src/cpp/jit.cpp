@@ -503,6 +503,8 @@ Value ExecutionEngine::call(std::string_view name, const std::vector<Value> &arg
                            [&](const auto &f) {
                                return f.name == name;
                            });
+    if (name == "main" && (impl_->program.flags & bytecode::stripped_symbols_flag))
+        it = impl_->program.functions.begin() + impl_->program.entry_function;
     if (args.empty() && it != impl_->program.functions.end()) {
         auto index = static_cast<std::uint32_t>(it - impl_->program.functions.begin());
         const bool hot =

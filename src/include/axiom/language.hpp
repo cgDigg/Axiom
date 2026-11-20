@@ -186,6 +186,7 @@ struct Type {
                                           const std::vector<Type> &parameters, const Type &result,
                                           std::string_view owner = {}, bool non_type_owner = false);
 struct FunctionAst;
+void restore_native_function_symbols(bytecode::Program &program);
 [[nodiscard]] std::string ast_function_symbol(const FunctionAst &function);
 [[nodiscard]] std::string space_symbol(std::string_view name);
 // Separates the space part from the function part of a mangled symbol. It must
@@ -572,7 +573,7 @@ class VirtualMachine {
         std::function<void(const bytecode::Program &, std::uint32_t, bool)> debug_frame;
         std::function<std::optional<bytecode::Instruction>(
                            const bytecode::Program &, std::uint32_t, std::uint32_t,
-                           const std::vector<Value> &, const std::vector<Value> &)> instruction;
+                           std::vector<Value> &, std::vector<Value> &)> instruction;
         std::function<void(const std::exception &)> fault;
         std::function<void(const bytecode::Instruction &, std::uint32_t,
                            const std::vector<Value> &, const std::vector<Value> &,

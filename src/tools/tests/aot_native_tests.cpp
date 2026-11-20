@@ -631,6 +631,13 @@ int main(int argc, char **argv) {
                 axiom::bytecode::write_file(unsigned_program, binary);
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == 42, "native unsigned arithmetic failed");
+                auto stripped = axiom::compile_source(
+                    "import cpp;func private_answer:int(x:int){return cpp::abs(x);}"
+                    "func main:int(){return private_answer(-42);}");
+                axiom::bytecode::strip_function_symbols(stripped);
+                axiom::bytecode::write_file(stripped, binary);
+                axiom::build_aot(binary, assembly, object, executable, tools);
+                require(execute(executable) == 42, "stripped native calls failed");
                 for (const auto *failure : {
                          "value x:unsigned int=8589934591; x++;",
                          "value x:unsigned int=0; x--;",

@@ -149,6 +149,7 @@ struct Function {
 };
 
 inline constexpr std::uint32_t managed_heap_flag = 1u << 8;
+inline constexpr std::uint32_t stripped_symbols_flag = 1u << 9;
 
 struct Program {
     struct DebugRecord {
@@ -173,6 +174,8 @@ struct Program {
 void write_file(const Program &program, const std::filesystem::path &path);
 [[nodiscard]] Program read_file(const std::filesystem::path &path);
 void validate(const Program &program);
+void strip_function_symbols(Program &program);
+[[nodiscard]] std::string function_label(const Program &program, const Function &function);
 void verify(const Program &program);
 inline constexpr std::size_t protection_stack_limit = 256;
 // Entry depth per function-relative instruction; UINT32_MAX denotes unreachable code.

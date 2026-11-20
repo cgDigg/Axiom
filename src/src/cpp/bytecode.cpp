@@ -99,13 +99,15 @@ std::uint32_t checked_u32(std::size_t value, const char *what) {
 }
 
 void validate_program(const Program &p) {
-    if (p.major != 1 || (p.minor < 2 || p.minor > 11)) {
+    if (p.major != 1 || (p.minor < 2 || p.minor > 12)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (p.functions.empty())
         throw FormatError("program has no functions");
     if ((p.flags & managed_heap_flag) && p.minor < 10)
         throw FormatError("managed heap requires AXBIN 1.10");
+    if ((p.flags & stripped_symbols_flag) && p.minor < 12)
+        throw FormatError("stripped functions require AXBIN 1.12");
     const bool nullable =
         std::any_of(p.strings.begin(), p.strings.end(),
                     [](const auto &name) {
@@ -233,6 +235,68 @@ void validate(const Program &program) {
     validate_program(program);
 }
 
+std::string function_label(const Program &program, const Function &function) {
+    if (program.flags & stripped_symbols_flag)
+        return "??";
+    return function.name + " [" + function.symbol + "]";
+}
+
+void strip_function_symbols(Program &program) {
+    if (program.flags & stripped_symbols_flag)
+        return;
+    std::vector<std::pair<std::string, std::string>> replacements;
+    for (std::size_t index = 0; index < program.functions.size(); ++index) {
+        auto &function = program.functions[index];
+        // Dynamic dependencies resolve the library's exported ABI by name.
+        if ((function.flags & 0x60000000u) != 0)
+            continue;
+        const auto marker = function.symbol.rfind("_F" + function.name);
+        if (marker == std::string::npos)
+            throw FormatError("cannot strip an invalid function signature");
+        const auto anonymous = "__fn" + std::to_string(index);
+        auto symbol = function.symbol.substr(0, marker + 2) + anonymous +
+                      function.symbol.substr(marker + 2 + function.name.size());
+        replacements.emplace_back(function.symbol, symbol);
+        replacements.emplace_back(function.name, anonymous);
+        function.name = anonymous;
+        function.symbol = std::move(symbol);
+    }
+    std::vector<bool> runtime_strings(program.strings.size());
+    for (const auto &instruction : program.code) {
+        if (instruction.opcode == OpCode::new_object ||
+            instruction.opcode == OpCode::make_container)
+            runtime_strings.at(instruction.a) = true;
+        if (instruction.opcode == OpCode::new_object &&
+            (instruction.flags & object_ancestry_flag))
+            runtime_strings.at(instruction.c) = true;
+        if (instruction.opcode == OpCode::make_array &&
+            (instruction.flags & array_element_type_flag))
+            runtime_strings.at(instruction.b) = true;
+        if (instruction.opcode == OpCode::try_begin &&
+            (instruction.flags & typed_catch_flag) && instruction.b != UINT32_MAX)
+            runtime_strings.at(instruction.b) = true;
+    }
+    for (std::size_t index = 0; index < program.strings.size(); ++index) {
+        if (runtime_strings[index])
+            continue;
+        auto &text = program.strings[index];
+        for (const auto &[original, anonymous] : replacements) {
+            if (text == original) {
+                text = anonymous;
+                break;
+            }
+            const auto hint = "@axiom.hint|" + original + "|";
+            if (text.starts_with(hint)) {
+                text = "@axiom.hint|" + anonymous + "|" + text.substr(hint.size());
+                break;
+            }
+        }
+    }
+    program.debug_records.clear();
+    program.flags |= stripped_symbols_flag;
+    program.minor = std::max<std::uint16_t>(program.minor, 12);
+}
+
 std::vector<std::uint8_t> encode(const Program &p) {
     validate_program(p);
     std::vector<std::string> strings = p.strings;
@@ -351,7 +415,7 @@ Program decode(const std::vector<std::uint8_t> &bytes) {
     const auto file_size = head.get<std::uint64_t>(), table_offset = head.get<std::uint64_t>();
     const auto section_count = head.get<std::uint32_t>();
     p.entry_function = head.get<std::uint32_t>();
-    if (p.major != 1 || (p.minor < 2 || p.minor > 11)) {
+    if (p.major != 1 || (p.minor < 2 || p.minor > 12)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (file_size != bytes.size()) {
@@ -644,6 +708,8 @@ std::string instruction_annotation(const Program &program, const Instruction &in
         if (instruction.a >= program.functions.size())
             return "function[" + std::to_string(instruction.a) + "] <invalid>";
         const auto &function = program.functions[instruction.a];
+        if (program.flags & stripped_symbols_flag)
+            return "function[" + std::to_string(instruction.a) + "] ??";
         return "function[" + std::to_string(instruction.a) + "] " + function.name + " " +
                function.symbol;
     }

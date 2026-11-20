@@ -1,11 +1,14 @@
 #include "axiom/debug.hpp"
 #include "axiom/language.hpp"
+#include <algorithm>
 #include <bit>
 #include <bitset>
 #include <cctype>
 #include <charconv>
+#include <cmath>
 #include <fstream>
 #include <iostream>
+#include <iomanip>
 #include <sstream>
 #include <type_traits>
 
@@ -45,6 +48,31 @@ bool parse_number(const std::string &text, std::size_t &value) {
     const auto end = text.data() + text.size();
     const auto parsed = std::from_chars(text.data(), end, value);
     return parsed.ec == std::errc{} && parsed.ptr == end;
+}
+
+std::optional<axiom::Value> read_debug_value(std::istringstream &input) {
+    std::string type, text, extra;
+    if (!(input >> type >> std::quoted(text)) || input >> extra)
+        return std::nullopt;
+    if (type == "str" && text.size() <= 512)
+        return text;
+    if (type == "bool" && (text == "true" || text == "false"))
+        return text == "true";
+    if (type == "int") {
+        std::int64_t value{};
+        const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+        if (result.ec == std::errc{} && result.ptr == text.data() + text.size() &&
+            value >= -4294967296LL && value <= axiom::bytecode::unsigned_integer_max)
+            return value;
+    }
+    if (type == "float") {
+        double value{};
+        const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+        if (result.ec == std::errc{} && result.ptr == text.data() + text.size() &&
+            std::isfinite(value))
+            return value;
+    }
+    return std::nullopt;
 }
 
 std::optional<axiom::bytecode::Instruction>
@@ -89,14 +117,27 @@ manual_instruction(std::string name, std::istringstream &input, std::size_t slot
     return std::nullopt;
 }
 
-int run_debugger(const std::filesystem::path &path, std::vector<std::string> args) {
+int run_debugger(const std::filesystem::path &path, std::vector<std::string> args,
+                 const std::filesystem::path &symbols = {}) {
     auto program = axiom::bytecode::read_file(path);
     std::vector<axiom::bytecode::Program::DebugRecord> records;
-    auto debug_path = path;
+    auto debug_path = symbols.empty() ? path : symbols;
     debug_path.replace_extension(".axdb");
     if (std::filesystem::exists(debug_path)) {
         try {
-            records = axiom::read_debug_file(program, path);
+            records = axiom::read_debug_file(program, debug_path);
+            for (const auto &record : records) {
+                if (!record.annotations.starts_with("@function ") ||
+                    record.line >= program.functions.size())
+                    continue;
+                auto &function = program.functions[record.line];
+                function.name = record.annotations.substr(10);
+                function.symbol = record.symbol;
+            }
+            if (std::any_of(records.begin(), records.end(), [](const auto &record) {
+                    return record.annotations.starts_with("@function ");
+                }))
+                program.flags &= ~axiom::bytecode::stripped_symbols_flag;
         } catch (const std::exception &error) {
             std::cout << "debug symbols: " << error.what() << '\n';
         }
@@ -106,10 +147,11 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
     std::vector<Frame> frames;
     const axiom::bytecode::Program *main_program{};
     std::size_t remaining{};
+    std::string until;
     bool reported{};
     auto location = [&](const Frame &frame) {
         const auto &function = frame.program->functions.at(frame.function);
-        std::cout << function.name << " [" << function.symbol << "] pc=" << frame.pc;
+        std::cout << axiom::bytecode::function_label(*frame.program, function) << " pc=" << frame.pc;
         const axiom::bytecode::Program::DebugRecord *best{};
         if (frame.program == main_program) {
             for (const auto &record : records)
@@ -177,10 +219,19 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
         }
         std::cout << '\n';
     };
-    hooks.instruction = [&](const auto &active, auto, auto pc, const auto &slots, const auto &stack)
+    hooks.instruction = [&](const auto &active, auto, auto pc, auto &slots, auto &stack)
         -> std::optional<axiom::bytecode::Instruction> {
         frames.back().pc = pc;
         reported = false;
+        using O = axiom::bytecode::OpCode;
+        const auto opcode = active.code.at(pc).opcode;
+        if (!until.empty() &&
+            ((until == "uc" && (opcode == O::call || opcode == O::LCALL ||
+                               opcode == O::call_indirect)) ||
+             (until == "ur" && opcode == O::RET))) {
+            until.clear();
+            remaining = 0;
+        }
         auto show_instruction = [&](const auto &instruction, bool manual) {
             std::cout << "instruction " << (manual ? "manual" : std::to_string(pc)) << ' '
                       << axiom::bytecode::opcode_name(instruction.opcode) << ' '
@@ -190,7 +241,7 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                 std::cout << " ; " << note;
             std::cout << std::endl;
         };
-        if (remaining == 0) {
+        if (remaining == 0 && until.empty()) {
             std::cout << "paused at ";
             location(frames.back());
             for (;;) {
@@ -204,6 +255,10 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                 if (command == "quit" && subject.empty())
                     throw DebugQuit{};
                 if (command == "run") {
+                    if ((subject == "uc" || subject == "ur") && !(input >> extra)) {
+                        until = subject;
+                        break;
+                    }
                     std::size_t count{};
                     if (!subject.empty() &&
                         (std::isalpha(static_cast<unsigned char>(subject.front())) != 0)) {
@@ -225,6 +280,44 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                     }
                     remaining = 0;
                     std::cout << "expected a positive instruction count\n";
+                    continue;
+                }
+                if (command == "set" && (subject == "slot" || subject == "stack")) {
+                    std::size_t selected{};
+                    auto &values = subject == "slot" ? slots : stack;
+                    if (!(input >> index) || !parse_number(index, selected) ||
+                        selected >= values.size()) {
+                        std::cout << subject << " index out of range\n";
+                        continue;
+                    }
+                    auto value = read_debug_value(input);
+                    if (!value) {
+                        std::cout << "expected int, float, bool or str followed by a value\n";
+                        continue;
+                    }
+                    values[selected] = std::move(*value);
+                    std::cout << subject << '[' << selected << "] = ";
+                    show_binary(values[selected]);
+                    std::cout << '\n';
+                    continue;
+                }
+                if (command == "push" && subject == "stack") {
+                    auto value = read_debug_value(input);
+                    if (!value || stack.size() >= active.functions.at(frames.back().function).max_stack) {
+                        std::cout << "invalid value or stack capacity exceeded\n";
+                        continue;
+                    }
+                    stack.push_back(std::move(*value));
+                    std::cout << "track size=" << stack.size() << '\n';
+                    continue;
+                }
+                if (command == "pop" && subject == "stack" && !(input >> extra)) {
+                    if (stack.empty())
+                        std::cout << "stack underflow\n";
+                    else {
+                        stack.pop_back();
+                        std::cout << "track size=" << stack.size() << '\n';
+                    }
                     continue;
                 }
                 input >> index >> extra;
@@ -256,13 +349,15 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                     else
                         dump(active.constants);
                 } else if (!command.empty()) {
-                    std::cout << "commands: run [counts], run opcode [operands...], "
+                    std::cout << "commands: run [counts], run uc, run ur, run opcode [operands...], "
+                                 "set slot|stack index type value, push stack type value, pop stack, "
                                  "show track, show slot [slot], "
                                  "show const [const], quit\n";
                 }
             }
         }
-        --remaining;
+        if (remaining > 0)
+            --remaining;
         show_instruction(active.code.at(pc), false);
         return std::nullopt;
     };
@@ -287,11 +382,23 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
 
 int main(int argc, char **argv) {
     try {
-        if (argc >= 3 && std::string_view(argv[1]) == "--run")
-            return run_debugger(argv[2], std::vector<std::string>(argv + 3, argv + argc));
+        if (argc >= 3 && std::string_view(argv[1]) == "--run") {
+            int begin = 3;
+            std::filesystem::path symbols;
+            if (argc > begin && std::string_view(argv[begin]) == "--symbols") {
+                if (argc <= begin + 1)
+                    throw std::runtime_error("--symbols requires an .axdb path");
+                symbols = argv[begin + 1];
+                begin += 2;
+                if (!std::filesystem::is_regular_file(symbols))
+                    throw std::runtime_error("cannot open debug symbols: " + symbols.string());
+            }
+            return run_debugger(argv[2], std::vector<std::string>(argv + begin, argv + argc),
+                                symbols);
+        }
         if ((argc != 4 && argc != 6) || std::string(argv[2]) != "--source") {
             std::cerr << "usage: axiom-debug input.axbin --source source.ax [--line N]\n"
-                         "       axiom-debug --run input.axbin [arguments...]\n";
+                         "       axiom-debug --run input.axbin [--symbols file.axdb] [arguments...]\n";
             return 2;
         }
         unsigned long requested_line{};
