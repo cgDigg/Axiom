@@ -1303,7 +1303,39 @@ std::vector<Token> Lexer::scan() {
     return out;
 }
 
-Parser::Parser(std::vector<Token> tokens) : tokens_(std::move(tokens)) {
+Parser::Parser(std::vector<Token> tokens, const std::vector<TypeAlias> &aliases)
+    : tokens_(std::move(tokens)) {
+    for (const auto &alias : aliases)
+        if (!aliases_.emplace(alias.name, alias.type).second)
+            throw SourceError("duplicate type alias: " + alias.name, alias.line, alias.column);
+}
+
+std::optional<Type> Parser::find_alias(std::string_view name) const {
+    auto scope = namespace_prefix_;
+    for (;;) {
+        const auto found = aliases_.find(lower_namespace_name(scope + std::string(name)));
+        if (found != aliases_.end())
+            return found->second;
+        if (scope.empty())
+            return std::nullopt;
+        scope.resize(scope.size() - 2);
+        const auto parent = scope.rfind("::");
+        scope = parent == std::string::npos ? std::string{} : scope.substr(0, parent + 2);
+    }
+}
+
+std::string Parser::alias_receiver(std::string name) const {
+    auto end = name.size();
+    for (;;) {
+        if (const auto alias = find_alias(name.substr(0, end)); alias && alias->is_custom())
+            return alias->name + name.substr(end);
+        if (end == 0)
+            return name;
+        const auto separator = name.rfind("::", end - 1);
+        if (separator == std::string::npos)
+            return name;
+        end = separator;
+    }
 }
 
 bool Parser::accept(std::string_view s) {
@@ -1329,6 +1361,7 @@ std::string Parser::identifier() {
     if (tokens_[current_].kind != TokenKind::identifier)
         error("expected identifier");
     if (tokens_[current_].text == "None" || tokens_[current_].text == "unsigned" ||
+        tokens_[current_].text == "rmtype" ||
         tokens_[current_].text.starts_with("__axiom_nullable_") ||
         tokens_[current_].text.starts_with("__axiom_unsigned_"))
         error("reserved identifier");
@@ -1375,8 +1408,6 @@ Type Parser::type() {
         n = qualified_identifier();
     }
 
-    if (unsigned_type && (!qualifier.empty() || (n != "int" && n != "float")))
-        error("unsigned requires int or float");
     Type result;
     if (n == "List" || n == "nsp_std_List") {
         if (!accept("<")) {
@@ -1445,8 +1476,17 @@ Type Parser::type() {
                                 : Type::custom(n);
     }
 
-    if (unsigned_type)
-        result = n == "int" ? Type::unsigned_integer : Type::unsigned_floating;
+    if (result.is_custom())
+        if (const auto alias = find_alias(result.name))
+            result = *alias;
+    if (unsigned_type && result.is_custom() && qualifier.empty()) {
+        // An imported alias is resolved when the source is parsed with its interfaces.
+        result.name = "unsigned " + result.name;
+    } else if (unsigned_type) {
+        if (!qualifier.empty() || (result != Type::integer && result != Type::floating))
+            error("unsigned requires int or float");
+        result = result == Type::integer ? Type::unsigned_integer : Type::unsigned_floating;
+    }
     if (!qualifier.empty()) {
         if (result.is_list() || result.is_generic() || result.is_handle() ||
             result.is_container() || result.is_fhandle()) {
@@ -1497,7 +1537,7 @@ SpaceAst Parser::space(Visibility access) {
             if (!result.base_name.empty()) {
                 error("space can inherit only one base");
             }
-            result.base_name = qualified_identifier();
+            result.base_name = alias_receiver(qualified_identifier());
             expect(";");
             continue;
         }
@@ -1698,6 +1738,28 @@ ModuleAst Parser::parse() {
         import_declaration();
     std::function<void(std::string)> declarations = [&](std::string prefix) {
         while (tokens_[current_].kind != TokenKind::end && tokens_[current_].text != "}") {
+            namespace_prefix_ = prefix;
+            if (accept("rmtype")) {
+                const auto start = tokens_[current_];
+                const auto name = identifier();
+                if (name == "int" || name == "float" || name == "bool" || name == "byte" ||
+                    name == "str" || name == "void" || name == "auto" || name == "List" ||
+                    name == "handle" || name == "container" || name == "fhandle")
+                    error("type alias cannot redefine a built-in type");
+                expect("=");
+                auto target = type();
+                if (target.is_generic())
+                    error("type alias requires a concrete type");
+                expect(";");
+                const auto qualified = lower_namespace_name(prefix + name);
+                if (target.is_custom() && target.name == qualified)
+                    throw SourceError("type alias cannot refer to itself: " + name,
+                                      start.line, start.column);
+                if (!aliases_.emplace(qualified, target).second)
+                    throw SourceError("duplicate type alias: " + qualified, start.line, start.column);
+                m.aliases.push_back({qualified, std::move(target), start.line, start.column});
+                continue;
+            }
             if (prefix.empty() &&
                 (tokens_[current_].text == "import" || tokens_[current_].text == "from" ||
                  tokens_[current_].text == "dimport")) {
@@ -1746,12 +1808,14 @@ ModuleAst Parser::parse() {
             if (tokens_[current_].text == "enum") {
                 auto item = enumeration();
                 item.name = lower_namespace_name(prefix + item.name);
+                aliases_.try_emplace(item.name, Type::custom(item.name));
                 for (auto &member : item.members)
                     member.type = Type::custom(item.name);
                 m.spaces.push_back(std::move(item));
             } else if (tokens_[current_].text == "class") {
                 auto item = space();
                 item.name = lower_namespace_name(prefix + item.name);
+                aliases_.try_emplace(item.name, Type::custom(item.name));
                 for (auto &method : item.methods) {
                     method.owner = item.name;
                     method.namespace_name =
@@ -2306,8 +2370,20 @@ ExprPtr Parser::primary() {
                         name += "::" + tokens_[current_ - 1].text;
                     }
                 }
+                const auto alias = find_alias(name);
                 if (!result && accept("(")) {
-                    if (qualifier == "member") {
+                    if (alias && alias->is_list()) {
+                        auto list = std::make_unique<ListExpr>();
+                        list->element = alias->element_type();
+                        expect(")");
+                        result = std::move(list);
+                    } else if (alias && alias->is_handle()) {
+                        auto handle = std::make_unique<HandleExpr>();
+                        handle->element = alias->element_type();
+                        handle->value = expression();
+                        expect(")");
+                        result = std::move(handle);
+                    } else if (qualifier == "member") {
                         auto self = std::make_unique<NameExpr>();
                         self->name = "self";
                         auto e = std::make_unique<MethodCallExpr>();
@@ -2323,7 +2399,9 @@ ExprPtr Parser::primary() {
                         result = std::move(e);
                     } else {
                         auto e = std::make_unique<CallExpr>();
-                        e->name = std::move(name);
+                        e->name = qualifier.empty() || qualifier == "class"
+                                      ? alias_receiver(std::move(name))
+                                      : std::move(name);
                         e->qualifier = std::move(qualifier);
                         if (!accept(")")) {
                             do {
@@ -2341,6 +2419,9 @@ ExprPtr Parser::primary() {
                     e->name = std::move(name);
                     result = std::move(e);
                 } else if (!result) {
+                    if ((qualifier.empty() && name.find("::") != std::string::npos) ||
+                        qualifier == "class" || qualifier == "enum" || qualifier == "type")
+                        name = alias_receiver(std::move(name));
                     if (auto split = name.rfind("::"); split != std::string::npos) {
                         auto receiver = std::make_unique<NameExpr>();
                         receiver->name = name.substr(0, split);
@@ -2930,6 +3011,19 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             throw SourceError("unknown type qualifier: " + type.qualifier);
         return !type.is_custom() || spaces.contains(type.name);
     };
+    std::unordered_set<std::string> alias_names;
+    for (const auto &alias : module.aliases) {
+        if (!alias_names.insert(alias.name).second || spaces.contains(alias.name))
+            throw SourceError("duplicate type alias or class: " + alias.name,
+                              alias.line, alias.column);
+        if (!known_type(alias.type))
+            throw SourceError("unknown type alias target: " + alias.type.display(),
+                              alias.line, alias.column);
+        if (alias.type.is_custom() && spaces.at(alias.type.name)->non_type &&
+            !spaces.at(alias.type.name)->enumeration)
+            throw SourceError("type alias target is a non-type namespace: " + alias.type.name,
+                              alias.line, alias.column);
+    }
     for (const auto &space : module.spaces) {
         for (const auto &member : space.members) {
             if (member.type == Type::void_type)
@@ -5016,6 +5110,22 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         std::function<CompileValue(Expr &)> compile_value = [&](Expr &value) -> CompileValue {
             if (auto *literal = dynamic_cast<LiteralExpr *>(&value))
                 return literal->value;
+            std::string alias_name;
+            if (const auto *name = dynamic_cast<NameExpr *>(&value))
+                alias_name = name->name;
+            else if (const auto *member = dynamic_cast<MemberExpr *>(&value);
+                     member && member->scope_access) {
+                if (const auto *owner = dynamic_cast<NameExpr *>(member->value.get()))
+                    alias_name = owner->name + "::" + member->name;
+            }
+            if (!alias_name.empty()) {
+                const auto local = namespace_name(alias_name);
+                const auto absolute = lower_namespace_name(alias_name);
+                for (const auto &candidate : {local, absolute})
+                    for (const auto &alias : module.aliases)
+                        if (alias.name == candidate)
+                            return alias.type;
+            }
             if (auto *call = dynamic_cast<CallExpr *>(&value);
                 call && (call->name == "Type" || call->name == "Tyoe") && call->qualifier.empty()) {
                 if (call->arguments.empty() && f.generic_binding)
@@ -9905,6 +10015,10 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         const bool withobj = kind.ends_with(withobj_suffix);
         if (withobj)
             kind.remove_suffix(withobj_suffix.size());
+        if (kind == "alias") {
+            module.aliases.push_back({fields[0], symbol_type(fields[3])});
+            continue;
+        }
         if (kind == "global") {
             auto metadata = split_fields(fields[4], ',');
             if (metadata.size() != 2 || metadata[1].size() < 2 || metadata[1][1] != ':') {
@@ -10201,21 +10315,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
         visits.emplace(key, Visit::visiting);
         Parser parser(Lexer(read(absolute)).scan());
         auto module = parser.parse();
-        for (auto &global : module.globals)
-            global.origin = origin;
-        for (auto &function : module.functions) {
-            function.origin = origin;
-            function.source_path = absolute.string();
-        }
-        for (auto &space : module.spaces)
-            for (auto &method : space.methods) {
-                method.origin = origin;
-                method.source_path = absolute.string();
-            }
         if (root) {
             result.root_exported = module.exported;
-            if (module.exported)
-                result.root_symbols = symbol_text(module);
         }
         if (!root && !file_link && !module.exported)
             throw SourceError("imported library does not begin with export: " + key);
@@ -10386,6 +10487,25 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                                                        : "library not found: ") +
                 name);
         }
+        if (!result.module.aliases.empty()) {
+            Parser resolved_parser(Lexer(read(absolute)).scan(), result.module.aliases);
+            module = resolved_parser.parse();
+        }
+        for (auto &global : module.globals)
+            global.origin = origin;
+        for (auto &function : module.functions) {
+            function.origin = origin;
+            function.source_path = absolute.string();
+        }
+        for (auto &space : module.spaces)
+            for (auto &method : space.methods) {
+                method.origin = origin;
+                method.source_path = absolute.string();
+            }
+        if (root && module.exported)
+            result.root_symbols = symbol_text(module);
+        for (auto &alias : module.aliases)
+            result.module.aliases.push_back(std::move(alias));
         const bool include_all = root || file_link;
         for (auto &global : module.globals)
             result.module.globals.push_back(std::move(global));
@@ -10405,6 +10525,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
 std::string symbol_text(ModuleAst &module) {
     prepare_compile_time_globals(module);
     std::ostringstream output;
+    for (const auto &alias : module.aliases)
+        output << alias.name << "|alias||" << alias.type.display() << "|\n";
     bool source_required = std::any_of(
         module.functions.begin(), module.functions.end(), [](const FunctionAst &function) {
             return function.inline_function || function.const_function;

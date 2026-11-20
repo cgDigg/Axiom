@@ -478,6 +478,12 @@ struct SourceWarning {
     std::uint32_t line{}, column{};
 };
 
+struct TypeAlias {
+    std::string name;
+    Type type;
+    std::uint32_t line{}, column{};
+};
+
 struct ModuleAst {
     bool exported{};
     std::vector<ImportAst> imports;
@@ -485,17 +491,22 @@ struct ModuleAst {
     std::vector<FunctionAst> functions;
     std::vector<SpaceAst> spaces;
     std::vector<SourceWarning> warnings{};
+    std::vector<TypeAlias> aliases;
 };
 
 class Parser {
   public:
-    explicit Parser(std::vector<Token> tokens);
+    explicit Parser(std::vector<Token> tokens, const std::vector<TypeAlias> &aliases = {});
     [[nodiscard]] ModuleAst parse();
     [[nodiscard]] ModuleAst parse_interface(const std::string &library_name);
 
   private:
     std::vector<Token> tokens_;
     std::size_t current_{};
+    std::unordered_map<std::string, Type> aliases_;
+    std::string namespace_prefix_;
+    [[nodiscard]] std::optional<Type> find_alias(std::string_view name) const;
+    [[nodiscard]] std::string alias_receiver(std::string name) const;
     bool accept(std::string_view);
     const Token &expect(std::string_view);
     std::string identifier();

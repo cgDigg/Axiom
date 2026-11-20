@@ -66,6 +66,42 @@ AOT 的 ` -O ` 仍执行无符号范围检查，混合 JIT 可回退到 VM 执�
 ` class unsigned Counter ` 将类标记为 unsigned。字段仍按各自声明的
 类型检查，类可以在自己的方法中实现额外的取值约束。
 
+类型别名
+++++
+
+
+` rmtype 新名称 = 已有类型; ` 为类型声明一个等价名称。声明可放在文件或
+命名空间中，并在使用别名之前完成。原类型名称仍可继续使用。
+
+:: codebox{
+import cpp;
+rmtype Count = int;
+rmtype Counts = List<Count>;
+
+func next:Count(n:Count) {
+    return n + 1;
+}
+
+func main:int() {
+    value n:Count = 41;
+    return next(n);
+}
+}
+
+无符号、可空、定长数组、函数句柄和
+自定义类、枚举也可以作为别名目标，例如 ` rmtype MaybeCount = Count?; `
+和 ` rmtype Callback = fhandle<Count,Count>; `。
+命名空间中声明的别名可在外部用 ` 空间名::别名 ` 引用。
+
+类的别名可以用于构造与静态方法访问，枚举别名可以用于枚举成员访问。
+` List ` 和 ` handle ` 的别名沿用它们的构造方式。
+别名和原类型可以相互赋值、传参、返回；以两者分别声明相同函数重载会被视为重复。
+` Type() ` 等类型查询得到原类型，生成的字节码和函数符号也使用原类型。
+
+带 ` export; ` 的库会在 ` .symbol ` 中保存别名声明。
+通过源码导入或预编译库导入后，可以直接使用这些别名。
+重复别名、覆盖内置类型、与类重名、自引用及未知目标会导致编译错误。
+
 整数字面量的进制
 ++++++++
 

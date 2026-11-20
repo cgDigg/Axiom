@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 1.25.0：新增 `rmtype NewName = ExistingType;` 等价类型别名，支持文件及命名空间声明、变量/参数/返回类型、类与枚举引用、复合类型和源码/符号表导入。别名编译为原类型及原有符号，补充 VM、JIT、AOT、二进制等价和跨库回归及教程。
+
 - 1.24.0：axiomc 新增 `--nosymbol` 和 AXBIN 1.12 匿名函数标记，分离二进制函数名与 AXDB 映射。dump 和运行时调用链以 `??` 显示匿名函数；调试器支持独立符号文件、槽与求值栈修改以及 `run uc/ur`。补充符号移除、实际执行、调试交互和文本往返回归。
 
 - 构建入口新增 `--help`、`--save-cache` 和 `--add-docs`，Windows 支持 `build_wix`、`wix_update` 按 Python、candle、light 的顺序生成 MSI，失败时回滚安装包配置。补充缓存、文档分发、命令参数与更新回归。

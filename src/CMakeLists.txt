@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.24.0 LANGUAGES C CXX)
+project(axiom_native VERSION 1.25.0 LANGUAGES C CXX)
 option(AXIOM_WITH_PDB "Build and install Windows MSVC program debug databases" OFF)
 if(AXIOM_WITH_PDB)
     if(NOT WIN32 OR NOT MSVC)
@@ -69,6 +69,9 @@ add_test(NAME runtime_kernel_equivalence COMMAND runtime_kernel_bench --check)
 add_executable(pass_tests tools/tests/pass_tests.cpp)
 target_link_libraries(pass_tests PRIVATE axiom_bytecode)
 add_test(NAME pass_statement COMMAND pass_tests)
+add_executable(type_alias_tests tools/tests/type_alias_tests.cpp)
+target_link_libraries(type_alias_tests PRIVATE axiom_bytecode)
+add_test(NAME equivalent_type_aliases COMMAND type_alias_tests)
 add_executable(axbin-as tools/axbin_as.cpp)
 target_link_libraries(axbin-as PRIVATE axiom_bytecode)
 install(TARGETS axbin-as RUNTIME DESTINATION bin)
@@ -542,6 +545,9 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME type_alias_imports COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/type_alias_import_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>")
     add_test(NAME stripped_symbols_and_debugger COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/nosymbol_debug_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
