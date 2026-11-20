@@ -115,6 +115,8 @@ if ($Action -eq 'Test') {
             '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",
             '-Dump',"$bin/axbin-dump.exe",'-Debugger',"$bin/axiom-debug.exe",
             '-Aot',"$bin/axiom-aot.exe")
+        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/type_alias_import_test.ps1",
+            '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe")
         Run 'pwsh' @('-NoProfile','-File',"$PSScriptRoot/test.ps1",'-Build',$buildPath)
     } finally { Set-Location $previous }
     Write-Host 'NMake native, AOT, CLI, icon and package regression suite passed'

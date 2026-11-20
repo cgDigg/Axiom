@@ -84,7 +84,37 @@ AOT 的 <code class="docutils literal notranslate"><span class="pre">-O</span></
 类型检查，类可以在自己的方法中实现额外的取值约束。</p>
 </section>
 <section id="id4">
-<h2>整数字面量的进制<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2>类型别名<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">rmtype</span> <span class="pre">新名称</span> <span class="pre">=</span> <span class="pre">已有类型;</span></code> 为类型声明一个等价名称。声明可放在文件或
+命名空间中，并在使用别名之前完成。原类型名称仍可继续使用。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
+rmtype Count = int;
+rmtype Counts = List&lt;Count&gt;;
+
+func next:Count(n:Count) {
+    return n + 1;
+}
+
+func main:int() {
+    value n:Count = 41;
+    return next(n);
+}
+</pre></div>
+</div>
+<p>无符号、可空、定长数组、函数句柄和
+自定义类、枚举也可以作为别名目标，例如 <code class="docutils literal notranslate"><span class="pre">rmtype</span> <span class="pre">MaybeCount</span> <span class="pre">=</span> <span class="pre">Count?;</span></code>
+和 <code class="docutils literal notranslate"><span class="pre">rmtype</span> <span class="pre">Callback</span> <span class="pre">=</span> <span class="pre">fhandle&lt;Count,Count&gt;;</span></code>。
+命名空间中声明的别名可在外部用 <code class="docutils literal notranslate"><span class="pre">空间名::别名</span></code> 引用。</p>
+<p>类的别名可以用于构造与静态方法访问，枚举别名可以用于枚举成员访问。
+<code class="docutils literal notranslate"><span class="pre">List</span></code> 和 <code class="docutils literal notranslate"><span class="pre">handle</span></code> 的别名沿用它们的构造方式。
+别名和原类型可以相互赋值、传参、返回；以两者分别声明相同函数重载会被视为重复。
+<code class="docutils literal notranslate"><span class="pre">Type()</span></code> 等类型查询得到原类型，生成的字节码和函数符号也使用原类型。</p>
+<p>带 <code class="docutils literal notranslate"><span class="pre">export;</span></code> 的库会在 <code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 中保存别名声明。
+通过源码导入或预编译库导入后，可以直接使用这些别名。
+重复别名、覆盖内置类型、与类重名、自引用及未知目标会导致编译错误。</p>
+</section>
+<section id="id5">
+<h2>整数字面量的进制<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>普通整数使用十进制。用 <code class="docutils literal notranslate"><span class="pre">0x</span></code> 或 <code class="docutils literal notranslate"><span class="pre">0X</span></code> 开头表示十六进制，可使用
 <code class="docutils literal notranslate"><span class="pre">0</span></code> 至 <code class="docutils literal notranslate"><span class="pre">9</span></code> 和大小写 <code class="docutils literal notranslate"><span class="pre">A</span></code> 至 <code class="docutils literal notranslate"><span class="pre">F</span></code>。多位整数以 <code class="docutils literal notranslate"><span class="pre">0</span></code> 开头时使用八进制，
 可使用 <code class="docutils literal notranslate"><span class="pre">0</span></code> 至 <code class="docutils literal notranslate"><span class="pre">7</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">0</span></code> 表示零。</p>
@@ -99,8 +129,8 @@ value items:int[0x2] = {010, 0X10}; # 长度为 2，元素为 8 和 16
 都会在编译时指出字面量的位置。需要十进制整数时请省略前导零，例如将
 <code class="docutils literal notranslate"><span class="pre">010</span></code> 写成 <code class="docutils literal notranslate"><span class="pre">10</span></code>。带小数点的 <code class="docutils literal notranslate"><span class="pre">010.5</span></code> 仍是十进制浮点数 <code class="docutils literal notranslate"><span class="pre">10.5</span></code>。</p>
 </section>
-<section id="id5">
-<h2>初始化与读取<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>初始化与读取<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>变量可以先声明后赋值，但读取之前必须在所有可能的控制流路径上完成初始化：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value answer:int;
 answer = 42;
@@ -108,8 +138,8 @@ return answer;
 </pre></div>
 </div>
 </section>
-<section id="id6">
-<h2>常量与释放<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2>常量与释放<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">const</span></code> 变量必须立即初始化，之后不能重新赋值：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const limit:int = 10;
 </pre></div>
@@ -126,8 +156,8 @@ value buffer:int = 42;
 <p>模块顶层也可以声明变量，但只能是立即初始化的 <code class="docutils literal notranslate"><span class="pre">const</span></code>。完整规则参见
 <a class="reference internal" href="global-constants.html"><span class="doc">全局常量</span></a>。</p>
 </section>
-<section id="id7">
-<h2>自动管理对象<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<section id="id8">
+<h2>自动管理对象<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">gc</span></code> 是局部变量声明中的限定符，适用于类对象、定长数组和 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code>。
 它不属于函数签名、成员类型或全局类型。一个声明只限定它声明的变量。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
@@ -150,8 +180,8 @@ VM 使用引用计数和周期性循环引用检测。原生 AOT 可执行程序
 保守扫描活动栈帧、静态槽和托管堆，可能延后释放仍有疑似指针的对象。
 原生 AOT 的托管堆适用于独立可执行程序，原生库导出及外部库调用会报告编译错误。</p>
 </section>
-<section id="id8">
-<h2>定长数组<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+<section id="id9">
+<h2>定长数组<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
 <p>源码中的数组必须写明大于零的固定长度：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value numbers:int[4] = {10, 20, 30, 40};
 value second:int = numbers[1];
@@ -167,15 +197,15 @@ pair[1] = 2;
 </div>
 <p>使用变量下标读取时，编译器要求数组的所有元素都已初始化。</p>
 </section>
-<section id="id9">
-<h2>字符串转义<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
+<section id="id10">
+<h2>字符串转义<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
 <p>字符串转义 <code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\0</span></code> 分别生成换行、制表符、回车和
 NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code>。例如
 <code class="docutils literal notranslate"><span class="pre">&quot;A\0B&quot;</span></code> 的长度为 3，不会把 NUL 当成字符串结束位置；向系统 C 字符串接口
 传递时必须进行相应检查，<code class="docutils literal notranslate"><span class="pre">os::command</span></code> 会拒绝含 NUL 的命令并返回 -1。</p>
 </section>
-<section id="id10">
-<h2>运算<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h2>
+<section id="id11">
+<h2>运算<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h2>
 <p>数值支持 <code class="docutils literal notranslate"><span class="pre">+</span></code>、<code class="docutils literal notranslate"><span class="pre">-</span></code>、<code class="docutils literal notranslate"><span class="pre">*</span></code>、<code class="docutils literal notranslate"><span class="pre">/</span></code> 和 <code class="docutils literal notranslate"><span class="pre">%</span></code>。<code class="docutils literal notranslate"><span class="pre">int</span></code> 与 <code class="docutils literal notranslate"><span class="pre">float</span></code> 可以混合
 参与数值运算，除法结果总是 <code class="docutils literal notranslate"><span class="pre">float</span></code>。两个 <code class="docutils literal notranslate"><span class="pre">str</span></code> 可以使用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，
 但不会把数字隐式转换成字符串。</p>
@@ -220,13 +250,14 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
 <li class="toctree-l1 current"><a class="current reference internal" href="#">值、类型与数组</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id2">变量声明</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">无符号数值和类</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">整数字面量的进制</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">初始化与读取</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">常量与释放</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">自动管理对象</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id8">定长数组</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id9">字符串转义</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id10">运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">类型别名</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">整数字面量的进制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">初始化与读取</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">常量与释放</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">自动管理对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id9">定长数组</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id10">字符串转义</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id11">运算</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
