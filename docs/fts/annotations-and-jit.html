@@ -63,6 +63,19 @@ axiom-debug example.axbin --source example.ax --line 6</code></pre>
 没有运行时指令的编译期函数和未实例化模板仍保留声明和注解，指令范围为空。<br>
 <code>.axdb</code> 与 <code>.axbin</code> 是分离产物，运行程序不要求调试文件存在。</p>
 <h3>交互调试</h3>
+<h4>匿名二进制与独立符号文件</h4>
+<p><code>axiomc example.ax --nosymbol</code> 将可执行程序的内部函数名称替换为匿名标识，<br>
+生成 AXBIN 1.12。普通运行时的错误调用链和 <code>axbin-dump</code> 函数列表、<br>
+调用说明显示 <code>??</code>。VM、混合 JIT 和原生 AOT 继续使用函数索引及类型签名执行。<br>
+动态库导入名称属于运行时链接数据，需要保留；源码中的字符串常量也会保留。<br>
+<code>--nosymbol</code> 用于可执行程序，不能与需要导出名称的 <code>--library</code> 合用。</p>
+<p>编译器同时将原函数名称映射写入同名 <code>.axdb</code>。<code>@debug</code> 继续提供源码行号<br>
+和注解。调试器自动读取同名文件，也可显式指定另存的匹配符号文件：</p>
+<pre><code>axiomc example.ax --nosymbol
+axiom-debug --run example.axbin --symbols saved/example.axdb</code></pre>
+<p>调试文件须与二进制指纹匹配。加载成功后，调试显示和故障调用链恢复原函数名称。<br>
+分发匿名二进制时，可以将 <code>.axdb</code> 单独保存。</p>
+<h4>步进与状态修改</h4>
 <p><code>axiom-debug --run example.axbin [arguments...]</code> 使用 VM 执行 <code>main</code>，<br>
 在第一条字节码执行前暂停。文件名后的参数传给被调试程序。<br>
 命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。</p>
@@ -71,6 +84,21 @@ axiom-debug example.axbin --source example.ax --line 6</code></pre>
 </ul>
 <p>每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，<br>
 包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。</p>
+<ul>
+<li><code>run uc</code> 在执行至少一条指令后，运行到下一条 <code>call</code>、<code>LCALL</code></li>
+</ul>
+<p>或间接调用指令前暂停。<code>run ur</code> 同样运行到下一条 <code>RET</code> 前。<br>
+查找跨函数调用，暂停时目标指令尚未执行。</p>
+<ul>
+<li><code>set slot 0 int 42</code> 将当前帧槽 0 改为整数 42。</li>
+</ul>
+<p><code>set stack 0 float 1.5</code> 修改求值栈索引 0，栈底索引为零。<br>
+类型可用 <code>int</code>、<code>float</code>、<code>bool</code> 和 <code>str</code>，例如<br>
+<code>set slot 1 str "hello world"</code>。这些修改立即作用于暂停帧。</p>
+<ul>
+<li><code>push stack int 7</code> 压入求值栈，<code>pop stack</code> 弹出栈顶。</li>
+</ul>
+<p>无效输入、越界、栈容量不足或空栈弹出会报错并保留当前状态。</p>
 <ul>
 <li><code>run opcode [operands...]</code> 在暂停帧手动执行一条字节码，原程序地址不前进。</li>
 </ul>

@@ -70,7 +70,9 @@ int main(int argc, char **argv) {
             std::cout << "dependency " << dependency << '\n';
         for (std::size_t i = 0; i < program.functions.size(); ++i) {
             const auto &fn = program.functions[i];
-            std::cout << "\nfunction[" << i << "] " << fn.name << " " << fn.symbol << '\n';
+            std::cout << "\nfunction[" << i << "] "
+                      << ((program.flags & axiom::bytecode::stripped_symbols_flag)
+                              ? "??" : fn.name + " " + fn.symbol) << '\n';
             for (std::uint32_t pc = fn.code_offset; pc < fn.code_offset + fn.code_count; ++pc) {
                 const auto &ins = program.code.at(pc);
                 std::cout << std::setw(6) << pc << "  " << std::left << std::setw(18)

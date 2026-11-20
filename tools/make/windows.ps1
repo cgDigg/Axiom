@@ -111,6 +111,10 @@ if ($Action -eq 'Test') {
         Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/assembler_cli_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Assembler',"$bin/axbin-as.exe",'-Runtime',"$bin/axiom.exe",'-Aot',"$bin/axiom-aot.exe",'-NativeAssembler',$assembler,'-NativeLinker',$linker)
         Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/aot_stages_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Aot',"$bin/axiom-aot.exe",'-Assembler',"$bin/tools/axiom-as.exe",'-Linker',"$bin/tools/axiom-ld.exe",'-NativeAssembler',$assembler)
         Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/annotation_cli_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",'-Debugger',"$bin/axiom-debug.exe")
+        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/nosymbol_debug_test.ps1",
+            '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",
+            '-Dump',"$bin/axbin-dump.exe",'-Debugger',"$bin/axiom-debug.exe",
+            '-Aot',"$bin/axiom-aot.exe")
         Run 'pwsh' @('-NoProfile','-File',"$PSScriptRoot/test.ps1",'-Build',$buildPath)
     } finally { Set-Location $previous }
     Write-Host 'NMake native, AOT, CLI, icon and package regression suite passed'

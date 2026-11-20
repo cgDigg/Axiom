@@ -90,6 +90,31 @@ axiom-debug example.axbin --source example.ax --line 6
 ++++
 
 
+匿名二进制与独立符号文件
+^^^^^^^^^^^^
+
+
+` axiomc example.ax --nosymbol ` 将可执行程序的内部函数名称替换为匿名标识，
+生成 AXBIN 1.12。普通运行时的错误调用链和 ` axbin-dump ` 函数列表、
+调用说明显示 ` ?? `。VM、混合 JIT 和原生 AOT 继续使用函数索引及类型签名执行。
+动态库导入名称属于运行时链接数据，需要保留；源码中的字符串常量也会保留。
+` --nosymbol ` 用于可执行程序，不能与需要导出名称的 ` --library ` 合用。
+
+编译器同时将原函数名称映射写入同名 ` .axdb `。` @debug ` 继续提供源码行号
+和注解。调试器自动读取同名文件，也可显式指定另存的匹配符号文件：
+
+:: codebox{
+axiomc example.ax --nosymbol
+axiom-debug --run example.axbin --symbols saved/example.axdb
+}
+
+调试文件须与二进制指纹匹配。加载成功后，调试显示和故障调用链恢复原函数名称。
+分发匿名二进制时，可以将 ` .axdb ` 单独保存。
+
+步进与状态修改
+^^^^^^^
+
+
 ` axiom-debug --run example.axbin [arguments...] ` 使用 VM 执行 ` main `，
 在第一条字节码执行前暂停。文件名后的参数传给被调试程序。
 命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。
@@ -100,6 +125,24 @@ axiom-debug example.axbin --source example.ax --line 6
 
   每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，
   包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。
+:: list{
+` run uc ` 在执行至少一条指令后，运行到下一条 ` call `、` LCALL `
+}
+
+  或间接调用指令前暂停。` run ur ` 同样运行到下一条 ` RET ` 前。
+  查找跨函数调用，暂停时目标指令尚未执行。
+:: list{
+` set slot 0 int 42 ` 将当前帧槽 0 改为整数 42。
+}
+
+  ` set stack 0 float 1.5 ` 修改求值栈索引 0，栈底索引为零。
+  类型可用 ` int `、` float `、` bool ` 和 ` str `，例如
+  ` set slot 1 str "hello world" `。这些修改立即作用于暂停帧。
+:: list{
+` push stack int 7 ` 压入求值栈，` pop stack ` 弹出栈顶。
+}
+
+  无效输入、越界、栈容量不足或空栈弹出会报错并保留当前状态。
 :: list{
 ` run opcode [operands...] ` 在暂停帧手动执行一条字节码，原程序地址不前进。
 }

@@ -2310,6 +2310,7 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
     throw SourceError("native AOT currently requires an x86-64 compiler target");
 #endif
     auto program = input;
+    restore_native_function_symbols(program);
     const bool managed_heap = (program.flags & bytecode::managed_heap_flag) != 0;
     if (managed_heap && (library_mode || !program.dependencies.empty()))
         throw SourceError("native gc requires a standalone executable without external libraries");

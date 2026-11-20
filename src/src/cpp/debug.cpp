@@ -28,8 +28,10 @@ std::uint64_t source_fingerprint(const std::filesystem::path &path) {
     return hash;
 }
 
-void write_debug_file(const bytecode::Program &p, const std::filesystem::path &binary) {
-    if (p.debug_records.empty())
+void write_debug_file(const bytecode::Program &p, const std::filesystem::path &binary,
+                      const std::vector<bytecode::Program::DebugRecord> *records) {
+    const auto &entries = records ? *records : p.debug_records;
+    if (entries.empty())
         return;
     auto path = binary;
     path.replace_extension(".axdb");
@@ -37,7 +39,7 @@ void write_debug_file(const bytecode::Program &p, const std::filesystem::path &b
     if (!out)
         throw std::runtime_error("cannot write debug file: " + path.string());
     out << "AXDB 1 " << fingerprint(p) << '\n';
-    for (const auto &r : p.debug_records)
+    for (const auto &r : entries)
         out << std::quoted(r.path) << ' ' << std::quoted(r.symbol) << ' ' << r.line << ' '
             << r.column << ' ' << r.begin << ' ' << r.end << ' ' << std::quoted(r.annotations)
             << ' ' << (r.path.empty() ? 0 : source_fingerprint(r.path)) << '\n';

@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr
             << "usage: axiomc <input.ax> [more.ax ...] [--library] [/asm|--asm] [-o output|output.ax|output.axbin] [-I directory|--library-path directory]\n"
-               "       [--source-first|--header-first|--cheader-first|--symbol-first]\n";
+               "       [--source-first|--header-first|--cheader-first|--symbol-first] [--nosymbol]\n";
         return 2;
     }
     std::filesystem::path diagnostic_input;
@@ -54,6 +54,7 @@ int main(int argc, char **argv) {
         std::vector<std::filesystem::path> libraries;
         bool library_mode{};
         bool emit_assembly{};
+        bool no_symbol{};
         using Priority = axiom::ImportPriority;
         auto priority = Priority::default_order;
         const auto set_priority = [&](Priority selected) {
@@ -68,6 +69,8 @@ int main(int argc, char **argv) {
             std::string argument = argv[index];
             if (argument == "--library")
                 library_mode = true;
+            else if (argument == "--nosymbol")
+                no_symbol = true;
             else if (argument == "--source-first")
                 set_priority(Priority::source);
             else if (argument == "--header-first")
@@ -91,6 +94,8 @@ int main(int argc, char **argv) {
         }
         if (inputs.empty())
             throw axiom::SourceError("missing input source file");
+        if (no_symbol && library_mode)
+            throw axiom::SourceError("--nosymbol requires an executable; libraries need exported function names");
         for (const auto &input : inputs)
             if (input.extension() != ".ax")
                 throw axiom::SourceError("Axiom source files must use the .ax extension: " +
@@ -160,8 +165,18 @@ int main(int argc, char **argv) {
             std::cout << "generated " << output.string() << " and " << symbol_path.string() << '\n';
         } else {
             auto program = axiom::compile_file(source, libraries, &warnings, priority);
+            auto debug_records = program.debug_records;
+            if (no_symbol) {
+                for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
+                    const auto &function = program.functions[index];
+                    debug_records.push_back({"", function.symbol, "@function " + function.name,
+                                             index, 0, function.code_offset,
+                                             function.code_offset + function.code_count});
+                }
+                axiom::bytecode::strip_function_symbols(program);
+            }
             axiom::bytecode::write_file(program, output);
-            axiom::write_debug_file(program, output);
+            axiom::write_debug_file(program, output, no_symbol ? &debug_records : nullptr);
             write_assembly(program);
             std::cout << "generated " << output.string() << '\n';
         }

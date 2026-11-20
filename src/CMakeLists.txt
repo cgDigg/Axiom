@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.23.0 LANGUAGES C CXX)
+project(axiom_native VERSION 1.24.0 LANGUAGES C CXX)
 option(AXIOM_WITH_PDB "Build and install Windows MSVC program debug databases" OFF)
 if(AXIOM_WITH_PDB)
     if(NOT WIN32 OR NOT MSVC)
@@ -542,6 +542,11 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME stripped_symbols_and_debugger COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/nosymbol_debug_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
+        -Dump "$<TARGET_FILE:axbin-dump>" -Debugger "$<TARGET_FILE:axiom-debug>"
+        -Aot "$<TARGET_FILE:axiom-aot>")
     add_test(NAME runtime_build_modes COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/runtime_build_test.ps1"
         -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
