@@ -289,6 +289,13 @@ macOS 默认使用系统 <code>as -arch x86_64</code> 与 <code>ld</code>，库�
 <code>AXIOM_FAKE_OBJECT</code> / <code>AXIOM_FAKE_LINKED</code> 标记，不能执行。<br>
 替换为真实工具后才能得到机器码。可以用 <code>--placeholder-tools</code> 显式选择占位协议。</p>
 <h4>验证与排查</h4>
+<p>原生 AOT 先迭代推断对象成员类型，再检查每个控制流入口的槽类型。<br>
+推断期间，从成员读取的值可能暂时没有确定类型。循环重新分析同一条指令时，<br>
+这种暂时未知的类型会保守地传播，待成员类型收敛后再执行严格检查。<br>
+例如，循环内将对象的字符串成员赋给已有的字符串变量，并在短路条件中读取它，<br>
+可以正常生成原生汇编，普通模式和 <code>-O</code> 使用相同的类型检查规则。</p>
+<p><code>incompatible operand slots at control-flow merge</code> 仍会拒绝求值栈深度不同，<br>
+或同一栈位置具有两个不同的已知类型的输入字节码。</p>
 <p>新增 <code>aot_native_lowering</code> 测试检查真实控制流、无 VM 映像和不支持功能的诊断。<br>
 构建环境能找到原生工具时，<code>aot_native_execution</code> 会汇编、链接并执行本机库，<br>
 对比 VM 结果；Windows 存在 kernel32 导入库时还测试 EXE 和异常保护。<br>
