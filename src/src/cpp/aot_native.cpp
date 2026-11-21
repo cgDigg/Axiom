@@ -574,12 +574,23 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
             pending.push_back(target);
             return;
         }
-        if (previous->stack != state.stack) {
+        if (previous->stack.size() != state.stack.size()) {
             fail(function, target, "incompatible operand slots at control-flow merge");
         }
         if (previous->protection != state.protection)
             fail(function, target, "incompatible protection stack types at control-flow merge");
         auto combined = *previous;
+        for (std::size_t index = 0; index < combined.stack.size(); ++index) {
+            const auto incoming = state.stack[index];
+            if (combined.stack[index] == incoming)
+                continue;
+            // During member inference, unset is unresolved type information.
+            // Keep it conservative until member types converge, then require an exact match.
+            if (!inferred ||
+                (combined.stack[index] != Kind::unset && incoming != Kind::unset))
+                fail(function, target, "incompatible operand slots at control-flow merge");
+            combined.stack[index] = Kind::unset;
+        }
         auto merge_slots = [&](auto &slots, const auto &incoming) {
             for (std::size_t index = 0; index < slots.size(); ++index) {
                 if (slots[index] != incoming[index]) {

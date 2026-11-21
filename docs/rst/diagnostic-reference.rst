@@ -550,7 +550,7 @@
 
    return type does not match native signature
 
-来源：``src/src/cpp/aot_native.cpp:865``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:876``（``fail``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -562,7 +562,7 @@
 
    executable main must take no parameters and return int or void
 
-来源：``src/src/cpp/aot_native.cpp:2715``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2726``（``fail``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -913,7 +913,7 @@
 
    incompatible native slot types
 
-来源：``src/src/cpp/aot_native.cpp:587``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:598``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -925,7 +925,7 @@
 
    inconsistent native member type
 
-来源：``src/src/cpp/aot_native.cpp:795``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:806``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -937,7 +937,7 @@
 
    native member type cannot be inferred from reachable member stores
 
-来源：``src/src/cpp/aot_native.cpp:809``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:820``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -949,7 +949,7 @@
 
    call argument type does not match native signature
 
-来源：``src/src/cpp/aot_native.cpp:833``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:844``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -961,7 +961,7 @@
 
    native AOT: logical operands must be bool
 
-来源：``src/src/cpp/aot_native.cpp:1141``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1152``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -973,7 +973,7 @@
 
    native AOT: unsupported bool operands
 
-来源：``src/src/cpp/aot_native.cpp:1148``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1159``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -985,7 +985,7 @@
 
    native AOT: unsupported floating operation
 
-来源：``src/src/cpp/aot_native.cpp:1174``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1185``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -997,7 +997,7 @@
 
    native AOT: unsupported integer operation
 
-来源：``src/src/cpp/aot_native.cpp:1219``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1230``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1009,7 +1009,7 @@
 
    static value has no known initialized native type
 
-来源：``src/src/cpp/aot_native.cpp:1753``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1764``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1021,7 +1021,7 @@
 
    native AOT currently requires an x86-64 compiler target
 
-来源：``src/src/cpp/aot_native.cpp:2310``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:2321``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1033,7 +1033,7 @@
 
    native AOT requires a function
 
-来源：``src/src/cpp/aot_native.cpp:2345``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:2356``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1045,7 +1045,7 @@
 
    native/external library function is not yet supported by native AOT
 
-来源：``src/src/cpp/aot_native.cpp:2386``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2397``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1057,7 +1057,7 @@
 
    native member slot limit exceeded
 
-来源：``src/src/cpp/aot_native.cpp:2419``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2430``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -2362,7 +2362,7 @@
 
    dynamic imports support at most four scalar parameters
 
-来源：``src/src/cpp/aot_native.cpp:2169``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2180``（``fail``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2374,7 +2374,7 @@
 
    invalid dynamic function signature
 
-来源：``src/src/cpp/aot_native.cpp:2326``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2337``（``fail``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2386,7 +2386,7 @@
 
    unsupported native export symbol:
 
-来源：``src/src/cpp/aot_native.cpp:2369``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:2380``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2398,7 +2398,7 @@
 
    native gc does not support calls into the native standard library
 
-来源：``src/src/cpp/aot_native.cpp:2558``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:2569``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3247,7 +3247,7 @@
 
    int constant is outside Axiom range
 
-来源：``src/src/cpp/aot_native.cpp:1521``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1532``（``throw SourceError``）。
 
 原因：数值、计数或计算结果超出该接口允许的范围。
 
@@ -3469,7 +3469,7 @@
 
    shift count must be integer
 
-来源：``src/src/cpp/aot_native.cpp:888``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:899``（``fail``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3481,7 +3481,7 @@
 
    shift input type does not match encoded kind
 
-来源：``src/src/cpp/aot_native.cpp:890``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:901``（``fail``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3493,7 +3493,7 @@
 
    ! operand must be integer
 
-来源：``src/src/cpp/aot_native.cpp:914``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:925``（``fail``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
@@ -3736,7 +3736,7 @@
 
    str constant exceeds 512 bytes
 
-来源：``src/src/cpp/aot_native.cpp:655``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:666``（``fail``）。
 
 原因：文本长度超过 str 或该转换接口的容量。
 
@@ -4009,7 +4009,7 @@
 
    object member count exceeds native arena capacity
 
-来源：``src/src/cpp/aot_native.cpp:780``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:791``（``fail``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4021,7 +4021,7 @@
 
    native static slot limit exceeded
 
-来源：``src/src/cpp/aot_native.cpp:2415``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2426``（``fail``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4108,7 +4108,7 @@
 
    native indexing requires int
 
-来源：``src/src/cpp/aot_native.cpp:726``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:737``（``fail``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4120,7 +4120,7 @@
 
    native indexing requires List/array or string
 
-来源：``src/src/cpp/aot_native.cpp:735``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:746``（``fail``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4132,7 +4132,7 @@
 
    native indexed assignment type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:747``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:758``（``fail``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -5002,7 +5002,7 @@
 
    branch requires bool
 
-来源：``src/src/cpp/aot_native.cpp:849``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:860``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5014,7 +5014,7 @@
 
    branch requires initialized bool slot
 
-来源：``src/src/cpp/aot_native.cpp:857``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:868``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5026,7 +5026,7 @@
 
    unsupported opcode  … ; native AOT never falls back to VM execution
 
-来源：``src/src/cpp/aot_native.cpp:937``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:948``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5038,7 +5038,7 @@
 
    invalid or excessive native local slot count
 
-来源：``src/src/cpp/aot_native.cpp:2390``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2401``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5050,7 +5050,7 @@
 
    local slot is outside function frame
 
-来源：``src/src/cpp/aot_native.cpp:2398``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2409``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5488,7 +5488,7 @@
 
    operand stack underflow
 
-来源：``src/src/cpp/aot_native.cpp:607``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:618``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5500,7 +5500,7 @@
 
    native stack frame exceeds 4096 bytes
 
-来源：``src/src/cpp/aot_native.cpp:1294``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:1305``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5803,7 +5803,7 @@
 
    protection push reads an uninitialized local
 
-来源：``src/src/cpp/aot_native.cpp:617``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:628``（``fail``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -5815,7 +5815,7 @@
 
    native AOT: use of uninitialized or void operand
 
-来源：``src/src/cpp/aot_native.cpp:1119``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1130``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -5827,7 +5827,7 @@
 
    use of uninitialized local variable
 
-来源：``src/src/cpp/aot_native.cpp:1540``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1551``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -5974,7 +5974,7 @@
 
    indirect call argument type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:637``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:648``（``fail``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -5986,7 +5986,7 @@
 
    indirect call requires fhandle
 
-来源：``src/src/cpp/aot_native.cpp:641``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:652``（``fail``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6109,7 +6109,7 @@
 
    unsupported constant:
 
-来源：``src/src/cpp/aot_native.cpp:659``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:670``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6121,7 +6121,7 @@
 
    member store requires an object and initialized value
 
-来源：``src/src/cpp/aot_native.cpp:789``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:800``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6133,7 +6133,7 @@
 
    member load requires an object
 
-来源：``src/src/cpp/aot_native.cpp:805``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:816``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6145,7 +6145,7 @@
 
    invalid unsigned scalar operands
 
-来源：``src/src/cpp/aot_native.cpp:906``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:917``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6157,7 +6157,7 @@
 
    negation requires initialized numeric operand
 
-来源：``src/src/cpp/aot_native.cpp:1953``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1964``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6169,7 +6169,7 @@
 
    unsupported native str operation
 
-来源：``src/src/cpp/aot_native.cpp:1968``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1979``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6181,7 +6181,7 @@
 
    native gc requires a standalone executable without external libraries
 
-来源：``src/src/cpp/aot_native.cpp:2316``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:2327``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6892,7 +6892,7 @@
 
    native array capacity exceeded
 
-来源：``src/src/cpp/aot_native.cpp:683``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:694``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -6904,7 +6904,7 @@
 
    unsupported native array element type:
 
-来源：``src/src/cpp/aot_native.cpp:702``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:713``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -6916,7 +6916,7 @@
 
    native array element type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:710``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:721``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -6928,7 +6928,7 @@
 
    native size requires List/array
 
-来源：``src/src/cpp/aot_native.cpp:718``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:729``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -6940,7 +6940,7 @@
 
    native delete requires List and int
 
-来源：``src/src/cpp/aot_native.cpp:758``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:769``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -6952,7 +6952,7 @@
 
    native append element type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:768``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:779``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7351,7 +7351,7 @@
 
    native throw requires an Error object
 
-来源：``src/src/cpp/aot_native.cpp:775``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:786``（``fail``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7474,7 +7474,7 @@
 
    call argument count does not match native signature
 
-来源：``src/src/cpp/aot_native.cpp:828``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:839``（``fail``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7621,7 +7621,7 @@
 
    native string/object arithmetic is not yet supported
 
-来源：``src/src/cpp/aot_native.cpp:1122``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:1133``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -7732,7 +7732,7 @@
 
    [动态消息] error . message ( )
 
-来源：``src/src/cpp/aot_native.cpp:2034``（``fail``）。
+来源：``src/src/cpp/aot_native.cpp:2045``（``fail``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -7744,7 +7744,7 @@
 
    [动态消息] error . what ( )
 
-来源：``src/src/cpp/aot_native.cpp:2341``（``throw SourceError``）。
+来源：``src/src/cpp/aot_native.cpp:2352``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 

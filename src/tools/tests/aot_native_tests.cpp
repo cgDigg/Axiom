@@ -68,6 +68,28 @@ const char *unsigned_source = R"(
     }
 )";
 
+const char *member_merge_source = R"(
+    import std;
+    class Record {
+        value text:public string;
+        func init:void(){self.text="ready"S;}
+    }
+    func process:int(count:int) {
+        value selected:string=""S;
+        while count>0; {
+            value record:Record=Record();
+            if count==2;{selected=record.text;}
+            if selected!=""S and selected==record.text; {
+                count--;
+            } else {
+                count--;
+            }
+        }
+        return 42;
+    }
+    func main:int(){return process(2);}
+)";
+
 const char *source = R"(
     func reg_loop:int(limit:int) {
         value a:int=0;
@@ -353,6 +375,13 @@ int main(int argc, char **argv) {
         const auto expected = std::get<std::int64_t>(vm.call("main"));
         require(expected == 44, "fixture calculation is incorrect");
         const auto artifacts = axiom::generate_aot(program);
+        const auto member_merge = axiom::compile_source(member_merge_source);
+        require(std::get<std::int64_t>(axiom::VirtualMachine(member_merge).call("main")) == 42,
+                "member merge fixture is invalid");
+        require(!axiom::generate_aot(member_merge).assembly.empty(),
+                "member inference rejected a valid loop merge");
+        require(!axiom::generate_aot(member_merge, false, {}, true).assembly.empty(),
+                "-O member inference rejected a valid loop merge");
         using Op = axiom::bytecode::OpCode;
         auto constant_code = axiom::compile_source("func main:int(){return 0;}");
         constant_code.constants = {std::int64_t{6}, std::int64_t{7}};
@@ -367,6 +396,21 @@ int main(int argc, char **argv) {
         require(folded.find("mov rax, 42") != std::string::npos &&
                     folded.find("imul ") == std::string::npos,
                 "AOT did not fold bytecode multiplication through a local");
+        {
+            auto invalid_merge = constant_code;
+            invalid_merge.constants = {true, std::int64_t{1}, 1.0};
+            invalid_merge.code = {{Op::constant, 0, 0, 0}, {Op::BR, 0, 0, 2, 4},
+                                  {Op::constant, 0, 0, 1}, {Op::jump, 0, 0, 6},
+                                  {Op::constant, 0, 0, 2}, {Op::jump, 0, 0, 6},
+                                  {Op::RET, 0, 0, 1}};
+            invalid_merge.functions[invalid_merge.entry_function].code_count =
+                static_cast<std::uint32_t>(invalid_merge.code.size());
+            expect_error([&] { (void)axiom::generate_aot(invalid_merge); },
+                         "incompatible operand slots at control-flow merge");
+            invalid_merge.code[5] = {Op::constant, 0, 0, 1};
+            expect_error([&] { (void)axiom::generate_aot(invalid_merge); },
+                         "incompatible operand slots at control-flow merge");
+        }
         auto overflowing_code = constant_code;
         overflowing_code.constants[0] = std::int64_t{4294967296ll};
         const auto guarded = axiom::generate_aot(overflowing_code).assembly;
@@ -659,6 +703,12 @@ int main(int argc, char **argv) {
                 axiom::build_aot(managed_binary, assembly, object, executable, tools);
                 require(execute(executable) == 42,
                         "native GC lost a reachable object or failed to reclaim allocations");
+                axiom::bytecode::write_file(member_merge, binary);
+                for (const bool optimized : {false, true}) {
+                    axiom::build_aot(binary, assembly, object, executable, tools, false, optimized);
+                    require(execute(executable) == 42, "native member merge changed loop execution");
+                }
+                axiom::bytecode::write_file(program, binary);
                 axiom::build_aot(binary, assembly, object, executable, tools, false, true);
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "-O changed valid native arithmetic");
