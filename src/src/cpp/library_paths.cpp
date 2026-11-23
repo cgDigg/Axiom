@@ -8,11 +8,7 @@
 #endif
 
 namespace axiom::detail {
-std::filesystem::path resolve_library_dependency(const std::filesystem::path &directory,
-                                                 const std::filesystem::path &dependency) {
-    const auto direct = directory / dependency;
-    if (std::filesystem::is_regular_file(direct) || dependency.has_parent_path())
-        return direct;
+std::filesystem::path executable_path() {
     std::filesystem::path executable;
 #ifdef _WIN32
     std::vector<wchar_t> buffer(32768);
@@ -29,6 +25,15 @@ std::filesystem::path resolve_library_dependency(const std::filesystem::path &di
     std::error_code error;
     executable = std::filesystem::read_symlink("/proc/self/exe", error);
 #endif
+    return executable;
+}
+
+std::filesystem::path resolve_library_dependency(const std::filesystem::path &directory,
+                                                 const std::filesystem::path &dependency) {
+    const auto direct = directory / dependency;
+    if (std::filesystem::is_regular_file(direct) || dependency.has_parent_path())
+        return direct;
+    const auto executable = executable_path();
     std::vector<std::filesystem::path> roots{directory / "std"};
     if (directory.filename() == "std")
         roots.push_back(directory.parent_path());

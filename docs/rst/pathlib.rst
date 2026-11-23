@@ -48,6 +48,14 @@ Linux/macOS 的反斜杠是普通字符。大小写、符号链接和权限规�
 构建和部署
 ----------
 
+编译器从实际可执行文件所在目录的 ``std`` 子目录查找标准库。
+因此将 SDK 的 ``bin`` 加入 PATH 后，可以在项目目录直接执行
+``axiomc axbuild.ax``；项目目录不需要复制一份 ``std``。
+这与使用编译器的绝对路径调用具有相同的查找行为。
+如果仍然报告 ``standard library not found: pathlib``，请在 PowerShell 中用
+``Get-Command axiomc -All`` 检查是否调用了旧版编译器，并核对该编译器旁是否有
+``std/pathlib.ax`` 或配套的预编译库。升级时应一并更新 SDK 的标准库文件。
+
 PowerShell 总构建 ``./build.ps1 --debug`` 或 ``--release``，Bash 使用
 ``./build.sh --debug`` 或 ``--release``。全部原生 SDK/工具/测试程序构建完成后，
 ``axiom_pathlib_library`` 自动使用本次 axiomc 编译 ``src/std/pathlib.ax``。

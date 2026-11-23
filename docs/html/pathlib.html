@@ -76,6 +76,13 @@ Linux/macOS 的反斜杠是普通字符。大小写、符号链接和权限规�
 </section>
 <section id="id2">
 <h2>构建和部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>编译器从实际可执行文件所在目录的 <code class="docutils literal notranslate"><span class="pre">std</span></code> 子目录查找标准库。
+因此将 SDK 的 <code class="docutils literal notranslate"><span class="pre">bin</span></code> 加入 PATH 后，可以在项目目录直接执行
+<code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">axbuild.ax</span></code>；项目目录不需要复制一份 <code class="docutils literal notranslate"><span class="pre">std</span></code>。
+这与使用编译器的绝对路径调用具有相同的查找行为。
+如果仍然报告 <code class="docutils literal notranslate"><span class="pre">standard</span> <span class="pre">library</span> <span class="pre">not</span> <span class="pre">found:</span> <span class="pre">pathlib</span></code>，请在 PowerShell 中用
+<code class="docutils literal notranslate"><span class="pre">Get-Command</span> <span class="pre">axiomc</span> <span class="pre">-All</span></code> 检查是否调用了旧版编译器，并核对该编译器旁是否有
+<code class="docutils literal notranslate"><span class="pre">std/pathlib.ax</span></code> 或配套的预编译库。升级时应一并更新 SDK 的标准库文件。</p>
 <p>PowerShell 总构建 <code class="docutils literal notranslate"><span class="pre">./build.ps1</span> <span class="pre">--debug</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--release</span></code>，Bash 使用
 <code class="docutils literal notranslate"><span class="pre">./build.sh</span> <span class="pre">--debug</span></code> 或 <code class="docutils literal notranslate"><span class="pre">--release</span></code>。全部原生 SDK/工具/测试程序构建完成后，
 <code class="docutils literal notranslate"><span class="pre">axiom_pathlib_library</span></code> 自动使用本次 axiomc 编译 <code class="docutils literal notranslate"><span class="pre">src/std/pathlib.ax</span></code>。
