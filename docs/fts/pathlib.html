@@ -46,6 +46,13 @@ absolute 的词法消除 .. 不解析符号链接，不等价于 realpath，也�
 Linux/macOS 的反斜杠是普通字符。大小写、符号链接和权限规则由文件系统决定。<br>
 此库不创建、删除、移动文件，也不执行 shell 命令。</p>
 <h3>构建和部署</h3>
+<p>编译器从实际可执行文件所在目录的 <code>std</code> 子目录查找标准库。<br>
+因此将 SDK 的 <code>bin</code> 加入 PATH 后，可以在项目目录直接执行<br>
+<code>axiomc axbuild.ax</code>；项目目录不需要复制一份 <code>std</code>。<br>
+这与使用编译器的绝对路径调用具有相同的查找行为。<br>
+如果仍然报告 <code>standard library not found: pathlib</code>，请在 PowerShell 中用<br>
+<code>Get-Command axiomc -All</code> 检查是否调用了旧版编译器，并核对该编译器旁是否有<br>
+<code>std/pathlib.ax</code> 或配套的预编译库。升级时应一并更新 SDK 的标准库文件。</p>
 <p>PowerShell 总构建 <code>./build.ps1 --debug</code> 或 <code>--release</code>，Bash 使用<br>
 <code>./build.sh --debug</code> 或 <code>--release</code>。全部原生 SDK<em>工具</em>测试程序构建完成后，<br>
 <code>axiom_pathlib_library</code> 自动使用本次 axiomc 编译 <code>src/std/pathlib.ax</code>。<br>

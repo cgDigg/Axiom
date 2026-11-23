@@ -101,4 +101,5 @@ foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/LICENS
 Run "$package/bin/axiomc.exe" @("$source/tools/tests/dump_program.ax",'-o',"$work/package-test.axbin")
 Run "$package/bin/axiom.exe" @('--vm',"$work/package-test.axbin",'one','two') 42
 Write-Host 'CMake-free C++ AOT, standard-library and installation regressions passed'
+& (Join-Path $source 'tools/tests/compiler_std_path_test.ps1') -Compiler "$bin/axiomc.exe" -SourceDirectory $source
 exit 0

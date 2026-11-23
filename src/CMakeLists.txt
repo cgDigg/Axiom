@@ -545,6 +545,9 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME compiler_standard_library_path COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/compiler_std_path_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME type_alias_imports COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/type_alias_import_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>")

@@ -79,3 +79,6 @@ run "$work/package with spaces/bin/axiomc" "$source_dir/tools/tests/dump_program
 if "$work/package with spaces/bin/axiom" --vm "$work/package-test.axbin" one two; then status=0; else status=$?; fi
 [[ "$status" == 42 ]] || { printf 'Installed runtime returned %s\n' "$status" >&2; exit 1; }
 printf 'GNU Make regression suite passed: %s commands plus native C++/package checks\n' "$count"
+if command -v pwsh >/dev/null 2>&1; then
+    run pwsh -NoProfile -File "$source_dir/tools/tests/compiler_std_path_test.ps1" -Compiler "$bin/axiomc" -SourceDirectory "$source_dir"
+fi

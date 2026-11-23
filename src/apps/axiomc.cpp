@@ -1,6 +1,7 @@
 #include "axiom/language.hpp"
 #include "axiom/debug.hpp"
 #include "axiom/assembler.hpp"
+#include "axiom/library_paths.hpp"
 #include <fstream>
 #include <iostream>
 #include <regex>
@@ -62,9 +63,11 @@ int main(int argc, char **argv) {
                 throw axiom::SourceError("import priority options are mutually exclusive");
             priority = selected;
         };
-        libraries.push_back(
-            (std::filesystem::absolute(std::filesystem::path(argv[0])).parent_path() / "std")
-                .lexically_normal());
+        auto executable = axiom::detail::executable_path();
+        if (executable.empty())
+            executable = std::filesystem::absolute(argv[0]);
+        libraries.push_back((executable.parent_path() / "std").lexically_normal());
+        libraries.push_back(executable.parent_path().lexically_normal());
         for (int index = 1; index < argc; ++index) {
             std::string argument = argv[index];
             if (argument == "--library")
