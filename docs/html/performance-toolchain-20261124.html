@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>工具链吞吐量测试（2026-11-24） &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="许可证与分发" href="license.html" />
+    <link rel="prev" title="运行时内核筛选（2026-10-24）" href="performance-runtime-kernels-20261024.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>工具链吞吐量测试（2026-11-24）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<p>本次使用现有 src/dist/bin 二进制，不重新编译 SDK。五个参与测量或校验的 Axiom 工具均报告 1.25.0；精确 SHA-256、平台信息、完整工作命令及每轮原始耗时保存在 results.json。测试机器为 13th Gen Intel(R) Core(TM) i7-13700KF，24 个逻辑处理器；系统为 Windows NT 10.0.26300 x86-64。真实汇编器为 Microsoft Macro Assembler x64 14.51.36260.0。每次只启动一个被测进程，不测试多任务并发。</p>
+<section id="id2">
+<h2>方法和单位<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>每项先准备输入并执行一次显式预热，再测七轮，轮换阶段执行顺序，报告耗时中位数。计时使用 perf_counter_ns，覆盖创建子进程、读取文件、处理、写出文件和进程退出；不计工作负载生成、前置校验和报告写入。计时阶段使用已存在的输出文件并覆盖，文件缓存是热的；未清理系统缓存，也未固定 CPU 频率或进程优先级。这是命令行端到端测量，不是纯解析器或纯代码生成函数的速度。</p>
+<p>三个输入分别含 1,000、10,000、30,000 条算术更新语句，每个函数最多 100 条；main 调用全部函数并核对计算结果。每条更新为 x=x*3+salt &amp; 65535，salt 为 1～97，使用运行时形参起始值，避免整段退化成编译期常量。源码没有空行和注释；源码行数包含函数头、声明、返回和 main 的校验语句。此工作负载不代表模板、复杂类、大量导入或深层表达式的编译成本。</p>
+<p>编译阶段只生成 AXBIN；“编译并导出 AXASM”使用 /asm，包含完整源码编译，不能把该行当成单独文本序列化耗时。AXASM 汇编使用 axbin-as；AOT 生成 ASM 使用 axiom-aot --asm，并保留默认安全检查，不加 -O。最后一项直接调用真实 ml64 /nologo /c，不使用 SDK 的占位 axiom-as，也不包含链接。</p>
+<p>字节码指令数从 axbin-dump 的逐条指令行统计。ASM 行数包含注释、标签和伪指令；原生指令数只统计 Axiom 生成格式中的缩进、小写指令行，排除数据声明、标签和伪指令。因此 AOT 的主要吞吐量以输入字节码条数为单位；另列输出 ASM 行/秒，不能将不同单位的数值直接相除作为快慢比。</p>
+<p>每组输入先验证 /asm 不改变 AXBIN、AXASM 汇编往返后 AXBIN 的 SHA-256 完全相同，并分别用 VM 执行原始和回编译字节码，要求返回 42。失败、警告或超时会终止测量，不计入速度样本；真实汇编产物必须存在且不能是占位对象。</p>
+</section>
+<section id="id3">
+<h2>输入规模<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>更新语句数</p></th>
+<th class="head"><p>源码行</p></th>
+<th class="head"><p>字节码指令</p></th>
+<th class="head"><p>AXASM 行</p></th>
+<th class="head"><p>原生 ASM 行</p></th>
+<th class="head"><p>原生指令</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1,000</p></td>
+<td><p>1,055</p></td>
+<td><p>7,079</p></td>
+<td><p>10,179</p></td>
+<td><p>57,727</p></td>
+<td><p>43,510</p></td>
+</tr>
+<tr class="row-odd"><td><p>10,000</p></td>
+<td><p>10,505</p></td>
+<td><p>70,709</p></td>
+<td><p>101,529</p></td>
+<td><p>576,667</p></td>
+<td><p>434,830</p></td>
+</tr>
+<tr class="row-even"><td><p>30,000</p></td>
+<td><p>31,505</p></td>
+<td><p>212,109</p></td>
+<td><p>304,529</p></td>
+<td><p>1,729,867</p></td>
+<td><p>1,304,430</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="id4">
+<h2>实测结果<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>更新语句数</p></th>
+<th class="head"><p>阶段</p></th>
+<th class="head"><p>计量数量</p></th>
+<th class="head"><p>中位耗时（s）</p></th>
+<th class="head"><p>吞吐量</p></th>
+<th class="head"><p>单位</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>1,000</p></td>
+<td><p>源码编译</p></td>
+<td><p>1,055</p></td>
+<td><p>0.043512</p></td>
+<td><p>24,246</p></td>
+<td><p>源码行/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>1,000</p></td>
+<td><p>编译并导出 AXASM</p></td>
+<td><p>1,055</p></td>
+<td><p>0.048854</p></td>
+<td><p>21,595</p></td>
+<td><p>源码行/s</p></td>
+</tr>
+<tr class="row-even"><td><p>1,000</p></td>
+<td><p>AXASM 字节码汇编</p></td>
+<td><p>7,079</p></td>
+<td><p>0.028294</p></td>
+<td><p>250,194</p></td>
+<td><p>字节码指令/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>1,000</p></td>
+<td><p>AOT 生成原生 ASM</p></td>
+<td><p>7,079</p></td>
+<td><p>0.031547</p></td>
+<td><p>224,397</p></td>
+<td><p>字节码指令/s</p></td>
+</tr>
+<tr class="row-even"><td><p>1,000</p></td>
+<td><p>MASM 生成 OBJ</p></td>
+<td><p>43,510</p></td>
+<td><p>0.034603</p></td>
+<td><p>1,257,413</p></td>
+<td><p>原生指令/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>10,000</p></td>
+<td><p>源码编译</p></td>
+<td><p>10,505</p></td>
+<td><p>0.430850</p></td>
+<td><p>24,382</p></td>
+<td><p>源码行/s</p></td>
+</tr>
+<tr class="row-even"><td><p>10,000</p></td>
+<td><p>编译并导出 AXASM</p></td>
+<td><p>10,505</p></td>
+<td><p>0.477658</p></td>
+<td><p>21,993</p></td>
+<td><p>源码行/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>10,000</p></td>
+<td><p>AXASM 字节码汇编</p></td>
+<td><p>70,709</p></td>
+<td><p>0.186945</p></td>
+<td><p>378,235</p></td>
+<td><p>字节码指令/s</p></td>
+</tr>
+<tr class="row-even"><td><p>10,000</p></td>
+<td><p>AOT 生成原生 ASM</p></td>
+<td><p>70,709</p></td>
+<td><p>0.199162</p></td>
+<td><p>355,032</p></td>
+<td><p>字节码指令/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>10,000</p></td>
+<td><p>MASM 生成 OBJ</p></td>
+<td><p>434,830</p></td>
+<td><p>0.440295</p></td>
+<td><p>987,587</p></td>
+<td><p>原生指令/s</p></td>
+</tr>
+<tr class="row-even"><td><p>30,000</p></td>
+<td><p>源码编译</p></td>
+<td><p>31,505</p></td>
+<td><p>1.882505</p></td>
+<td><p>16,736</p></td>
+<td><p>源码行/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>30,000</p></td>
+<td><p>编译并导出 AXASM</p></td>
+<td><p>31,505</p></td>
+<td><p>2.028440</p></td>
+<td><p>15,532</p></td>
+<td><p>源码行/s</p></td>
+</tr>
+<tr class="row-even"><td><p>30,000</p></td>
+<td><p>AXASM 字节码汇编</p></td>
+<td><p>212,109</p></td>
+<td><p>0.537595</p></td>
+<td><p>394,552</p></td>
+<td><p>字节码指令/s</p></td>
+</tr>
+<tr class="row-odd"><td><p>30,000</p></td>
+<td><p>AOT 生成原生 ASM</p></td>
+<td><p>212,109</p></td>
+<td><p>0.592304</p></td>
+<td><p>358,108</p></td>
+<td><p>字节码指令/s</p></td>
+</tr>
+<tr class="row-even"><td><p>30,000</p></td>
+<td><p>MASM 生成 OBJ</p></td>
+<td><p>1,304,430</p></td>
+<td><p>2.410111</p></td>
+<td><p>541,232</p></td>
+<td><p>原生指令/s</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="id5">
+<h2>分析<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<p>最大输入包含 31,505 行源码、212,109 条字节码，生成 1,729,867 行原生 ASM、1,304,430 条原生指令。</p>
+<p>最大输入下，源码编译约 16,736 行/秒，AXASM 汇编约 394,552 条/秒，AOT 生成 ASM 约处理 358,108 条字节码/秒，对应输出 2,920,571 ASM 行/秒。真实 MASM 约处理 541,232 条原生指令/秒。</p>
+<p>从中等输入扩大到最大输入时，AOT 与 AXASM 汇编按字节码计的吞吐量保持接近，源码编译和 MASM 汇编的吞吐量下降。原生输出显著膨胀，检查与搬运等指令都会进入汇编器；本报告没有把膨胀后的输出行数当成更高的源码编译能力。仅凭端到端测量不能确定下降发生在哪个内部函数，需要后续采样剖析。</p>
+<p>编译并导出 AXASM 的最大输入耗时比只编译约多 7.8%；这是两组中位数的比较，不能当作隔离测量的格式化器耗时。较小输入明显受到进程启动成本影响。所有结果仅适用于本机、本次二进制、热缓存和上述合成负载，不设置固定 CI 性能阈值。</p>
+</section>
+<section id="id6">
+<h2>复现与原始记录<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>从仓库根目录运行以下命令。Python 3.10+ 仅为本次开发基准脚本所需，SDK 运行不依赖 Python。--assembler 可省略，此时只测前四个阶段；Linux/macOS 可传系统 as，但本次没有在这些系统上实测。输出目录应另起名称，以保留本报告原始结果。脚本自动清理临时源码、AXASM、ASM、AXBIN 和 OBJ；仅保留 JSON/CSV。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>python -m unittest discover -s tools/benchmarks -p test_toolchain_speed.py -v
+python tools/benchmarks/toolchain_speed.py --bin src/dist/bin --sizes 1000 10000 30000 --repeats 7 --assembler "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/ml64.exe" --output docs/benchmarks/toolchain-20261124-rerun
+</pre></div>
+</div>
+<p>原始数据位于 <code class="docutils literal notranslate"><span class="pre">docs/benchmarks/toolchain-20261124/results.json</span></code> 和 <code class="docutils literal notranslate"><span class="pre">results.csv</span></code>；
+同目录 <code class="docutils literal notranslate"><span class="pre">report.md</span></code> 为 Markdown 报告。源码与工具哈希、全部七轮耗时以及阶段命令均可复核。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">工具链吞吐量测试（2026-11-24）</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">方法和单位</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">输入规模</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">实测结果</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">分析</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">复现与原始记录</a></li>
+</ul>
+</li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="performance-runtime-kernels-20261024.html" title="previous chapter">运行时内核筛选（2026-10-24）</a></li>
+      <li>Next: <a href="license.html" title="next chapter">许可证与分发</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/performance-toolchain-20261124.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

@@ -105,6 +105,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
    performance-background-jit-20261016
    performance-register-allocation-20261016
    performance-runtime-kernels-20261024
+   performance-toolchain-20261124
 
 许可证
 ----------------------------------------

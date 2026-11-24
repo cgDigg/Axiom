@@ -35,6 +35,7 @@ performance-adaptive-jit-20261014.fts
 performance-background-jit-20261016.fts
 performance-register-allocation-20261016.fts
 performance-runtime-kernels-20261024.fts
+performance-toolchain-20261124.fts
 performance-vm-aot-jit-20261011.fts
 performance.fts
 practical-standard-library.fts
