@@ -1,3 +1,4 @@
+#include "axiom/cli.hpp"
 #include "axiom/assembler.hpp"
 #include "axiom/language.hpp"
 #include <fstream>
@@ -109,17 +110,23 @@ int main(int argc, char **argv) {
         bool library{};
         for (int index = 1; index < argc; ++index) {
             const std::string_view argument(argv[index]);
-            if (argument == "--lib")
+            if (argument == "--version")
+                return axiom::cli::print_version("axbin-as");
+            if (argument == "--silent")
+                continue;
+            else if (argument == "--lib")
                 library = true;
             else if (argument == "-o" && index + 1 < argc)
                 output_path = argv[++index];
             else if (!argument.starts_with('-') && input_path.empty())
                 input_path = argv[index];
             else
-                throw std::runtime_error("usage: axbin-as [--lib] input.axasm -o output.axbin");
+                throw std::runtime_error(
+                    "usage: axbin-as [--silent] [--version] [--lib] input.axasm -o output.axbin");
         }
         if (input_path.empty() || output_path.empty())
-            throw std::runtime_error("usage: axbin-as [--lib] input.axasm -o output.axbin");
+            throw std::runtime_error(
+                "usage: axbin-as [--silent] [--version] [--lib] input.axasm -o output.axbin");
         auto symbols_path = output_path;
         symbols_path.replace_extension(".symbol");
         const auto input_absolute = std::filesystem::absolute(input_path).lexically_normal();

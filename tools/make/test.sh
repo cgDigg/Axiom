@@ -81,4 +81,8 @@ if "$work/package with spaces/bin/axiom" --vm "$work/package-test.axbin" one two
 printf 'GNU Make regression suite passed: %s commands plus native C++/package checks\n' "$count"
 if command -v pwsh >/dev/null 2>&1; then
     run pwsh -NoProfile -File "$source_dir/tools/tests/compiler_std_path_test.ps1" -Compiler "$bin/axiomc" -SourceDirectory "$source_dir"
+    run pwsh -NoProfile -File "$source_dir/tools/tests/cli_output_test.ps1" \
+        -Compiler "$bin/axiomc" -Runtime "$bin/axiom" -Aot "$bin/axiom-aot" -Dump "$bin/axbin-dump" \
+        -Debugger "$bin/axiom-debug" -Assembler "$bin/axbin-as" \
+        -NativeAssembler "$bin/tools/axiom-as" -Linker "$bin/tools/axiom-ld"
 fi

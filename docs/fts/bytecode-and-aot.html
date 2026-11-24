@@ -9,6 +9,32 @@
 <body>
 <h2>字节码、反汇编与 AOT</h2>
 <p>本章按“字节码检查 → 原生汇编 → 目标文件 → 链接产物”说明 AOT 流程。遇到失败时，先确认停止在哪个阶段，再核对该阶段需要的输入和工具。</p>
+<h3>通用输出选项</h3>
+<p>SDK 的八个命令行工具 <code>axiomc</code>、<code>axiom</code>、<code>axiom-aot</code>、<code>axbin-as</code>、<br>
+<code>axbin-dump</code>、<code>axiom-debug</code>、<code>axiom-as</code> 和 <code>axiom-ld</code> 均支持以下选项：</p>
+<ul>
+<li><code>--version</code>：输出工具名称和 SDK 版本后成功退出，不要求提供输入文件。</li>
+</ul>
+<p>与 <code>--silent</code> 同用时仍显示版本。所有工具使用同一个版本配置。</p>
+<ul>
+<li><code>--silent</code>：隐藏进度、生成成功等提示，保留结果数据与错误退出码。</li>
+</ul>
+<p>编译警告和错误仍然显示。它不是屏蔽所有标准输出的重定向选项。</p>
+<p>建议把通用选项写在输入文件之前：</p>
+<pre><code>axiomc --version
+axiomc --silent program.ax -o program.axbin
+axiom --silent --vm program.axbin
+axiom-aot --silent program.axbin -o program.exe
+axbin-dump --silent --list program.axbin --file program.h
+axiom-debug --silent --run program.axbin</code></pre>
+<p><code>axiom</code> 的选项只在输入文件前解析；文件后的 <code>--silent</code> 和 <code>--version</code><br>
+原样传给 <code>os::argv()</code>。Axiom 程序本身的输出不受静默模式影响。<br>
+<code>axiom-debug</code> 的通用选项也应放在输入文件或 <code>--run</code> 前；交互模式隐藏<br>
+<code>debug&gt;</code>、暂停位置提示和完成提示，仍显示指令执行结果、查询结果及错误追踪。<br>
+<code>dump</code> 的反汇编和 C 数组、调试器的源码映射都是请求的结果，因此仍会输出。</p>
+<p>AOT 静默模式会暂存外部汇编器、链接器的标准输出，成功时丢弃，失败时将其重放到<br>
+标准错误，随后报告失败退出码；外部工具的标准错误始终保留。<br>
+显式设置 <code>--cmd</code> 时仍会打印工作命令。</p>
 <h3>查看 AXBIN</h3>
 <p><code>axiomc</code> 通常生成 AXBIN 1.3，包含函数指针指令时生成 AXBIN 1.4，<br>
 包含动态二元位运算指令时生成 AXBIN 1.5（含 16 槽版本），<br>

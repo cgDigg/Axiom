@@ -102,4 +102,7 @@ Run "$package/bin/axiomc.exe" @("$source/tools/tests/dump_program.ax",'-o',"$wor
 Run "$package/bin/axiom.exe" @('--vm',"$work/package-test.axbin",'one','two') 42
 Write-Host 'CMake-free C++ AOT, standard-library and installation regressions passed'
 & (Join-Path $source 'tools/tests/compiler_std_path_test.ps1') -Compiler "$bin/axiomc.exe" -SourceDirectory $source
+& (Join-Path $source 'tools/tests/cli_output_test.ps1') -Compiler "$bin/axiomc.exe" -Runtime "$bin/axiom.exe" `
+    -Aot "$bin/axiom-aot.exe" -Dump "$bin/axbin-dump.exe" -Debugger "$bin/axiom-debug.exe" `
+    -Assembler "$bin/axbin-as.exe" -NativeAssembler "$bin/tools/axiom-as.exe" -Linker "$bin/tools/axiom-ld.exe"
 exit 0

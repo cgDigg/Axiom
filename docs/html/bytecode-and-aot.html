@@ -36,6 +36,34 @@
   <section id="aot">
 <h1>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
 <p>本章按“字节码检查 → 原生汇编 → 目标文件 → 链接产物”说明 AOT 流程。遇到失败时，先确认停止在哪个阶段，再核对该阶段需要的输入和工具。</p>
+<section id="id1">
+<h2>通用输出选项<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>SDK 的八个命令行工具 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code>、<code class="docutils literal notranslate"><span class="pre">axbin-as</span></code>、
+<code class="docutils literal notranslate"><span class="pre">axbin-dump</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-debug</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-as</span></code> 和 <code class="docutils literal notranslate"><span class="pre">axiom-ld</span></code> 均支持以下选项：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--version</span></code>：输出工具名称和 SDK 版本后成功退出，不要求提供输入文件。
+与 <code class="docutils literal notranslate"><span class="pre">--silent</span></code> 同用时仍显示版本。所有工具使用同一个版本配置。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--silent</span></code>：隐藏进度、生成成功等提示，保留结果数据与错误退出码。
+编译警告和错误仍然显示。它不是屏蔽所有标准输出的重定向选项。</p></li>
+</ul>
+<p>建议把通用选项写在输入文件之前：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiomc</span> <span class="p">-</span><span class="n">-version</span>
+<span class="n">axiomc</span> <span class="p">-</span><span class="n">-silent</span> <span class="n">program</span><span class="p">.</span><span class="n">ax</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
+<span class="n">axiom</span> <span class="p">-</span><span class="n">-silent</span> <span class="p">-</span><span class="n">-vm</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
+<span class="n">axiom-aot</span> <span class="p">-</span><span class="n">-silent</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">exe</span>
+<span class="n">axbin-dump</span> <span class="p">-</span><span class="n">-silent</span> <span class="p">-</span><span class="n">-list</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="o">-file</span> <span class="n">program</span><span class="p">.</span><span class="nb">h</span>
+<span class="n">axiom-debug</span> <span class="p">-</span><span class="n">-silent</span> <span class="p">-</span><span class="n">-run</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">axiom</span></code> 的选项只在输入文件前解析；文件后的 <code class="docutils literal notranslate"><span class="pre">--silent</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--version</span></code>
+原样传给 <code class="docutils literal notranslate"><span class="pre">os::argv()</span></code>。Axiom 程序本身的输出不受静默模式影响。
+<code class="docutils literal notranslate"><span class="pre">axiom-debug</span></code> 的通用选项也应放在输入文件或 <code class="docutils literal notranslate"><span class="pre">--run</span></code> 前；交互模式隐藏
+<code class="docutils literal notranslate"><span class="pre">debug&gt;</span></code>、暂停位置提示和完成提示，仍显示指令执行结果、查询结果及错误追踪。
+<code class="docutils literal notranslate"><span class="pre">dump</span></code> 的反汇编和 C 数组、调试器的源码映射都是请求的结果，因此仍会输出。</p>
+<p>AOT 静默模式会暂存外部汇编器、链接器的标准输出，成功时丢弃，失败时将其重放到
+标准错误，随后报告失败退出码；外部工具的标准错误始终保留。
+显式设置 <code class="docutils literal notranslate"><span class="pre">--cmd</span></code> 时仍会打印工作命令。</p>
+</section>
 <section id="axbin">
 <h2>查看 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 通常生成 AXBIN 1.3，包含函数指针指令时生成 AXBIN 1.4，
@@ -69,8 +97,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">floor_divide</span></code>：整数向下整除，供 <code class="docutils literal notranslate"><span class="pre">//=</span></code> 使用，原生后端生成真实 <code class="docutils literal notranslate"><span class="pre">idiv</span></code>。</p></li>
 </ul>
 </section>
-<section id="id1">
-<h2>生成后的优化与校验<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<section id="id2">
+<h2>生成后的优化与校验<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>编译器在完成指令生成后自动执行多轮优化，直到指令不再变化；VM 和 AOT 使用
 同一份优化结果，不需要额外命令行开关。这一阶段不改变源码语法。</p>
 <p><code class="docutils literal notranslate"><span class="pre">SLCL</span> <span class="pre">a</span></code> 弹出栈顶并写槽，<code class="docutils literal notranslate"><span class="pre">LLCL</span> <span class="pre">a</span></code> 读取槽并压栈，所以写后读不能直接全部
@@ -105,8 +133,8 @@ LLCL 0 0 0          ; 检查槽并压栈
 相邻读写、未初始化与释放后的读取、分支入口、循环、类型捕获、调用重定位、
 超过 16 槽、随机算术输入、两万个元素的初始化和重复优化的幂等性。</p>
 </section>
-<section id="id2">
-<h2>异常类型元数据<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<section id="id3">
+<h2>异常类型元数据<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>AXBIN 1.2 的 <code class="docutils literal notranslate"><span class="pre">try_begin</span></code> 使用 <code class="docutils literal notranslate"><span class="pre">flags</span></code> 位 0 表示类型捕获、位 1 表示同一
 <code class="docutils literal notranslate"><span class="pre">try</span></code> 的首分支。<code class="docutils literal notranslate"><span class="pre">a</span></code> 是捕获入口，<code class="docutils literal notranslate"><span class="pre">b</span></code> 是错误类型字符串索引（<code class="docutils literal notranslate"><span class="pre">UINT32_MAX</span></code>
 表示捕获全部），<code class="docutils literal notranslate"><span class="pre">c</span></code> 是保存 <code class="docutils literal notranslate"><span class="pre">Error.message</span></code> 的局部槽。连续的捕获入口组成
@@ -115,8 +143,8 @@ LLCL 0 0 0          ; 检查槽并压栈
 字符串。链接时重定位两种指令中的类型字符串索引；读取器检查捕获入口、消息槽
 以及继承字符串索引。新运行时仍支持这些指令的旧零标记形式。</p>
 </section>
-<section id="id3">
-<h2>16 槽直达优化<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<section id="id4">
+<h2>16 槽直达优化<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p>每个函数的前 16 个局部变量槽可以由优化指令直接寻址，槽编号范围是 0 到 15。
 当表达式两侧和结果都位于这个窗口内时，编译器会把读取、运算和写回融合成一条
 指令。例如 <code class="docutils literal notranslate"><span class="pre">LADD</span> <span class="pre">0</span> <span class="pre">1</span> <span class="pre">2</span></code> 表示读取槽 0 和槽 1，执行加法并把结果写入槽 2。</p>
@@ -132,8 +160,8 @@ LLCL 0 0 0          ; 检查槽并压栈
 <p>每条指令固定为 16 字节。文件包含 CRC32 校验；运行器在执行前验证版本、节边界、
 索引、函数范围和控制流目标。</p>
 </section>
-<section id="id4">
-<h2>可选的未检查整数优化<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2>可选的未检查整数优化<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span> <span class="pre">input.axbin</span></code> 在现有寄存器与指令优化之外，省略原生整数运算的
 <code class="docutils literal notranslate"><span class="pre">jo</span> <span class="pre">axiom_native_trap</span></code> 和整数范围比较，也可与 <code class="docutils literal notranslate"><span class="pre">--asm</span></code>、<code class="docutils literal notranslate"><span class="pre">--object</span></code> 或库模式组合。
 不指定 -O 时保持原有检查；VM 和 JIT 不受此选项影响。
@@ -147,8 +175,8 @@ LLCL 0 0 0          ; 检查槽并压栈
 </pre></div>
 </div>
 </section>
-<section id="id5">
-<h2>生成原生汇编并调用工具链<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>生成原生汇编并调用工具链<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">axiom-aot</span></code> 接受已经编译并验证的 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>，将可达函数逐条降低为 x86-64
 机器指令。输出不再嵌入 AXBIN 数据，不调用 <code class="docutils literal notranslate"><span class="pre">axiom_aot_execute</span></code>，也没有解释器循环。</p>
 <ul class="simple">
@@ -178,8 +206,8 @@ func main:int() {
 <p>生成结果包含汇编源文件、目标文件和 <code class="docutils literal notranslate"><span class="pre">-o</span></code> 指定的链接产物。可以使用
 <code class="docutils literal notranslate"><span class="pre">--assembly</span></code>、<code class="docutils literal notranslate"><span class="pre">--object-output</span></code>、<code class="docutils literal notranslate"><span class="pre">--assembler</span></code> 和 <code class="docutils literal notranslate"><span class="pre">--linker</span></code> 覆盖路径；
 三种输出必须互不相同。语法、类型、访问控制、重载和泛型实例化仍由前端检查。</p>
-<section id="id6">
-<h3>只执行到指定阶段<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<section id="id7">
+<h3>只执行到指定阶段<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-asm</span>
 <span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-asm</span> <span class="n">-o</span> <span class="n">program</span><span class="p">.</span><span class="n">asm</span>
 <span class="n">axiom-aot</span> <span class="n">program</span><span class="p">.</span><span class="n">axbin</span> <span class="p">-</span><span class="n">-object</span>
@@ -216,8 +244,8 @@ GAS 默认输出 .s。它与 axiomc 的 /asm 不同：后者输出 AXASM 字节�
 汇编器仍由 <code class="docutils literal notranslate"><span class="pre">--assembler</span></code> 或平台默认位置选择；目标文件模式需要可用的汇编器，
 但不需要链接器。使用系统 as、ld 的 Linux/macOS 规则保持不变。</p>
 </section>
-<section id="id7">
-<h3>构建目标与支持范围<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<section id="id8">
+<h3>构建目标与支持范围<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
 <p>汇编语法在构建 AOT 编译器时确定：</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">cmake -S src -B src/build-masm -DAXIOM_AOT_ASSEMBLY_SYNTAX=MASM</span>
 <span class="go">cmake -S src -B src/build-gas -DAXIOM_AOT_ASSEMBLY_SYNTAX=GAS</span>
@@ -296,8 +324,8 @@ handle 等尚未支持操作的封装不会因此自动获得支持。</p>
 旧字节码的非空数组按元素推导类型，旧空列表保持 <code class="docutils literal notranslate"><span class="pre">List&lt;string&gt;</span></code> 兼容默认。
 使用其他类型空列表的旧 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 必须用新版 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 重新编译。</p>
 </section>
-<section id="id8">
-<h3>调用约定与库模式<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<section id="id9">
+<h3>调用约定与库模式<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
 <p>Windows 使用 x64 调用约定（包含 32 字节 shadow space），Linux/macOS 使用
 System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用 XMM 寄存器，
 多余参数使用栈传递。原生库的宿主参数类型对应 C/C++ 的 <code class="docutils literal notranslate"><span class="pre">int64_t</span></code>、
@@ -344,8 +372,8 @@ int/float/bool，5 表示 str 指针，6 表示对象指针。浮点槽保存 do
 随后使用 Windows <code class="docutils literal notranslate"><span class="pre">ExitProcess</span></code> 或 Unix 系统调用退出；返回值作为进程退出状态，
 受平台退出状态宽度限制。</p>
 </section>
-<section id="id9">
-<h3>工具链选择<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
+<section id="id10">
+<h3>工具链选择<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
 <p>Windows 默认调用软件旁 <code class="docutils literal notranslate"><span class="pre">tools/axiom-as.exe</span></code> 与 <code class="docutils literal notranslate"><span class="pre">tools/axiom-ld.exe</span></code>。
 MASM 参数为 <code class="docutils literal notranslate"><span class="pre">/nologo</span> <span class="pre">/c</span> <span class="pre">/Fo...</span></code> ；MSVC 参数使用 <code class="docutils literal notranslate"><span class="pre">/OUT:...</span></code> ，
 程序添加 <code class="docutils literal notranslate"><span class="pre">/ENTRY:axiom_aot_entry</span></code>，DLL 添加 <code class="docutils literal notranslate"><span class="pre">/DLL</span> <span class="pre">/NOENTRY</span></code> 和公开函数导出。
@@ -362,8 +390,8 @@ macOS 默认使用系统 <code class="docutils literal notranslate"><span class=
 <code class="docutils literal notranslate"><span class="pre">AXIOM_FAKE_OBJECT</span></code> / <code class="docutils literal notranslate"><span class="pre">AXIOM_FAKE_LINKED</span></code> 标记，不能执行。
 替换为真实工具后才能得到机器码。可以用 <code class="docutils literal notranslate"><span class="pre">--placeholder-tools</span></code> 显式选择占位协议。</p>
 </section>
-<section id="id10">
-<h3>验证与排查<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
+<section id="id11">
+<h3>验证与排查<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
 <p>原生 AOT 先迭代推断对象成员类型，再检查每个控制流入口的槽类型。
 推断期间，从成员读取的值可能暂时没有确定类型。循环重新分析同一条指令时，
 这种暂时未知的类型会保守地传播，待成员类型收敛后再执行严格检查。
@@ -454,12 +482,13 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 </ul>
 <ul class="current">
 <li class="toctree-l1 current"><a class="current reference internal" href="#">字节码、反汇编与 AOT</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">通用输出选项</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#axbin">查看 AXBIN</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id1">生成后的优化与校验</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">异常类型元数据</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">16 槽直达优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">可选的未检查整数优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">生成原生汇编并调用工具链</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">生成后的优化与校验</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">异常类型元数据</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">16 槽直达优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">可选的未检查整数优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">生成原生汇编并调用工具链</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>

@@ -1,3 +1,4 @@
+#include "axiom/cli.hpp"
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -36,12 +37,17 @@ void write_linked_output(const std::filesystem::path &output, const std::filesys
 
 int main(int argc, char **argv) {
     try {
+        bool silent{};
         std::filesystem::path input;
         std::filesystem::path output;
         std::string kind;
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
-            if (argument == "-o") {
+            if (argument == "--version")
+                return axiom::cli::print_version("axiom-ld");
+            if (argument == "--silent") {
+                silent = true;
+            } else if (argument == "-o") {
                 if (++index >= argc) {
                     throw std::runtime_error("-o requires an output path");
                 }
@@ -82,7 +88,7 @@ int main(int argc, char **argv) {
         }
         if (input.empty() || output.empty()) {
             throw std::runtime_error(
-                "usage: axiom-ld <object> -o <output> --kind <executable|library>");
+                "usage: axiom-ld [--silent] [--version] <object> -o <output> --kind <executable|library>");
         }
         if (kind.empty()) {
             kind = "executable";
@@ -95,7 +101,9 @@ int main(int argc, char **argv) {
             throw std::runtime_error("input was not produced by the placeholder assembler");
         }
         write_linked_output(output, input, kind, object);
-        std::cout << "placeholder linked " << input.string() << " -> " << output.string() << '\n';
+        if (!silent)
+            std::cout << "placeholder linked " << input.string() << " -> " << output.string()
+                      << '\n';
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "linker error: " << error.what() << '\n';

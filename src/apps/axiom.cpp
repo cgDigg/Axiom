@@ -1,3 +1,4 @@
+#include "axiom/cli.hpp"
 #include "axiom/language.hpp"
 #include "axiom/jit.hpp"
 #include <iostream>
@@ -14,6 +15,10 @@ int main(int argc, char **argv) {
                 arguments.push_back(arg);
                 continue;
             }
+            if (!literal && arg == "--version")
+                return axiom::cli::print_version("axiom");
+            if (!literal && arg == "--silent")
+                continue;
             if (!literal && arg == "--") {
                 literal = true;
                 continue;
@@ -35,7 +40,7 @@ int main(int argc, char **argv) {
             throw std::runtime_error("--vm and --jit-only are mutually exclusive");
         if (path.empty()) {
             std::cerr
-                << "usage: axiom [--vm|--jit-only|--just-jit] input.axbin [arguments...]\n";
+                << "usage: axiom [--silent] [--version] [--vm|--jit-only|--just-jit] input.axbin [arguments...]\n";
             return 2;
         }
         if (path.extension() != ".axbin")
