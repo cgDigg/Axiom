@@ -1,0 +1,10 @@
+Ending User License Agreement(EULA)
+
+1^ STARTER
+Axiom is a light and fast language,it can run in every platforms.
+For conviences and working effectivety,we need to make a agreement.
+
+2^ DIFINITION
+a< If you write a executable,and it does not depend your defined runtime(from other work),we call it EXE.
+b< If you write a executable,it does not depend your defined runtime(from other work),but it can work directly,it have API(application public interface) to give other executable,we call it LIB.
+c< If your executable depends your defined runtime(from other work),we call it 
