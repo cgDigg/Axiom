@@ -6,6 +6,7 @@
 #include <string_view>
 #include <unordered_map>
 #include <functional>
+#include <deque>
 #include <utility>
 
 namespace axiom {
@@ -122,6 +123,8 @@ struct Type {
     std::string qualifier{};
     std::vector<std::string> allowed_types{};
     std::vector<Type> signature{};
+    std::string model_name{};
+    [[nodiscard]] static Type model(std::string name, Type argument);
     [[nodiscard]] static Type function_handle(std::vector<Type> signature);
 
     [[nodiscard]] bool is_fhandle() const noexcept {
@@ -198,6 +201,7 @@ struct Expr {
     virtual ~Expr() = default;
     Type inferred{Type::void_type};
     std::uint32_t line{}, column{};
+    std::optional<Type> model_type;
 };
 
 using ExprPtr = std::unique_ptr<Expr>;
@@ -284,6 +288,10 @@ struct IndexExpr : Expr {
     ExprPtr value, index;
     std::string resolved_symbol;
     bool overloaded{};
+};
+
+struct SliceExpr : Expr {
+    ExprPtr value, lower, upper;
 };
 
 struct SizeExpr : Expr {
@@ -425,6 +433,7 @@ struct FunctionAst {
     std::optional<std::uint32_t> self_parameter_index;
     bool non_type_owner{}, c_external{}, generic_template{}, operator_result{};
     bool inline_function{}, const_function{};
+    std::string model_parameter;
     Visibility visibility{Visibility::public_access};
     std::uint32_t line{}, column{};
 };
@@ -445,6 +454,8 @@ struct SpaceAst {
     bool non_type{};
     bool enumeration{};
     bool unsigned_class{};
+    std::string model_parameter;
+    std::optional<Type> model_base;
     bool list_template{};
     bool dynamic_interface{};
     std::uint32_t line{}, column{};
@@ -489,7 +500,8 @@ struct ModuleAst {
     std::vector<ImportAst> imports;
     std::vector<GlobalAst> globals;
     std::vector<FunctionAst> functions;
-    std::vector<SpaceAst> spaces;
+    std::deque<SpaceAst> spaces;
+    std::deque<SpaceAst> models;
     std::vector<SourceWarning> warnings{};
     std::vector<TypeAlias> aliases;
 };
@@ -505,6 +517,8 @@ class Parser {
     std::size_t current_{};
     std::unordered_map<std::string, Type> aliases_;
     std::string namespace_prefix_;
+    std::unordered_map<std::string, Type> model_types_;
+    std::string model_parameter();
     [[nodiscard]] std::optional<Type> find_alias(std::string_view name) const;
     [[nodiscard]] std::string alias_receiver(std::string name) const;
     bool accept(std::string_view);
@@ -518,7 +532,8 @@ class Parser {
     FunctionAst dynamic_function(const std::string &owner, const std::string &dependency);
     std::vector<StmtPtr> block();
     StmtPtr statement();
-    SpaceAst space(Visibility visibility = Visibility::public_access);
+    SpaceAst space(Visibility visibility = Visibility::public_access,
+                   std::string model_parameter = {});
     SpaceAst enumeration();
     Visibility visibility();
     ExprPtr expression(int minimum = 0);

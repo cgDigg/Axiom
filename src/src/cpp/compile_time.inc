@@ -57,6 +57,10 @@ public:
         } else if (auto* index_expr = dynamic_cast<IndexExpr*>(&expression)) {
             visit(index_expr->value);
             visit(index_expr->index);
+        } else if (auto* slice = dynamic_cast<SliceExpr*>(&expression)) {
+            visit(slice->value);
+            visit(slice->lower);
+            visit(slice->upper);
         } else if (auto* size_expr = dynamic_cast<SizeExpr*>(&expression)) {
             visit(size_expr->value);
         } else if (auto* handle_expr = dynamic_cast<HandleExpr*>(&expression)) {
@@ -509,6 +513,17 @@ private:
             return array;
         }
         if (dynamic_cast<ListExpr*>(&expression)) return std::make_shared<ArrayValue>();
+        if (auto* slice = dynamic_cast<SliceExpr*>(&expression)) {
+            auto source = eval(*slice->value, environment, caller, constructing);
+            const auto lower = std::get<std::int64_t>(eval(*slice->lower, environment, caller, constructing));
+            const auto upper = std::get<std::int64_t>(eval(*slice->upper, environment, caller, constructing));
+            const auto array = std::get<std::shared_ptr<ArrayValue>>(source);
+            if (lower < 0 || upper < lower || static_cast<std::uint64_t>(upper) >= array->elements.size())
+                throw SourceError("const slice bounds are out of range");
+            auto result = std::make_shared<ArrayValue>();
+            result->elements.assign(array->elements.begin() + lower, array->elements.begin() + upper + 1);
+            return result;
+        }
         if (auto* index_expr = dynamic_cast<IndexExpr*>(&expression)) {
             auto receiver = eval(*index_expr->value, environment, caller, constructing);
             auto index = eval(*index_expr->index, environment, caller, constructing);
