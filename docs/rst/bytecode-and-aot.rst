@@ -3,6 +3,38 @@
 
 本章按“字节码检查 → 原生汇编 → 目标文件 → 链接产物”说明 AOT 流程。遇到失败时，先确认停止在哪个阶段，再核对该阶段需要的输入和工具。
 
+通用输出选项
+------------
+
+SDK 的八个命令行工具 ``axiomc``、``axiom``、``axiom-aot``、``axbin-as``、
+``axbin-dump``、``axiom-debug``、``axiom-as`` 和 ``axiom-ld`` 均支持以下选项：
+
+* ``--version``：输出工具名称和 SDK 版本后成功退出，不要求提供输入文件。
+  与 ``--silent`` 同用时仍显示版本。所有工具使用同一个版本配置。
+* ``--silent``：隐藏进度、生成成功等提示，保留结果数据与错误退出码。
+  编译警告和错误仍然显示。它不是屏蔽所有标准输出的重定向选项。
+
+建议把通用选项写在输入文件之前：
+
+.. code-block:: powershell
+
+   axiomc --version
+   axiomc --silent program.ax -o program.axbin
+   axiom --silent --vm program.axbin
+   axiom-aot --silent program.axbin -o program.exe
+   axbin-dump --silent --list program.axbin --file program.h
+   axiom-debug --silent --run program.axbin
+
+``axiom`` 的选项只在输入文件前解析；文件后的 ``--silent`` 和 ``--version``
+原样传给 ``os::argv()``。Axiom 程序本身的输出不受静默模式影响。
+``axiom-debug`` 的通用选项也应放在输入文件或 ``--run`` 前；交互模式隐藏
+``debug>``、暂停位置提示和完成提示，仍显示指令执行结果、查询结果及错误追踪。
+``dump`` 的反汇编和 C 数组、调试器的源码映射都是请求的结果，因此仍会输出。
+
+AOT 静默模式会暂存外部汇编器、链接器的标准输出，成功时丢弃，失败时将其重放到
+标准错误，随后报告失败退出码；外部工具的标准错误始终保留。
+显式设置 ``--cmd`` 时仍会打印工作命令。
+
 查看 AXBIN
 ----------
 

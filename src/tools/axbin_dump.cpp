@@ -1,3 +1,4 @@
+#include "axiom/cli.hpp"
 #include "axiom/bytecode.hpp"
 #include <iomanip>
 #include <iostream>
@@ -12,7 +13,11 @@ int main(int argc, char **argv) {
         std::filesystem::path input, output;
         for (int index = 1; index < argc; ++index) {
             const std::string option = argv[index];
-            if (option == "--list" || option == "-list")
+            if (option == "--version")
+                return axiom::cli::print_version("axbin-dump");
+            if (option == "--silent")
+                continue;
+            else if (option == "--list" || option == "-list")
                 list = true;
             else if (option == "-o" || option == "--file") {
                 if (index + 1 >= argc || std::string(argv[index + 1]).empty() ||
@@ -30,7 +35,7 @@ int main(int argc, char **argv) {
         }
         if (input.empty() || (!list && !output.empty()))
             throw std::runtime_error(
-                "usage: axbin-dump [--list] <file.axbin> [--file program.h|-o program.h]");
+                "usage: axbin-dump [--silent] [--version] [--list] <file.axbin> [--file program.h|-o program.h]");
         const auto program = axiom::bytecode::read_file(input);
         if (list) {
             if (!output.empty() &&
@@ -72,7 +77,9 @@ int main(int argc, char **argv) {
             const auto &fn = program.functions[i];
             std::cout << "\nfunction[" << i << "] "
                       << ((program.flags & axiom::bytecode::stripped_symbols_flag)
-                              ? "??" : fn.name + " " + fn.symbol) << '\n';
+                              ? "??"
+                              : fn.name + " " + fn.symbol)
+                      << '\n';
             for (std::uint32_t pc = fn.code_offset; pc < fn.code_offset + fn.code_count; ++pc) {
                 const auto &ins = program.code.at(pc);
                 std::cout << std::setw(6) << pc << "  " << std::left << std::setw(18)

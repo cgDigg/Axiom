@@ -1,3 +1,4 @@
+#include "axiom/cli.hpp"
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -47,12 +48,17 @@ void write_object(const std::filesystem::path &output, const std::filesystem::pa
 
 int main(int argc, char **argv) {
     try {
+        bool silent{};
         std::filesystem::path input;
         std::filesystem::path output;
         std::string syntax;
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
-            if (argument == "-o") {
+            if (argument == "--version")
+                return axiom::cli::print_version("axiom-as");
+            if (argument == "--silent") {
+                silent = true;
+            } else if (argument == "-o") {
                 if (++index >= argc) {
                     throw std::runtime_error("-o requires an object path");
                 }
@@ -78,7 +84,7 @@ int main(int argc, char **argv) {
         }
         if (input.empty() || output.empty()) {
             throw std::runtime_error(
-                "usage: axiom-as <input> -o <object> [--syntax <masm|gas>] or MASM /Fo<object>");
+                "usage: axiom-as [--silent] [--version] <input> -o <object> [--syntax <masm|gas>] or MASM /Fo<object>");
         }
         const auto source = read_file(input);
         if (syntax.empty()) {
@@ -97,8 +103,9 @@ int main(int argc, char **argv) {
             throw std::runtime_error("assembly syntax marker does not match --syntax");
         }
         write_object(output, input, syntax, source);
-        std::cout << "placeholder assembled " << input.string() << " -> " << output.string()
-                  << '\n';
+        if (!silent)
+            std::cout << "placeholder assembled " << input.string() << " -> " << output.string()
+                      << '\n';
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "assembler error: " << error.what() << '\n';

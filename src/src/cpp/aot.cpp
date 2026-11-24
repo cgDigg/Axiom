@@ -6,6 +6,7 @@
 #include "aot_link.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -71,21 +72,66 @@ void require_tool(const std::filesystem::path &path, std::string_view name) {
     }
 }
 
+class ToolOutput {
+  public:
+    explicit ToolOutput(bool silent) {
+        if (!silent)
+            return;
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        for (unsigned attempt = 0; attempt < 100; ++attempt) {
+            auto candidate =
+                std::filesystem::temp_directory_path() /
+                ("axiom-tool-output-" + std::to_string(stamp) + "-" + std::to_string(attempt));
+            if (std::filesystem::create_directory(candidate)) {
+                directory_ = std::move(candidate);
+                return;
+            }
+        }
+        throw SourceError("cannot create temporary AOT tool output directory");
+    }
+
+    ~ToolOutput() {
+        if (!directory_.empty()) {
+            std::error_code error;
+            std::filesystem::remove_all(directory_, error);
+        }
+    }
+
+    std::filesystem::path path() const {
+        return directory_.empty() ? std::filesystem::path{} : directory_ / "stdout.txt";
+    }
+
+    void report_failure() const {
+        if (!directory_.empty()) {
+            std::ifstream output(path(), std::ios::binary);
+            if (output.peek() != std::char_traits<char>::eof())
+                std::cerr << output.rdbuf();
+        }
+    }
+
+  private:
+    std::filesystem::path directory_;
+};
+
 void run_tool(const std::filesystem::path &executable, const std::vector<std::string> &arguments,
-              std::string_view name, bool show_command) {
+              std::string_view name, bool show_command, bool silent) {
     std::string command = quote_argument(executable);
     for (const auto &argument : arguments) {
         command += ' ';
         command += quote_tool_argument(argument, name);
     }
+    if (show_command)
+        std::cout << "AOT command: " << command << std::endl;
+    ToolOutput output(silent);
+    if (silent)
+        command += " > " + quote_argument(output.path());
 #if defined(_WIN32)
     command.insert(command.begin(), '"');
     command += '"';
 #endif
-    if (show_command)
-        std::cout << "AOT command: " << command << std::endl;
     const auto result = std::system(command.c_str());
     if (result != 0) {
+        output.report_failure();
 #if defined(_WIN32)
         if (static_cast<std::uint32_t>(result) == 0xc000007bu) {
             throw SourceError(
@@ -310,28 +356,28 @@ void assemble_aot_file(const std::filesystem::path &assembly_input,
         if (configured_assembly_syntax() == AssemblySyntax::masm) {
             run_tool(toolchain.assembler,
                      {"/nologo", "/c", "/Fo" + object_output.string(), assembly_input.string()},
-                     "MASM assembler", toolchain.show_commands);
+                     "MASM assembler", toolchain.show_commands, toolchain.silent);
         } else {
             run_tool(toolchain.assembler,
                      {"--64", assembly_input.string(), "-o", object_output.string()},
-                     "system assembler", toolchain.show_commands);
+                     "system assembler", toolchain.show_commands, toolchain.silent);
         }
 #else
 #if defined(__APPLE__)
         run_tool(toolchain.assembler,
                  {"-arch", "x86_64", assembly_input.string(), "-o", object_output.string()},
-                 "system assembler", toolchain.show_commands);
+                 "system assembler", toolchain.show_commands, toolchain.silent);
 #else
         run_tool(toolchain.assembler,
                  {"--64", assembly_input.string(), "-o", object_output.string()},
-                 "system assembler", toolchain.show_commands);
+                 "system assembler", toolchain.show_commands, toolchain.silent);
 #endif
 #endif
     } else {
         run_tool(toolchain.assembler,
                  {assembly_input.string(), "-o", object_output.string(), "--syntax",
                   std::string(assembly_syntax_name(configured_assembly_syntax()))},
-                 "AOT assembler", toolchain.show_commands);
+                 "AOT assembler", toolchain.show_commands, toolchain.silent);
     }
     if (!std::filesystem::is_regular_file(object_output)) {
         throw SourceError("AOT assembler did not create object file: " + object_output.string());
@@ -385,7 +431,8 @@ void run_aot_toolchain(const std::filesystem::path &assembly_input,
                                         ? import_library.string()
                                         : "kernel32.lib");
             }
-            run_tool(toolchain.linker, arguments, "MSVC linker", toolchain.show_commands);
+            run_tool(toolchain.linker, arguments, "MSVC linker", toolchain.show_commands,
+                     toolchain.silent);
         } else {
             std::vector<std::string> arguments{object_output.string(), "-o",
                                                linked_output.string()};
@@ -399,7 +446,8 @@ void run_aot_toolchain(const std::filesystem::path &assembly_input,
                                  {"--entry", "axiom_aot_entry", "--subsystem", "console",
                                   "-L" + toolchain.linker.parent_path().string(), "-lkernel32"});
             }
-            run_tool(toolchain.linker, arguments, "system linker", toolchain.show_commands);
+            run_tool(toolchain.linker, arguments, "system linker", toolchain.show_commands,
+                     toolchain.silent);
         }
 #else
         std::vector<std::string> arguments{object_output.string(), "-o", linked_output.string()};
@@ -440,7 +488,8 @@ void run_aot_toolchain(const std::filesystem::path &assembly_input,
             arguments.insert(arguments.end(), {"-e", "axiom_aot_entry"});
         }
 #endif
-        run_tool(toolchain.linker, arguments, "system linker", toolchain.show_commands);
+        run_tool(toolchain.linker, arguments, "system linker", toolchain.show_commands,
+                 toolchain.silent);
 #endif
         if (!native.library.empty()) {
             const auto target =
@@ -455,7 +504,7 @@ void run_aot_toolchain(const std::filesystem::path &assembly_input,
         run_tool(toolchain.linker,
                  {object_output.string(), "-o", linked_output.string(), "--kind",
                   library_mode ? "library" : "executable"},
-                 "AOT linker", toolchain.show_commands);
+                 "AOT linker", toolchain.show_commands, toolchain.silent);
     }
     if (!std::filesystem::is_regular_file(linked_output)) {
         throw SourceError("AOT linker did not create output: " + linked_output.string());

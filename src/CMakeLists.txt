@@ -148,6 +148,8 @@ add_executable(axiom-aot apps/axiom_aot.cpp)
 target_link_libraries(axiom-aot PRIVATE axiom_bytecode)
 add_executable(axiom-as tools/fake_assembler.cpp)
 add_executable(axiom-ld tools/fake_linker.cpp)
+target_include_directories(axiom-as PRIVATE include)
+target_include_directories(axiom-ld PRIVATE include)
 set_target_properties(axiom-as axiom-ld PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIG>/tools")
 add_library(sample SHARED Clib/sample.cpp)
@@ -545,6 +547,16 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    add_test(NAME cli_silent_and_version COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cli_output_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
+        -Aot "$<TARGET_FILE:axiom-aot>" -Dump "$<TARGET_FILE:axbin-dump>"
+        -Debugger "$<TARGET_FILE:axiom-debug>" -Assembler "$<TARGET_FILE:axbin-as>"
+        -NativeAssembler "$<TARGET_FILE:axiom-as>" -Linker "$<TARGET_FILE:axiom-ld>"
+        -SystemAssembler "${AXIOM_NATIVE_ASSEMBLER}" -SystemLinker "${AXIOM_NATIVE_LINKER}")
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        set_tests_properties(cli_silent_and_version PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     add_test(NAME compiler_standard_library_path COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/compiler_std_path_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}")

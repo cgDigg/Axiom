@@ -1,0 +1,128 @@
+#requires -Version 7.0
+param([string]$Compiler, [string]$Runtime, [string]$Aot, [string]$Dump,
+      [string]$Debugger, [string]$Assembler, [string]$NativeAssembler, [string]$Linker,
+      [string]$SystemAssembler, [string]$SystemLinker)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$directory = Join-Path ([IO.Path]::GetTempPath()) "axiom-cli-output-$([guid]::NewGuid())"
+[void][IO.Directory]::CreateDirectory($directory)
+function Invoke-Tool([string]$Tool, [string[]]$Options, [string]$InputText = '') {
+    $info = [Diagnostics.ProcessStartInfo]::new($Tool)
+    $info.UseShellExecute = $false
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.RedirectStandardInput = $true
+    $info.CreateNoWindow = $true
+    foreach ($option in $Options) { [void]$info.ArgumentList.Add($option) }
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        $process.StandardInput.Write($InputText)
+        $process.StandardInput.Close()
+        if (-not $process.WaitForExit(30000)) {
+            $process.Kill($true)
+            throw "Tool timed out: $Tool"
+        }
+        return @{ Code = $process.ExitCode; Out = $stdout.GetAwaiter().GetResult();
+                  Err = $stderr.GetAwaiter().GetResult() }
+    } finally { $process.Dispose() }
+}
+function Require([bool]$Value, [string]$Message) {
+    if (-not $Value) { throw $Message }
+}
+function Quiet([string]$Tool, [string[]]$Options) {
+    $result = Invoke-Tool $Tool $Options
+    Require ($result.Code -eq 0 -and $result.Out -eq '' -and $result.Err -eq '') "Not silent: $Tool $($result.Out) $($result.Err)"
+}
+try {
+    $config = Get-Content (Join-Path $PSScriptRoot '../../include/axiom/config.hpp') -Raw
+    $version = [regex]::Match($config, '#define VERSION "([^"]+)"').Groups[1].Value
+    Require ($version -ne '') 'Missing SDK version'
+    foreach ($tool in @($Compiler,$Runtime,$Aot,$Dump,$Debugger,$Assembler,$NativeAssembler,$Linker)) {
+        $name = [IO.Path]::GetFileNameWithoutExtension($tool)
+        foreach ($options in @(@('--version'), @('--silent','--version'))) {
+            $result = Invoke-Tool $tool $options
+            Require ($result.Code -eq 0 -and $result.Out.Trim() -eq "$name $version" -and $result.Err -eq '') "Incorrect version: $name"
+        }
+        $invalid = Invoke-Tool $tool @('--silent')
+        Require ($invalid.Code -ne 0 -and $invalid.Err -ne '') "Silent hid an error: $name"
+    }
+    $source = Join-Path $directory 'main.ax'
+    $binary = Join-Path $directory 'main.axbin'
+    [IO.File]::WriteAllText($source, '@debug func main:int(){value n:int=40;return n+2;}')
+    Quiet $Compiler @('--silent',$source,'/asm','-o',$binary)
+    $before = (Get-FileHash $binary).Hash
+    $normal = Invoke-Tool $Compiler @($source,'-o',$binary)
+    Require ($normal.Code -eq 0 -and $normal.Out.Contains('generated') -and (Get-FileHash $binary).Hash -eq $before) 'Silent changed compiler output bytes or default messages'
+    foreach ($mode in @('--vm','--just-jit')) {
+        $run = Invoke-Tool $Runtime @('--silent',$mode,$binary)
+        Require ($run.Code -eq 42 -and $run.Out -eq '' -and $run.Err -eq '') 'Silent changed runtime execution'
+    }
+    $library = Join-Path $directory 'library.ax'
+    [IO.File]::WriteAllText($library, 'export;func answer:int(){return 42;}')
+    Quiet $Compiler @($library,'--library','--silent','-o',(Join-Path $directory 'library.axbin'))
+    Require (Test-Path (Join-Path $directory 'library.symbol')) 'Silent lost symbol output'
+    foreach ($list in @($false,$true)) {
+        $options = @($binary)
+        if ($list) { $options += '--list' }
+        $plain = Invoke-Tool $Dump $options
+        $quiet = Invoke-Tool $Dump (@('--silent') + $options)
+        Require ($quiet.Code -eq 0 -and $quiet.Out -eq $plain.Out -and $quiet.Out -ne '') 'Silent discarded dump data'
+    }
+    Quiet $Dump @('--silent','--list',$binary,'--file',(Join-Path $directory 'program.h'))
+    Quiet $Assembler @('--silent',(Join-Path $directory 'main.axasm'),'-o',(Join-Path $directory 'roundtrip.axbin'))
+    $listing = Invoke-Tool $Debugger @('--silent',$binary,'--source',$source)
+    Require ($listing.Code -eq 0 -and $listing.Out.Contains('main') -and $listing.Out.Contains('RET')) 'Silent discarded debug mapping'
+    $debug = Invoke-Tool $Debugger @('--silent','--run',$binary) "run 999`n"
+    Require ($debug.Code -eq 0 -and $debug.Out.Contains('instruction') -and $debug.Out.Contains('result RET') -and
+             -not $debug.Out.Contains('debug>') -and -not $debug.Out.Contains('finished')) 'Silent debugger lost results or kept prompts'
+    $assembly = Join-Path $directory 'main.asm'
+    $object = Join-Path $directory $(if ($IsWindows) { 'main.obj' } else { 'main.o' })
+    $linked = Join-Path $directory 'linked.bin'
+    Quiet $Aot @('--silent','--asm',$binary,'-o',$assembly)
+    Quiet $NativeAssembler @('--silent',$assembly,'-o',$object)
+    Quiet $Linker @('--silent',$object,'-o',$linked,'--kind','executable')
+    Quiet $Aot @('--silent',$binary,'--placeholder-tools','--assembler',$NativeAssembler,'--linker',$Linker,'-o',$linked)
+    if ($SystemAssembler -and $SystemLinker) {
+        $nativeOutput = Join-Path $directory $(if ($IsWindows) { 'native.exe' } else { 'native' })
+        Quiet $Aot @('--silent',$binary,'--system-tools','--assembler',$SystemAssembler,'--linker',$SystemLinker,'-o',$nativeOutput)
+        $native = Invoke-Tool $nativeOutput @()
+        Require ($native.Code -eq 42) 'Silent changed real native AOT execution'
+    }
+    $commands = Invoke-Tool $Aot @('--silent','--cmd',$binary,'--placeholder-tools','--assembler',$NativeAssembler,'--linker',$Linker,'-o',$linked)
+    Require ($commands.Code -eq 0 -and ([regex]::Matches($commands.Out,'AOT command:')).Count -eq 2 -and
+             -not $commands.Out.Contains('placeholder assembled') -and -not $commands.Out.Contains('generated')) 'Silent did not preserve explicit --cmd output'
+    $failure = Join-Path $directory $(if ($IsWindows) { 'failure tool.cmd' } else { 'failure tool.sh' })
+    if ($IsWindows) {
+        [IO.File]::WriteAllText($failure, "@echo stdout-failure`r`n@exit /b 17`r`n")
+    } else {
+        [IO.File]::WriteAllText($failure, "#!/bin/sh`necho stdout-failure`nexit 17`n")
+        & chmod +x $failure
+    }
+    $failed = Invoke-Tool $Aot @('--silent','--object',$binary,'--assembler',$failure)
+    Require ($failed.Code -ne 0 -and $failed.Err.Contains('stdout-failure') -and $failed.Err.Contains('failed with exit code')) 'Silent discarded external tool failure stdout'
+    $program = Join-Path $directory 'arguments.ax'
+    $programBinary = Join-Path $directory 'arguments.axbin'
+    [IO.File]::WriteAllText($program, @'
+import std;import os;
+func main:int(){
+    value args:List<str>=os::argv();
+    if args.size()!=2;{return 1;}
+    if args[0]!="--silent" or args[1]!="--version";{return 2;}
+    ioput::printf("program-output"S);
+    return 42;
+}
+'@)
+    Quiet $Compiler @('--silent',$program,'-o',$programBinary)
+    $run = Invoke-Tool $Runtime @('--silent','--vm',$programBinary,'--silent','--version')
+    Require ($run.Code -eq 42 -and $run.Out.Contains('program-output')) 'Silent/version consumed program arguments or hid program output'
+    [IO.File]::WriteAllText($source, 'func main:int(){value x:int=1<<65;return 0;}')
+    $warning = Invoke-Tool $Compiler @('--silent',$source,'-o',$binary)
+    Require ($warning.Code -eq 0 -and $warning.Out -eq '' -and $warning.Err.Contains('warning:')) 'Silent hid compiler warnings'
+    Write-Host 'All eight SDK tools passed silent, version, data and error checks'
+} finally {
+    if (Test-Path -LiteralPath $directory) {
+        Remove-Item -LiteralPath $directory -Recurse -Force
+    }
+}

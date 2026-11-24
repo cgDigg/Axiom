@@ -1,8 +1,10 @@
+#include "axiom/cli.hpp"
 #include "axiom/aot.hpp"
 #include "axiom/language.hpp"
 
 #include <filesystem>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <chrono>
 #include <memory>
@@ -72,7 +74,7 @@ int main(int argc, char **argv) {
         std::cerr
             << "usage: axiom-aot <input.axbin> [--library|-LIB] [-o linked-output] "
                "[-O] [--asm|--object|-obj|--cpp-allow] [--assembly path] [--object-output path] "
-               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools] [--cmd]\n"
+               "[--assembler path] [--linker path] [--system-tools|--placeholder-tools] [--cmd] [--silent] [--version]\n"
                "       [--asm-outdir directory] [--obj-outdir directory] [--exe-outdir directory]\n";
         return 2;
     }
@@ -102,7 +104,11 @@ int main(int argc, char **argv) {
         };
         for (int index = 1; index < argc; ++index) {
             const std::string argument = argv[index];
-            if (argument == "-O") {
+            if (argument == "--version")
+                return axiom::cli::print_version("axiom-aot");
+            if (argument == "--silent") {
+                toolchain.silent = true;
+            } else if (argument == "-O") {
                 unchecked_integer = true;
             } else if (argument == "--cmd") {
                 toolchain.show_commands = true;
@@ -141,9 +147,9 @@ int main(int argc, char **argv) {
                     std::string_view(argv[index]).starts_with('-')) {
                     throw axiom::SourceError(argument + " requires a directory");
                 }
-                auto &directory = argument == "--asm-outdir" ? asm_outdir
-                                 : argument == "--obj-outdir" ? obj_outdir
-                                                             : exe_outdir;
+                auto &directory = argument == "--asm-outdir"   ? asm_outdir
+                                  : argument == "--obj-outdir" ? obj_outdir
+                                                               : exe_outdir;
                 directory = argv[index];
             } else if (argument == "--assembler") {
                 if (++index >= argc) {
@@ -166,6 +172,8 @@ int main(int argc, char **argv) {
             }
         }
 
+        std::ostringstream quiet_output;
+        std::ostream &status = toolchain.silent ? quiet_output : std::cout;
         if (input.empty()) {
             throw axiom::SourceError("missing input bytecode file");
         }
@@ -175,7 +183,8 @@ int main(int argc, char **argv) {
         }
         if (stage == Stage::cpp_source) {
             if (!assembly_output.empty() || !object_output.empty())
-                throw axiom::SourceError("--assembly/--object-output are not used with --cpp-allow");
+                throw axiom::SourceError(
+                    "--assembly/--object-output are not used with --cpp-allow");
             if (!asm_outdir.empty() || !obj_outdir.empty() || !exe_outdir.empty())
                 throw axiom::SourceError(
                     "assembly, object and linked output directories are not used with --cpp-allow");
@@ -184,11 +193,11 @@ int main(int argc, char **argv) {
                 linked_output.replace_extension(".cpp");
             }
             axiom::generate_aot_cpp_file(input, linked_output, library_mode, unchecked_integer);
-            std::cout << "generated " << linked_output.string() << " (C++ native AOT source)\n";
+            status << "generated " << linked_output.string() << " (C++ native AOT source)\n";
 #if defined(_WIN32)
             auto companion = linked_output;
             companion.replace_extension(".asm");
-            std::cout << "generated " << companion.string() << " (MSVC x64 companion)\n";
+            status << "generated " << companion.string() << " (MSVC x64 companion)\n";
 #endif
             return 0;
         }
@@ -239,7 +248,7 @@ int main(int argc, char **argv) {
             protects_input(linked_output);
         if (stage == Stage::assembly) {
             axiom::generate_aot_file(input, assembly_output, library_mode, unchecked_integer);
-            std::cout << "generated " << assembly_output.string() << " (assembly only)\n";
+            status << "generated " << assembly_output.string() << " (assembly only)\n";
             return 0;
         }
         if (stage == Stage::object) {
@@ -255,19 +264,19 @@ int main(int argc, char **argv) {
                 throw axiom::SourceError("AOT assembly and object output paths must be different");
             axiom::generate_aot_file(input, assembly_output, library_mode, unchecked_integer);
             axiom::assemble_aot_file(assembly_output, object_output, toolchain);
-            std::cout << "generated " << object_output.string() << " (object only)";
+            status << "generated " << object_output.string() << " (object only)";
             if (keep_assembly)
-                std::cout << "; assembly retained at " << assembly_output.string();
-            std::cout << '\n';
+                status << "; assembly retained at " << assembly_output.string();
+            status << '\n';
             return 0;
         }
 
         axiom::build_aot(input, assembly_output, object_output, linked_output, toolchain,
                          library_mode, unchecked_integer);
-        std::cout << "generated " << assembly_output.string() << ", " << object_output.string()
-                  << " and " << linked_output.string() << " using "
-                  << axiom::assembly_syntax_name(axiom::configured_assembly_syntax())
-                  << (library_mode ? " (library)" : "") << '\n';
+        status << "generated " << assembly_output.string() << ", " << object_output.string()
+               << " and " << linked_output.string() << " using "
+               << axiom::assembly_syntax_name(axiom::configured_assembly_syntax())
+               << (library_mode ? " (library)" : "") << '\n';
         return 0;
     } catch (const std::exception &error) {
         std::cerr << "AOT error: " << error.what() << '\n';
