@@ -62,9 +62,36 @@ AXIOM_BUILD_SYSTEM=make MAKE=gmake CXX=clang++ bash build.sh 4 --release
 冲突或非法参数会失败。` -Check `/` --check ` 只检查环境，不编译和安装。
 
 需要只编译和安装时，使用 ` pwsh -File build.ps1 --release --notest ` 或
-` bash build.sh --release --notest `。CMake、GNU Make 与 NMake 都会跳过测试执行，
-仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给
-` install ` 目标传入 ` NOTEST=1 `。
+` bash build.sh --release --notest `。CMake、GNU Make 与 NMake 都会跳过测试程序及
+测试辅助库的编译，也不执行测试；仍会构建 SDK、命令行工具、示例扩展、生成标准库并安装。
+此选项从第一次构建开始生效，Release 的引导构建也不编译测试。
+直接使用 GNU Make 或 NMake 时，应在 ` all ` 和 ` install ` 阶段都传入 ` NOTEST=1 `；
+直接使用 CMake 时传入 ` -DBUILD_TESTING=OFF `，测试目标不会进入默认构建及标准库依赖链。
+不带 ` --notest ` 的总构建会重新启用测试。旧缓存中已经生成的测试文件不会因此被删除。
+
+链接时优化
++++++
+
+
+` --lto ` 显式开启链接时优化，默认关闭；可以与 ` --notest `、` --with-pdb ` 组合：
+
+:: codebox{
+./build.ps1 --release --lto --notest -j 8
+}
+
+:: codebox{
+bash build.sh --release --lto --notest -j 8
+}
+
+CMake 后端使用 ` -DAXIOM_WITH_LTO=ON `，检查当前 C/C++ 工具链是否支持 IPO，
+不支持时配置失败并给出原因，不会静默退回普通编译。
+GNU Make 使用编译和链接参数 ` -flto `；NMake/MSVC 使用 ` /GL `、` /LTCG `，
+关闭增量链接。直接使用 Make 时传入 ` WITH_LTO=1 `，与 ` NOTEST=1 ` 独立设置。
+LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设置会触发相应重编译；
+不带参数的后续总构建会明确恢复为关闭状态。
+
+LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，
+也不替代 ` axiom-aot -O `。它可能增加编译和链接耗时，性能收益需按实际程序测量。
 
 构建帮助与打包选项
 +++++++++

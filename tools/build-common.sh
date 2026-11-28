@@ -41,11 +41,13 @@ mode=Debug
 mode_flag=
 check=0
 no_test=0
+lto=OFF
 save_cache=0
 add_docs=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) check=1; shift ;;
+        --lto) lto=ON; shift ;;
         --notest) no_test=1; shift ;;
         --save-cache) save_cache=1; shift ;;
         --add-docs) add_docs=1; shift ;;
@@ -71,15 +73,18 @@ mkdir -- "$lock" || { printf 'Another CMake build is active\n' >&2; exit 1; }
 trap 'rmdir -- "$lock"' EXIT
 multi_config=0
 case "${CMAKE_GENERATOR:-}" in 'Ninja Multi-Config'|Xcode) multi_config=1 ;; esac
+testing=ON
+[[ "$no_test" == 0 ]] || testing=OFF
 configure=(-S "$source_dir" -B "$build" -DAXIOM_RUNTIME_REWRITE=OFF)
 if [[ "$mode" == Release ]]; then
     bootstrap="$build/bootstrap"
-    bootstrap_configure=(-S "$source_dir" -B "$bootstrap" -DAXIOM_RUNTIME_REWRITE=OFF -DAXIOM_BUILD_RUNTIME_OBJECT=ON)
+    bootstrap_configure=(-S "$source_dir" -B "$bootstrap" -DAXIOM_RUNTIME_REWRITE=OFF -DAXIOM_BUILD_RUNTIME_OBJECT=ON -DBUILD_TESTING=OFF "-DAXIOM_WITH_LTO=$lto")
     if [[ "$multi_config" == 0 ]]; then bootstrap_configure+=(-DCMAKE_BUILD_TYPE=Release); fi
     cmake "${bootstrap_configure[@]}"
     cmake --build "$bootstrap" --config Release --target axiom_runtime_object --parallel "$jobs"
     configure=(-S "$source_dir" -B "$build" -DAXIOM_RUNTIME_REWRITE=ON "-DAXIOM_RUNTIME_REWRITE_OBJECT=$bootstrap/runtime/primitives.o")
 fi
+configure+=("-DBUILD_TESTING=$testing" "-DAXIOM_WITH_LTO=$lto")
 if [[ "$multi_config" == 0 ]]; then configure+=("-DCMAKE_BUILD_TYPE=$mode"); fi
 cmake "${configure[@]}"
 cmake --build "$build" --config "$mode" --parallel "$jobs"

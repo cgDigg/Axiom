@@ -16,6 +16,12 @@ INSTALL_CHECK=stdlib
 !ELSE
 INSTALL_CHECK=test
 !ENDIF
+!IFNDEF WITH_LTO
+WITH_LTO=0
+!ENDIF
+!IFNDEF NOTEST
+NOTEST=0
+!ENDIF
 !IFNDEF WITH_PDB
 WITH_PDB=0
 !ENDIF
@@ -25,7 +31,7 @@ RUNTIME_REWRITE=0
 !IFNDEF RUNTIME_OBJECT
 RUNTIME_OBJECT=
 !ENDIF
-!IF [pwsh -NoProfile -File ..\tools\make\windows.ps1 -Action Configure -Build "$(BUILD)" -Mode "$(MODE)" -Jobs $(JOBS) -Pdb $(WITH_PDB) -Rewrite $(RUNTIME_REWRITE) -RuntimeObject "$(RUNTIME_OBJECT)"] != 0
+!IF [pwsh -NoProfile -File ..\tools\make\windows.ps1 -Action Configure -Build "$(BUILD)" -Mode "$(MODE)" -Jobs $(JOBS) -Pdb $(WITH_PDB) -Lto $(WITH_LTO) -NoTest $(NOTEST) -Rewrite $(RUNTIME_REWRITE) -RuntimeObject "$(RUNTIME_OBJECT)"] != 0
 !ERROR Native make configuration failed
 !ENDIF
 !INCLUDE "$(BUILD)\rules.mak"

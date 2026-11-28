@@ -5,6 +5,7 @@ work="$(mktemp -d)"
 trap 'rm -r -- "$work"' EXIT
 mkdir -p "$work/tools/make" "$work/src" "$work/bin"
 cp "$root/tools/build-common.sh" "$work/tools/"
+cp "$root/tools/build-options.sh" "$work/tools/"
 printf '%s\n' '#!/bin/bash' 'printf "MAKE %s\n" "$*"' > "$work/tools/make/build.sh"
 for tool in cmake ctest; do
     cat > "$work/bin/$tool" <<'EOF'
@@ -32,6 +33,11 @@ for mode in Debug Release; do
     if [[ "$mode" == Release ]]; then grep -q -- '--target axiom_runtime_object' "$AXIOM_SELECTION_LOG"; fi
 done
 : > "$AXIOM_SELECTION_LOG"
+bash "$work/tools/build-common.sh" --release --notest --lto -j3
+if grep -q 'ctest ' "$AXIOM_SELECTION_LOG"; then exit 1; fi
+grep -q -- '-DBUILD_TESTING=OFF' "$AXIOM_SELECTION_LOG"
+[[ "$(grep -c -- '-DAXIOM_WITH_LTO=ON' "$AXIOM_SELECTION_LOG")" == 2 ]]
+: > "$AXIOM_SELECTION_LOG"
 CMAKE_GENERATOR='Ninja Multi-Config' bash "$work/tools/build-common.sh" -j3
 if grep -q CMAKE_BUILD_TYPE "$AXIOM_SELECTION_LOG"; then exit 1; fi
 for stage in cmake ctest; do
@@ -46,6 +52,7 @@ output="$(AXIOM_BUILD_SYSTEM=make bash "$work/tools/build-common.sh" -j3 --check
 rm "$work/bin/cmake"
 ln -s /bin/bash "$work/bin/bash"
 ln -s /usr/bin/dirname "$work/bin/dirname"
+ln -s /usr/bin/uname "$work/bin/uname"
 output="$(PATH="$work/bin" /bin/bash "$work/tools/build-common.sh" -j3 --check)"
 [[ "$output" == 'MAKE -j3 --check' ]]
 if AXIOM_BUILD_SYSTEM=cmake PATH="$work/bin" /bin/bash "$work/tools/build-common.sh" --check; then exit 1; fi

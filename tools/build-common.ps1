@@ -9,9 +9,11 @@ $PSNativeCommandUseErrorActionPreference = $false
 if ($ModeArguments -contains '--help') {
     Write-Host @'
 Usage: build.ps1 [--debug|--release] [-j JOBS] [-Check] [--notest]
-                 [--save-cache] [--add-docs] [--with-pdb]
+                 [--save-cache] [--add-docs] [--with-pdb] [--lto]
                  [--build-wix|--wix-update]
   --help        Show this help and exit.
+  --notest      Skip compiling and running test programs.
+  --lto         Enable link-time optimization.
   --save-cache  Keep the build and bootstrap caches after installation.
   --add-docs    Copy documentation to dist/docs.
   --with-pdb    Install MSVC PDB files (Windows SDK).
@@ -23,6 +25,7 @@ Usage: build.ps1 [--debug|--release] [-j JOBS] [-Check] [--notest]
 try {
     $requestedModes = @()
     $noTest = $false
+    $withLto = $false
     $withPdb = $false
     $saveCache = $false
     $addDocs = $false
@@ -40,6 +43,7 @@ try {
             '--debug' { $requestedModes += 'Debug' }
             '--release' { $requestedModes += 'Release' }
             '--notest' { $noTest = $true }
+            '--lto' { $withLto = $true }
             '--with-pdb' { $withPdb = $true }
             '--save-cache' { $saveCache = $true }
             '--add-docs' { $addDocs = $true }
@@ -75,7 +79,7 @@ try {
     }
     if ($Jobs -lt 1) { throw 'Jobs must be positive' }
     if ($useMake -and $sdk) {
-        & (Join-Path $PSScriptRoot 'make/build.ps1') -SourceDirectory $source -Check:$Check -NoTest:$noTest -WithPdb:$withPdb `
+        & (Join-Path $PSScriptRoot 'make/build.ps1') -SourceDirectory $source -Check:$Check -NoTest:$noTest -WithPdb:$withPdb -WithLto:$withLto `
             -SaveCache:$saveCache -AddDocs:$addDocs -BuildWix:$buildWix -WixUpdate:$wixUpdate -Jobs $Jobs -Configuration $Configuration -InstallDirectory $InstallDirectory
         exit $LASTEXITCODE
     }
@@ -104,15 +108,22 @@ try {
         $visualStudio = $IsWindows -and (-not $env:CMAKE_GENERATOR -or $env:CMAKE_GENERATOR -like 'Visual Studio*')
         $multiConfig = $visualStudio -or $env:CMAKE_GENERATOR -in @('Ninja Multi-Config','Xcode')
         $pdbOption = if ($withPdb) { 'ON' } else { 'OFF' }
-        $configure = @('-S', $source, '-B', $buildPath)
-        if ($sdk) { $configure += "-DAXIOM_WITH_PDB=$pdbOption" }
+        $testingOption = if ($noTest) { 'OFF' } else { 'ON' }
+        $ltoOption = if ($withLto) { 'ON' } else { 'OFF' }
+        $configure = @('-S', $source, '-B', $buildPath, "-DBUILD_TESTING=$testingOption")
+        if ($sdk) {
+            $configure += @("-DAXIOM_WITH_LTO=$ltoOption", "-DAXIOM_WITH_PDB=$pdbOption")
+        } else {
+            $configure += "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=$ltoOption"
+        }
         if ($visualStudio) { $configure += @('-A', 'x64') }
         if (-not $multiConfig) { $configure += "-DCMAKE_BUILD_TYPE=$Configuration" }
         if (Test-Path -LiteralPath (Join-Path $source 'src/axiom/crc32.ax')) {
             if ($Configuration -eq 'Release') {
                 $bootstrap = Join-Path $buildPath 'bootstrap'
                 $bootstrapArguments = @('-S',$source,'-B',$bootstrap,
-                    '-DAXIOM_RUNTIME_REWRITE=OFF','-DAXIOM_BUILD_RUNTIME_OBJECT=ON')
+                    '-DAXIOM_RUNTIME_REWRITE=OFF','-DAXIOM_BUILD_RUNTIME_OBJECT=ON','-DBUILD_TESTING=OFF',
+                    "-DAXIOM_WITH_LTO=$ltoOption")
                 if ($visualStudio) { $bootstrapArguments += @('-A','x64') }
                 if (-not $multiConfig) { $bootstrapArguments += '-DCMAKE_BUILD_TYPE=Release' }
                 & cmake @bootstrapArguments

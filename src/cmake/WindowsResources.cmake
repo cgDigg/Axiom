@@ -12,10 +12,10 @@ if(WIN32)
         target_link_options(windows_icon_tests PRIVATE -municode)
     endif()
     foreach(tool axiom axiomc axiom-aot axiom-debug axbin-dump axbin-as axiom-as axiom-ld)
-        add_test(NAME windows_icon_${tool} COMMAND windows_icon_tests
+        axiom_add_test(NAME windows_icon_${tool} COMMAND windows_icon_tests
             "$<TARGET_FILE:${tool}>" "${CMAKE_CURRENT_SOURCE_DIR}/resource/SICON.ico")
     endforeach()
-    add_test(NAME windows_icon_reject_missing COMMAND windows_icon_tests
+    axiom_add_test(NAME windows_icon_reject_missing COMMAND windows_icon_tests
         "$<TARGET_FILE:sample>" "${CMAKE_CURRENT_SOURCE_DIR}/resource/SICON.ico")
-    set_tests_properties(windows_icon_reject_missing PROPERTIES WILL_FAIL TRUE)
+    axiom_set_tests_properties(windows_icon_reject_missing PROPERTIES WILL_FAIL TRUE)
 endif()

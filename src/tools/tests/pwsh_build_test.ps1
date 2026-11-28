@@ -2,12 +2,13 @@
 param([string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path)
 $ErrorActionPreference = 'Stop'
 foreach ($relative in @('build.ps1','src/build.ps1','tools-refuse/build.ps1','src/std/compile.ps1','docs/make/docs/make.ps1','tools/build-common.ps1')) {
-    if ($relative -eq 'src/std/compile.ps1' -and -not (Test-Path (Join-Path $Root $relative))) { continue }
+    if ($relative -in @('src/std/compile.ps1','tools-refuse/build.ps1') -and -not (Test-Path (Join-Path $Root $relative))) { continue }
     $tokens = $null; $errors = $null
     [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $Root $relative), [ref]$tokens, [ref]$errors)
     if ($errors.Count) { throw "$relative contains syntax errors: $errors" }
 }
 foreach ($relative in @('src/build.ps1','tools-refuse/build.ps1')) {
+    if (-not (Test-Path (Join-Path $Root $relative))) { continue }
     & pwsh -NoProfile -File (Join-Path $Root $relative) -Check -Jobs 2
     if ($LASTEXITCODE -ne 0) { throw "$relative check failed" }
     & pwsh -NoProfile -File (Join-Path $Root $relative) -Check -Jobs -1 2>$null
@@ -20,6 +21,7 @@ try {
     $env:AXIOM_BUILD_SYSTEM = 'cmake'
     $stages = [Collections.Generic.List[string]]::new()
     $pdbOptions = [Collections.Generic.List[string]]::new()
+    $featureOptions = [Collections.Generic.List[string]]::new()
     New-Item -ItemType File -Path (Join-Path $fixture 'Makefile.msvc') | Out-Null
     function cmake {
         if ($args[0] -eq '--build') {
@@ -29,6 +31,7 @@ try {
             $stages.Add('install')
         } else {
             $pdbOptions.AddRange([string[]]@($args -like '-DAXIOM_WITH_PDB=*'))
+            $featureOptions.AddRange([string[]]@($args | Where-Object { $_ -like '-DBUILD_TESTING=*' -or $_ -like '-DAXIOM_WITH_LTO=*' }))
         }
         $global:LASTEXITCODE = 0
     }
@@ -41,6 +44,14 @@ try {
         throw "--notest used unexpected stages: $stages"
     }
     if (($pdbOptions -join ',') -ne '-DAXIOM_WITH_PDB=OFF') { throw 'PDB should be opt-in' }
+    if (($featureOptions -join ',') -ne '-DBUILD_TESTING=OFF,-DAXIOM_WITH_LTO=OFF') {
+        throw '--notest must disable compilation; LTO must be opt-in'
+    }
+    $featureOptions.Clear()
+    & (Join-Path $Root 'tools/build-common.ps1') -SourceDirectory $fixture -ModeArguments @('--notest','--lto')
+    if (($featureOptions -join ',') -ne '-DBUILD_TESTING=OFF,-DAXIOM_WITH_LTO=ON') {
+        throw '--lto was not forwarded to CMake'
+    }
     if ($IsWindows) {
         $pdbOptions.Clear()
         $stages.Clear()
@@ -57,11 +68,15 @@ try {
         throw '--save-cache removed the CMake cache'
     }
     $stages.Clear()
+    $featureOptions.Clear()
     & (Join-Path $Root 'tools/build-common.ps1') -SourceDirectory $fixture
     if ($LASTEXITCODE -ne 0 -or ($stages -join ',') -ne 'build,test,install') {
         throw "Default build used unexpected stages: $stages"
     }
     if (Test-Path -LiteralPath $cache) { throw 'Default build did not clean its cache' }
+    if (($featureOptions -join ',') -ne '-DBUILD_TESTING=ON,-DAXIOM_WITH_LTO=OFF') {
+        throw 'Default build must restore tests and disable LTO'
+    }
 } finally {
     $env:AXIOM_BUILD_SYSTEM = $previousBackend
     if ((Resolve-Path -LiteralPath $fixture).Path -eq $fixture -and

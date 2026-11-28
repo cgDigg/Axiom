@@ -15,11 +15,13 @@ mode=Debug
 mode_flag=
 check=0
 no_test=0
+lto=0
 save_cache=0
 add_docs=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --check) check=1; shift ;;
+        --lto) lto=1; shift ;;
         --notest) no_test=1; shift ;;
         --save-cache) save_cache=1; shift ;;
         --add-docs) add_docs=1; shift ;;
@@ -53,13 +55,13 @@ cd -- "$source_dir"
 rewrite=0
 runtime=
 if [[ "$mode" == Release ]]; then
-    "$make_command" -f Makefile -j"$jobs" BUILD=build-make/bootstrap MODE=Release RUNTIME_REWRITE=0 runtime-object
+    "$make_command" -f Makefile -j"$jobs" BUILD=build-make/bootstrap MODE=Release RUNTIME_REWRITE=0 NOTEST=1 "WITH_LTO=$lto" runtime-object
     rewrite=1
     runtime="$source_dir/build-make/bootstrap/runtime/primitives.o"
 fi
-"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" all
+"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "NOTEST=$no_test" "WITH_LTO=$lto" all
 prefix="${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
-"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" install
+"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" "WITH_LTO=$lto" install
 if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
 if [[ "$save_cache" == 0 ]]; then
     bash "$script_dir/clean.sh" "$source_dir/build-make/$mode"

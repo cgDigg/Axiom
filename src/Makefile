@@ -55,21 +55,36 @@ $(error RUNTIME_REWRITE=1 requires RUNTIME_OBJECT)
 endif
 CPPFLAGS += -DAXIOM_RUNTIME_REWRITE=1
 endif
+WITH_LTO ?= 0
+ifneq ($(filter $(WITH_LTO),0 1),$(WITH_LTO))
+$(error WITH_LTO must be 0 or 1)
+endif
+ifeq ($(WITH_LTO),1)
+CXXFLAGS += -flto
+LDFLAGS += -flto
+endif
+LTO_CONFIG := $(BUILD)/lto-config.txt
+$(shell mkdir -p "$(BUILD)"; printf '%s\n' '$(WITH_LTO)' | cmp -s - "$(LTO_CONFIG)" || printf '%s\n' '$(WITH_LTO)' > "$(LTO_CONFIG)")
 LDLIBS += -pthread $(DL_LIBS)
 CORE_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE_SOURCES))
 JIT_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(ASMJIT_SOURCES))
 STDLIB_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(subst ../stdlib/,entity/,$(STDLIB_SOURCES)))
-ALL_TARGETS := $(TOOLS) $(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS)
+ALL_TARGETS := $(TOOLS)
+ifneq ($(NOTEST),1)
+ALL_TARGETS += $(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS)
+endif
 $(foreach target,$(ALL_TARGETS),$(eval $(target)_SOURCE ?= tools/tests/$(target).cpp))
 object_for = $(BUILD)/obj/$(patsubst %.cpp,%.o,$(subst ../stdlib/,entity/,$(1)))
 $(foreach target,$(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS),$(eval $(call object_for,$($(target)_SOURCE)): CXXFLAGS := $(filter-out -DNDEBUG,$(CXXFLAGS))))
-$(CORE_OBJECTS) $(JIT_OBJECTS) $(STDLIB_OBJECTS) $(foreach target,$(ALL_TARGETS),$(call object_for,$($(target)_SOURCE))): Makefile ../tools/make/targets.mk
-ALL_BINARIES := $(addprefix $(BIN)/,$(ALL_TARGETS)) $(addprefix $(BIN)/tools/,$(FAKE_TOOLS)) $(BIN)/run_list_c_test
+$(CORE_OBJECTS) $(JIT_OBJECTS) $(STDLIB_OBJECTS) $(foreach target,$(ALL_TARGETS),$(call object_for,$($(target)_SOURCE))): Makefile ../tools/make/targets.mk $(LTO_CONFIG)
+ALL_BINARIES := $(addprefix $(BIN)/,$(ALL_TARGETS)) $(addprefix $(BIN)/tools/,$(FAKE_TOOLS)) $(if $(filter 1,$(NOTEST)),,$(BIN)/run_list_c_test)
 
 .PHONY: all native stdlib test install clean runtime-object
 all: stdlib
 native: $(ALL_BINARIES) $(CORE_DLL) $(BIN)/libsample.$(SHARED_EXT) $(BIN)/include/AxiomStd.hpp
+ifneq ($(NOTEST),1)
 native: $(BIN)/libdynamic_import_probe.$(SHARED_EXT)
+endif
 stdlib: native
 	@bash ../tools/compile-stdlib.sh --compiler "$(abspath $(BIN))/axiomc" --library-directory "$(abspath $(BIN))" --output "$(abspath $(BIN))/std"
 test: stdlib
@@ -85,7 +100,7 @@ $(BUILD)/obj/src/cpp/native_stdlib.o: CPPFLAGS += -DAXIOM_STDLIB_BUILD
 $(BUILD)/obj/entity/%.o: ../stdlib/%.cpp
 	@mkdir -p "$(@D)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DAXIOM_STDLIB_BUILD -MMD -MP -c "$<" -o "$@"
-$(BUILD)/obj/%.o: %.cpp
+$(BUILD)/obj/%.o: %.cpp $(LTO_CONFIG)
 	@mkdir -p "$(@D)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c "$<" -o "$@"
 $(BUILD)/obj/libs/asmjit/%.o: libs/asmjit/%.cpp
@@ -93,7 +108,7 @@ $(BUILD)/obj/libs/asmjit/%.o: libs/asmjit/%.cpp
 	$(CXX) -isystem libs -DASMJIT_STATIC $(filter-out -Wall -Wextra -Wpedantic -Werror,$(CXXFLAGS)) -MMD -MP -c "$<" -o "$@"
 $(STD): $(STDLIB_OBJECTS)
 	@mkdir -p "$(@D)/include"
-	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $^ $(LDLIBS) -o "$@"
+	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
 	cp ../stdlib/include/AxiomStd.hpp "$(@D)/include/"
 $(BIN)/include/AxiomStd.hpp: ../stdlib/include/AxiomStd.hpp
 	@mkdir -p "$(@D)"

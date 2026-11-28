@@ -79,12 +79,33 @@ bash<span class="w"> </span>build.sh<span class="w"> </span>--config<span class=
 <p>根目录和 src 下的入口等价。保留 --debug、--release、--config 及正整数并发数，
 冲突或非法参数会失败。<code class="docutils literal notranslate"><span class="pre">-Check</span></code>/<code class="docutils literal notranslate"><span class="pre">--check</span></code> 只检查环境，不编译和安装。</p>
 <p>需要只编译和安装时，使用 <code class="docutils literal notranslate"><span class="pre">pwsh</span> <span class="pre">-File</span> <span class="pre">build.ps1</span> <span class="pre">--release</span> <span class="pre">--notest</span></code> 或
-<code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--notest</span></code>。CMake、GNU Make 与 NMake 都会跳过测试执行，
-仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给
-<code class="docutils literal notranslate"><span class="pre">install</span></code> 目标传入 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code>。</p>
+<code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--notest</span></code>。CMake、GNU Make 与 NMake 都会跳过测试程序及
+测试辅助库的编译，也不执行测试；仍会构建 SDK、命令行工具、示例扩展、生成标准库并安装。
+此选项从第一次构建开始生效，Release 的引导构建也不编译测试。
+直接使用 GNU Make 或 NMake 时，应在 <code class="docutils literal notranslate"><span class="pre">all</span></code> 和 <code class="docutils literal notranslate"><span class="pre">install</span></code> 阶段都传入 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code>；
+直接使用 CMake 时传入 <code class="docutils literal notranslate"><span class="pre">-DBUILD_TESTING=OFF</span></code>，测试目标不会进入默认构建及标准库依赖链。
+不带 <code class="docutils literal notranslate"><span class="pre">--notest</span></code> 的总构建会重新启用测试。旧缓存中已经生成的测试文件不会因此被删除。</p>
 </section>
 <section id="id3">
-<h2>构建帮助与打包选项<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2>链接时优化<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">--lto</span></code> 显式开启链接时优化，默认关闭；可以与 <code class="docutils literal notranslate"><span class="pre">--notest</span></code>、<code class="docutils literal notranslate"><span class="pre">--with-pdb</span></code> 组合：</p>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-lto</span> <span class="p">-</span><span class="n">-notest</span> <span class="n">-j</span> <span class="n">8</span>
+</pre></div>
+</div>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>bash<span class="w"> </span>build.sh<span class="w"> </span>--release<span class="w"> </span>--lto<span class="w"> </span>--notest<span class="w"> </span>-j<span class="w"> </span><span class="m">8</span>
+</pre></div>
+</div>
+<p>CMake 后端使用 <code class="docutils literal notranslate"><span class="pre">-DAXIOM_WITH_LTO=ON</span></code>，检查当前 C/C++ 工具链是否支持 IPO，
+不支持时配置失败并给出原因，不会静默退回普通编译。
+GNU Make 使用编译和链接参数 <code class="docutils literal notranslate"><span class="pre">-flto</span></code>；NMake/MSVC 使用 <code class="docutils literal notranslate"><span class="pre">/GL</span></code>、<code class="docutils literal notranslate"><span class="pre">/LTCG</span></code>，
+关闭增量链接。直接使用 Make 时传入 <code class="docutils literal notranslate"><span class="pre">WITH_LTO=1</span></code>，与 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code> 独立设置。
+LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设置会触发相应重编译；
+不带参数的后续总构建会明确恢复为关闭状态。</p>
+<p>LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，
+也不替代 <code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span></code>。它可能增加编译和链接耗时，性能收益需按实际程序测量。</p>
+</section>
+<section id="id4">
+<h2>构建帮助与打包选项<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">--help</span></code> 显示构建用法并退出。构建成功后默认清理缓存；
 加上 <code class="docutils literal notranslate"><span class="pre">--save-cache</span></code> 可保留所选配置及 Release 的引导缓存。
 <code class="docutils literal notranslate"><span class="pre">--add-docs</span></code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
@@ -122,8 +143,8 @@ Release 仍使用 Release 优化。直接使用 CMake 时传入
 Windows 上的 Git Bash 可以通过 <code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--with-pdb</span></code> 调用
 PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
 </section>
-<section id="id4">
-<h2>并行数与构建后端<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id5">
+<h2>并行数与构建后端<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p>PowerShell 的 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code> 是 <code class="docutils literal notranslate"><span class="pre">-Jobs</span> <span class="pre">8</span></code> 的别名；Bash 支持 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code>、<code class="docutils literal notranslate"><span class="pre">-j8</span></code>，
 并保留原有位置数字写法。并行数必须是正整数。
 默认是 Debug；<code class="docutils literal notranslate"><span class="pre">AXIOM_BUILD_JOBS</span></code> 可设置默认并发数。
@@ -143,8 +164,8 @@ CMake 缓存单独存放在 src/build-cmake/Debug 或 Release，成功后清理�
 测试失败不安装到目标 dist；成功后安装到 src/dist，并清理本轮配置及引导缓存。
 失败缓存保留便于诊断；不要删除其他任务正在使用的目录。</p>
 </section>
-<section id="id5">
-<h2>直接使用 make<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>直接使用 make<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span>-j4<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>all
 make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span><span class="nb">test</span>
 make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>install<span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span>/path/to/sdk
@@ -169,8 +190,8 @@ BUILD=build-make/bootstrap 或 build-nmake/bootstrap 执行 runtime-object，
 再以 RUNTIME_REWRITE=1、RUNTIME_OBJECT=生成的绝对路径构建最终目标。
 Make 变量不是 CMake 的 -D 选项，不能混用。</p>
 </section>
-<section id="id6">
-<h2>安装内容与验证<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2>安装内容与验证<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>安装包含六个主工具、tools 下的汇编/链接占位工具、AxiomCore 和 AxiomStd 动态库、
 开发用静态/导入库、公开 C/C++ 头文件、实体标准库头文件及 Axiom 源码、AXBIN、symbol、axdb。
 Windows 八个工具仍嵌入 SICON.ico；Linux 使用 SONAME 和相对 ORIGIN 运行路径，
@@ -277,12 +298,13 @@ tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不�
 <li class="toctree-l1 current"><a class="current reference internal" href="#">独立 Make 构建与安装</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">构建依赖</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">推荐的一键入口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">构建帮助与打包选项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">链接时优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">构建帮助与打包选项</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#windows-wix">Windows WiX 安装包</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#windows">Windows 调试符号</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">并行数与构建后端</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">直接使用 make</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">安装内容与验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">并行数与构建后端</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">直接使用 make</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">安装内容与验证</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#cmake">CMake 默认入口</a></li>
 </ul>
 </li>
@@ -297,6 +319,7 @@ tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不�
 <li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-toolchain-20261124.html">工具链吞吐量测试（2026-11-24）</a></li>
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>

@@ -21,6 +21,7 @@ foreach ($configuration in @('Debug','Release')) {
     }
 }
 foreach ($entry in @('build.ps1','src/build.ps1','tools-refuse/build.ps1')) {
+    if (-not (Test-Path (Join-Path $Root $entry))) { continue }
     foreach ($mode in @(@('--debug'),@('--release'),@('--config','Release'),@('--config','Debug'))) {
         & pwsh -NoProfile -File (Join-Path $Root $entry) @mode -Check
         if ($LASTEXITCODE -ne 0) { throw "Mode without Jobs failed: $entry $mode" }

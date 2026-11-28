@@ -40,6 +40,14 @@ exit 0
         if ($mode -eq 'Release' -and -not $log.Contains('--target axiom_runtime_object')) { throw 'Release bootstrap missing' }
         if (Test-Path "$work/src/build-cmake/$mode") { throw 'Successful cache was not cleaned' }
     }
+    Remove-Item $env:AXIOM_SELECTION_LOG
+    & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Jobs 3 -Configuration Release -ModeArguments @('--notest','--lto')
+    $log = Get-Content $env:AXIOM_SELECTION_LOG -Raw
+    if ($LASTEXITCODE -ne 0 -or $log.Contains('ctest ') -or
+        -not $log.Contains('-DBUILD_TESTING=OFF') -or
+        ([regex]::Matches($log,'-DAXIOM_WITH_LTO=ON')).Count -ne 2) {
+        throw 'Release bootstrap/final no-test and LTO options were not forwarded'
+    }
     $env:CMAKE_GENERATOR = 'Ninja Multi-Config'
     Remove-Item $env:AXIOM_SELECTION_LOG
     & $pwsh -NoProfile -File "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Jobs 3

@@ -1,7 +1,7 @@
 #requires -Version 7.0
 param([Parameter(Mandatory)][string]$SourceDirectory,
       [ValidateSet('Debug','Release')][string]$Configuration = 'Debug',
-      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check, [switch]$NoTest, [switch]$WithPdb,
+      [int]$Jobs = 2, [string]$InstallDirectory, [switch]$Check, [switch]$NoTest, [switch]$WithPdb, [switch]$WithLto,
       [switch]$SaveCache, [switch]$AddDocs, [switch]$BuildWix, [switch]$WixUpdate)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -13,6 +13,7 @@ if (-not $IsWindows) {
     if ($WithPdb) { throw '--with-pdb requires Windows with MSVC' }
     $arguments = @((Join-Path $PSScriptRoot 'build.sh'),"$Jobs",'--config',$Configuration)
     if ($Check) { $arguments += '--check' }
+    if ($WithLto) { $arguments += '--lto' }
     if ($NoTest) { $arguments += '--notest' }
     if ($SaveCache) { $arguments += '--save-cache' }
     if ($AddDocs) { $arguments += '--add-docs' }
@@ -39,16 +40,18 @@ $lock = [IO.File]::Open((Join-Path $source '.build-nmake.lock'),'OpenOrCreate','
 $previous = Get-Location
 try {
     Set-Location $source
+    $ltoFlag = if ($WithLto) { 1 } else { 0 }
+    $noTestFlag = if ($NoTest) { 1 } else { 0 }
     $rewrite = 0
     $runtime = ''
     if ($Configuration -eq 'Release') {
-        & nmake /nologo /f Makefile.msvc "BUILD=build-nmake/bootstrap" MODE=Release RUNTIME_REWRITE=0 "JOBS=$Jobs" runtime-object
+        & nmake /nologo /f Makefile.msvc "BUILD=build-nmake/bootstrap" MODE=Release RUNTIME_REWRITE=0 "JOBS=$Jobs" NOTEST=1 "WITH_LTO=$ltoFlag" runtime-object
         if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compiler/AOT or runtime object build failed' }
         $rewrite = 1
         $runtime = Join-Path $source 'build-nmake/bootstrap/runtime/primitives.obj'
     }
     $pdbFlag = if ($WithPdb) { 1 } else { 0 }
-    $options = @('/nologo','/f','Makefile.msvc',"MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime","WITH_PDB=$pdbFlag")
+    $options = @('/nologo','/f','Makefile.msvc',"MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime","WITH_PDB=$pdbFlag","WITH_LTO=$ltoFlag","NOTEST=$noTestFlag")
     & nmake @options all
     if ($LASTEXITCODE -ne 0) { throw 'NMake compilation failed' }
     $noTestFlag = if ($NoTest) { 1 } else { 0 }

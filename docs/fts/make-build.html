@@ -45,9 +45,24 @@ AXIOM_BUILD_SYSTEM=make MAKE=gmake CXX=clang++ bash build.sh 4 --release</code><
 <p>根目录和 src 下的入口等价。保留 --debug、--release、--config 及正整数并发数，<br>
 冲突或非法参数会失败。<code>-Check</code>/<code>--check</code> 只检查环境，不编译和安装。</p>
 <p>需要只编译和安装时，使用 <code>pwsh -File build.ps1 --release --notest</code> 或<br>
-<code>bash build.sh --release --notest</code>。CMake、GNU Make 与 NMake 都会跳过测试执行，<br>
-仍会构建原生目标、生成标准库并安装。直接使用 GNU Make 或 NMake 时，可给<br>
-<code>install</code> 目标传入 <code>NOTEST=1</code>。</p>
+<code>bash build.sh --release --notest</code>。CMake、GNU Make 与 NMake 都会跳过测试程序及<br>
+测试辅助库的编译，也不执行测试；仍会构建 SDK、命令行工具、示例扩展、生成标准库并安装。<br>
+此选项从第一次构建开始生效，Release 的引导构建也不编译测试。<br>
+直接使用 GNU Make 或 NMake 时，应在 <code>all</code> 和 <code>install</code> 阶段都传入 <code>NOTEST=1</code>；<br>
+直接使用 CMake 时传入 <code>-DBUILD_TESTING=OFF</code>，测试目标不会进入默认构建及标准库依赖链。<br>
+不带 <code>--notest</code> 的总构建会重新启用测试。旧缓存中已经生成的测试文件不会因此被删除。</p>
+<h3>链接时优化</h3>
+<p><code>--lto</code> 显式开启链接时优化，默认关闭；可以与 <code>--notest</code>、<code>--with-pdb</code> 组合：</p>
+<pre><code>./build.ps1 --release --lto --notest -j 8</code></pre>
+<pre><code>bash build.sh --release --lto --notest -j 8</code></pre>
+<p>CMake 后端使用 <code>-DAXIOM_WITH_LTO=ON</code>，检查当前 C/C++ 工具链是否支持 IPO，<br>
+不支持时配置失败并给出原因，不会静默退回普通编译。<br>
+GNU Make 使用编译和链接参数 <code>-flto</code>；NMake<em>MSVC 使用 `</em>GL <code>、</code> /LTCG `，<br>
+关闭增量链接。直接使用 Make 时传入 <code>WITH_LTO=1</code>，与 <code>NOTEST=1</code> 独立设置。<br>
+LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设置会触发相应重编译；<br>
+不带参数的后续总构建会明确恢复为关闭状态。</p>
+<p>LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，<br>
+也不替代 <code>axiom-aot -O</code>。它可能增加编译和链接耗时，性能收益需按实际程序测量。</p>
 <h3>构建帮助与打包选项</h3>
 <p><code>--help</code> 显示构建用法并退出。构建成功后默认清理缓存；<br>
 加上 <code>--save-cache</code> 可保留所选配置及 Release 的引导缓存。<br>
