@@ -16,7 +16,7 @@ backcolor: 248,250,252
 
 Windows x64，Intel Core i7-13700KF，MSVC 19.51.36260.0，Release 构建。
 AOT 使用 MASM 14.51 和 MSVC 链接器，不使用假的汇编器或 VM 模拟。
-同一份 ` src/tools/tests/jit_speed.ax ` 编译为同一个字节码输入。
+同一份 ` src/tool/tests/jit_speed.ax ` 编译为同一个字节码输入。
 程序累加 0 至 19999，校验结果为 199990000，正确时返回 0。
 每种模式独立启动进程，预热 3 次，测量 15 次，使用墙钟时间。
 固定顺序为 VM、JIT、AOT；未固定 CPU 核心，未测量内存或控制 CPU 频率。
@@ -115,7 +115,7 @@ Linux x86-64 的原生 JIT 回归已在 Ubuntu 22.04 实测通过，但本表只
 ++
 
 
-使用 ` src/tools/tests/jit_speed.ps1 `，指定包含新工具的 ` -Bin `，
+使用 ` src/tool/tests/jit_speed.ps1 `，指定包含新工具的 ` -Bin `，
 通过 ` -Assembler `、` -Linker ` 传入真实 MSVC 工具，` -Runs ` 指定次数。
 在包含 Windows SDK 库路径的开发环境中运行，` -Bin ` 还需包含 ` jit_warm_bench.exe `。
 脚本输出进程级 JSON 和预热调用数据，

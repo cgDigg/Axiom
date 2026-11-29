@@ -101,7 +101,7 @@ JIT 直接读取两个局部槽，将结果写入目标槽，省去中间表达�
 基本块边界和分支合流处恢复规范栈状态。
 分支融合只适用于无其他入口的相邻比较/跳转，浮点、字符串和对象比较保留原有实现。
 JIT 后端不受这项 AOT 表达式转发改动影响。</p>
-<p>复现源码为 <code class="docutils literal notranslate"><span class="pre">src/tools/tests/aot_register_loop.ax</span></code>，与计数至 2147483648 的示例一致。
+<p>复现源码为 <code class="docutils literal notranslate"><span class="pre">src/tool/tests/aot_register_loop.ax</span></code>，与计数至 2147483648 的示例一致。
 2026-10-17 在本机 Windows x64 使用同一字节码、同一 MASM/链接器各执行一次，
 优化前为 2373.4282 ms，优化后为 958.9095 ms，两个程序都正常返回 0。
 这是包含进程启动的单次验证，不是稳定性能保证，也不代表其他程序或 JIT 的表现。</p>

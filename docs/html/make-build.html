@@ -105,7 +105,15 @@ LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设�
 也不替代 <code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span></code>。它可能增加编译和链接耗时，性能收益需按实际程序测量。</p>
 </section>
 <section id="id4">
-<h2>构建帮助与打包选项<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<h2>工具与测试源码目录<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>SDK 工具的 C++ 源码位于 <code class="docutils literal notranslate"><span class="pre">src/tool/</span></code>，测试程序、脚本和语言实验输入位于
+<code class="docutils literal notranslate"><span class="pre">src/tool/tests/</span></code>。CMake、GNU Make、NMake、源码格式检查和诊断文档生成器
+均使用这一目录；根目录 <code class="docutils literal notranslate"><span class="pre">tools/</span></code> 继续存放构建及维护脚本。
+安装后的辅助汇编器、链接器仍位于 <code class="docutils literal notranslate"><span class="pre">bin/tools/</span></code>，不要把源码目录改名与安装布局混淆。
+迁移不会改变测试执行方式，<code class="docutils literal notranslate"><span class="pre">--notest</span></code> 仍控制测试程序的编译与执行。</p>
+</section>
+<section id="id5">
+<h2>构建帮助与打包选项<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">--help</span></code> 显示构建用法并退出。构建成功后默认清理缓存；
 加上 <code class="docutils literal notranslate"><span class="pre">--save-cache</span></code> 可保留所选配置及 Release 的引导缓存。
 <code class="docutils literal notranslate"><span class="pre">--add-docs</span></code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
@@ -143,8 +151,8 @@ Release 仍使用 Release 优化。直接使用 CMake 时传入
 Windows 上的 Git Bash 可以通过 <code class="docutils literal notranslate"><span class="pre">bash</span> <span class="pre">build.sh</span> <span class="pre">--release</span> <span class="pre">--with-pdb</span></code> 调用
 PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
 </section>
-<section id="id5">
-<h2>并行数与构建后端<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>并行数与构建后端<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>PowerShell 的 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code> 是 <code class="docutils literal notranslate"><span class="pre">-Jobs</span> <span class="pre">8</span></code> 的别名；Bash 支持 <code class="docutils literal notranslate"><span class="pre">-j</span> <span class="pre">8</span></code>、<code class="docutils literal notranslate"><span class="pre">-j8</span></code>，
 并保留原有位置数字写法。并行数必须是正整数。
 默认是 Debug；<code class="docutils literal notranslate"><span class="pre">AXIOM_BUILD_JOBS</span></code> 可设置默认并发数。
@@ -164,8 +172,8 @@ CMake 缓存单独存放在 src/build-cmake/Debug 或 Release，成功后清理�
 测试失败不安装到目标 dist；成功后安装到 src/dist，并清理本轮配置及引导缓存。
 失败缓存保留便于诊断；不要删除其他任务正在使用的目录。</p>
 </section>
-<section id="id6">
-<h2>直接使用 make<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2>直接使用 make<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span>-j4<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>all
 make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span><span class="nb">test</span>
 make<span class="w"> </span>-C<span class="w"> </span>src<span class="w"> </span><span class="nv">MODE</span><span class="o">=</span>Release<span class="w"> </span>install<span class="w"> </span><span class="nv">PREFIX</span><span class="o">=</span>/path/to/sdk
@@ -190,8 +198,8 @@ BUILD=build-make/bootstrap 或 build-nmake/bootstrap 执行 runtime-object，
 再以 RUNTIME_REWRITE=1、RUNTIME_OBJECT=生成的绝对路径构建最终目标。
 Make 变量不是 CMake 的 -D 选项，不能混用。</p>
 </section>
-<section id="id7">
-<h2>安装内容与验证<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<section id="id8">
+<h2>安装内容与验证<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
 <p>安装包含六个主工具、tools 下的汇编/链接占位工具、AxiomCore 和 AxiomStd 动态库、
 开发用静态/导入库、公开 C/C++ 头文件、实体标准库头文件及 Axiom 源码、AXBIN、symbol、axdb。
 Windows 八个工具仍嵌入 SICON.ico；Linux 使用 SONAME 和相对 ORIGIN 运行路径，
@@ -299,12 +307,13 @@ tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不�
 <li class="toctree-l2"><a class="reference internal" href="#id1">构建依赖</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">推荐的一键入口</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">链接时优化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">构建帮助与打包选项</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">工具与测试源码目录</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">构建帮助与打包选项</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#windows-wix">Windows WiX 安装包</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#windows">Windows 调试符号</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">并行数与构建后端</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id6">直接使用 make</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id7">安装内容与验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">并行数与构建后端</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">直接使用 make</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">安装内容与验证</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#cmake">CMake 默认入口</a></li>
 </ul>
 </li>

@@ -5,7 +5,7 @@
 
 本报告是新增文件，保留 2026-10-11 VM/AOT/JIT 报告原文。
 测试机器为 Windows x86-64、Intel Core i7-13700KF，Release / MSVC 19.51。
-同一 ``src/tools/tests/jit_speed.ax`` 执行 20,000 次整数求和循环，并验证求和结果。
+同一 ``src/tool/tests/jit_speed.ax`` 执行 20,000 次整数求和循环，并验证求和结果。
 VM 使用 ``--vm``，整函数 JIT 使用 ``--jit-only``，自适应 JIT 使用默认模式，
 AOT 使用真实 MASM/链接器生成的程序或 DLL。
 
@@ -74,7 +74,7 @@ AOT 使用真实 MASM/链接器生成的程序或 DLL。
 
 .. code-block:: powershell
 
-   ./src/tools/tests/jit_speed.ps1 -Bin ./src/dist/bin -Assembler <ml64.exe路径> -Linker <link.exe路径> -Runs 15
+   ./src/tool/tests/jit_speed.ps1 -Bin ./src/dist/bin -Assembler <ml64.exe路径> -Linker <link.exe路径> -Runs 15
 
 需正确设置 Windows SDK ``LIB`` 路径；``jit_warm_bench.exe`` 与运行工具放在同一目录。
 脚本检查程序返回结果，临时产物在结束后删除，不修改原报告。

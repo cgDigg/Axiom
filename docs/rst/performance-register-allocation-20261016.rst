@@ -64,6 +64,6 @@ AOT 调用已装载 DLL，不包括首次生成/装载成本。
 短进程没有一致改善，区域 JIT 和 AOT 的本次进程级中位数反而增加。
 启动、系统负载和规划/编译成本都计入，因此不将这些变化单独归因于寄存器分配。
 本轮只证明受支持区域的实际寄存器缓存及部分预热收益，不承诺所有程序更快。
-复现脚本为 ``src/tools/tests/jit_speed.ps1``，分别传入两个版本的 ``-Bin``，
+复现脚本为 ``src/tool/tests/jit_speed.ps1``，分别传入两个版本的 ``-Bin``，
 使用同一 MASM/link.exe 和 Windows SDK ``LIB``，保留脚本的结果校验。
 功能边界及活跃区间算法见 :doc:`register-allocation`。

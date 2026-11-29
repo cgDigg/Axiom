@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
          std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
         fs::create_directories(directory);
-        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tools/tests/binary_bytes.ax";
+        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tool/tests/binary_bytes.ax";
         const auto artifacts = axiom::compile_library_file(fixture);
         auto program =
             axiom::bytecode::decode(axiom::bytecode::encode(axiom::compile_file(fixture)));

@@ -63,6 +63,12 @@ LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设�
 不带参数的后续总构建会明确恢复为关闭状态。</p>
 <p>LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，<br>
 也不替代 <code>axiom-aot -O</code>。它可能增加编译和链接耗时，性能收益需按实际程序测量。</p>
+<h3>工具与测试源码目录</h3>
+<p>SDK 工具的 C++ 源码位于 <code>src/tool/</code>，测试程序、脚本和语言实验输入位于<br>
+<code>src/tool/tests/</code>。CMake、GNU Make、NMake、源码格式检查和诊断文档生成器<br>
+均使用这一目录；根目录 <code>tools/</code> 继续存放构建及维护脚本。<br>
+安装后的辅助汇编器、链接器仍位于 <code>bin/tools/</code>，不要把源码目录改名与安装布局混淆。<br>
+迁移不会改变测试执行方式，<code>--notest</code> 仍控制测试程序的编译与执行。</p>
 <h3>构建帮助与打包选项</h3>
 <p><code>--help</code> 显示构建用法并退出。构建成功后默认清理缓存；<br>
 加上 <code>--save-cache</code> 可保留所选配置及 Release 的引导缓存。<br>

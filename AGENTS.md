@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- SDK 命令行源码及测试由 src/tools/ 迁移至 src/tool/、src/tool/tests/，更新 CMake/Make、测试输入、格式检查、IDE 语法用例和文档路径，并修正 Git 忽略规则；保留根 tools/ 构建脚本和 bin/tools/ 安装布局，诊断来源更新同时保持既有 DX 编号。新增源码布局与编号稳定回归，同步 RST/HTML/FTS。
+
 - --notest 同时跳过测试程序和辅助库的默认编译及执行，修复标准库依赖与 Make 首次 all 构建的间接拉入。新增 --lto 显式启用 SDK 链接时优化，覆盖 CMake IPO 检查、GNU -flto、MSVC /GL 与 /LTCG、Release 引导和缓存切换；补充真实无测试 Release 构建、参数传递及双 Make 图/编译回归，同步构建教程和 HTML/FTS。
 
 - 新增 2026-11-24 工具链吞吐量报告及可复现基准：测试当前 dist/bin 的源码编译、/asm 导出、AXASM 汇编、AOT 原生 ASM 生成和真实 MASM 目标文件汇编；三档输入、预热与七轮中位数，保存原始 JSON/CSV、命令和哈希，严格校验往返与执行结果。补充计数、统计、失败处理、实工具链和原始样本回归，同步 Markdown/RST/HTML/FTS，不覆盖历史报告。

@@ -108,15 +108,15 @@ if ($Action -eq 'Test') {
         }
         & "$bin/windows_icon_tests.exe" "$bin/sample.dll" "$source/resource/SICON.ico"
         if ($LASTEXITCODE -eq 0) { throw 'Icon validator accepted a missing icon' }
-        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/assembler_library_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Assembler',"$bin/axbin-as.exe",'-Runtime',"$bin/axiom.exe")
-        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/assembler_cli_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Assembler',"$bin/axbin-as.exe",'-Runtime',"$bin/axiom.exe",'-Aot',"$bin/axiom-aot.exe",'-NativeAssembler',$assembler,'-NativeLinker',$linker)
-        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/aot_stages_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Aot',"$bin/axiom-aot.exe",'-Assembler',"$bin/tools/axiom-as.exe",'-Linker',"$bin/tools/axiom-ld.exe",'-NativeAssembler',$assembler)
-        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/annotation_cli_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",'-Debugger',"$bin/axiom-debug.exe")
-        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/nosymbol_debug_test.ps1",
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/assembler_library_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Assembler',"$bin/axbin-as.exe",'-Runtime',"$bin/axiom.exe")
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/assembler_cli_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Assembler',"$bin/axbin-as.exe",'-Runtime',"$bin/axiom.exe",'-Aot',"$bin/axiom-aot.exe",'-NativeAssembler',$assembler,'-NativeLinker',$linker)
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/aot_stages_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Aot',"$bin/axiom-aot.exe",'-Assembler',"$bin/tools/axiom-as.exe",'-Linker',"$bin/tools/axiom-ld.exe",'-NativeAssembler',$assembler)
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/annotation_cli_test.ps1",'-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",'-Debugger',"$bin/axiom-debug.exe")
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/nosymbol_debug_test.ps1",
             '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",
             '-Dump',"$bin/axbin-dump.exe",'-Debugger',"$bin/axiom-debug.exe",
             '-Aot',"$bin/axiom-aot.exe")
-        Run 'pwsh' @('-NoProfile','-File',"$source/tools/tests/type_alias_import_test.ps1",
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/type_alias_import_test.ps1",
             '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe")
         Run 'pwsh' @('-NoProfile','-File',"$PSScriptRoot/test.ps1",'-Build',$buildPath)
     } finally { Set-Location $previous }
@@ -197,16 +197,16 @@ $rules.Add("`"$bin/include/AxiomStd.hpp`": `"$source/../stdlib/include/AxiomStd.
 $rules.Add("`"$coreDll`": `"$coreLib`" `"$jitLib`" `"$source/src/cpp/runtime.cpp`"`n`tcl $flags /DAXIOM_CORE_BUILD /c `"$source/src/cpp/runtime.cpp`" /Fo`"$buildPath/obj/core/runtime.obj`"`n`tlink /nologo /DLL$(LinkPdb $coreDll) /OUT:`"$coreDll`" /IMPLIB:`"$bin/AxiomCore.lib`" `"$buildPath/obj/core/runtime.obj`" `"$coreLib`" `"$jitLib`" `"$bin/AxiomStd.lib`" kernel32.lib user32.lib shell32.lib")
 $rules.Add("`"$bin/sample.dll`": `"$source/Clib/sample.cpp`" $headers`n`tcl $flags /LD `"$source/Clib/sample.cpp`" /Fo`"$buildPath/obj/core/sample.obj`" /Fe`"$bin/sample.dll`" /link$(LinkPdb "$bin/sample.dll") /IMPLIB:`"$bin/sample.lib`"")
 if ($NoTest -eq 0) { $rules.Add("native: `"$bin/dynamic_import_probe.dll`"") }
-$rules.Add("`"$bin/dynamic_import_probe.dll`": `"$source/tools/tests/dynamic_import_probe.cpp`"`n`tcl $flags /LD `"$source/tools/tests/dynamic_import_probe.cpp`" /Fo`"$buildPath/obj/tests/dynamic_import_probe.obj`" /Fe`"$bin/dynamic_import_probe.dll`" /link /IMPLIB:`"$buildPath/obj/tests/dynamic_import_probe.lib`"")
+$rules.Add("`"$bin/dynamic_import_probe.dll`": `"$source/tool/tests/dynamic_import_probe.cpp`"`n`tcl $flags /LD `"$source/tool/tests/dynamic_import_probe.cpp`" /Fo`"$buildPath/obj/tests/dynamic_import_probe.obj`" /Fe`"$bin/dynamic_import_probe.dll`" /link /IMPLIB:`"$buildPath/obj/tests/dynamic_import_probe.lib`"")
 $rules.Add("`"$buildPath/icon.res`": `"$source/resource/axiom.rc`" `"$source/resource/SICON.ico`"`n`trc /nologo /I `"$source/resource`" /fo `"$buildPath/icon.res`" `"$source/resource/axiom.rc`"")
 foreach ($name in $all) {
-    $relative = if ($manifest.ContainsKey($name + '_SOURCE')) { $manifest[$name + '_SOURCE'] } else { "tools/tests/$name.cpp" }
+    $relative = if ($manifest.ContainsKey($name + '_SOURCE')) { $manifest[$name + '_SOURCE'] } else { "tool/tests/$name.cpp" }
     $file = "$source/$relative"
     $icon = if ($name -in @(Words 'TOOLS') + @(Words 'FAKE_TOOLS')) { " `"$buildPath/icon.res`"" } else { '' }
     $testFlags = if ($name -in @(Words 'TOOLS') + @(Words 'FAKE_TOOLS')) { $flags } else { $flags.Replace(' /DNDEBUG','') }
     $rules.Add("`"$($executables[$name])`": `"$file`" `"$coreDll`"$icon $headers`n`tcl $testFlags `"$file`" /Fo`"$buildPath/obj/tests/$name.obj`" /Fe`"$($executables[$name])`" /link$(LinkPdb $executables[$name]) `"$coreLib`" `"$jitLib`" `"$bin/AxiomCore.lib`" `"$bin/AxiomStd.lib`"$icon kernel32.lib user32.lib shell32.lib")
 }
-$rules.Add("`"$buildPath/dump_program.h`": `"$bin/axiomc.exe`" `"$bin/axbin-dump.exe`" `"$source/tools/tests/dump_program.ax`"`n`t`"$bin/axiomc.exe`" `"$source/tools/tests/dump_program.ax`" -o `"$buildPath/dump_program.axbin`"`n`t`"$bin/axbin-dump.exe`" --list `"$buildPath/dump_program.axbin`" -o `"$buildPath/dump_program.h`"")
-$rules.Add("`"$bin/run_list_c_test.exe`": `"$buildPath/dump_program.h`" `"$source/tools/tests/run_list_c_test.c`" `"$coreDll`"`n`tcl /nologo /TC /W4 /WX /utf-8 /I`"$source/include`" /I`"$buildPath`" `"$source/tools/tests/run_list_c_test.c`" /Fo`"$buildPath/obj/tests/run_list_c_test.obj`" /Fe`"$bin/run_list_c_test.exe`" /link `"$bin/AxiomCore.lib`"")
+$rules.Add("`"$buildPath/dump_program.h`": `"$bin/axiomc.exe`" `"$bin/axbin-dump.exe`" `"$source/tool/tests/dump_program.ax`"`n`t`"$bin/axiomc.exe`" `"$source/tool/tests/dump_program.ax`" -o `"$buildPath/dump_program.axbin`"`n`t`"$bin/axbin-dump.exe`" --list `"$buildPath/dump_program.axbin`" -o `"$buildPath/dump_program.h`"")
+$rules.Add("`"$bin/run_list_c_test.exe`": `"$buildPath/dump_program.h`" `"$source/tool/tests/run_list_c_test.c`" `"$coreDll`"`n`tcl /nologo /TC /W4 /WX /utf-8 /I`"$source/include`" /I`"$buildPath`" `"$source/tool/tests/run_list_c_test.c`" /Fo`"$buildPath/obj/tests/run_list_c_test.obj`" /Fe`"$bin/run_list_c_test.exe`" /link `"$bin/AxiomCore.lib`"")
 $rules.Add("runtime-object: `"$bin/axiomc.exe`" `"$bin/axiom-aot.exe`"`n`t`"$bin/axiomc.exe`" `"$source/src/axiom/crc32.ax`" `"$source/src/axiom/numeric.ax`" `"$source/src/axiom/text.ax`" `"$source/src/axiom/classify.ax`" --library -o `"$buildPath/runtime/primitives.axbin`"`n`t`"$bin/axiom-aot.exe`" `"$buildPath/runtime/primitives.axbin`" --library --object --system-tools --assembler ml64 -o `"$buildPath/runtime/primitives.obj`"")
 Save 'rules.mak' ($rules -join "`r`n`r`n")

@@ -7,10 +7,10 @@ for enabled in 0 1 0; do
     make -C "$root/src" --no-print-directory -n "BUILD=$work" MODE=Release \
         "NOTEST=$enabled" "WITH_LTO=$enabled" native > "$work/commands.txt"
     if [[ "$enabled" == 1 ]]; then
-        if grep -E 'tools/tests/.*\.(cpp|c)|stdlib/tests/.*\.cpp' "$work/commands.txt"; then exit 1; fi
+        if grep -E 'tool/tests/.*\.(cpp|c)|stdlib/tests/.*\.cpp' "$work/commands.txt"; then exit 1; fi
         grep -q -- '-flto' "$work/commands.txt"
     else
-        grep -q 'tools/tests/bytecode_tests.cpp' "$work/commands.txt"
+        grep -q 'tool/tests/bytecode_tests.cpp' "$work/commands.txt"
         if grep -q -- '-flto' "$work/commands.txt"; then exit 1; fi
     fi
     [[ "$(cat "$work/lto-config.txt")" == "$enabled" ]]

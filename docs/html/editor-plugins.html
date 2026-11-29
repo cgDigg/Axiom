@@ -40,6 +40,9 @@
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 文件，
 打开或保存时调用 <code class="docutils literal notranslate"><span class="pre">axiomc</span></code> 提供编译期语法、类型错误及警告。
 检查不会运行用户程序，临时编译产物在检查结束后删除。</p>
+<p>SDK 测试输入位于 <code class="docutils literal notranslate"><span class="pre">src/tool/tests/</span></code>，IDE 的 AXI 语法回归也从此目录读取声明用例。
+共享字节码汇编语法包含 <code class="docutils literal notranslate"><span class="pre">checked_unsigned</span></code>；运行语法回归前先执行
+<code class="docutils literal notranslate"><span class="pre">node</span> <span class="pre">IDEP/prepare.js</span></code>，使两端的生成副本与共享规则一致。</p>
 <section id="id2">
 <h2>一键构建插件<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">build.bat</span></code> 使用 Windows PowerShell 5.1，<code class="docutils literal notranslate"><span class="pre">build.ps1</span></code> 同时支持 PowerShell 7。

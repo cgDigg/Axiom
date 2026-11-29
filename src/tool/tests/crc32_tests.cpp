@@ -209,7 +209,7 @@ int main(int argc, char **argv) {
                                               }) == expected[index],
                     "table-based CRC32 disagrees with reference");
         }
-        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tools/tests/crc32.ax";
+        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tool/tests/crc32.ax";
         const auto artifacts = axiom::compile_library_file(fixture);
         auto program =
             axiom::bytecode::decode(axiom::bytecode::encode(axiom::compile_file(fixture)));

@@ -11,8 +11,8 @@ expect42() {
     "$@" || status=$?
     [[ $status == 42 ]] || { printf 'Expected 42, got %s: %s\n' "$status" "$*" >&2; exit 1; }
 }
-"$bin/axiomc" "$root/src/tools/tests/dynamic_native.ax" -o "$work/main.axbin"
-"$bin/axiomc" "$root/src/tools/tests/axi_native.ax" -o "$work/axi.axbin"
+"$bin/axiomc" "$root/src/tool/tests/dynamic_native.ax" -o "$work/main.axbin"
+"$bin/axiomc" "$root/src/tool/tests/axi_native.ax" -o "$work/axi.axbin"
 expect42 "$bin/axiom" --vm "$work/axi.axbin" "$bin/libdynamic_import_probe.$suffix"
 expect42 "$bin/axiom" "$work/axi.axbin" "$bin/libdynamic_import_probe.$suffix"
 "$bin/axiom-aot" "$work/axi.axbin" -o "$work/axi"
@@ -31,7 +31,7 @@ expect42 "$work/main-cpp" "$bin/libdynamic_import_probe.$suffix"
 printf '%s\n' 'export;func answer:public int(){return 42;}' > "$work/provider.ax"
 "$bin/axiomc" "$work/provider.ax" --library -o "$work/provider.axbin"
 "$bin/axiom-aot" "$work/provider.axbin" --library -o "$work/provider.$suffix"
-"$bin/axiomc" "$root/src/tools/tests/dynamic_scalar.ax" -o "$work/scalar.axbin"
+"$bin/axiomc" "$root/src/tool/tests/dynamic_scalar.ax" -o "$work/scalar.axbin"
 expect42 "$bin/axiom" --vm "$work/scalar.axbin" "$work/provider.$suffix"
 "$bin/axiom-aot" "$work/scalar.axbin" -o "$work/scalar"
 expect42 "$work/scalar" "$work/provider.$suffix"

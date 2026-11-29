@@ -5,7 +5,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $targets = @(& git -C $Root ls-files -- '*.cpp' '*.hpp' '*.h' |
     Where-Object { $_ -match '^(src|stdlib|tools-refuse)/' -and
-        $_ -notmatch '(^src/libs/|/dist/|/build/|^src/tools/tools/)' } | Sort-Object)
+        $_ -notmatch '(^src/libs/|/dist/|/build/|^src/tool/tools/)' } | Sort-Object)
 if ($LASTEXITCODE -ne 0) { throw 'Cannot enumerate tracked C++ sources' }
 if ($ListFiles) { $targets; exit 0 }
 if (-not $Formatter) {

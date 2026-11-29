@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-ROOTS = ("src/src/cpp", "src/apps", "src/tools", "src/include", "stdlib/src", "stdlib/include")
+ROOTS = ("src/src/cpp", "src/apps", "src/tool", "src/include", "stdlib/src", "stdlib/include")
 HELPERS = {"error", "fail", "binary_error", "require", "write_error"}
 OUTPUT = ROOT / "docs/diagnostics.json"
 REFERENCE = ROOT / "docs/rst/diagnostic-reference.rst"
@@ -176,7 +176,7 @@ RULES = [
 
 
 def advice(message, path):
-    if path.startswith(('src/apps/', 'src/tools/')) and re.search(r'option|argument|--|input file|requires an? |specify|usage', message, re.I):
+    if path.startswith(('src/apps/', 'src/tool/')) and re.search(r'option|argument|--|input file|requires an? |specify|usage', message, re.I):
         return "命令行", "工具没有收到符合其命令行协议的输入、选项或输出目标。", "核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。"
     for pattern, category, reason, fix in RULES:
         if re.search(pattern, message, re.I):
@@ -246,7 +246,9 @@ def inventory(root=ROOT):
                 continue
             seen.add(key)
             category, reason, fix = advice(pattern, relative)
-            identity = hashlib.sha256('\0'.join(key).encode()).hexdigest()[:10].upper()
+            # Keep published diagnostic identifiers stable across the SDK source rename.
+            identity_key = (relative.replace('src/tool/', 'src/tools/', 1), emitter, expr)
+            identity = hashlib.sha256('\0'.join(identity_key).encode()).hexdigest()[:10].upper()
             entries.append(dict(id='DX-' + identity, source=relative,
                                 line=text.count('\n', 0, start) + 1, emitter=emitter,
                                 expression=expr, pattern=pattern, category=category,

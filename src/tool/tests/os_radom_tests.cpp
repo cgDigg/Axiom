@@ -189,7 +189,7 @@ int main(int argc, char **argv) {
     try {
         fs::create_directories(directory);
         generator_tests();
-        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tools/tests/os_radom.ax";
+        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tool/tests/os_radom.ax";
         const auto artifacts = axiom::compile_library_file(fixture);
         auto program =
             axiom::bytecode::decode(axiom::bytecode::encode(axiom::compile_file(fixture)));

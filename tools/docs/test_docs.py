@@ -14,6 +14,15 @@ spec.loader.exec_module(diagnostics)
 
 
 class DiagnosticInventoryTests(unittest.TestCase):
+    def test_relocated_tool_diagnostics_keep_legacy_ids(self):
+        import hashlib
+        for entry in diagnostics.inventory():
+            if entry['source'].startswith('src/tool/'):
+                key = (entry['source'].replace('src/tool/', 'src/tools/', 1),
+                       entry['emitter'], entry['expression'])
+                expected = 'DX-' + hashlib.sha256('\0'.join(key).encode()).hexdigest()[:10].upper()
+                self.assertEqual(entry['id'], expected)
+
     def test_sources_and_generated_reference_match(self):
         data = json.loads((ROOT / 'docs/diagnostics.json').read_text(encoding='utf-8'))
         self.assertEqual(data['schema'], 1)

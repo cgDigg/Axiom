@@ -31,7 +31,7 @@
 ./tools/format-cpp.ps1 -Formatter 'C:/path/to/clang-format.exe'</code></pre>
 <p>脚本选择 Git 跟踪的 <code>src</code>、<code>stdlib</code>、<code>tools-refuse</code> 下的<br>
 <code>.cpp</code>、<code>.hpp</code>、<code>.h</code>，首轮整理覆盖 93 个文件，数量随新文件加入而增长。<br>
-第三方 <code>src/libs</code>、安装目录 <code>dist</code>、构建目录和未跟踪的 <code>src/tools/tools</code> 不参与。<br>
+第三方 <code>src/libs</code>、安装目录 <code>dist</code>、构建目录和未跟踪的 <code>src/tool/tools</code> 不参与。<br>
 不通过机械换行修改第三方源代码，也不直接修改已经生成的安装头文件副本。<br>
 新增 C++ 文件应加入版本控制后再运行格式检查。<br>
 <code>-Check</code> 不修改文件，排版不符合配置时返回失败。</p>

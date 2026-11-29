@@ -168,7 +168,7 @@ min/max 等短函数的调用、分支和寄存器搬运也可能比操作本身
 <p>按 <a class="reference internal" href="runtime-build.html"><span class="doc">运行时源码与分阶段构建</span></a> 先生成 Release 的 primitives.obj/o，配置最终构建并保留缓存。
 然后执行 <code class="docutils literal notranslate"><span class="pre">runtime_kernel_bench``（Windows</span> <span class="pre">在</span> <span class="pre">Release</span> <span class="pre">子目录）。</span>
 <span class="pre">``runtime_kernel_bench</span> <span class="pre">--check</span></code> 只做等价性检查，已纳入 CTest，不测试耗时阈值。
-相同源文件 <code class="docutils literal notranslate"><span class="pre">src/tools/tests/runtime_kernel_bench.cpp</span></code> 在 Windows/Linux 都可用。
+相同源文件 <code class="docutils literal notranslate"><span class="pre">src/tool/tests/runtime_kernel_bench.cpp</span></code> 在 Windows/Linux 都可用。
 SDK 总构建成功后会清理缓存，需要手动保留独立测试目录才能重复执行基准。</p>
 </section>
 <section id="id5">

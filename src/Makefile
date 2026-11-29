@@ -73,7 +73,7 @@ ALL_TARGETS := $(TOOLS)
 ifneq ($(NOTEST),1)
 ALL_TARGETS += $(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS)
 endif
-$(foreach target,$(ALL_TARGETS),$(eval $(target)_SOURCE ?= tools/tests/$(target).cpp))
+$(foreach target,$(ALL_TARGETS),$(eval $(target)_SOURCE ?= tool/tests/$(target).cpp))
 object_for = $(BUILD)/obj/$(patsubst %.cpp,%.o,$(subst ../stdlib/,entity/,$(1)))
 $(foreach target,$(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS),$(eval $(call object_for,$($(target)_SOURCE)): CXXFLAGS := $(filter-out -DNDEBUG,$(CXXFLAGS))))
 $(CORE_OBJECTS) $(JIT_OBJECTS) $(STDLIB_OBJECTS) $(foreach target,$(ALL_TARGETS),$(call object_for,$($(target)_SOURCE))): Makefile ../tools/make/targets.mk $(LTO_CONFIG)
@@ -124,7 +124,7 @@ $(CORE_DLL): $(BUILD)/obj/src/cpp/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(RPATH) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
 $(BIN)/libsample.$(SHARED_EXT): $(BUILD)/obj/Clib/sample.o
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"
-$(BIN)/libdynamic_import_probe.$(SHARED_EXT): $(BUILD)/obj/tools/tests/dynamic_import_probe.o
+$(BIN)/libdynamic_import_probe.$(SHARED_EXT): $(BUILD)/obj/tool/tests/dynamic_import_probe.o
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"
 define executable
 $(BIN)/$(1): $(call object_for,$($(1)_SOURCE)) $(CORE_LIB) $(JIT_LIB) $(STD) $(CORE_DLL)
@@ -137,13 +137,13 @@ $(BIN)/tools/$(1): $(BUILD)/obj/$(patsubst %.cpp,%.o,$($(1)_SOURCE))
 	$$(CXX) $$(LDFLAGS) $$^ -o "$$@"
 endef
 $(foreach target,$(FAKE_TOOLS),$(eval $(call fake_executable,$(target))))
-$(BUILD)/dump_program.h: $(BIN)/axiomc $(BIN)/axbin-dump tools/tests/dump_program.ax
-	"$(BIN)/axiomc" tools/tests/dump_program.ax -o "$(BUILD)/dump_program.axbin"
+$(BUILD)/dump_program.h: $(BIN)/axiomc $(BIN)/axbin-dump tool/tests/dump_program.ax
+	"$(BIN)/axiomc" tool/tests/dump_program.ax -o "$(BUILD)/dump_program.axbin"
 	"$(BIN)/axbin-dump" --list "$(BUILD)/dump_program.axbin" -o "$@"
-$(BUILD)/obj/tools/tests/run_list_c_test.o: tools/tests/run_list_c_test.c $(BUILD)/dump_program.h
+$(BUILD)/obj/tool/tests/run_list_c_test.o: tool/tests/run_list_c_test.c $(BUILD)/dump_program.h
 	@mkdir -p "$(@D)"
 	$(CC) -Iinclude -I$(BUILD) -Wall -Wextra -Werror -MMD -MP -c "$<" -o "$@"
-$(BIN)/run_list_c_test: $(BUILD)/obj/tools/tests/run_list_c_test.o $(CORE_DLL)
+$(BIN)/run_list_c_test: $(BUILD)/obj/tool/tests/run_list_c_test.o $(CORE_DLL)
 	$(CXX) $(RPATH) $(LDFLAGS) $^ -o "$@"
 runtime-object: $(BIN)/axiomc $(BIN)/axiom-aot
 	@mkdir -p "$(BUILD)/runtime"

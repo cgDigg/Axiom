@@ -2,6 +2,8 @@
 ANTRL/
 __pycache__/
 tool/
+!/src/tool/
+!/src/tool/**
 *.py[cod]
 test/
 # CMake and compiler output

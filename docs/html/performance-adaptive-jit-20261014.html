@@ -38,7 +38,7 @@
 <p>本章是带日期和环境约束的历史实验记录。请保留原始数据与版本上下文；当前工具用法参见 <a class="reference internal" href="getting-started.html"><span class="doc">开始使用</span></a>，不能把历史测量直接视为当前机器的性能承诺。</p>
 <p>本报告是新增文件，保留 2026-10-11 VM/AOT/JIT 报告原文。
 测试机器为 Windows x86-64、Intel Core i7-13700KF，Release / MSVC 19.51。
-同一 <code class="docutils literal notranslate"><span class="pre">src/tools/tests/jit_speed.ax</span></code> 执行 20,000 次整数求和循环，并验证求和结果。
+同一 <code class="docutils literal notranslate"><span class="pre">src/tool/tests/jit_speed.ax</span></code> 执行 20,000 次整数求和循环，并验证求和结果。
 VM 使用 <code class="docutils literal notranslate"><span class="pre">--vm</span></code>，整函数 JIT 使用 <code class="docutils literal notranslate"><span class="pre">--jit-only</span></code>，自适应 JIT 使用默认模式，
 AOT 使用真实 MASM/链接器生成的程序或 DLL。</p>
 <section id="id1">
@@ -115,7 +115,7 @@ AOT 使用真实 MASM/链接器生成的程序或 DLL。</p>
 </section>
 <section id="id3">
 <h2>复现方法<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
-<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">tools</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">jit_speed</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Bin</span> <span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">dist</span><span class="p">/</span><span class="n">bin</span> <span class="n">-Assembler</span> <span class="p">&lt;</span><span class="n">ml64</span><span class="p">.</span><span class="n">exe路径</span><span class="p">&gt;</span> <span class="n">-Linker</span> <span class="p">&lt;</span><span class="n">link</span><span class="p">.</span><span class="n">exe路径</span><span class="p">&gt;</span> <span class="n">-Runs</span> <span class="n">15</span>
+<div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">tool</span><span class="p">/</span><span class="n">tests</span><span class="p">/</span><span class="n">jit_speed</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Bin</span> <span class="p">./</span><span class="n">src</span><span class="p">/</span><span class="n">dist</span><span class="p">/</span><span class="n">bin</span> <span class="n">-Assembler</span> <span class="p">&lt;</span><span class="n">ml64</span><span class="p">.</span><span class="n">exe路径</span><span class="p">&gt;</span> <span class="n">-Linker</span> <span class="p">&lt;</span><span class="n">link</span><span class="p">.</span><span class="n">exe路径</span><span class="p">&gt;</span> <span class="n">-Runs</span> <span class="n">15</span>
 </pre></div>
 </div>
 <p>需正确设置 Windows SDK <code class="docutils literal notranslate"><span class="pre">LIB</span></code> 路径；<code class="docutils literal notranslate"><span class="pre">jit_warm_bench.exe</span></code> 与运行工具放在同一目录。

@@ -60,7 +60,7 @@ min/max 等短函数的调用、分支和寄存器搬运也可能比操作本身
 <p>按 <a href="runtime-build.html">runtime-build</a> 先生成 Release 的 primitives.obj/o，配置最终构建并保留缓存。<br>
 然后执行 <code>runtime_kernel_bench</code>（Windows 在 Release 子目录）。<br>
 <code>runtime_kernel_bench --check</code> 只做等价性检查，已纳入 CTest，不测试耗时阈值。<br>
-相同源文件 <code>src/tools/tests/runtime_kernel_bench.cpp</code> 在 Windows/Linux 都可用。<br>
+相同源文件 <code>src/tool/tests/runtime_kernel_bench.cpp</code> 在 Windows/Linux 都可用。<br>
 SDK 总构建成功后会清理缓存，需要手动保留独立测试目录才能重复执行基准。</p>
 <h3>验证异常记录</h3>
 <p>Windows 验证过程中曾各出现一次 CRC32 Release 测试和 runtime_rewrite Debug 测试的<br>

@@ -177,7 +177,7 @@ Linux 与 macOS 使用系统 as、ld。只能使用与编译 AOT 工具时选择
 
 .. code-block:: powershell
 
-   ./src/dist/bin/axiomc.exe src/tools/tests/practical_stdlib.ax -I src/dist/bin/std -o src/dist/bin/std/demo.axbin
+   ./src/dist/bin/axiomc.exe src/tool/tests/practical_stdlib.ax -I src/dist/bin/std -o src/dist/bin/std/demo.axbin
    ./src/dist/bin/axiom.exe src/dist/bin/std/demo.axbin
 
 该测试程序的成功退出码为 42。纯 Axiom 模块的正常路径已在 VM 和原生 AOT 中验证。

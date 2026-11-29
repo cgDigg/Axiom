@@ -11,7 +11,7 @@
 <p>本章是带日期和环境约束的历史实验记录。请保留原始数据与版本上下文；当前工具用法参见 <a href="getting-started.html">getting-started</a>，不能把历史测量直接视为当前机器的性能承诺。</p>
 <p>本报告是新增文件，保留 2026-10-11 VM<em>AOT</em>JIT 报告原文。<br>
 测试机器为 Windows x86-64、Intel Core i7-13700KF，Release / MSVC 19.51。<br>
-同一 <code>src/tools/tests/jit_speed.ax</code> 执行 20,000 次整数求和循环，并验证求和结果。<br>
+同一 <code>src/tool/tests/jit_speed.ax</code> 执行 20,000 次整数求和循环，并验证求和结果。<br>
 VM 使用 <code>--vm</code>，整函数 JIT 使用 <code>--jit-only</code>，自适应 JIT 使用默认模式，<br>
 AOT 使用真实 MASM/链接器生成的程序或 DLL。</p>
 <h3>进程级数据</h3>
@@ -63,7 +63,7 @@ AOT 使用真实 MASM/链接器生成的程序或 DLL。</p>
 完整标量循环通过机器回边执行，避免每次迭代都做 VM/JIT 状态转换。<br>
 复杂循环仍可能只生成短区域，频繁转换可能抵消甚至超过运算收益。</p>
 <h3>复现方法</h3>
-<pre><code>./src/tools/tests/jit_speed.ps1 -Bin ./src/dist/bin -Assembler &lt;ml64.exe路径&gt; -Linker &lt;link.exe路径&gt; -Runs 15</code></pre>
+<pre><code>./src/tool/tests/jit_speed.ps1 -Bin ./src/dist/bin -Assembler &lt;ml64.exe路径&gt; -Linker &lt;link.exe路径&gt; -Runs 15</code></pre>
 <p>需正确设置 Windows SDK <code>LIB</code> 路径；<code>jit_warm_bench.exe</code> 与运行工具放在同一目录。<br>
 脚本检查程序返回结果，临时产物在结束后删除，不修改原报告。<br>
 Linux x86-64 另做功能与机器码回归，本表不是 Linux 速度数据。</p>

@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
          std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(directory);
     try {
-        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tools/tests/os_command.ax";
+        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tool/tests/os_command.ax";
         for (const auto suffix : {"s", "S"}) {
             const auto tokens = axiom::Lexer(std::string("\"A\\0B\\rC\\nD\\tE\"") + suffix).scan();
             require(tokens.front().text == std::string("A\0B\rC\nD\tE", 9),

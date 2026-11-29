@@ -32,7 +32,7 @@ try {
             }
         }
     }
-    $fixture = Join-Path $SourceDirectory 'tools/tests/practical_stdlib.ax'
+    $fixture = Join-Path $SourceDirectory 'tool/tests/practical_stdlib.ax'
     $application = Join-Path $output 'application.axbin'
     & $Compiler $fixture -I $output -o $application
     if ($LASTEXITCODE -ne 0) {

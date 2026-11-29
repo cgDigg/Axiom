@@ -134,7 +134,7 @@ cmake --build src/build/std-native --config Release</code></pre>
 扩展的间接依赖会按所属库目录加载，并对函数依赖索引进行重定位；缺失扩展会报告<br>
 加载失败，不会把 DLL 当作 AXBIN 解析。</p>
 <p>例如把测试程序和库都放到同一个目录：</p>
-<pre><code>./src/dist/bin/axiomc.exe src/tools/tests/practical_stdlib.ax -I src/dist/bin/std -o src/dist/bin/std/demo.axbin
+<pre><code>./src/dist/bin/axiomc.exe src/tool/tests/practical_stdlib.ax -I src/dist/bin/std -o src/dist/bin/std/demo.axbin
 ./src/dist/bin/axiom.exe src/dist/bin/std/demo.axbin</code></pre>
 <p>该测试程序的成功退出码为 42。纯 Axiom 模块的正常路径已在 VM 和原生 AOT 中验证。<br>
 VM 会按上述边界抛出 Error；当前原生 AOT 的 throw/异常分支属于运行时陷阱，<br>

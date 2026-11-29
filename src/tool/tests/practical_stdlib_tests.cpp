@@ -57,7 +57,7 @@ int execute(const std::filesystem::path &executable) {
 int main(int argc, char **argv) {
     namespace fs = std::filesystem;
     const auto root = fs::path(AXIOM_TEST_SOURCE_DIR);
-    const auto fixture = root / "tools/tests/practical_stdlib.ax";
+    const auto fixture = root / "tool/tests/practical_stdlib.ax";
     const auto directory =
         fs::temp_directory_path() /
         ("axiom_practical_std_" +

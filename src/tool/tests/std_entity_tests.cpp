@@ -9,7 +9,7 @@
 
 int main() {
     const auto root = std::filesystem::path(AXIOM_TEST_SOURCE_DIR);
-    const auto source = root / "tools" / "tests" / "std_entity.ax";
+    const auto source = root / "tool" / "tests" / "std_entity.ax";
     const auto output = std::filesystem::current_path() / "axiom_std_entity_test.txt";
     std::filesystem::remove(output);
 

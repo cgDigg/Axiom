@@ -65,34 +65,34 @@ if(AXIOM_RUNTIME_REWRITE)
     target_sources(axiom_bytecode PRIVATE "$<$<CONFIG:Release>:${AXIOM_RUNTIME_REWRITE_OBJECT}>")
     target_compile_definitions(axiom_bytecode PUBLIC "$<$<CONFIG:Release>:AXIOM_RUNTIME_REWRITE=1>")
 endif()
-add_executable(runtime_rewrite_tests tools/tests/runtime_rewrite_tests.cpp)
+add_executable(runtime_rewrite_tests tool/tests/runtime_rewrite_tests.cpp)
 target_link_libraries(runtime_rewrite_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME runtime_rewrite_backend COMMAND runtime_rewrite_tests)
-add_executable(runtime_text_tests tools/tests/runtime_text_tests.cpp)
+add_executable(runtime_text_tests tool/tests/runtime_text_tests.cpp)
 target_link_libraries(runtime_text_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME runtime_text_backend COMMAND runtime_text_tests)
-add_executable(runtime_kernel_bench tools/tests/runtime_kernel_bench.cpp)
+add_executable(runtime_kernel_bench tool/tests/runtime_kernel_bench.cpp)
 target_link_libraries(runtime_kernel_bench PRIVATE axiom_bytecode)
 axiom_add_test(NAME runtime_kernel_equivalence COMMAND runtime_kernel_bench --check)
-add_executable(pass_tests tools/tests/pass_tests.cpp)
+add_executable(pass_tests tool/tests/pass_tests.cpp)
 target_link_libraries(pass_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME pass_statement COMMAND pass_tests)
-add_executable(type_alias_tests tools/tests/type_alias_tests.cpp)
+add_executable(type_alias_tests tool/tests/type_alias_tests.cpp)
 target_link_libraries(type_alias_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME equivalent_type_aliases COMMAND type_alias_tests)
-add_executable(slice_model_tests tools/tests/slice_model_tests.cpp)
+add_executable(slice_model_tests tool/tests/slice_model_tests.cpp)
 target_link_libraries(slice_model_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME inclusive_slices_and_models COMMAND slice_model_tests)
-add_executable(axbin-as tools/axbin_as.cpp)
+add_executable(axbin-as tool/axbin_as.cpp)
 target_link_libraries(axbin-as PRIVATE axiom_bytecode)
 install(TARGETS axbin-as RUNTIME DESTINATION bin)
-add_executable(assembler_tests tools/tests/assembler_tests.cpp)
+add_executable(assembler_tests tool/tests/assembler_tests.cpp)
 target_link_libraries(assembler_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME bytecode_assembler_and_inline_asm COMMAND assembler_tests)
-add_executable(bytecode_text_tests tools/tests/bytecode_text_tests.cpp)
+add_executable(bytecode_text_tests tool/tests/bytecode_text_tests.cpp)
 target_link_libraries(bytecode_text_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME bytecode_text_round_trip COMMAND bytecode_text_tests)
-add_executable(protection_stack_tests tools/tests/protection_stack_tests.cpp)
+add_executable(protection_stack_tests tool/tests/protection_stack_tests.cpp)
 target_link_libraries(protection_stack_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME protection_stack COMMAND protection_stack_tests)
 axiom_add_test(NAME cpp_aot_native_execution COMMAND "${CMAKE_COMMAND}"
@@ -100,8 +100,8 @@ axiom_add_test(NAME cpp_aot_native_execution COMMAND "${CMAKE_COMMAND}"
     "-DAOT=$<TARGET_FILE:axiom-aot>" "-DNATIVE_LIBRARY=$<TARGET_LINKER_FILE:AxiomStd>"
     "-DNATIVE_RUNTIME=$<TARGET_FILE:AxiomStd>" "-DGENERATOR=${CMAKE_GENERATOR}"
     "-DCXX=${CMAKE_CXX_COMPILER}" "-DMSVC_BUILD=${MSVC}"
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cpp_aot_test.cmake")
-add_executable(axiom-debug tools/axiom_debug.cpp)
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/cpp_aot_test.cmake")
+add_executable(axiom-debug tool/axiom_debug.cpp)
 target_link_libraries(axiom-debug PRIVATE axiom_bytecode)
 install(TARGETS axiom-debug RUNTIME DESTINATION bin)
 if(AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM")
@@ -126,18 +126,18 @@ target_compile_definitions(axiom_core PRIVATE AXIOM_CORE_BUILD)
 target_include_directories(axiom_core PUBLIC include)
 target_link_libraries(axiom_core PRIVATE axiom_bytecode)
 add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h"
-    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/dump_program.ax"
+    COMMAND $<TARGET_FILE:axiomc> "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/dump_program.ax"
         -o "${CMAKE_CURRENT_BINARY_DIR}/dump_program.axbin"
     COMMAND $<TARGET_FILE:axbin-dump> --list "${CMAKE_CURRENT_BINARY_DIR}/dump_program.axbin"
         -o "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h"
-    DEPENDS axiomc axbin-dump "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/dump_program.ax"
+    DEPENDS axiomc axbin-dump "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/dump_program.ax"
     VERBATIM)
-add_executable(run_list_c_test tools/tests/run_list_c_test.c "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h")
+add_executable(run_list_c_test tool/tests/run_list_c_test.c "${CMAKE_CURRENT_BINARY_DIR}/dump_program.h")
 target_include_directories(run_list_c_test PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" include)
 target_link_libraries(run_list_c_test PRIVATE axiom_core)
 axiom_add_test(NAME core_run_list_and_c_dump COMMAND run_list_c_test)
 axiom_add_test(NAME dump_list_cli COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
-    "-DDUMP=$<TARGET_FILE:axbin-dump>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/dump_list_test.cmake")
+    "-DDUMP=$<TARGET_FILE:axbin-dump>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/dump_list_test.cmake")
 if(MSVC)
     target_compile_options(run_list_c_test PRIVATE /W4 /utf-8)
 else()
@@ -149,7 +149,7 @@ else()
     target_compile_options(axiom_bytecode PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(axbin-dump tools/axbin_dump.cpp)
+add_executable(axbin-dump tool/axbin_dump.cpp)
 target_link_libraries(axbin-dump PRIVATE axiom_bytecode)
 add_executable(axiomc apps/axiomc.cpp)
 target_link_libraries(axiomc PRIVATE axiom_bytecode)
@@ -157,8 +157,8 @@ add_executable(axiom apps/axiom.cpp)
 target_link_libraries(axiom PRIVATE axiom_bytecode)
 add_executable(axiom-aot apps/axiom_aot.cpp)
 target_link_libraries(axiom-aot PRIVATE axiom_bytecode)
-add_executable(axiom-as tools/fake_assembler.cpp)
-add_executable(axiom-ld tools/fake_linker.cpp)
+add_executable(axiom-as tool/fake_assembler.cpp)
+add_executable(axiom-ld tool/fake_linker.cpp)
 target_include_directories(axiom-as PRIVATE include)
 target_include_directories(axiom-ld PRIVATE include)
 set_target_properties(axiom-as axiom-ld PROPERTIES
@@ -181,8 +181,8 @@ add_custom_target(axiom_pathlib_library DEPENDS axiom_system_library)
 axiom_add_test(NAME standalone_stdlib_scripts COMMAND "${CMAKE_COMMAND}"
     "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/.." "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
     "-DCOMPILER=$<TARGET_FILE:axiomc>" "-DLIBRARY_DIRECTORY=$<TARGET_FILE_DIR:AxiomStd>"
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/stdlib_scripts_test.cmake")
-add_executable(pathlib_tests tools/tests/pathlib_tests.cpp)
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/stdlib_scripts_test.cmake")
+add_executable(pathlib_tests tool/tests/pathlib_tests.cpp)
 target_link_libraries(pathlib_tests PRIVATE axiom_bytecode AxiomStd)
 if(MSVC)
     target_compile_options(pathlib_tests PRIVATE /W4 /utf-8)
@@ -194,9 +194,9 @@ axiom_add_test(NAME pathlib_standard_library COMMAND pathlib_tests
 axiom_add_test(NAME pathlib_installed_package COMMAND "${CMAKE_COMMAND}"
     "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
     "-DTEST_EXE=$<TARGET_FILE:pathlib_tests>" "-DSTDLIB_NAME=$<TARGET_FILE_NAME:AxiomStd>"
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/pathlib_package_test.cmake")
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/pathlib_package_test.cmake")
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/system.ax")
-add_executable(system_language_tests tools/tests/system_language_tests.cpp)
+add_executable(system_language_tests tool/tests/system_language_tests.cpp)
 target_link_libraries(system_language_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME system_language_wrapper COMMAND system_language_tests
     "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/system.axbin")
@@ -205,66 +205,66 @@ endif()
 if(UNIX)
     find_program(AXIOM_BASH bash REQUIRED)
     axiom_add_test(NAME bash_build_scripts COMMAND "${AXIOM_BASH}"
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/bash_build_test.sh" "${CMAKE_CURRENT_SOURCE_DIR}/..")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/bash_build_test.sh" "${CMAKE_CURRENT_SOURCE_DIR}/..")
 endif()
-add_executable(annotation_jit_tests tools/tests/annotation_jit_tests.cpp)
+add_executable(annotation_jit_tests tool/tests/annotation_jit_tests.cpp)
 target_link_libraries(annotation_jit_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME annotations_debug_and_jit COMMAND annotation_jit_tests)
-add_executable(adaptive_jit_tests tools/tests/adaptive_jit_tests.cpp)
+add_executable(adaptive_jit_tests tool/tests/adaptive_jit_tests.cpp)
 target_link_libraries(adaptive_jit_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME adaptive_loop_and_branch_jit COMMAND adaptive_jit_tests)
-add_executable(register_allocation_tests tools/tests/register_allocation_tests.cpp)
+add_executable(register_allocation_tests tool/tests/register_allocation_tests.cpp)
 target_link_libraries(register_allocation_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME native_register_allocation COMMAND register_allocation_tests)
 axiom_set_tests_properties(adaptive_loop_and_branch_jit PROPERTIES SKIP_RETURN_CODE 77)
-add_executable(jit_warm_bench tools/tests/jit_warm_bench.cpp)
+add_executable(jit_warm_bench tool/tests/jit_warm_bench.cpp)
 target_link_libraries(jit_warm_bench PRIVATE axiom_bytecode ${CMAKE_DL_LIBS})
-add_executable(asmjit_source_tests tools/tests/asmjit_source_tests.cpp)
+add_executable(asmjit_source_tests tool/tests/asmjit_source_tests.cpp)
 target_link_libraries(asmjit_source_tests PRIVATE axiom_asmjit)
 axiom_add_test(NAME asmjit_source_execution COMMAND asmjit_source_tests)
 axiom_set_tests_properties(asmjit_source_execution PROPERTIES SKIP_RETURN_CODE 77)
-add_executable(compile_time_tests tools/tests/compile_time_tests.cpp)
+add_executable(compile_time_tests tool/tests/compile_time_tests.cpp)
 target_link_libraries(compile_time_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME inline_and_const_functions COMMAND compile_time_tests)
-add_executable(bytecode_tests tools/tests/bytecode_tests.cpp)
+add_executable(bytecode_tests tool/tests/bytecode_tests.cpp)
 target_link_libraries(bytecode_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME bytecode_round_trip COMMAND bytecode_tests)
-add_executable(bytecode_optimizer_tests tools/tests/bytecode_optimizer_tests.cpp)
+add_executable(bytecode_optimizer_tests tool/tests/bytecode_optimizer_tests.cpp)
 target_link_libraries(bytecode_optimizer_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME bytecode_post_generation_optimizer COMMAND bytecode_optimizer_tests)
-add_executable(language_tests tools/tests/language_tests.cpp)
+add_executable(language_tests tool/tests/language_tests.cpp)
 target_link_libraries(language_tests PRIVATE axiom_bytecode)
 if(MSVC)
     target_compile_options(language_tests PRIVATE /utf-8)
 endif()
-add_executable(diagnostic_tests tools/tests/diagnostic_tests.cpp)
+add_executable(diagnostic_tests tool/tests/diagnostic_tests.cpp)
 target_link_libraries(diagnostic_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME compiler_diagnostics COMMAND diagnostic_tests)
-add_executable(catch_tests tools/tests/catch_tests.cpp)
+add_executable(catch_tests tool/tests/catch_tests.cpp)
 target_link_libraries(catch_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME typed_catch_dispatch COMMAND catch_tests)
-add_executable(update_tests tools/tests/update_tests.cpp)
+add_executable(update_tests tool/tests/update_tests.cpp)
 target_link_libraries(update_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME update_operators COMMAND update_tests)
-add_executable(symbol_tests tools/tests/symbol_tests.cpp)
+add_executable(symbol_tests tool/tests/symbol_tests.cpp)
 target_link_libraries(symbol_tests PRIVATE axiom_bytecode)
 if(MSVC)
     target_compile_options(symbol_tests PRIVATE /utf-8)
 endif()
 axiom_add_test(NAME english_symbol_metadata COMMAND symbol_tests)
-add_executable(performance_tests tools/tests/performance_tests.cpp)
+add_executable(performance_tests tool/tests/performance_tests.cpp)
 target_link_libraries(performance_tests PRIVATE axiom_bytecode)
-add_executable(stress_tests tools/tests/stress_tests.cpp)
+add_executable(stress_tests tool/tests/stress_tests.cpp)
 target_link_libraries(stress_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME stress_and_abnormal_runtime COMMAND stress_tests)
-add_executable(full_feature_tests tools/tests/full_feature_tests.cpp)
+add_executable(full_feature_tests tool/tests/full_feature_tests.cpp)
 target_link_libraries(full_feature_tests PRIVATE axiom_bytecode)
 target_compile_definitions(full_feature_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME full_language_surface COMMAND full_feature_tests)
-add_executable(std_entity_tests tools/tests/std_entity_tests.cpp)
+add_executable(std_entity_tests tool/tests/std_entity_tests.cpp)
 target_link_libraries(std_entity_tests PRIVATE axiom_bytecode)
 target_compile_definitions(std_entity_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-add_executable(aot_tests tools/tests/aot_tests.cpp)
+add_executable(aot_tests tool/tests/aot_tests.cpp)
 target_link_libraries(aot_tests PRIVATE axiom_bytecode)
 target_compile_definitions(aot_tests PRIVATE
     AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -272,26 +272,26 @@ target_compile_definitions(aot_tests PRIVATE
     AXIOM_TEST_LINKER="$<TARGET_FILE:axiom-ld>")
 add_dependencies(aot_tests axiom-as axiom-ld)
 axiom_add_test(NAME aot_assembly_generation COMMAND aot_tests)
-add_executable(aot_native_tests tools/tests/aot_native_tests.cpp)
+add_executable(aot_native_tests tool/tests/aot_native_tests.cpp)
 target_link_libraries(aot_native_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME aot_native_lowering COMMAND aot_native_tests)
-add_executable(aot_object_tests tools/tests/aot_object_tests.cpp)
+add_executable(aot_object_tests tool/tests/aot_object_tests.cpp)
 target_link_libraries(aot_object_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME aot_object_lowering COMMAND aot_object_tests)
-add_executable(aot_group_tests tools/tests/aot_group_tests.cpp)
+add_executable(aot_group_tests tool/tests/aot_group_tests.cpp)
 target_link_libraries(aot_group_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME aot_group_lowering COMMAND aot_group_tests)
-add_executable(aot_stdlib_tests tools/tests/aot_stdlib_tests.cpp)
+add_executable(aot_stdlib_tests tool/tests/aot_stdlib_tests.cpp)
 target_link_libraries(aot_stdlib_tests PRIVATE axiom_bytecode)
 target_compile_definitions(aot_stdlib_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME aot_stdlib_lowering COMMAND aot_stdlib_tests)
-add_executable(practical_stdlib_tests tools/tests/practical_stdlib_tests.cpp)
+add_executable(practical_stdlib_tests tool/tests/practical_stdlib_tests.cpp)
 target_link_libraries(practical_stdlib_tests PRIVATE axiom_bytecode)
 target_compile_definitions(practical_stdlib_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME practical_standard_library COMMAND practical_stdlib_tests)
-add_executable(process_probe tools/tests/process_probe.cpp)
+add_executable(process_probe tool/tests/process_probe.cpp)
 if(TARGET axiom_process)
-add_executable(process_extension_tests tools/tests/process_extension_tests.cpp)
+add_executable(process_extension_tests tool/tests/process_extension_tests.cpp)
 target_link_libraries(process_extension_tests PRIVATE axiom_bytecode axiom_process)
 target_compile_definitions(process_extension_tests PRIVATE
     AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -302,7 +302,7 @@ axiom_add_test(NAME process_cpp_extension COMMAND process_extension_tests)
 else()
     message(STATUS "Process extension tests not registered: axiom_process target is absent")
 endif()
-add_executable(os_command_tests tools/tests/os_command_tests.cpp)
+add_executable(os_command_tests tool/tests/os_command_tests.cpp)
 target_link_libraries(os_command_tests PRIVATE axiom_bytecode)
 target_compile_definitions(os_command_tests PRIVATE
     AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -312,53 +312,53 @@ if(MSVC)
     target_compile_options(os_command_tests PRIVATE /utf-8)
 endif()
 axiom_add_test(NAME os_command_builtin COMMAND os_command_tests)
-add_executable(os_radom_tests tools/tests/os_radom_tests.cpp)
+add_executable(os_radom_tests tool/tests/os_radom_tests.cpp)
 target_link_libraries(os_radom_tests PRIVATE axiom_bytecode Threads::Threads)
 target_compile_definitions(os_radom_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME os_radom_builtin COMMAND os_radom_tests)
-add_executable(os_sleep_tests tools/tests/os_sleep_tests.cpp)
+add_executable(os_sleep_tests tool/tests/os_sleep_tests.cpp)
 target_link_libraries(os_sleep_tests PRIVATE axiom_bytecode)
 target_compile_definitions(os_sleep_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME os_sleep_builtin COMMAND os_sleep_tests)
 axiom_set_tests_properties(os_sleep_builtin PROPERTIES TIMEOUT 60)
-add_executable(crc32_tests tools/tests/crc32_tests.cpp)
+add_executable(crc32_tests tool/tests/crc32_tests.cpp)
 target_link_libraries(crc32_tests PRIVATE axiom_bytecode)
 target_compile_definitions(crc32_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME crc32_and_string_bytes COMMAND crc32_tests)
-add_executable(binary_bytes_tests tools/tests/binary_bytes_tests.cpp)
+add_executable(binary_bytes_tests tool/tests/binary_bytes_tests.cpp)
 target_link_libraries(binary_bytes_tests PRIVATE axiom_bytecode)
 target_compile_definitions(binary_bytes_tests PRIVATE AXIOM_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 axiom_add_test(NAME binary_byte_conversions COMMAND binary_bytes_tests)
-add_executable(logical_operator_tests tools/tests/logical_operator_tests.cpp)
+add_executable(logical_operator_tests tool/tests/logical_operator_tests.cpp)
 target_link_libraries(logical_operator_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME logical_operator_overloads COMMAND logical_operator_tests)
-add_executable(fhandle_tests tools/tests/fhandle_tests.cpp)
+add_executable(fhandle_tests tool/tests/fhandle_tests.cpp)
 target_link_libraries(fhandle_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME function_handles COMMAND fhandle_tests)
-add_executable(ioput_byte_tests tools/tests/ioput_byte_tests.cpp)
+add_executable(ioput_byte_tests tool/tests/ioput_byte_tests.cpp)
 target_link_libraries(ioput_byte_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME ioput_byte_conversions COMMAND ioput_byte_tests)
-add_executable(string_integer_tests tools/tests/string_integer_tests.cpp)
+add_executable(string_integer_tests tool/tests/string_integer_tests.cpp)
 target_link_libraries(string_integer_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME string_integer_constructor COMMAND string_integer_tests)
-add_executable(bitwise_tests tools/tests/bitwise_tests.cpp)
+add_executable(bitwise_tests tool/tests/bitwise_tests.cpp)
 target_link_libraries(bitwise_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME bitwise_operators COMMAND bitwise_tests)
-add_executable(bitnot_tests tools/tests/bitnot_tests.cpp)
+add_executable(bitnot_tests tool/tests/bitnot_tests.cpp)
 target_link_libraries(bitnot_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME bitwise_not COMMAND bitnot_tests)
-add_executable(shift_tests tools/tests/shift_tests.cpp)
-add_executable(dynamic_import_tests tools/tests/dynamic_import_tests.cpp)
-add_executable(axi_interface_tests tools/tests/axi_interface_tests.cpp)
-add_executable(nullable_tests tools/tests/nullable_tests.cpp)
-add_executable(interpolation_tests tools/tests/interpolation_tests.cpp)
+add_executable(shift_tests tool/tests/shift_tests.cpp)
+add_executable(dynamic_import_tests tool/tests/dynamic_import_tests.cpp)
+add_executable(axi_interface_tests tool/tests/axi_interface_tests.cpp)
+add_executable(nullable_tests tool/tests/nullable_tests.cpp)
+add_executable(interpolation_tests tool/tests/interpolation_tests.cpp)
 target_link_libraries(interpolation_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME string_interpolation COMMAND interpolation_tests)
 target_link_libraries(nullable_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME nullable_types COMMAND nullable_tests)
 target_link_libraries(axi_interface_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME axi_declaration_files COMMAND axi_interface_tests)
-add_library(dynamic_import_probe SHARED tools/tests/dynamic_import_probe.cpp)
+add_library(dynamic_import_probe SHARED tool/tests/dynamic_import_probe.cpp)
 target_link_libraries(dynamic_import_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME dynamic_imports COMMAND dynamic_import_tests $<TARGET_FILE:dynamic_import_probe>)
 target_link_libraries(shift_tests PRIVATE axiom_bytecode)
@@ -496,13 +496,13 @@ if(WIN32)
     if(AXIOM_POWERSHELL)
         if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/build.bat")
         axiom_add_test(NAME parallel_build_script COMMAND "${AXIOM_POWERSHELL}"
-            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/parallel_build_test.ps1"
+            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/parallel_build_test.ps1"
             -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}")
         else()
             message(STATUS "Legacy BAT test not registered: PowerShell build entry is used instead")
         endif()
         axiom_add_test(NAME inline_const_documentation COMMAND "${AXIOM_POWERSHELL}"
-            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/inline_const_documentation_test.ps1"
+            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/inline_const_documentation_test.ps1"
             -Compiler "$<TARGET_FILE:axiomc>" -Vm "$<TARGET_FILE:axiom>"
             -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}/..")
         set(AXIOM_STD_BUILD_AOT_ARGS)
@@ -513,7 +513,7 @@ if(WIN32)
         endif()
         if(TARGET axiom_process AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/build.ps1")
         axiom_add_test(NAME standard_library_build_script COMMAND "${AXIOM_POWERSHELL}"
-            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/std_build_test.ps1"
+            -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/std_build_test.ps1"
             -Compiler "$<TARGET_FILE:axiomc>" -Vm "$<TARGET_FILE:axiom>"
             -NativeLibrary "$<TARGET_FILE:axiom_process>" -FailingCompiler "$<TARGET_FILE:process_probe>"
             -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}" ${AXIOM_STD_BUILD_AOT_ARGS})
@@ -525,7 +525,7 @@ if(WIN32)
         endif()
     endif()
 endif()
-add_executable(runtime_library_tests tools/tests/runtime_library_tests.cpp)
+add_executable(runtime_library_tests tool/tests/runtime_library_tests.cpp)
 target_link_libraries(runtime_library_tests PRIVATE axiom_core)
 target_compile_definitions(runtime_library_tests PRIVATE
     AXIOM_TEST_ASSEMBLER="$<TARGET_FILE:axiom-as>"
@@ -547,7 +547,7 @@ if(AXIOM_WITH_PDB)
     endforeach()
     axiom_add_test(NAME installed_pdb_files COMMAND "${CMAKE_COMMAND}"
         "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}" "-DCONFIG=$<CONFIG>"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/pdb_install_test.cmake")
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/pdb_install_test.cmake")
 endif()
 install(FILES Clib/include/object.hpp Clib/include/sample.hpp DESTINATION bin/include)
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE" DESTINATION bin)
@@ -558,10 +558,12 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    axiom_add_test(NAME sdk_tool_source_layout COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/source_layout_test.ps1")
     axiom_add_test(NAME build_feature_options COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/build_feature_options_test.ps1")
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/build_feature_options_test.ps1")
     axiom_add_test(NAME cli_silent_and_version COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cli_output_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/cli_output_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
         -Aot "$<TARGET_FILE:axiom-aot>" -Dump "$<TARGET_FILE:axbin-dump>"
         -Debugger "$<TARGET_FILE:axiom-debug>" -Assembler "$<TARGET_FILE:axbin-as>"
@@ -571,37 +573,37 @@ if(AXIOM_PWSH)
         axiom_set_tests_properties(cli_silent_and_version PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
     endif()
     axiom_add_test(NAME compiler_standard_library_path COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/compiler_std_path_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/compiler_std_path_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -SourceDirectory "${CMAKE_CURRENT_SOURCE_DIR}")
     axiom_add_test(NAME type_alias_imports COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/type_alias_import_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/type_alias_import_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>")
     axiom_add_test(NAME stripped_symbols_and_debugger COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/nosymbol_debug_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/nosymbol_debug_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
         -Dump "$<TARGET_FILE:axbin-dump>" -Debugger "$<TARGET_FILE:axiom-debug>"
         -Aot "$<TARGET_FILE:axiom-aot>")
     axiom_add_test(NAME runtime_build_modes COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/runtime_build_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/runtime_build_test.ps1"
         -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
     axiom_add_test(NAME bytecode_assembler_library COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/assembler_library_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/assembler_library_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Assembler "$<TARGET_FILE:axbin-as>"
         -Runtime "$<TARGET_FILE:axiom>")
     axiom_add_test(NAME aot_output_stages COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/aot_stages_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/aot_stages_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Aot "$<TARGET_FILE:axiom-aot>"
         -Assembler "$<TARGET_FILE:axiom-as>" -Linker "$<TARGET_FILE:axiom-ld>"
         -NativeAssembler "${AXIOM_NATIVE_ASSEMBLER}")
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/std/ini.ax")
         axiom_add_test(NAME ini_standard_library COMMAND "${AXIOM_PWSH}" -NoProfile -File
-            "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/ini_library_test.ps1"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/ini_library_test.ps1"
             -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
             -LibrarySource "${CMAKE_CURRENT_SOURCE_DIR}/std/ini.ax")
         axiom_set_tests_properties(ini_standard_library PROPERTIES TIMEOUT 120)
     endif()
     axiom_add_test(NAME bytecode_assembler_cli COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/assembler_cli_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/assembler_cli_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Assembler "$<TARGET_FILE:axbin-as>"
         -Runtime "$<TARGET_FILE:axiom>" -Aot "$<TARGET_FILE:axiom-aot>"
         -NativeAssembler "${AXIOM_NATIVE_ASSEMBLER}" -NativeLinker "${AXIOM_NATIVE_LINKER}")
@@ -609,13 +611,13 @@ if(AXIOM_PWSH)
         axiom_set_tests_properties(bytecode_assembler_cli PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
     endif()
     axiom_add_test(NAME cpp_format_policy COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/cpp_format_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/cpp_format_test.ps1"
         -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
     axiom_add_test(NAME annotation_debugger_cli COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/annotation_cli_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/annotation_cli_test.ps1"
         -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>" -Debugger "$<TARGET_FILE:axiom-debug>")
     axiom_add_test(NAME pwsh_build_scripts COMMAND "${AXIOM_PWSH}" -NoProfile -File
-        "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/pwsh_build_test.ps1"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/pwsh_build_test.ps1"
         -Root "${CMAKE_CURRENT_SOURCE_DIR}/..")
 endif()
 

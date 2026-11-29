@@ -13,6 +13,9 @@
 两个插件共用 TextMate 高亮和 LSP 服务，识别 <code>.ax</code> 文件，<br>
 打开或保存时调用 <code>axiomc</code> 提供编译期语法、类型错误及警告。<br>
 检查不会运行用户程序，临时编译产物在检查结束后删除。</p>
+<p>SDK 测试输入位于 <code>src/tool/tests/</code>，IDE 的 AXI 语法回归也从此目录读取声明用例。<br>
+共享字节码汇编语法包含 <code>checked_unsigned</code>；运行语法回归前先执行<br>
+<code>node IDEP/prepare.js</code>，使两端的生成副本与共享规则一致。</p>
 <h3>一键构建插件</h3>
 <p><code>build.bat</code> 使用 Windows PowerShell 5.1，<code>build.ps1</code> 同时支持 PowerShell 7。<br>
 构建和包校验均显式按 UTF-8 读取 JSON/XML 清单，避免中文别名因系统 ANSI 编码而损坏。<br>

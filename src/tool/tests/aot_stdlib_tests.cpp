@@ -193,7 +193,7 @@ int main(int argc, char **argv) {
          std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directories(directory);
     try {
-        std::ifstream fixture(fs::path(AXIOM_TEST_SOURCE_DIR) / "tools/tests/aot_stdlib.ax");
+        std::ifstream fixture(fs::path(AXIOM_TEST_SOURCE_DIR) / "tool/tests/aot_stdlib.ax");
         const std::string source{std::istreambuf_iterator<char>(fixture), {}};
         fixture.close();
         const auto input = directory / "native.ax";

@@ -18,13 +18,13 @@ if ((Get-Content "$work/dump file.h" -Raw) -cne (Get-Content "$Build/dump_progra
     throw 'dump --file differs from -o output'
 }
 $dynamic = Join-Path $work 'dynamic.axbin'
-Run "$bin/axiomc.exe" @("$source/tools/tests/axi_native.ax",'-o',"$work/axi.axbin")
+Run "$bin/axiomc.exe" @("$source/tool/tests/axi_native.ax",'-o',"$work/axi.axbin")
 Run "$bin/axiom.exe" @('--vm',"$work/axi.axbin","$bin/dynamic_import_probe.dll") 42
 Run "$bin/axiom.exe" @("$work/axi.axbin","$bin/dynamic_import_probe.dll") 42
 Run "$bin/axiom-aot.exe" @("$work/axi.axbin",'--system-tools','--assembler',(Get-Command ml64.exe).Source,'--linker',(Get-Command link.exe).Source,'-o',"$work/axi.exe")
 Copy-Item -LiteralPath "$bin/AxiomStd.dll" -Destination $work -Force
 Run "$work/axi.exe" @("$bin/dynamic_import_probe.dll") 42
-Run "$bin/axiomc.exe" @("$source/tools/tests/dynamic_native.ax",'-o',$dynamic)
+Run "$bin/axiomc.exe" @("$source/tool/tests/dynamic_native.ax",'-o',$dynamic)
 foreach ($mode in @('--vm','')) {
     $arguments = @()
     if ($mode) { $arguments += $mode }
@@ -77,7 +77,7 @@ try {
     $answer = [Runtime.InteropServices.Marshal]::GetDelegateForFunctionPointer($address,[AxiomMakeLibraryCheck+Answer])
     if ($answer.Invoke() -ne 42) { throw 'Generated C++ library returned the wrong value' }
 } finally { [void][AxiomMakeLibraryCheck]::FreeLibrary($library) }
-Run "$bin/axiomc.exe" @("$source/tools/tests/dynamic_scalar.ax",'-o',"$work/scalar.axbin")
+Run "$bin/axiomc.exe" @("$source/tool/tests/dynamic_scalar.ax",'-o',"$work/scalar.axbin")
 Run "$bin/axiom.exe" @('--vm',"$work/scalar.axbin","$work/bundle.dll") 42
 Run "$bin/axiom-aot.exe" @("$work/scalar.axbin",'--system-tools','--assembler',(Get-Command ml64.exe).Source,'--linker',(Get-Command link.exe).Source,'-o',"$work/scalar.exe")
 Run "$work/scalar.exe" @("$work/bundle.dll") 42
@@ -98,11 +98,11 @@ $package = Join-Path $work 'package with spaces'
 foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/LICENSE','bin/include/AxiomStd.hpp','bin/std/pathlib.axbin','bin/std/pathlib.symbol')) {
     if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { throw "Installed file missing: $file" }
 }
-Run "$package/bin/axiomc.exe" @("$source/tools/tests/dump_program.ax",'-o',"$work/package-test.axbin")
+Run "$package/bin/axiomc.exe" @("$source/tool/tests/dump_program.ax",'-o',"$work/package-test.axbin")
 Run "$package/bin/axiom.exe" @('--vm',"$work/package-test.axbin",'one','two') 42
 Write-Host 'CMake-free C++ AOT, standard-library and installation regressions passed'
-& (Join-Path $source 'tools/tests/compiler_std_path_test.ps1') -Compiler "$bin/axiomc.exe" -SourceDirectory $source
-& (Join-Path $source 'tools/tests/cli_output_test.ps1') -Compiler "$bin/axiomc.exe" -Runtime "$bin/axiom.exe" `
+& (Join-Path $source 'tool/tests/compiler_std_path_test.ps1') -Compiler "$bin/axiomc.exe" -SourceDirectory $source
+& (Join-Path $source 'tool/tests/cli_output_test.ps1') -Compiler "$bin/axiomc.exe" -Runtime "$bin/axiom.exe" `
     -Aot "$bin/axiom-aot.exe" -Dump "$bin/axbin-dump.exe" -Debugger "$bin/axiom-debug.exe" `
     -Assembler "$bin/axbin-as.exe" -NativeAssembler "$bin/tools/axiom-as.exe" -Linker "$bin/tools/axiom-ld.exe"
 exit 0

@@ -139,7 +139,7 @@ int main(int argc, char **argv) {
             }
             require(rejected, "invalid host duration was accepted");
         }
-        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tools/tests/os_sleep.ax";
+        const auto fixture = fs::path(AXIOM_TEST_SOURCE_DIR) / "tool/tests/os_sleep.ax";
         const auto artifacts = axiom::compile_library_file(fixture);
         auto program =
             axiom::bytecode::decode(axiom::bytecode::encode(axiom::compile_file(fixture)));

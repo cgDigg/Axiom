@@ -39,7 +39,7 @@ run "$bin/aot_native_tests" "$(command -v as)" "$(command -v ld)" --executables
 for name in $(words AOT_TESTS); do run "$bin/$name" "$(command -v as)" "$(command -v ld)"; done
 run "$bin/pathlib_tests" "$bin/libAxiomStd.$suffix" "$bin/std/pathlib.axbin" "$(command -v as)" "$(command -v ld)"
 run bash "$script_dir/dynamic-cli-test.sh" "$bin"
-run bash "$source_dir/tools/tests/bash_build_test.sh" "$source_dir/.."
+run bash "$source_dir/tool/tests/bash_build_test.sh" "$source_dir/.."
 
 # Compile and execute the generated C++/assembly using the real C++ driver.
 mkdir -p cpp
@@ -75,13 +75,13 @@ run bash "$script_dir/install.sh" "$build_dir" "$work/package with spaces"
 for file in include/Axiom_Core.h include/axiom/runtime.h bin/LICENSE bin/include/AxiomStd.hpp bin/std/pathlib.axbin bin/std/pathlib.symbol; do
     [[ -f "$work/package with spaces/$file" ]] || { printf 'Missing installed file: %s\n' "$file" >&2; exit 1; }
 done
-run "$work/package with spaces/bin/axiomc" "$source_dir/tools/tests/dump_program.ax" -o "$work/package-test.axbin"
+run "$work/package with spaces/bin/axiomc" "$source_dir/tool/tests/dump_program.ax" -o "$work/package-test.axbin"
 if "$work/package with spaces/bin/axiom" --vm "$work/package-test.axbin" one two; then status=0; else status=$?; fi
 [[ "$status" == 42 ]] || { printf 'Installed runtime returned %s\n' "$status" >&2; exit 1; }
 printf 'GNU Make regression suite passed: %s commands plus native C++/package checks\n' "$count"
 if command -v pwsh >/dev/null 2>&1; then
-    run pwsh -NoProfile -File "$source_dir/tools/tests/compiler_std_path_test.ps1" -Compiler "$bin/axiomc" -SourceDirectory "$source_dir"
-    run pwsh -NoProfile -File "$source_dir/tools/tests/cli_output_test.ps1" \
+    run pwsh -NoProfile -File "$source_dir/tool/tests/compiler_std_path_test.ps1" -Compiler "$bin/axiomc" -SourceDirectory "$source_dir"
+    run pwsh -NoProfile -File "$source_dir/tool/tests/cli_output_test.ps1" \
         -Compiler "$bin/axiomc" -Runtime "$bin/axiom" -Aot "$bin/axiom-aot" -Dump "$bin/axbin-dump" \
         -Debugger "$bin/axiom-debug" -Assembler "$bin/axbin-as" \
         -NativeAssembler "$bin/tools/axiom-as" -Linker "$bin/tools/axiom-ld"

@@ -8,7 +8,7 @@
 
 int main() {
     const auto source =
-        std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tools" / "tests" / "full_features.ax";
+        std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tool" / "tests" / "full_features.ax";
     auto program = axiom::compile_file(source);
     assert(program.major == 1 && program.minor == 3);
     assert(program.functions.size() >= 15);
@@ -33,16 +33,16 @@ int main() {
     assert(std::get<std::int64_t>(result) == 42);
 
     const auto friend_source =
-        std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tools" / "tests" / "friend_access.ax";
+        std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tool" / "tests" / "friend_access.ax";
     auto friend_program = axiom::compile_file(friend_source);
     auto friend_result =
         axiom::VirtualMachine(std::move(friend_program), friend_source.parent_path()).call("main");
     assert(std::get<std::int64_t>(friend_result) == 42);
 
-    const auto friend_library_source = std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tools" /
+    const auto friend_library_source = std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tool" /
                                        "tests" / "friend_binary_library.ax";
     const auto friend_app_source =
-        std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tools" / "tests" / "friend_binary_app.ax";
+        std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tool" / "tests" / "friend_binary_app.ax";
     const auto friend_directory =
         std::filesystem::temp_directory_path() / "axiom_friend_binary_test";
     const auto friend_binary = friend_directory / "friend_binary_library.axbin";
