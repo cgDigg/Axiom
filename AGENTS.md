@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 1.26.0：新增 axiomc --lto，按入口、调用与函数指针引用追踪普通 AXBIN 库，合并并裁剪不可达实现，重定位常量、类型、静态槽、跳转和调试信息。库模式保留 public 与外部二进制依赖边界，维持共享状态语义；动态导入保持延迟加载。新增语义、ABI、CLI、VM/JIT/AOT 回归及独立教程，同步版本与文档。
+
 - SDK 命令行源码及测试由 src/tools/ 迁移至 src/tool/、src/tool/tests/，更新 CMake/Make、测试输入、格式检查、IDE 语法用例和文档路径，并修正 Git 忽略规则；保留根 tools/ 构建脚本和 bin/tools/ 安装布局，诊断来源更新同时保持既有 DX 编号。新增源码布局与编号稳定回归，同步 RST/HTML/FTS。
 
 - --notest 同时跳过测试程序和辅助库的默认编译及执行，修复标准库依赖与 Make 首次 all 构建的间接拉入。新增 --lto 显式启用 SDK 链接时优化，覆盖 CMake IPO 检查、GNU -flto、MSVC /GL 与 /LTCG、Release 引导和缓存切换；补充真实无测试 Release 构建、参数传递及双 Make 图/编译回归，同步构建教程和 HTML/FTS。

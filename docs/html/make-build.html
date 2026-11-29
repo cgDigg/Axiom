@@ -101,8 +101,9 @@ GNU Make 使用编译和链接参数 <code class="docutils literal notranslate">
 关闭增量链接。直接使用 Make 时传入 <code class="docutils literal notranslate"><span class="pre">WITH_LTO=1</span></code>，与 <code class="docutils literal notranslate"><span class="pre">NOTEST=1</span></code> 独立设置。
 LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设置会触发相应重编译；
 不带参数的后续总构建会明确恢复为关闭状态。</p>
-<p>LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，
-也不替代 <code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span></code>。它可能增加编译和链接耗时，性能收益需按实际程序测量。</p>
+<p>这里的 <code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">--lto</span></code> 用于 SDK 的 C/C++ 二进制构建。
+Axiom 程序另用 <code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">--lto</span></code> 合并普通库并裁剪未引用的函数，见 <a class="reference internal" href="language-lto.html"><span class="doc">Axiom 库合并与 LTO</span></a>。
+两者也不替代 <code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span></code>，性能收益需按实际程序测量。</p>
 </section>
 <section id="id4">
 <h2>工具与测试源码目录<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
@@ -295,6 +296,7 @@ tools-refuse 等可选独立旧项目保留原构建方式。已有旧缓存不�
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>

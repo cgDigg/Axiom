@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Axiom 库合并与 LTO &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="字节码汇编与内联 asm" href="bytecode-assembly.html" />
+    <link rel="prev" title="字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="axiom-lto">
+<h1>Axiom 库合并与 LTO<a class="headerlink" href="#axiom-lto" title="Link to this heading">¶</a></h1>
+<section id="id1">
+<h2>学习目标<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p>使用 <code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">--lto</span></code> 合并普通字节码库，删除未引用的函数实现，
+并了解可执行程序、库和动态导入的不同保留规则。该功能从 SDK 1.26.0 开始提供。</p>
+</section>
+<section id="id2">
+<h2>编译程序<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>在程序目录创建 <code class="docutils literal notranslate"><span class="pre">provider.ax</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>export;
+func add:public int(x:int){return x+2;}
+func unused:public int(){return 100;}
+func hidden:private int(){return 200;}
+</pre></div>
+</div>
+<p>再创建 <code class="docutils literal notranslate"><span class="pre">main.ax</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import provider;
+func main:int(){return lib_provider$add(40);}
+</pre></div>
+</div>
+<p>执行以下命令：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc provider.ax --library
+axiomc --lto main.ax /asm -o main.axbin
+axbin-dump main.axbin
+axiom --vm main.axbin
+</pre></div>
+</div>
+<p>程序返回退出码 42。dump 中保留 main 和 add 的实现，删除 unused、hidden，
+不再依赖 provider.axbin。编译时仍然需要 provider 的符号表和字节码；
+编译完成后可以移走 provider.axbin 再运行主程序。保留源码后可重新生成库。
+<code class="docutils literal notranslate"><span class="pre">/asm</span></code> 输出优化后的字节码文本，函数和跳转编号可能与未优化版本不同。</p>
+</section>
+<section id="id3">
+<h2>哪些内容会保留<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>可执行程序以入口函数为根，递归保留直接调用、槽调用以及函数指针引用的目标。
+被保留函数引用的其他普通 AXBIN 库也会按需合并。没有从入口到达的函数，
+即使是原库的 public 函数，也可以从最终可执行程序中删除。
+只有保存进 <code class="docutils literal notranslate"><span class="pre">fhandle</span></code> 的函数也会保留；分析不猜测函数名字符串的用途。</p>
+<p>同时重新编号函数、常量、静态槽、跳转和类型字符串引用，删除未使用的常量。
+不同库的静态槽保持隔离，同一个库只合并一次。类布局和成员编号保持原样，
+不会通过删除字段改变对象 ABI。异常处理、GC 标记、注解和可用的 AXDB 源位置
+随保留的代码迁移。缺失或过期的可选调试文件不影响代码链接。</p>
+<p>这是基于函数可达性的裁剪，不承诺跨函数内联、跨函数常量传播或消除函数内部的所有死代码。
+已有编译优化仍然先执行。语法、类型和权限错误在裁剪前检查，
+不能用 <code class="docutils literal notranslate"><span class="pre">--lto</span></code> 隐藏未使用函数中的源码错误。</p>
+</section>
+<section id="public">
+<h2>库模式与 public<a class="headerlink" href="#public" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc --lto --library provider.ax
+</pre></div>
+</div>
+<p>库模式把 public 接口作为根：上述例子保留 add 和 unused，删除未引用的 hidden，
+输出的公开符号表保持不变。public 类方法及其依赖也会保留；
+友元可以访问的成员按原有导出规则保留。泛型按照已经实例化的具体函数分析。</p>
+<p>库仍可能被尚未编译的程序使用。因此，库模式保留普通二进制依赖边界及其外部接口声明，
+不会把外部库私有复制进当前库。这避免两个库分别复制同一依赖后产生两份静态状态。
+通过源码或 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span></code> 已经合并进当前模块的代码，仍按 public 根规则裁剪。
+最终编译可执行程序时再使用 <code class="docutils literal notranslate"><span class="pre">--lto</span></code>，即可跨普通二进制库合并和裁剪。</p>
+</section>
+<section id="id4">
+<h2>动态导入与原生库<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">dimport</span></code>、运行时 <code class="docutils literal notranslate"><span class="pre">import()</span></code> 及其显式接口不参与静态合并，
+包括由 <code class="docutils literal notranslate"><span class="pre">.axi</span></code> 声明产生的延迟依赖。它们的加载和签名检查继续在运行时执行。
+普通 DLL、so、dylib 的机器码也不会被读回字节码；被引用的原生接口继续保留外部调用。</p>
+<p>原生库的裸文件名继续保留，方便整体移动 SDK。不同来源需要同名原生库时，
+编译器会报告依赖名称冲突，避免静默加载错误的库。
+从被合并库导入的显式相对路径及动态依赖路径按原库目录定位，可能记录为绝对路径；
+部署时应检查这些资源路径，或通过运行时 <code class="docutils literal notranslate"><span class="pre">import(path,alias)</span></code> 指定实际部署位置。</p>
+</section>
+<section id="id5">
+<h2>组合使用与限制<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc --lto main.ax helper.ax -o combined.axbin
+axiomc --lto --nosymbol main.ax -o anonymous.axbin
+axiom-aot main.axbin -O -o main.exe
+</pre></div>
+</div>
+<p>多源码模式沿用 <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span></code> 规则。<code class="docutils literal notranslate"><span class="pre">--nosymbol</span></code> 在链接分析之后执行，
+因此本次输出可以隐藏名称；输入的预编译库必须保留链接需要的函数符号。
+保留调试文件时，调试器仍可还原对应名称和源位置。</p>
+<p>输出沿用现有 AXBIN 格式，可交给 VM、混合 JIT 和 AOT。
+严格 JIT 的指令与签名支持范围不因此扩大；不支持的调用仍按该模式的原有规则报错。
+若以宿主 API 按名字调用主程序的非入口函数，应使用库模式保留公开入口，
+或关闭 LTO；可执行模式无法从宿主的字符串推断需要哪些额外入口。</p>
+<p><code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">--lto</span></code> 优化 SDK 的 C/C++ 构建，<code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">--lto</span></code> 裁剪 Axiom 模块，
+<code class="docutils literal notranslate"><span class="pre">axiom-aot</span> <span class="pre">-O</span></code> 控制原生代码生成检查，三者各自独立。
+体积和速度收益取决于程序：少量函数的程序可能没有明显变化，
+构建时还需承担跨库读取和分析的成本。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Axiom 库合并与 LTO</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">学习目标</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">编译程序</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">哪些内容会保留</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#public">库模式与 public</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">动态导入与原生库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">组合使用与限制</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-toolchain-20261124.html">工具链吞吐量测试（2026-11-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="bytecode-and-aot.html" title="previous chapter">字节码、反汇编与 AOT</a></li>
+      <li>Next: <a href="bytecode-assembly.html" title="next chapter">字节码汇编与内联 asm</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/language-lto.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

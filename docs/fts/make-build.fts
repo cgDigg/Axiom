@@ -90,8 +90,9 @@ GNU Make 使用编译和链接参数 ` -flto `；NMake/MSVC 使用 ` /GL `、` /
 LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设置会触发相应重编译；
 不带参数的后续总构建会明确恢复为关闭状态。
 
-LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，
-也不替代 ` axiom-aot -O `。它可能增加编译和链接耗时，性能收益需按实际程序测量。
+这里的 ` build --lto ` 用于 SDK 的 C/C++ 二进制构建。
+Axiom 程序另用 ` axiomc --lto ` 合并普通库并裁剪未引用的函数，见 [ language-lto & language-lto.html ]。
+两者也不替代 ` axiom-aot -O `，性能收益需按实际程序测量。
 
 工具与测试源码目录
 +++++++++

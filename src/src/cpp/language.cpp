@@ -1,5 +1,6 @@
 #include "axiom/language.hpp"
 #include "axiom/library_paths.hpp"
+#include "axiom/lto.hpp"
 #include "axiom/assembler.hpp"
 #include "axiom/dynamic_import.hpp"
 #include <algorithm>
@@ -10948,17 +10949,33 @@ std::string symbol_text(ModuleAst &module) {
 bytecode::Program compile_file(const std::filesystem::path &source,
                                const std::vector<std::filesystem::path> &library_paths,
                                std::vector<SourceWarning> *warnings, ImportPriority priority) {
+    return compile_file(source, library_paths, warnings, priority, false);
+}
+
+bytecode::Program compile_file(const std::filesystem::path &source,
+                               const std::vector<std::filesystem::path> &library_paths,
+                               std::vector<SourceWarning> *warnings, ImportPriority priority, bool lto) {
     auto loaded = load_linked_module(source, library_paths, priority);
     TypeChecker{}.check(loaded.module, true);
     if (warnings)
         *warnings = loaded.module.warnings;
     Optimizer{}.optimize(loaded.module);
-    return Compiler{}.compile(loaded.module, true);
+    auto program = Compiler{}.compile(loaded.module, true);
+    if (lto)
+        program = link_time_optimize(std::move(program), std::filesystem::absolute(source).parent_path(),
+                                     {false, {}, library_paths});
+    return program;
 }
 
 LibraryArtifacts compile_library_file(const std::filesystem::path &source,
                                       const std::vector<std::filesystem::path> &library_paths,
                                       std::vector<SourceWarning> *warnings, ImportPriority priority) {
+    return compile_library_file(source, library_paths, warnings, priority, false);
+}
+
+LibraryArtifacts compile_library_file(const std::filesystem::path &source,
+                                      const std::vector<std::filesystem::path> &library_paths,
+                                      std::vector<SourceWarning> *warnings, ImportPriority priority, bool lto) {
     auto loaded = load_linked_module(source, library_paths, priority);
     if (!loaded.root_exported)
         throw SourceError("library source must begin with export");
@@ -10966,7 +10983,22 @@ LibraryArtifacts compile_library_file(const std::filesystem::path &source,
     if (warnings)
         *warnings = loaded.module.warnings;
     Optimizer{}.optimize(loaded.module);
-    return {Compiler{}.compile(loaded.module, false), std::move(loaded.root_symbols)};
+    auto program = Compiler{}.compile(loaded.module, false);
+    if (lto) {
+        std::vector<std::string> public_symbols;
+        for (const auto &function : loaded.module.functions)
+            if (function.visibility == Visibility::public_access && !function.generic_template)
+                public_symbols.push_back(ast_function_symbol(function));
+        for (const auto &space : loaded.module.spaces)
+            if (space.visibility == Visibility::public_access)
+                for (const auto &method : space.methods)
+                    if (!method.generic_template &&
+                        (method.visibility != Visibility::private_access || !space.friends.empty()))
+                        public_symbols.push_back(ast_function_symbol(method));
+        program = link_time_optimize(std::move(program), std::filesystem::absolute(source).parent_path(),
+                                     {true, std::move(public_symbols), library_paths});
+    }
+    return {std::move(program), std::move(loaded.root_symbols)};
 }
 
 ModuleAst load_aot_module_file(const std::filesystem::path &source,

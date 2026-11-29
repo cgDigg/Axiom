@@ -61,8 +61,9 @@ GNU Make 使用编译和链接参数 <code>-flto</code>；NMake<em>MSVC 使用 `
 关闭增量链接。直接使用 Make 时传入 <code>WITH_LTO=1</code>，与 <code>NOTEST=1</code> 独立设置。<br>
 LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设置会触发相应重编译；<br>
 不带参数的后续总构建会明确恢复为关闭状态。</p>
-<p>LTO 用于构建 SDK 的 C/C++ 二进制，不是 Axiom 源码编译器的优化开关，<br>
-也不替代 <code>axiom-aot -O</code>。它可能增加编译和链接耗时，性能收益需按实际程序测量。</p>
+<p>这里的 <code>build --lto</code> 用于 SDK 的 C/C++ 二进制构建。<br>
+Axiom 程序另用 <code>axiomc --lto</code> 合并普通库并裁剪未引用的函数，见 <a href="language-lto.html">language-lto</a>。<br>
+两者也不替代 <code>axiom-aot -O</code>，性能收益需按实际程序测量。</p>
 <h3>工具与测试源码目录</h3>
 <p>SDK 工具的 C++ 源码位于 <code>src/tool/</code>，测试程序、脚本和语言实验输入位于<br>
 <code>src/tool/tests/</code>。CMake、GNU Make、NMake、源码格式检查和诊断文档生成器<br>

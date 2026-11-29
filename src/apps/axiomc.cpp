@@ -47,7 +47,7 @@ int main(int argc, char **argv) {
     if (argc < 2) {
         std::cerr
             << "usage: axiomc <input.ax> [more.ax ...] [--library] [/asm|--asm] [-o output|output.ax|output.axbin] [-I directory|--library-path directory]\n"
-               "       [--source-first|--header-first|--cheader-first|--symbol-first] [--nosymbol] [--silent] [--version]\n";
+               "       [--source-first|--header-first|--cheader-first|--symbol-first] [--nosymbol] [--lto] [--silent] [--version]\n";
         return 2;
     }
     std::filesystem::path diagnostic_input;
@@ -59,6 +59,7 @@ int main(int argc, char **argv) {
         bool emit_assembly{};
         bool no_symbol{};
         bool silent{};
+        bool lto{};
         using Priority = axiom::ImportPriority;
         auto priority = Priority::default_order;
         const auto set_priority = [&](Priority selected) {
@@ -79,6 +80,8 @@ int main(int argc, char **argv) {
                 silent = true;
             else if (argument == "--library")
                 library_mode = true;
+            else if (argument == "--lto")
+                lto = true;
             else if (argument == "--nosymbol")
                 no_symbol = true;
             else if (argument == "--source-first")
@@ -163,7 +166,8 @@ int main(int argc, char **argv) {
         };
         std::vector<axiom::SourceWarning> warnings;
         if (library_mode) {
-            auto artifacts = axiom::compile_library_file(source, libraries, &warnings, priority);
+            auto artifacts =
+                axiom::compile_library_file(source, libraries, &warnings, priority, lto);
             axiom::bytecode::write_file(artifacts.program, output);
             axiom::write_debug_file(artifacts.program, output);
             write_assembly(artifacts.program);
@@ -177,7 +181,7 @@ int main(int argc, char **argv) {
                 throw axiom::SourceError("cannot finish symbol file: " + symbol_path.string());
             status << "generated " << output.string() << " and " << symbol_path.string() << '\n';
         } else {
-            auto program = axiom::compile_file(source, libraries, &warnings, priority);
+            auto program = axiom::compile_file(source, libraries, &warnings, priority, lto);
             auto debug_records = program.debug_records;
             if (no_symbol) {
                 for (std::uint32_t index = 0; index < program.functions.size(); ++index) {

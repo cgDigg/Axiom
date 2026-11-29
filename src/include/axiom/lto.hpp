@@ -1,0 +1,17 @@
+#pragma once
+#include "bytecode.hpp"
+
+namespace axiom {
+struct LtoOptions {
+    bool library_mode{};
+    std::vector<std::string> public_symbols;
+    std::vector<std::filesystem::path> library_paths;
+};
+
+// Merge ordinary AXBIN dependencies and retain the reachable function graph.
+// Library mode preserves external boundaries and its exported/public functions.
+// Dynamic declarations remain external. No new bytecode instruction is required.
+[[nodiscard]] bytecode::Program link_time_optimize(bytecode::Program program,
+                                                   const std::filesystem::path &directory,
+                                                   const LtoOptions &options = {});
+} // namespace axiom

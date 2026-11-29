@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.25.0 LANGUAGES C CXX)
+project(axiom_native VERSION 1.26.0 LANGUAGES C CXX)
 option(AXIOM_WITH_LTO "Enable link-time optimization" OFF)
 if(AXIOM_WITH_LTO)
     include(CheckIPOSupported)
@@ -37,7 +37,7 @@ endif()
 string(TOUPPER "${AXIOM_AOT_ASSEMBLY_SYNTAX}" AXIOM_AOT_ASSEMBLY_SYNTAX)
 set_property(CACHE AXIOM_AOT_ASSEMBLY_SYNTAX PROPERTY STRINGS MASM GAS)
 
-add_library(axiom_bytecode STATIC src/cpp/bytecode.cpp src/cpp/bytecode_optimize.cpp src/cpp/language.cpp src/cpp/aot.cpp src/cpp/aot_native.cpp src/cpp/aot_link.cpp)
+add_library(axiom_bytecode STATIC src/cpp/bytecode.cpp src/cpp/bytecode_optimize.cpp src/cpp/language.cpp src/cpp/aot.cpp src/cpp/aot_native.cpp src/cpp/aot_link.cpp src/cpp/lto.cpp)
 set_target_properties(axiom_bytecode PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(axiom_bytecode PUBLIC include)
 target_link_libraries(axiom_bytecode PRIVATE Threads::Threads)
@@ -78,6 +78,9 @@ add_executable(pass_tests tool/tests/pass_tests.cpp)
 target_link_libraries(pass_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME pass_statement COMMAND pass_tests)
 add_executable(type_alias_tests tool/tests/type_alias_tests.cpp)
+add_executable(lto_tests tool/tests/lto_tests.cpp)
+target_link_libraries(lto_tests PRIVATE axiom_bytecode)
+axiom_add_test(NAME language_link_time_optimization COMMAND lto_tests)
 target_link_libraries(type_alias_tests PRIVATE axiom_bytecode)
 axiom_add_test(NAME equivalent_type_aliases COMMAND type_alias_tests)
 add_executable(slice_model_tests tool/tests/slice_model_tests.cpp)
@@ -558,6 +561,15 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CleanupLegacyStdlib.cmake")
 
 find_program(AXIOM_PWSH NAMES pwsh)
 if(AXIOM_PWSH)
+    axiom_add_test(NAME language_lto_cli COMMAND "${AXIOM_PWSH}" -NoProfile -File
+        "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/lto_cli_test.ps1"
+        -Compiler "$<TARGET_FILE:axiomc>" -Runtime "$<TARGET_FILE:axiom>"
+        -Dump "$<TARGET_FILE:axbin-dump>" -Aot "$<TARGET_FILE:axiom-aot>"
+        -Debugger "$<TARGET_FILE:axiom-debug>" -Assembler "${AXIOM_NATIVE_ASSEMBLER}"
+        -Linker "${AXIOM_NATIVE_LINKER}" -StdDirectory "${CMAKE_CURRENT_BINARY_DIR}/std")
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        axiom_set_tests_properties(language_lto_cli PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     axiom_add_test(NAME sdk_tool_source_layout COMMAND "${AXIOM_PWSH}" -NoProfile -File
         "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/source_layout_test.ps1")
     axiom_add_test(NAME build_feature_options COMMAND "${AXIOM_PWSH}" -NoProfile -File

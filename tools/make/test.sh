@@ -85,4 +85,7 @@ if command -v pwsh >/dev/null 2>&1; then
         -Compiler "$bin/axiomc" -Runtime "$bin/axiom" -Aot "$bin/axiom-aot" -Dump "$bin/axbin-dump" \
         -Debugger "$bin/axiom-debug" -Assembler "$bin/axbin-as" \
         -NativeAssembler "$bin/tools/axiom-as" -Linker "$bin/tools/axiom-ld"
+    run pwsh -NoProfile -File "$source_dir/tool/tests/lto_cli_test.ps1" \
+        -Compiler "$bin/axiomc" -Runtime "$bin/axiom" -Aot "$bin/axiom-aot" -Dump "$bin/axbin-dump" \
+        -Debugger "$bin/axiom-debug" -Assembler "$(command -v as)" -Linker "$(command -v ld)" -StdDirectory "$bin/std"
 fi

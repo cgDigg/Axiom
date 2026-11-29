@@ -22,6 +22,7 @@ handles.fts
 index.fts
 ini-library.fts
 inline-and-const.fts
+language-lto.fts
 libraries.fts
 license.fts
 lists.fts

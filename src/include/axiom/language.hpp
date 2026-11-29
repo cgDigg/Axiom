@@ -137,6 +137,7 @@ struct Type {
     [[nodiscard]] bool is_unsigned_numeric() const noexcept {
         return *this == unsigned_integer || *this == unsigned_floating;
     }
+
     [[nodiscard]] static Type custom(std::string name);
     [[nodiscard]] static Type array(Type element,
                                     std::optional<std::uint32_t> length = std::nullopt);
@@ -597,13 +598,14 @@ class VirtualMachine {
             region;
         std::function<void(std::uint32_t, std::uint32_t, bool)> branch;
         std::function<void(const bytecode::Program &, std::uint32_t, bool)> debug_frame;
-        std::function<std::optional<bytecode::Instruction>(
-                           const bytecode::Program &, std::uint32_t, std::uint32_t,
-                           std::vector<Value> &, std::vector<Value> &)> instruction;
+        std::function<std::optional<bytecode::Instruction>(const bytecode::Program &, std::uint32_t,
+                                                           std::uint32_t, std::vector<Value> &,
+                                                           std::vector<Value> &)>
+            instruction;
         std::function<void(const std::exception &)> fault;
-        std::function<void(const bytecode::Instruction &, std::uint32_t,
-                           const std::vector<Value> &, const std::vector<Value> &,
-                           const Value *, const std::exception *)> instruction_result;
+        std::function<void(const bytecode::Instruction &, std::uint32_t, const std::vector<Value> &,
+                           const std::vector<Value> &, const Value *, const std::exception *)>
+            instruction_result;
     };
 
     void set_execution_hooks(ExecutionHooks hooks) {
@@ -616,7 +618,7 @@ class VirtualMachine {
     std::vector<HeapNode> heap_nodes_;
     std::size_t allocations_since_collection_{};
     void collect_cycles();
-    template<class T> std::shared_ptr<T> allocate_value();
+    template <class T> std::shared_ptr<T> allocate_value();
     std::vector<Value> statics_;
     std::vector<void *> c_libraries_;
     struct DynamicImports;
@@ -640,13 +642,24 @@ class VirtualMachine {
 [[nodiscard]] std::string format_source_diagnostic(std::string_view source,
                                                    const SourceError &error,
                                                    std::string_view path = {});
-enum class ImportPriority { default_order, source, header, c_header, symbol };
+enum class ImportPriority {
+    default_order,
+    source,
+    header,
+    c_header,
+    symbol
+};
 
 [[nodiscard]] bytecode::Program
 compile_file(const std::filesystem::path &source,
              const std::vector<std::filesystem::path> &library_paths = {},
              std::vector<SourceWarning> *warnings = nullptr,
              ImportPriority priority = ImportPriority::default_order);
+
+[[nodiscard]] bytecode::Program
+compile_file(const std::filesystem::path &source,
+             const std::vector<std::filesystem::path> &library_paths,
+             std::vector<SourceWarning> *warnings, ImportPriority priority, bool lto);
 
 struct LibraryArtifacts {
     bytecode::Program program;
@@ -658,6 +671,10 @@ compile_library_file(const std::filesystem::path &source,
                      const std::vector<std::filesystem::path> &library_paths = {},
                      std::vector<SourceWarning> *warnings = nullptr,
                      ImportPriority priority = ImportPriority::default_order);
+[[nodiscard]] LibraryArtifacts
+compile_library_file(const std::filesystem::path &source,
+                     const std::vector<std::filesystem::path> &library_paths,
+                     std::vector<SourceWarning> *warnings, ImportPriority priority, bool lto);
 [[nodiscard]] std::string format_source_warning(std::string_view source,
                                                 const SourceWarning &warning,
                                                 std::string_view path = {});

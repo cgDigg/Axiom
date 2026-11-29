@@ -105,4 +105,7 @@ Write-Host 'CMake-free C++ AOT, standard-library and installation regressions pa
 & (Join-Path $source 'tool/tests/cli_output_test.ps1') -Compiler "$bin/axiomc.exe" -Runtime "$bin/axiom.exe" `
     -Aot "$bin/axiom-aot.exe" -Dump "$bin/axbin-dump.exe" -Debugger "$bin/axiom-debug.exe" `
     -Assembler "$bin/axbin-as.exe" -NativeAssembler "$bin/tools/axiom-as.exe" -Linker "$bin/tools/axiom-ld.exe"
+& (Join-Path $source 'tool/tests/lto_cli_test.ps1') -Compiler "$bin/axiomc.exe" -Runtime "$bin/axiom.exe" `
+    -Aot "$bin/axiom-aot.exe" -Dump "$bin/axbin-dump.exe" -Debugger "$bin/axiom-debug.exe" `
+    -Assembler (Get-Command ml64.exe).Source -Linker (Get-Command link.exe).Source -StdDirectory "$bin/std"
 exit 0
