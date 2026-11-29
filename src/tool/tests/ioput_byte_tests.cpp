@@ -98,16 +98,16 @@ int main(int argc, char **argv) {
         check(R"(
 import std;
 func main:int() {
-    value a:byte = ioput::int_byte(42);
-    return ioput::byte_int(a);
+    value a:byte = oiput::int_byte(42);
+    return oiput::byte_int(a);
 }
 )");
         check(R"(
 import std;
 func main:int() {
-    value a:byte = ioput::int_byte(0);
-    value b:byte = ioput::int_byte(255);
-    if ioput::byte_int(a) == 0 and ioput::byte_int(b) == 255; {
+    value a:byte = oiput::int_byte(0);
+    value b:byte = oiput::int_byte(255);
+    if oiput::byte_int(a) == 0 and oiput::byte_int(b) == 255; {
         return 42;
     }
     return 0;
@@ -123,18 +123,18 @@ func main:int() {
         check(R"(
 import std;
 func main:int() {
-    value from:fhandle<byte,int> = ::ioput::int_byte;
-    value to:fhandle<int,byte> = ::ioput::byte_int;
+    value from:fhandle<byte,int> = ::oiput::int_byte;
+    value to:fhandle<int,byte> = ::oiput::byte_int;
     value a:byte = from.call(42);
     return to.call(a);
 }
 )");
-        reject("import std; func main:int() { return ioput::byte_int(true); }", "no matching");
-        reject("import std; func main:int() { value a:byte = ioput::int_byte(true); return 0; }",
+        reject("import std; func main:int() { return oiput::byte_int(true); }", "no matching");
+        reject("import std; func main:int() { value a:byte = oiput::int_byte(true); return 0; }",
                "no matching");
         for (auto value : {-1, 256}) {
-            auto source = "import std; func main:int() { value a:byte = ioput::int_byte(" +
-                          std::to_string(value) + "); return ioput::byte_int(a); }";
+            auto source = "import std; func main:int() { value a:byte = oiput::int_byte(" +
+                          std::to_string(value) + "); return oiput::byte_int(a); }";
             auto program = axiom::compile_source(source);
             bool failed{};
             try {

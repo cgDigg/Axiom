@@ -16,7 +16,7 @@
        value name:str = "Axiom";
        value answer:int = 40;
        value text:str = $"Hello {name}, answer={answer + 2}";
-       ioput::printf($"{text}\n"S);
+       oiput::printf($"{text}\n"S);
        return 0;
    }
 

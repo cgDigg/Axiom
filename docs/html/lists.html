@@ -15,7 +15,7 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="container 动态值容器" href="containers.html" />
-    <link rel="prev" title="操作符重载" href="operator-overloading.html" />
+    <link rel="prev" title="显式转换与赋值重载" href="casts-and-assignment.html" />
 
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
 
@@ -65,15 +65,46 @@ numbers.new(20);  // 长度为 2
 </div>
 </section>
 <section id="id3">
-<h2>删除元素<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<h2>追加另一个列表<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>从 SDK 1.27.0 起，<code class="docutils literal notranslate"><span class="pre">new(other)</span></code> 也接受相同类型的 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code>，
+按顺序追加其中所有元素，并返回新长度。接收者和参数各求值一次；
+追加前固定源列表长度，因此 <code class="docutils literal notranslate"><span class="pre">numbers.new(numbers)</span></code> 只把原内容复制一次。
+空列表不改变接收者。元素按原值复制，类对象继续共享引用，不做深复制。
+不同元素类型的列表在编译期报错。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value a:List&lt;int&gt; = List&lt;int&gt;();
+value b:List&lt;int&gt; = List&lt;int&gt;();
+a.new(10);
+b.new(20);
+a.new(b);  // a 为 [10,20]，b 不变
+a.new(a);  // a 为 [10,20,10,20]
+</pre></div>
+</div>
+</section>
+<section id="id4">
+<h2>比较列表<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">==</span></code> 按长度和顺序比较相同类型的列表，逐项使用元素类型的 <code class="docutils literal notranslate"><span class="pre">==</span></code>，
+遇到首个不匹配即返回 false。两个空列表相等，<code class="docutils literal notranslate"><span class="pre">!=</span></code> 返回相反结果。
+string 元素按文本比较；自定义类元素可以注册 <code class="docutils literal notranslate"><span class="pre">==</span></code>。
+比较接收者和参数各求值一次，不要求两个列表是同一对象。
+不同元素类型的两个列表沿用不同类型的比较规则，<code class="docutils literal notranslate"><span class="pre">==</span></code> 为 false，<code class="docutils literal notranslate"><span class="pre">!=</span></code> 为 true。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value a:List&lt;int&gt; = List&lt;int&gt;();
+value b:List&lt;int&gt; = List&lt;int&gt;();
+a.new(42);
+b.new(42);
+value same:bool = a == b;  // true
+</pre></div>
+</div>
+</section>
+<section id="id5">
+<h2>删除元素<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">delete(index)</span></code> 删除指定下标的元素，后面的元素向前移动，并返回删除后的长度：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>numbers.delete(0);
 </pre></div>
 </div>
 <p>下标必须是非负 <code class="docutils literal notranslate"><span class="pre">int</span></code> 且小于当前长度，否则运行时报告越界错误。</p>
 </section>
-<section id="id4">
-<h2>下标访问与修改<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<section id="id6">
+<h2>下标访问与修改<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p>列表使用与数组相同的 <code class="docutils literal notranslate"><span class="pre">[]</span></code> 和 <code class="docutils literal notranslate"><span class="pre">size()</span></code>：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value first:int = numbers[0];
 numbers[0] = 42;
@@ -84,8 +115,8 @@ value length:int = numbers.size();
 <code class="docutils literal notranslate"><span class="pre">new</span></code> 或 <code class="docutils literal notranslate"><span class="pre">delete</span></code>。使用 <code class="docutils literal notranslate"><span class="pre">const</span></code> 声明的列表不能追加、删除或通过整体赋值
 替换。</p>
 </section>
-<section id="id5">
-<h2>存储对象<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<section id="id7">
+<h2>存储对象<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
 <p>列表可以直接保存类实例及枚举值：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import cpp;
 
@@ -154,12 +185,15 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">创建列表</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">添加元素</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">删除元素</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">下标访问与修改</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id5">存储对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">追加另一个列表</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">比较列表</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">删除元素</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">下标访问与修改</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">存储对象</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
@@ -185,6 +219,7 @@ func main:int() {
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
@@ -215,7 +250,7 @@ func main:int() {
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="operator-overloading.html" title="previous chapter">操作符重载</a></li>
+      <li>Previous: <a href="casts-and-assignment.html" title="previous chapter">显式转换与赋值重载</a></li>
       <li>Next: <a href="containers.html" title="next chapter">container 动态值容器</a></li>
   </ul></li>
 </ul>

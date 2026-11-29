@@ -227,9 +227,9 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code>and</
 <code>not value</code>，已经编译好的旧字节码不会改变行为。</p>
 <pre><code>import std;
 func main:int() {
-    value input:byte = ioput::int_byte(213);
+    value input:byte = oiput::int_byte(213);
     value result:byte = !input;
-    return ioput::byte_int(result);
+    return oiput::byte_int(result);
 }</code></pre>
 <p><code>!</code> 属于位运算组。算术强于它，比较与逻辑弱于它，函数和括号保持原有边界。<br>
 <code>!a + b</code> 按 <code>!(a + b)</code> 计算；<code>!a &amp; b</code> 按 <code>(!a) &amp; b</code> 计算；<br>

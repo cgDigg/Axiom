@@ -115,11 +115,11 @@ func invert:byte(n:byte) {
     return result;
 }
 func main:int() {
-    value a:byte=ioput::int_byte(213);
-    value zero:byte=ioput::int_byte(0);
-    value high:byte=ioput::int_byte(255);
-    if ioput::byte_int(!zero)==255 and ioput::byte_int(!high)==0; {
-        return ioput::byte_int(invert(a));
+    value a:byte=oiput::int_byte(213);
+    value zero:byte=oiput::int_byte(0);
+    value high:byte=oiput::int_byte(255);
+    if oiput::byte_int(!zero)==255 and oiput::byte_int(!high)==0; {
+        return oiput::byte_int(invert(a));
     }
     return 0;
 }
@@ -129,7 +129,7 @@ import std;
 func main:int() {
     value n:byte=213;
     value result:byte=!n;
-    return ioput::byte_int(result);
+    return oiput::byte_int(result);
 }
 )");
         check(R"(
@@ -151,7 +151,7 @@ func invert:const byte(n:byte) { return !n; }
 func main:int() {
     value input:byte=213;
     value result:byte=invert(input);
-    return ioput::byte_int(result);
+    return oiput::byte_int(result);
 }
 )");
         check(R"(

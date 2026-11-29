@@ -157,7 +157,7 @@ int main(int argc, char **argv) {
             "import cpp;func main:int(){value a:const List<int>?=List<int>();a.value.new(1);return 0;}");
         run("func main:int(){value a:int?=None;try{return a.value;}catch(NullReferenceException){if Error.message==\"cannot use None as a value\";{return 42;}return 0;}return 0;}",
             42);
-        run("import std;func main:int(){value a:byte?=42;return ioput::byte_int(a.value);}", 42);
+        run("import std;func main:int(){value a:byte?=42;return oiput::byte_int(a.value);}", 42);
         const auto library_source = directory / "nullable_library.ax";
         std::ofstream(library_source)
             << "export;value empty:const int?=None;func maybe:public int?(a:int){return a;}";

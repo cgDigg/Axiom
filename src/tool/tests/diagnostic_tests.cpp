@@ -89,8 +89,8 @@ int main() {
     }
     expect_error([] {
         (void)axiom::compile_source(
-            "import std;func main:int(){ioput::input(\"start:\");return 0;}");
-    }, "func nsp_ioput_input(arg0:string) -> string");
+            "import std;func main:int(){oiput::input(\"start:\");return 0;}");
+    }, "func nsp_oiput_input(arg0:string) -> string");
     expect_error([] {
         (void)axiom::compile_source(
             "namespace test{func choose:int(n:int){return n;}"

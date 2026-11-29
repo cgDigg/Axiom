@@ -146,20 +146,20 @@ VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，
 输入输出
 --------
 
-``ioput::printf(string)`` 输出文本，``ioput::input(string)`` 显示提示并读取一行。
-旧名称 ``oiput`` 仍为兼容别名。
+``oiput::printf(string)`` 输出文本，``oiput::input(string)`` 显示提示并读取一行。
+SDK 1.27.0 已删除 ``ioput`` 空间，输入输出统一使用 ``oiput``，见 :doc:`casts-and-assignment`。
 
-``ioput::byte_int(value:byte):int`` 返回字节对应的无符号整数值（0～255），
-``ioput::int_byte(value:int):byte`` 进行反向转换，超出 0～255 时报告运行时错误，
-不截断、不取模，也不是字符编码转换。这两个类型匹配入口也可以通过 ``oiput`` 调用，
+``oiput::byte_int(value:byte):int`` 返回字节对应的无符号整数值（0～255），
+``oiput::int_byte(value:int):byte`` 进行反向转换，超出 0～255 时报告运行时错误，
+不截断、不取模，也不是字符编码转换。这两个旧转换入口保留以兼容既有 ``oiput`` 源码，
 与 ``object::byte_int`` / ``object::int_byte`` 使用相同转换实现。
 
 .. code-block:: text
 
    import std;
    func main:int() {
-       value data:byte = ioput::int_byte(255);
-       return ioput::byte_int(data);
+       value data:byte = (byte)255;
+       return (int)data;
    }
 
 ``byte_int`` 不接受 ``bool``、``str`` 或普通 ``int`` 参数；先用

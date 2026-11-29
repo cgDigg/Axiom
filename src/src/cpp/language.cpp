@@ -347,7 +347,7 @@ std::string ast_function_symbol(const FunctionAst &function) {
     std::vector<Type> parameters;
     for (const auto &parameter : function.parameters)
         parameters.push_back(parameter.type);
-    auto name = function.name;
+    auto name = function.name == "=" ? std::string("$assign") : function.name;
     if (function.self_parameter_index)
         name += *function.self_parameter_index == 0 ? "$self_left" : "$self_right";
     try {
@@ -368,9 +368,9 @@ bool contains_generic(const Type &type) {
 }
 
 std::optional<std::string_view> binary_operator_spelling(std::string_view name) {
-    static constexpr std::array<std::string_view, 23> names{
+    static constexpr std::array<std::string_view, 25> names{
         "+",  "-",  "*",   "/",  "%",   "==", "!=", "<", ">", "<=", ">=", "=<",
-        "=>", "[]", "and", "or", "not", "&",  "|",  "^", "!", "<<", ">>"};
+        "=>", "[]", "and", "or", "not", "&",  "|",  "^", "!", "<<", ">>", "()", "="};
     for (auto candidate : names)
         if (name == candidate ||
             (name.starts_with("nsp_") && name.size() > candidate.size() &&
@@ -381,16 +381,16 @@ std::optional<std::string_view> binary_operator_spelling(std::string_view name) 
 
 bool is_binary_operator_name(std::string_view name) {
     auto op = binary_operator_spelling(name);
-    return op && *op != "not" && *op != "!";
+    return op && *op != "not" && *op != "!" && *op != "()";
 }
 
 bool is_unary_operator_name(std::string_view name) {
     auto op = binary_operator_spelling(name);
-    return op && (*op == "not" || *op == "!" || *op == "+" || *op == "-");
+    return op && (*op == "not" || *op == "!" || *op == "+" || *op == "-" || *op == "()");
 }
 
 bool is_unary_expression(std::string_view op) {
-    return op == "not" || op == "!" || op == "u+" || op == "u-";
+    return op == "not" || op == "!" || op == "u+" || op == "u-" || op == "()";
 }
 
 std::string unary_spelling(const std::string &op) {
@@ -800,16 +800,7 @@ void install_std(ModuleAst &module) {
     output.methods.push_back(method("oiput", "input", Type::custom("string"),
                                     {Type::custom("string")}, "oiput.input",
                                     Visibility::static_access));
-    SpaceAst input_output;
-    input_output.name = "ioput";
-    input_output.non_type = true;
-    input_output.methods.push_back(method("ioput", "printf", Type::integer,
-                                          {Type::custom("string")}, "oiput.printf",
-                                          Visibility::static_access));
-    input_output.methods.push_back(method("ioput", "input", Type::custom("string"),
-                                          {Type::custom("string")}, "oiput.input",
-                                          Visibility::static_access));
-    for (auto *space : {&input_output, &output}) {
+    for (auto *space : {&output}) {
         space->methods.push_back(method(space->name, "byte_int", Type::integer, {Type::byte},
                                         "object.convert.byte.int", Visibility::static_access));
         space->methods.push_back(method(space->name, "int_byte", Type::byte, {Type::integer},
@@ -818,7 +809,30 @@ void install_std(ModuleAst &module) {
     SpaceAst object;
     object.name = "object";
     object.non_type = true;
+    auto conversion_operator = [&](Type source, Type target, std::string native) {
+        FunctionAst function;
+        function.name = "()";
+        function.result = std::move(target);
+        function.parameters = {{"value", std::move(source)}};
+        function.operator_result = true;
+        function.visibility = Visibility::public_access;
+        function.native_name = std::move(native);
+        module.functions.push_back(std::move(function));
+    };
     const std::array names{"int", "float", "str", "bool", "byte", "string"};
+    for (auto source : names)
+        for (auto target : names)
+            if (source != target)
+                conversion_operator(named_type(source), named_type(target),
+                    std::string("object.convert.") + source + "." + target);
+    conversion_operator(Type::custom("string"), Type::list(Type::byte), "string.bytes");
+    for (const auto *name : {"int", "float", "bool", "byte", "str"})
+        conversion_operator(named_type(name), Type::list(Type::byte),
+            std::string("object.binary.encode.") + name);
+    for (auto name : names)
+        conversion_operator(Type::list(Type::byte), named_type(name),
+            std::string("object.binary.decode.") + name);
+
     for (auto source : names)
         for (auto target : names)
             if (source != target)
@@ -842,7 +856,6 @@ void install_std(ModuleAst &module) {
     module.spaces.push_back(std::move(string_space));
     module.spaces.push_back(std::move(file));
     module.spaces.push_back(std::move(output));
-    module.spaces.push_back(std::move(input_output));
     module.spaces.push_back(std::move(object));
     if (std::none_of(module.spaces.begin(), module.spaces.end(), [](const SpaceAst &space) {
             return space.name == "List";
@@ -1349,6 +1362,13 @@ std::vector<Token> Lexer::scan() {
 
 Parser::Parser(std::vector<Token> tokens, const std::vector<TypeAlias> &aliases)
     : tokens_(std::move(tokens)) {
+    for (std::size_t index = 0; index + 1 < tokens_.size(); ++index) {
+        if (tokens_[index].kind != TokenKind::identifier ||
+            (tokens_[index].text != "class" && tokens_[index].text != "enum" && tokens_[index].text != "namespace"))
+            continue;
+        const auto next = index + 1 + (tokens_[index + 1].text == "unsigned" ? 1 : 0);
+        if (next < tokens_.size()) cast_type_names_.emplace(tokens_[next].text, true);
+    }
     for (const auto &alias : aliases)
         if (!aliases_.emplace(alias.name, alias.type).second)
             throw SourceError("duplicate type alias: " + alias.name, alias.line, alias.column);
@@ -1423,11 +1443,13 @@ void Parser::expect_list_close() {
     if (accept(">"))
         return;
     if (tokens_[current_].text == ">>") {
+        if (speculative_splits_) speculative_splits_->emplace_back(current_, tokens_[current_]);
         tokens_[current_].text = ">";
         ++tokens_[current_].column;
         return;
     }
     if (tokens_[current_].text == ">=") {
+        if (speculative_splits_) speculative_splits_->emplace_back(current_, tokens_[current_]);
         tokens_[current_].text = "=";
         ++tokens_[current_].column;
         return;
@@ -2023,12 +2045,15 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
     f.column = start.column;
     static const std::unordered_set<std::string> operator_names{
         "+",  "-",  "*",  "/", "%", "==", "!=", "<",  ">", "<=",
-        ">=", "=<", "=>", "&", "|", "^",  "!",  "<<", ">>"};
+        ">=", "=<", "=>", "&", "|", "^",  "!",  "<<", ">>", "="};
     if (tokens_[current_].kind == TokenKind::identifier)
         f.name = identifier();
     else if (accept("[")) {
         expect("]");
         f.name = "[]";
+    } else if (accept("(")) {
+        expect(")");
+        f.name = "()";
     } else if (operator_names.contains(tokens_[current_].text))
         f.name = tokens_[current_++].text;
     else
@@ -2444,8 +2469,43 @@ ExprPtr Parser::primary() {
                 e->explicit_type = type();
             result = std::move(e);
         } else if (token.text == "(") {
-            result = expression();
-            expect(")");
+            const auto saved = current_;
+            std::vector<std::pair<std::size_t, Token>> saved_closers;
+            auto *previous_splits = speculative_splits_;
+            speculative_splits_ = &saved_closers;
+            std::optional<Type> target;
+            try {
+                auto candidate = type();
+                expect(")");
+                const auto &next = tokens_[current_];
+                const auto &first = tokens_[saved].text;
+                static const std::unordered_set<std::string> builtin_types{"int", "float", "str", "string", "bool", "byte", "void", "fhandle", "handle", "container"};
+                const bool known = builtin_types.contains(first) || find_alias(first) ||
+                    model_types_.contains(first) || first == "unsigned" || first == "List" ||
+                    cast_type_names_.contains(first) || first == "class" || first == "type";
+                const bool unambiguous = (next.kind == TokenKind::identifier && next.text != "and" && next.text != "or") || next.kind == TokenKind::integer ||
+                    next.kind == TokenKind::floating || next.kind == TokenKind::string ||
+                    next.kind == TokenKind::string_object || next.text == "(";
+                if (unambiguous || (known && (next.text == "+" || next.text == "-" || next.text == "*" || next.text == "!" || next.text == "++" || next.text == "--" || next.text == "::")))
+                    target = std::move(candidate);
+            } catch (const SourceError &) {}
+            speculative_splits_ = previous_splits;
+            if (target) {
+                auto conversion = std::make_unique<BinaryExpr>();
+                conversion->op = "()";
+                conversion->cast_target = std::move(target);
+                conversion->left = primary();
+                auto dummy = std::make_unique<LiteralExpr>();
+                dummy->value = false;
+                conversion->right = std::move(dummy);
+                result = std::move(conversion);
+            } else {
+                for (auto entry = saved_closers.rbegin(); entry != saved_closers.rend(); ++entry)
+                    tokens_[entry->first] = std::move(entry->second);
+                current_ = saved;
+                result = expression();
+                expect(")");
+            }
         } else if (token.kind == TokenKind::identifier) {
             if (token.text == "List" && accept("<")) {
                 auto e = std::make_unique<ListExpr>();
@@ -2472,6 +2532,9 @@ ExprPtr Parser::primary() {
                 std::optional<Type> explicit_model;
                 if (name != "std::List" && tokens_[current_].text == "<") {
                     const auto saved = current_;
+                    std::vector<std::pair<std::size_t, Token>> saved_closers;
+                    auto *previous_splits = speculative_splits_;
+                    speculative_splits_ = &saved_closers;
                     try {
                         expect("<");
                         auto argument = type();
@@ -2483,6 +2546,10 @@ ExprPtr Parser::primary() {
                     } catch (const SourceError &) {
                         current_ = saved;
                     }
+                    speculative_splits_ = previous_splits;
+                    if (!explicit_model)
+                        for (auto entry = saved_closers.rbegin(); entry != saved_closers.rend(); ++entry)
+                            tokens_[entry->first] = std::move(entry->second);
                 }
                 if (name == "std::List" && accept("<")) {
                     auto list = std::make_unique<ListExpr>();
@@ -2784,6 +2851,8 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr, std
     } else if (auto *binary = dynamic_cast<const BinaryExpr *>(source)) {
         auto node = std::make_unique<BinaryExpr>();
         node->op = binary->op;
+        if (binary->cast_target)
+            node->cast_target = concrete ? substitute_generic(*binary->cast_target, *concrete, generic_name) : *binary->cast_target;
         node->resolved_symbol = binary->resolved_symbol;
         node->overloaded = binary->overloaded;
         node->receiver_right = binary->receiver_right;
@@ -3060,6 +3129,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
     models.scan();
     for (const auto &space : module.spaces)
         for (const auto &method : space.methods) {
+            if (method.name == "()" && method.result == Type::void_type)
+                throw SourceError("conversion operator requires a value result", method.line, method.column);
             if (method.const_function && method.name == "init")
                 throw SourceError("init cannot be const", method.line, method.column);
         }
@@ -3270,6 +3341,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     throw SourceError("index operator requires self as its first parameter: " +
                                           space.name + ".[]",
                                       method.line, method.column);
+                if (method.name == "=" &&
+                    (*method.self_parameter_index != 0 || method.result != Type::void_type))
+                    throw SourceError("assignment operator requires self first and void result",
+                                      method.line, method.column);
                 if (method.visibility == Visibility::static_access || space.non_type)
                     throw SourceError("operator must be an instance method: " + space.name + "." +
                                           method.name,
@@ -3451,6 +3526,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         global.slot = next_static_slot++;
     }
     for (const auto &function : module.functions) {
+        if (binary_operator_spelling(function.name) == "=")
+            throw SourceError("assignment operator must be a class instance method", function.line, function.column);
+        if (binary_operator_spelling(function.name) == "()" && function.result == Type::void_type)
+            throw SourceError("conversion operator requires a value result", function.line, function.column);
         if (is_null_operator_name(function.name)) {
             if (!function.operator_result && function.external_library.empty())
                 throw SourceError("null return type must include the operator marker",
@@ -3509,7 +3588,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (existing->origin != f.origin ||
                     existing->parameters.size() != f.parameters.size())
                     return false;
-                if (f.name == "null" && existing->result != f.result)
+                if ((f.name == "null" || binary_operator_spelling(f.name) == "()") && existing->result != f.result)
                     return false;
                 for (std::size_t index = 0; index < f.parameters.size(); ++index)
                     if (existing->parameters[index].type != f.parameters[index].type)
@@ -4497,6 +4576,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     x->arguments.size() == 1) {
                     mutable_list();
                     auto actual = expr(*x->arguments.front()), element = owner.element_type();
+                    if (actual == owner) {
+                        x->resolved_symbol = "$list.extend";
+                        return e.inferred = Type::integer;
+                    }
                     if (actual != element) {
                         if (element == Type::byte)
                             if (auto *literal =
@@ -4822,6 +4905,13 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = member->type;
             }
             auto *cast_20 = dynamic_cast<BinaryExpr *>(&e);
+            if (cast_20->cast_target && cast_20->cast_target->is_fhandle())
+                if (auto *address = dynamic_cast<NameExpr *>(cast_20->left.get()); address && address->function_address)
+                    resolve_address(*address, &*cast_20->cast_target);
+            if (cast_20->cast_target)
+                if (auto *null_value = dynamic_cast<NullExpr *>(cast_20->left.get());
+                    null_value && !null_value->explicit_type)
+                    null_value->explicit_type = cast_20->cast_target;
             auto *left_literal = dynamic_cast<LiteralExpr *>(cast_20->left.get());
             const bool defer_wide = left_literal && !left_literal->wide_integer_spelling.empty();
             auto l = defer_wide ? Type::integer : expr(*cast_20->left);
@@ -4852,6 +4942,32 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 l = checked_read(cast_20->left);
             if (!r.is_unsigned_numeric())
                 r = checked_read(cast_20->right);
+            if (equality && l.is_list() && l == r) {
+                const auto name = cast_20->op == "==" ? "$list_equal" : "$list_not_equal";
+                const auto symbol = function_symbol(name, {l, l}, Type::boolean);
+                auto exists = [&](const auto &functions) {
+                    return std::any_of(functions.begin(), functions.end(), [&](const FunctionAst &function) {
+                        return ast_function_symbol(function) == symbol;
+                    });
+                };
+                if (!exists(module.functions) && !exists(generated)) {
+                    const std::string mismatch = cast_20->op == "==" ? "false" : "true";
+                    const std::string same = cast_20->op == "==" ? "true" : "false";
+                    auto helper = Parser(Lexer("func __axiom_list_compare"
+                        ":bool(left:int,right:int){if left.size()!=right.size();{return " + mismatch +
+                        ";}value i:int=0;while i<left.size();{if not (left[i]==right[i]);{return " + mismatch +
+                        ";}i++;}return " + same + ";}").scan()).parse();
+                    auto function = std::move(helper.functions.front());
+                    function.name = name;
+                    function.parameters[0].type = l;
+                    function.parameters[1].type = l;
+                    function.visibility = Visibility::private_access;
+                    generated.push_back(std::move(function));
+                }
+                cast_20->overloaded = true;
+                cast_20->resolved_symbol = symbol;
+                return e.inferred = Type::boolean;
+            }
             auto binary_error = [&](std::string message) -> Type {
                 std::string context = f.owner.empty() ? f.name : f.owner + "." + f.name;
                 if (f.generic_binding) {
@@ -4884,6 +5000,12 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return binary_error("void expression cannot be used as an operand");
             if (is_unary_expression(cast_20->op)) {
                 const auto spelling = unary_spelling(cast_20->op);
+                if (cast_20->cast_target) {
+                    if (!known_type(*cast_20->cast_target) || *cast_20->cast_target == Type::void_type)
+                        return binary_error("invalid conversion target: " + cast_20->cast_target->display());
+                    if (l == *cast_20->cast_target)
+                        return e.inferred = l;
+                }
                 struct Match {
                     FunctionAst *function;
                     SpaceAst *owner;
@@ -4908,6 +5030,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         } else if (candidate.parameters[0].type != l)
                             return;
                     }
+                    if (cast_20->cast_target &&
+                        (candidate.generic_template ? substitute_generic(candidate.result, binding.value_or(l), candidate.model_parameter) : candidate.result) != *cast_20->cast_target)
+                        return;
                     (candidate.generic_template ? generic : exact)
                         .push_back({&candidate, owner, binding.value_or(l)});
                 };
@@ -4942,6 +5067,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     cast_20->resolved_symbol = ast_function_symbol(*selected.function);
                     return e.inferred = selected.function->result;
                 }
+                if (cast_20->cast_target)
+                    return binary_error("no matching conversion from " + l.display() + " to " + cast_20->cast_target->display());
                 if (cast_20->op == "u+" || cast_20->op == "u-") {
                     if (l.is_unsigned_numeric()) {
                         if (cast_20->op == "u-")
@@ -5386,6 +5513,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             is_shift(binary->op)) {
                             auto resolved = std::make_unique<BinaryExpr>();
                             resolved->op = binary->op;
+                            resolved->cast_target = binary->cast_target;
                             resolved->line = binary->line;
                             resolved->column = binary->column;
                             auto lhs = std::make_unique<LiteralExpr>();
@@ -5558,6 +5686,25 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             target_type = container.element_type();
                         } else
                             throw SourceError("invalid assignment target");
+                        if (target_type.is_custom() && spaces.contains(target_type.name) &&
+                            std::any_of(spaces.at(target_type.name)->methods.begin(),
+                                        spaces.at(target_type.name)->methods.end(),
+                                        [](const FunctionAst &method) { return method.name == "="; })) {
+                            auto call = std::make_unique<MethodCallExpr>();
+                            call->name = "=";
+                            call->line = s->line;
+                            call->column = s->column;
+                            call->receiver = std::move(x->target);
+                            call->arguments.push_back(std::move(x->value));
+                            (void)expr(*call);
+                            auto replacement = std::make_unique<ExprStmt>();
+                            replacement->line = s->line;
+                            replacement->column = s->column;
+                            replacement->annotations = s->annotations;
+                            replacement->value = std::move(call);
+                            s = std::move(replacement);
+                            continue;
+                        }
                         if (auto *init = dynamic_cast<InitListExpr *>(x->value.get())) {
                             if (!target_type.is_custom()) {
                                 throw SourceError(
@@ -7208,6 +7355,54 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     out.code.push_back({bytecode::OpCode::array_size});
                     return;
                 }
+                if (cast_109->resolved_symbol == "$list.extend") {
+                    const auto destination = temporary_slot();
+                    const auto source = temporary_slot();
+                    const auto length = temporary_slot();
+                    const auto index = temporary_slot();
+                    auto save = [&](std::uint32_t slot) {
+                        out.code.push_back({bytecode::OpCode::SLCL, 0, 0, slot});
+                    };
+                    auto load = [&](std::uint32_t slot) {
+                        out.code.push_back({bytecode::OpCode::LLCL, 0, 0, slot});
+                    };
+                    auto integer = [&](std::int64_t value) {
+                        out.constants.emplace_back(value);
+                        out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                            static_cast<std::uint32_t>(out.constants.size() - 1)});
+                    };
+                    expr(*cast_109->receiver);
+                    save(destination);
+                    expr(*cast_109->arguments.front());
+                    save(source);
+                    load(source);
+                    out.code.push_back({bytecode::OpCode::array_size});
+                    save(length);
+                    integer(0);
+                    save(index);
+                    const auto begin = static_cast<std::uint32_t>(out.code.size());
+                    load(index);
+                    load(length);
+                    out.code.push_back({bytecode::OpCode::less});
+                    const auto branch = out.code.size();
+                    out.code.push_back({bytecode::OpCode::BR});
+                    out.code[branch].a = static_cast<std::uint32_t>(out.code.size());
+                    load(destination);
+                    load(source);
+                    load(index);
+                    out.code.push_back({bytecode::OpCode::load_index});
+                    out.code.push_back({bytecode::OpCode::list_new});
+                    out.code.push_back({bytecode::OpCode::pop});
+                    load(index);
+                    integer(1);
+                    out.code.push_back({bytecode::OpCode::ADD});
+                    save(index);
+                    out.code.push_back({bytecode::OpCode::jump, 0, 0, begin});
+                    out.code[branch].b = static_cast<std::uint32_t>(out.code.size());
+                    load(destination);
+                    out.code.push_back({bytecode::OpCode::array_size});
+                    return;
+                }
                 if (cast_109->resolved_symbol == "$list.new") {
                     expr(*cast_109->receiver);
                     expr_for_target(*cast_109->arguments.front(),
@@ -7463,6 +7658,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     expr(cast_114->receiver_right ? *cast_114->left : *cast_114->right);
                 }
                 emit_call(fn_index.at(cast_114->resolved_symbol), 2);
+                return;
+            }
+            if (cast_114->op == "()") {
+                expr(*cast_114->left);
                 return;
             }
             if (cast_114->op == "u+" || cast_114->op == "u-") {

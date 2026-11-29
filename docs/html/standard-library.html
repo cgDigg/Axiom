@@ -154,16 +154,16 @@ value empty:string = null;
 </section>
 <section id="id4">
 <h2>输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">ioput::printf(string)</span></code> 输出文本，<code class="docutils literal notranslate"><span class="pre">ioput::input(string)</span></code> 显示提示并读取一行。
-旧名称 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 仍为兼容别名。</p>
-<p><code class="docutils literal notranslate"><span class="pre">ioput::byte_int(value:byte):int</span></code> 返回字节对应的无符号整数值（0～255），
-<code class="docutils literal notranslate"><span class="pre">ioput::int_byte(value:int):byte</span></code> 进行反向转换，超出 0～255 时报告运行时错误，
-不截断、不取模，也不是字符编码转换。这两个类型匹配入口也可以通过 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 调用，
+<p><code class="docutils literal notranslate"><span class="pre">oiput::printf(string)</span></code> 输出文本，<code class="docutils literal notranslate"><span class="pre">oiput::input(string)</span></code> 显示提示并读取一行。
+SDK 1.27.0 已删除 <code class="docutils literal notranslate"><span class="pre">ioput</span></code> 空间，输入输出统一使用 <code class="docutils literal notranslate"><span class="pre">oiput</span></code>，见 <a class="reference internal" href="casts-and-assignment.html"><span class="doc">显式转换与赋值重载</span></a>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">oiput::byte_int(value:byte):int</span></code> 返回字节对应的无符号整数值（0～255），
+<code class="docutils literal notranslate"><span class="pre">oiput::int_byte(value:int):byte</span></code> 进行反向转换，超出 0～255 时报告运行时错误，
+不截断、不取模，也不是字符编码转换。这两个旧转换入口保留以兼容既有 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 源码，
 与 <code class="docutils literal notranslate"><span class="pre">object::byte_int</span></code> / <code class="docutils literal notranslate"><span class="pre">object::int_byte</span></code> 使用相同转换实现。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
 func main:int() {
-    value data:byte = ioput::int_byte(255);
-    return ioput::byte_int(data);
+    value data:byte = (byte)255;
+    return (int)data;
 }
 </pre></div>
 </div>
@@ -359,6 +359,7 @@ CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作�
 <li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
 <li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
@@ -394,6 +395,7 @@ CRC32 用于检测意外数据损坏，不是加密或身份认证，不能作�
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>

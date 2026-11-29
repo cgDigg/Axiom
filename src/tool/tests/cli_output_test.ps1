@@ -110,7 +110,7 @@ func main:int(){
     value args:List<str>=os::argv();
     if args.size()!=2;{return 1;}
     if args[0]!="--silent" or args[1]!="--version";{return 2;}
-    ioput::printf("program-output"S);
+    oiput::printf("program-output"S);
     return 42;
 }
 '@)

@@ -235,6 +235,7 @@ struct NameExpr : Expr {
 
 struct BinaryExpr : Expr {
     std::string op, resolved_symbol;
+    std::optional<Type> cast_target;
     ExprPtr left, right;
     bool overloaded{}, receiver_right{};
     bool nullable_equality{}, none_test{};
@@ -515,8 +516,10 @@ class Parser {
 
   private:
     std::vector<Token> tokens_;
+    std::vector<std::pair<std::size_t, Token>> *speculative_splits_{};
     std::size_t current_{};
     std::unordered_map<std::string, Type> aliases_;
+    std::unordered_map<std::string, bool> cast_type_names_;
     std::string namespace_prefix_;
     std::unordered_map<std::string, Type> model_types_;
     std::string model_parameter();

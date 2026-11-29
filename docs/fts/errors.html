@@ -47,8 +47,8 @@ candidates:
   | -----------~~~~~~</code></pre>
 <p>函数和方法的参数不匹配时，<code>selected</code> 显示本次调用的实参类型，<br>
 <code>candidates</code> 列出该名称及限定范围下的注册签名。<br>
-例如 <code>ioput::input("start:")</code> 会列出<br>
-<code>func nsp_ioput_input(arg0:string) -&gt; string</code>，帮助定位 <code>str</code><br>
+例如 <code>oiput::input("start:")</code> 会列出<br>
+<code>func nsp_oiput_input(arg0:string) -&gt; string</code>，帮助定位 <code>str</code><br>
 和 <code>string</code> 的差异。命名空间及类限定名以 <code>nsp_</code> 形式展开。<br>
 来自库元数据或内置接口的参数可显示为 <code>arg0</code>、<code>arg1</code> 等。</p>
 <p>表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 <code>auto</code><br>

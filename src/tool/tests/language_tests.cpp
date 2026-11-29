@@ -1130,7 +1130,7 @@ int main() {
             assert(error.message().find("container.type is read-only") != std::string::npos);
         }
         auto integer_math = axiom::compile_source(
-            "import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);ioput::printf(text);return 42;}");
+            "import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);oiput::printf(text);return 42;}");
         assert(std::any_of(
             integer_math.code.begin(), integer_math.code.end(), [&](const auto &instruction) {
                 return (instruction.opcode == axiom::bytecode::OpCode::call ||

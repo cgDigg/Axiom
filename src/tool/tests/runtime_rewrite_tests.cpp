@@ -57,7 +57,7 @@ import std;
 func main:int(){
     value a:int=cpp::min(-4294967296,4294967296);
     value b:int=cpp::max(-4294967296,4294967296);
-    value octet:byte=ioput::int_byte(128);
+    value octet:byte=oiput::int_byte(128);
     value zero:int=0;
     value one:int=1;
     value eight:int=8;
@@ -65,13 +65,13 @@ func main:int(){
     value shifted:byte=octet << one;
     value retained:byte=octet >> zero;
     value cleared:byte=octet >> eight;
-    if a==-4294967296 and b==4294967296 and ioput::byte_int(inverted)==127
-       and ioput::byte_int(shifted)==0 and ioput::byte_int(retained)==128
-       and ioput::byte_int(cleared)==0; { return 42; }
+    if a==-4294967296 and b==4294967296 and oiput::byte_int(inverted)==127
+       and oiput::byte_int(shifted)==0 and oiput::byte_int(retained)==128
+       and oiput::byte_int(cleared)==0; { return 42; }
     return 0;
 }
-func byte_not:int(input:byte){return ioput::byte_int(!input);}
-func byte_shift:int(input:byte,count:int){return ioput::byte_int(input << count);}
+func byte_not:int(input:byte){return oiput::byte_int(!input);}
+func byte_shift:int(input:byte,count:int){return oiput::byte_int(input << count);}
 )");
     axiom::VirtualMachine vm(program);
     if (std::get<std::int64_t>(vm.call("main")) != 42)

@@ -17,7 +17,7 @@ src\build.bat
 
 优化器采用保守的控制流边界：常量可以进入分支和循环，但不会把分支或循环内部产生的事实传播到外部；除零、整数溢出、native 调用、对象与数组操作保留到运行时处理。
 
-`cpp::sqrt`、`cpp::sin`、`cpp::cos` 同时接受 `int` 与 `float`；`cpp::pow` 接受两种数值类型的任意组合。输入输出空间推荐写作 `ioput::printf`、`ioput::input`，并保留旧名称 `oiput` 兼容已有源码。
+`cpp::sqrt`、`cpp::sin`、`cpp::cos` 同时接受 `int` 与 `float`；`cpp::pow` 接受两种数值类型的任意组合。输入输出空间推荐写作 `oiput::printf`、`oiput::input`；1.27.0 已移除 `ioput` 名称。
 
 导入原生库不会再把整套函数声明写入 AXBIN。Compiler 会扫描优化后的 AST，只保留实际被调用的 native 函数条目；未使用的数学、文件、输入输出及类型转换函数不会出现在反汇编函数表中。
 

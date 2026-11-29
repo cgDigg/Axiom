@@ -115,8 +115,8 @@ func move:byte(a:byte,n:int) {
     return result;
 }
 func main:int() {
-    value a:byte=ioput::int_byte(129);
-    if ioput::byte_int(move(a,1))==2 and ioput::byte_int(a>>7)==1; { return 42; }
+    value a:byte=oiput::int_byte(129);
+    if oiput::byte_int(move(a,1))==2 and oiput::byte_int(a>>7)==1; { return 42; }
     return 0;
 }
 )");
@@ -140,8 +140,8 @@ func right:float(a:float,n:int) { return a>>n; }
 func main:int() {
     value a:List<byte>=object::float_bytes(left(1.0,1));
     value b:List<byte>=object::float_bytes(right(1.0,1));
-    if ioput::byte_int(a[6])==224 and ioput::byte_int(a[7])==127 and
-       ioput::byte_int(b[6])==248 and ioput::byte_int(b[7])==31; { return 42; }
+    if oiput::byte_int(a[6])==224 and oiput::byte_int(a[7])==127 and
+       oiput::byte_int(b[6])==248 and oiput::byte_int(b[7])==31; { return 42; }
     return 0;
 }
 )");
@@ -155,9 +155,9 @@ func right:str(a:str,n:int) { return a>>n; }
 func main:int() {
     value a:List<byte>=object::str_bytes(left("ABC",8));
     value b:List<byte>=object::str_bytes(right("ABC",8));
-    if a.size()==512 and b.size()==512 and ioput::byte_int(a[0])==66 and
-       ioput::byte_int(a[1])==67 and ioput::byte_int(a[511])==0 and
-       ioput::byte_int(b[0])==0 and ioput::byte_int(b[1])==65; { return 42; }
+    if a.size()==512 and b.size()==512 and oiput::byte_int(a[0])==66 and
+       oiput::byte_int(a[1])==67 and oiput::byte_int(a[511])==0 and
+       oiput::byte_int(b[0])==0 and oiput::byte_int(b[1])==65; { return 42; }
     return 0;
 }
 )");
@@ -166,8 +166,8 @@ import std;
 func right:str(a:str,n:int) { return a>>n; }
 func main:int() {
     value data:List<byte>=object::str_bytes(right("ABC",1));
-    if ioput::byte_int(data[0])==32 and ioput::byte_int(data[1])==161 and
-       ioput::byte_int(data[2])==33 and ioput::byte_int(data[3])==128; { return 42; }
+    if oiput::byte_int(data[0])==32 and oiput::byte_int(data[1])==161 and
+       oiput::byte_int(data[2])==33 and oiput::byte_int(data[3])==128; { return 42; }
     return 0;
 }
 )");

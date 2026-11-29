@@ -314,9 +314,9 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 ``and``、`
 
    import std;
    func main:int() {
-       value input:byte = ioput::int_byte(213);
+       value input:byte = oiput::int_byte(213);
        value result:byte = !input;
-       return ioput::byte_int(result);
+       return oiput::byte_int(result);
    }
 
 ``!`` 属于位运算组。算术强于它，比较与逻辑弱于它，函数和括号保持原有边界。

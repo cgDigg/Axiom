@@ -174,9 +174,9 @@ func large:public int(path:str) {
     return 2;
 }
 func io:public int() {
-    value line:string = ioput::input("prompt:"S);
+    value line:string = oiput::input("prompt:"S);
     oiput::printf(line);
-    return ioput::printf("\n"S);
+    return oiput::printf("\n"S);
 }
 func invalid:public int(kind:int, path:str) {
     if kind == 0; {

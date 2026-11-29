@@ -90,8 +90,8 @@ candidates:
 </div>
 <p>函数和方法的参数不匹配时，<code class="docutils literal notranslate"><span class="pre">selected</span></code> 显示本次调用的实参类型，
 <code class="docutils literal notranslate"><span class="pre">candidates</span></code> 列出该名称及限定范围下的注册签名。
-例如 <code class="docutils literal notranslate"><span class="pre">ioput::input(&quot;start:&quot;)</span></code> 会列出
-<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">nsp_ioput_input(arg0:string)</span> <span class="pre">-&gt;</span> <span class="pre">string</span></code>，帮助定位 <code class="docutils literal notranslate"><span class="pre">str</span></code>
+例如 <code class="docutils literal notranslate"><span class="pre">oiput::input(&quot;start:&quot;)</span></code> 会列出
+<code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">nsp_oiput_input(arg0:string)</span> <span class="pre">-&gt;</span> <span class="pre">string</span></code>，帮助定位 <code class="docutils literal notranslate"><span class="pre">str</span></code>
 和 <code class="docutils literal notranslate"><span class="pre">string</span></code> 的差异。命名空间及类限定名以 <code class="docutils literal notranslate"><span class="pre">nsp_</span></code> 形式展开。
 来自库元数据或内置接口的参数可显示为 <code class="docutils literal notranslate"><span class="pre">arg0</span></code>、<code class="docutils literal notranslate"><span class="pre">arg1</span></code> 等。</p>
 <p>表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 <code class="docutils literal notranslate"><span class="pre">auto</span></code>
@@ -235,6 +235,7 @@ func parse:void() {
 <li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
 <li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
@@ -267,6 +268,7 @@ func parse:void() {
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>

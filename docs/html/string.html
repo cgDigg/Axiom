@@ -118,8 +118,8 @@ func main:int() {
 字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。
 每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，
 超出容量会失败；空字符串转换为空列表。<code class="docutils literal notranslate"><span class="pre">byte</span></code> 才是类型名，<code class="docutils literal notranslate"><span class="pre">bte</span></code> 不是别名。</p>
-<p><code class="docutils literal notranslate"><span class="pre">ioput::printf(text:string)</span></code> 输出文本，
-<code class="docutils literal notranslate"><span class="pre">ioput::input(prompt:string):string</span></code> 显示提示并读取一行。
+<p><code class="docutils literal notranslate"><span class="pre">oiput::printf(text:string)</span></code> 输出文本，
+<code class="docutils literal notranslate"><span class="pre">oiput::input(prompt:string):string</span></code> 显示提示并读取一行。
 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 是兼容别名。换行接口及其他类型转换参见 <a class="reference internal" href="standard-library.html"><span class="doc">标准库与 C++ 包装</span></a>。</p>
 <p>这些原生接口使用运行时资源，不能在要求编译期求值的 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中调用。
 字符串对象使用共享引用，赋值不是自动深拷贝；需要独立文本时可通过
@@ -171,6 +171,7 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
 <li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
@@ -201,6 +202,7 @@ func main:int() {
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>

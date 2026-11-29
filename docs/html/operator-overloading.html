@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="动态列表 List&lt;T&gt;" href="lists.html" />
+    <link rel="next" title="显式转换与赋值重载" href="casts-and-assignment.html" />
     <link rel="prev" title="泛型与编译期分支" href="generics.html" />
 
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -320,9 +320,9 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code class
 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">value</span></code>，已经编译好的旧字节码不会改变行为。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
 func main:int() {
-    value input:byte = ioput::int_byte(213);
+    value input:byte = oiput::int_byte(213);
     value result:byte = !input;
-    return ioput::byte_int(result);
+    return oiput::byte_int(result);
 }
 </pre></div>
 </div>
@@ -499,6 +499,7 @@ str 使用实体标准库 <code class="docutils literal notranslate"><span class
 <li class="toctree-l2"><a class="reference internal" href="#id13">按位移位 &lt;&lt; 和 &gt;&gt;（1.6.0）</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
 <li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
@@ -523,6 +524,7 @@ str 使用实体标准库 <code class="docutils literal notranslate"><span class
 </ul>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
@@ -554,7 +556,7 @@ str 使用实体标准库 <code class="docutils literal notranslate"><span class
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="generics.html" title="previous chapter">泛型与编译期分支</a></li>
-      <li>Next: <a href="lists.html" title="next chapter">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+      <li>Next: <a href="casts-and-assignment.html" title="next chapter">显式转换与赋值重载</a></li>
   </ul></li>
 </ul>
 </div>

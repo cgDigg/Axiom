@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>显式转换与赋值重载 &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="动态列表 List&lt;T&gt;" href="lists.html" />
+    <link rel="prev" title="操作符重载" href="operator-overloading.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="id1">
+<h1>显式转换与赋值重载<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
+<section id="id2">
+<h2>学习目标<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>掌握 <code class="docutils literal notranslate"><span class="pre">(目标类型)值</span></code> 的转换写法，使用 <code class="docutils literal notranslate"><span class="pre">()</span></code> 注册自定义转换，
+并区分对象初始化、引用赋值和 <code class="docutils literal notranslate"><span class="pre">=</span></code> 成员重载。从 SDK 1.27.0 开始提供这些功能。</p>
+</section>
+<section id="id3">
+<h2>显式转换<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
+func main:int(){
+    value octet:byte = (byte)42;
+    value text:string = (string)42;
+    value bytes:List&lt;byte&gt; = (List&lt;byte&gt;)text;
+    value restored:string = (string)bytes;
+    return (int)restored;
+}
+</pre></div>
+</div>
+<p>保存为 <code class="docutils literal notranslate"><span class="pre">convert.ax</span></code>，执行 <code class="docutils literal notranslate"><span class="pre">axiomc</span> <span class="pre">convert.ax</span></code>，再执行
+<code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">--vm</span> <span class="pre">convert.axbin</span></code>，退出码应为 42。也可用默认混合 JIT 或 AOT 执行。</p>
+<p>转换表达式先求值一次右侧操作数，再按源类型和目标类型选择转换函数。
+转换比二元运算结合得更紧：<code class="docutils literal notranslate"><span class="pre">(int)x</span> <span class="pre">+</span> <span class="pre">2</span></code> 等价于 <code class="docutils literal notranslate"><span class="pre">((int)x)</span> <span class="pre">+</span> <span class="pre">2</span></code>。
+要转换整个加法结果，写 <code class="docutils literal notranslate"><span class="pre">(int)(x</span> <span class="pre">+</span> <span class="pre">2)</span></code>。
+普通分组 <code class="docutils literal notranslate"><span class="pre">(x)</span> <span class="pre">+</span> <span class="pre">2</span></code> 仍是加法；对导入类型与一元运算组合有歧义时，
+可显式限定类型，例如 <code class="docutils literal notranslate"><span class="pre">(class$Box)(-x)</span></code>。访问转换结果的成员时，给结果加括号：
+<code class="docutils literal notranslate"><span class="pre">((string)42).size()</span></code>。</p>
+<p><code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code> 注册 int、float、str、bool、byte、string 之间的转换，
+以及它们与 <code class="docutils literal notranslate"><span class="pre">List&lt;byte&gt;</span></code> 之间的编码、解码转换。
+数值到 byte 仍要求 0～255，不截断、不取模；文本解析、整数范围、UTF-8、
+字符串长度及二进制字节数检查沿用原实现，失败时报告运行时错误。
+同一类型的转换直接保留原值；对象因此保留引用，不会隐式深复制。
+<code class="docutils literal notranslate"><span class="pre">(类型)null</span></code> 按该类型选择空值生成器，<code class="docutils literal notranslate"><span class="pre">null</span></code> 自身仍不是类型。</p>
+<p>数值转 byte 与转字节列表不同：<code class="docutils literal notranslate"><span class="pre">(byte)42</span></code> 是单个字节，
+<code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)42</span></code> 是整数的二进制编码。
+<code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)&quot;42&quot;S</span></code> 则得到文本的 UTF-8 字节。
+旧的 object 转换成员和 string 构造函数继续可用；新代码可以统一使用转换语法。</p>
+</section>
+<section id="id4">
+<h2>注册转换函数<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
+<p>转换函数名写作 <code class="docutils literal notranslate"><span class="pre">()</span></code>，返回类型必须包含 <code class="docutils literal notranslate"><span class="pre">operator</span></code>，且不能返回 void。
+自由函数接收一个有类型的参数；成员转换只接收 self：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
+    value number:private int;
+    func init:public void(n:int){self.number=n;}
+    func ():public operator int(self){return self.number;}
+}
+func main:int(){
+    value box:Box=Box(42);
+    return (int)box;
+}
+</pre></div>
+</div>
+<p>也可以在文件或命名空间中注册自由转换：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func ():operator int(value:bool){
+    if value;{return 42;}
+    return 0;
+}
+</pre></div>
+</div>
+<p>这一片段未导入 std，因而不会重复注册 std 已有的 bool 到 int 转换。
+同一源类型可以注册不同目标类型，转换语法按目标类型区分这些重载。
+同一次转换有多个匹配项时报告二义性；不存在匹配项时报告源类型和目标类型。
+访问权限、泛型实例化及 const 函数的编译期求值要求继续适用。
+内置转换沿用运行时原生实现，不把原生资源调用放宽为 const 调用。</p>
+</section>
+<section id="id5">
+<h2>成员赋值操作符<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
+    value number:public int;
+    func init:public void(n:int){self.number=n;}
+    func =:public operator void(self,n:int){self.number=n;}
+}
+func main:int(){
+    value box:Box=Box(1);
+    value alias:Box=box;
+    box=42;
+    return alias.number;
+}
+</pre></div>
+</div>
+<p>结果为 42：<code class="docutils literal notranslate"><span class="pre">box=42</span></code> 调用左侧已有对象的 <code class="docutils literal notranslate"><span class="pre">=</span></code> 成员，修改该对象。
+alias 仍引用同一个对象，因此可以观察修改。
+<code class="docutils literal notranslate"><span class="pre">=</span></code> 必须是实例成员，第一个参数为 self，另有一个值参数，返回类型为
+<code class="docutils literal notranslate"><span class="pre">operator</span> <span class="pre">void</span></code>。不能声明自由或静态赋值操作符。
+声明时的初始化 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">box:Box=Box(1)</span></code> 不调用它。</p>
+<p>赋值目标仍须可写且已初始化，const 变量、只读成员和未经授权的 handle 写入
+仍会被拒绝。列表元素、对象成员等目标也可调用赋值重载。
+有匹配成员时不会把左侧变量替换成新的引用；无赋值操作符的类型沿用原有赋值规则。
+<code class="docutils literal notranslate"><span class="pre">+=</span></code> 等复合赋值继续遵守现有运算与写回规则，不等同于显式调用 <code class="docutils literal notranslate"><span class="pre">=</span></code>。
+赋值成员的简记符号使用 <code class="docutils literal notranslate"><span class="pre">$assign</span></code> 作为函数名编码，再附加 self 位置和类型编码，
+以避免原生链接器把 <code class="docutils literal notranslate"><span class="pre">=</span></code> 当作导出别名分隔符；源码函数名仍为 <code class="docutils literal notranslate"><span class="pre">=</span></code>。</p>
+</section>
+<section id="id6">
+<h2>输入输出名称迁移<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<p>SDK 1.27.0 删除虚拟标准库的整个 <code class="docutils literal notranslate"><span class="pre">ioput</span></code> 空间，包括
+<code class="docutils literal notranslate"><span class="pre">std::ioput</span></code> 限定形式。输入输出使用现有 <code class="docutils literal notranslate"><span class="pre">oiput</span></code>：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
+func main:int(){
+    value line:string=oiput::input("Number: "S);
+    oiput::printf(line);
+    return (int)line;
+}
+</pre></div>
+</div>
+<p>将旧源码中的 <code class="docutils literal notranslate"><span class="pre">ioput::input</span></code>、<code class="docutils literal notranslate"><span class="pre">ioput::printf</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">oiput</span></code>；
+<code class="docutils literal notranslate"><span class="pre">ioput::byte_int(x)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(int)x</span></code>，<code class="docutils literal notranslate"><span class="pre">ioput::int_byte(x)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(byte)x</span></code>。
+旧字节码保留原生函数编号兼容性；重新编译旧源码时需要迁移名称。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">显式转换与赋值重载</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id2">学习目标</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">显式转换</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id4">注册转换函数</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id5">成员赋值操作符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">输入输出名称迁移</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-toolchain-20261124.html">工具链吞吐量测试（2026-11-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="operator-overloading.html" title="previous chapter">操作符重载</a></li>
+      <li>Next: <a href="lists.html" title="next chapter">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/casts-and-assignment.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

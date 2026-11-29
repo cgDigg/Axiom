@@ -7,7 +7,7 @@ func main:int(){
     a=cpp::sin(a1);
     value c:string;
     c=object::float_string(a);
-    ioput::printf(c);
+    oiput::printf(c);
     value b:int;
     return 1;
 }

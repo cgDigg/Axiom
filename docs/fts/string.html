@@ -78,8 +78,8 @@ func main:int() {
 字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。<br>
 每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，<br>
 超出容量会失败；空字符串转换为空列表。<code>byte</code> 才是类型名，<code>bte</code> 不是别名。</p>
-<p><code>ioput::printf(text:string)</code> 输出文本，<br>
-<code>ioput::input(prompt:string):string</code> 显示提示并读取一行。<br>
+<p><code>oiput::printf(text:string)</code> 输出文本，<br>
+<code>oiput::input(prompt:string):string</code> 显示提示并读取一行。<br>
 <code>oiput</code> 是兼容别名。换行接口及其他类型转换参见 <a href="standard-library.html">standard-library</a>。</p>
 <p>这些原生接口使用运行时资源，不能在要求编译期求值的 <code>const</code> 函数中调用。<br>
 字符串对象使用共享引用，赋值不是自动深拷贝；需要独立文本时可通过<br>

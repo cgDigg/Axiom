@@ -146,13 +146,13 @@ func main:int(){
     if std::text::slice("a\0b"S,1,2)!="\0"S;{return 35;}
     value bytes:List<byte> = List<byte>();
     value i:int=0;
-    while i<256;{bytes.new(ioput::int_byte(i));i++;}
+    while i<256;{bytes.new(oiput::int_byte(i));i++;}
     value encoded:string=std::encoding::hex_encode(bytes);
     if encoded.size()!=512;{return 23;}
     value decoded:List<byte> = std::encoding::hex_decode(encoded);
     i=0;
     while i<256;{if decoded[i]!=bytes[i];{return 24;}i++;}
-    if std::encoding::hex_decode("aB"S)[0]!=ioput::int_byte(171);{return 25;}
+    if std::encoding::hex_decode("aB"S)[0]!=oiput::int_byte(171);{return 25;}
     value check:string="123456789"S;
     if std::hash::crc32(check.bytes())!=3421780262;{return 26;}
     if std::hash::adler32(check.bytes())!=152961502;{return 27;}

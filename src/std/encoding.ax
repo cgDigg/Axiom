@@ -2,7 +2,7 @@ export;
 import std;
 namespace std { namespace encoding {
     func hex_value:public int(ch:byte){
-        value code:int=ioput::byte_int(ch);
+        value code:int=(int)(ch);
         if code>=48 and code<=57;{return code-48;}
         if code>=65 and code<=70;{return code-55;}
         if code>=97 and code<=102;{return code-87;}
@@ -20,7 +20,7 @@ namespace std { namespace encoding {
         value result:string=""S;
         value index:int=first;
         while index<last;{
-            value code:int=ioput::byte_int(data[index]);
+            value code:int=(int)(data[index]);
             value high:int=code;
             high //= 16;
             result=result+digits[high]+digits[code%16];
@@ -38,7 +38,7 @@ namespace std { namespace encoding {
             value high:int=std::encoding::hex_value(data[index]);
             value low:int=std::encoding::hex_value(data[index+1]);
             if high<0 or low<0;{throw Error("invalid hex digit");}
-            result.new(ioput::int_byte(high*16+low));
+            result.new((byte)(high*16+low));
             index+=2;
         }
         return result;

@@ -9,7 +9,7 @@ namespace std { namespace hash {
         value b:int=0;
         value index:int=0;
         while index<data.size();{
-            a=a+ioput::byte_int(data[index]);
+            a=a+(int)(data[index]);
             a=a%65521;
             b=b+a;
             b=b%65521;

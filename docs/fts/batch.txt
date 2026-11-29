@@ -3,6 +3,7 @@ annotations-and-jit.fts
 bytecode-and-aot.fts
 bytecode-assembly.fts
 caller-qualifiers.fts
+casts-and-assignment.fts
 classes.fts
 containers.fts
 control-flow.fts

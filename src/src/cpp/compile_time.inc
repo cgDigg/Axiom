@@ -180,6 +180,7 @@ private:
             for (auto& global : module_.globals) if (global.name == name_expr->name) return global.type;
         }
         if (auto* binary_expr = dynamic_cast<BinaryExpr*>(&expression)) {
+            if (binary_expr->cast_target) return *binary_expr->cast_target;
             if (binary_expr->op == "/") return Type::floating;
             if (binary_expr->op == "==" || binary_expr->op == "!=" || binary_expr->op == "<" || binary_expr->op == ">" ||
                 binary_expr->op == "<=" || binary_expr->op == ">=" || binary_expr->op == "and" || binary_expr->op == "or") return Type::boolean;
@@ -412,6 +413,7 @@ private:
             auto left = eval(*binary_expr->left, environment, caller, constructing);
             if (is_unary_expression(binary_expr->op)) {
                 if (!binary_expr->overloaded) {
+                    if (binary_expr->op == "()") return left;
                     if (binary_expr->op == "u+" && expression.inferred.is_unsigned_numeric())
                         return left;
                     if (binary_expr->op == "u+" || binary_expr->op == "u-")

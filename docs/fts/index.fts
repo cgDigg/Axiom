@@ -49,6 +49,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
 [ 枚举 & enums.html ]
 [ 泛型与编译期分支 & generics.html ]
 [ 操作符重载 & operator-overloading.html ]
+[ 显式转换与赋值重载 & casts-and-assignment.html ]
 [ 动态列表 ` List<T> ` & lists.html ]
 [ container 动态值容器 & containers.html ]
 [ 受控引用 ` handle ` & handles.html ]

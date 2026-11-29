@@ -141,11 +141,11 @@ func method_symbol:string(namespace_name:string,class_name:string,null_class:boo
 }
 
 func main:int(){
-    value namespace_name:string=trim(ioput::input("Namespace Name (empty for global):"S));
-    value class_name:string=trim(ioput::input("Class Name (empty for a free function):"S));
+    value namespace_name:string=trim(oiput::input("Namespace Name (empty for global):"S));
+    value class_name:string=trim(oiput::input("Class Name (empty for a free function):"S));
     value null_class:bool=false;
     if class_name!=""S;{
-        value answer:string=trim(ioput::input("Is Null Class (y/n):"S));
+        value answer:string=trim(oiput::input("Is Null Class (y/n):"S));
         if answer=="y"S or answer=="Y"S;{
             null_class=true;
         } elif answer=="n"S or answer=="N"S;{
@@ -154,10 +154,10 @@ func main:int(){
             throw Error("invalid class kind answer, expected y or n");
         }
     }
-    value function_name:string=trim(ioput::input("Function Name:"S));
+    value function_name:string=trim(oiput::input("Function Name:"S));
     if function_name==""S;{throw Error("empty function name");}
-    value parameter_text:string=ioput::input("Parameter Types (comma separated, empty for none):"S);
-    value return_type:string=ioput::input("Return Type:"S);
+    value parameter_text:string=oiput::input("Parameter Types (comma separated, empty for none):"S);
+    value return_type:string=oiput::input("Return Type:"S);
     value parameters:string=parameter_codes(parameter_text);
     value result:string=type_code(return_type);
     value symbol:string=""S;
@@ -166,7 +166,7 @@ func main:int(){
     } else {
         symbol=method_symbol(namespace_name,class_name,null_class,function_name,parameters,result);
     }
-    ioput::printf(symbol);
-    ioput::printf("\n"S);
+    oiput::printf(symbol);
+    oiput::printf("\n"S);
     return 0;
 }

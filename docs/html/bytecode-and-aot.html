@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="字节码汇编与内联 asm" href="bytecode-assembly.html" />
+    <link rel="next" title="Axiom 库合并与 LTO" href="language-lto.html" />
     <link rel="prev" title="轻量 INI 配置封装" href="ini-library.html" />
 
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -298,7 +298,7 @@ VM 错误消息。<code class="docutils literal notranslate"><span class="pre">t
 <li><p><code class="docutils literal notranslate"><span class="pre">cpp</span></code> 支持 <code class="docutils literal notranslate"><span class="pre">abs</span></code>、<code class="docutils literal notranslate"><span class="pre">sqrt</span></code>、<code class="docutils literal notranslate"><span class="pre">pow</span></code>、<code class="docutils literal notranslate"><span class="pre">min</span></code>、<code class="docutils literal notranslate"><span class="pre">max</span></code>、<code class="docutils literal notranslate"><span class="pre">sin</span></code>、<code class="docutils literal notranslate"><span class="pre">cos</span></code>、
 <code class="docutils literal notranslate"><span class="pre">to_string</span></code>、<code class="docutils literal notranslate"><span class="pre">stoi</span></code>、<code class="docutils literal notranslate"><span class="pre">stod</span></code> 及已有整数/浮点重载。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">std</span></code> 内置实体支持上述字符串操作、<code class="docutils literal notranslate"><span class="pre">Error.init</span></code>、<code class="docutils literal notranslate"><span class="pre">object</span></code> 类型转换、
-<code class="docutils literal notranslate"><span class="pre">ioput/oiput.printf</span></code>、<code class="docutils literal notranslate"><span class="pre">input</span></code> 和文件全部成员：<code class="docutils literal notranslate"><span class="pre">init</span></code>、<code class="docutils literal notranslate"><span class="pre">read</span></code>、<code class="docutils literal notranslate"><span class="pre">write</span></code>、
+<code class="docutils literal notranslate"><span class="pre">oiput.printf</span></code>、<code class="docutils literal notranslate"><span class="pre">input</span></code> 和文件全部成员：<code class="docutils literal notranslate"><span class="pre">init</span></code>、<code class="docutils literal notranslate"><span class="pre">read</span></code>、<code class="docutils literal notranslate"><span class="pre">write</span></code>、
 <code class="docutils literal notranslate"><span class="pre">overwrite</span></code>、<code class="docutils literal notranslate"><span class="pre">size</span></code>、<code class="docutils literal notranslate"><span class="pre">binary</span></code>、<code class="docutils literal notranslate"><span class="pre">bread</span></code>、<code class="docutils literal notranslate"><span class="pre">bwrite</span></code>、<code class="docutils literal notranslate"><span class="pre">boverwrite</span></code>。
 二进制读写使用 <code class="docutils literal notranslate"><span class="pre">List&lt;byte&gt;</span></code>，字节范围为 0 到 255。</p></li>
 </ul>
@@ -458,6 +458,7 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
 <li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
 <li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
 <li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
@@ -491,6 +492,7 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <li class="toctree-l2"><a class="reference internal" href="#id6">生成原生汇编并调用工具链</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
 <li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
@@ -522,7 +524,7 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="ini-library.html" title="previous chapter">轻量 INI 配置封装</a></li>
-      <li>Next: <a href="bytecode-assembly.html" title="next chapter">字节码汇编与内联 asm</a></li>
+      <li>Next: <a href="language-lto.html" title="next chapter">Axiom 库合并与 LTO</a></li>
   </ul></li>
 </ul>
 </div>

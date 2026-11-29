@@ -122,10 +122,10 @@ import std;
 func byte_mix:byte(a:byte,b:byte) { return a ^ b; }
 func mixed:int(a:int,b:byte) { return a & b; }
 func main:int() {
-    value a:byte = ioput::int_byte(255);
-    value b:byte = ioput::int_byte(213);
+    value a:byte = oiput::int_byte(255);
+    value b:byte = oiput::int_byte(213);
     value x:byte = byte_mix(a,b);
-    if mixed(42,a)==42; { return ioput::byte_int(x); }
+    if mixed(42,a)==42; { return oiput::byte_int(x); }
     return 0;
 }
 )");

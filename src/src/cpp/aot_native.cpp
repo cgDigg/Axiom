@@ -185,6 +185,8 @@ bool supported_builtin(const bytecode::Function &function) {
                 const auto source = types[source_index];
                 const auto target = types[target_index];
                 if (source != target && code++ == id) {
+                    if (function.symbol == "_F()" + std::string(codes[source_index]) + std::string(codes[target_index]))
+                        return true;
                     if (target == "str" && function.parameter_count == 1 &&
                         function.return_type == static_cast<unsigned>(TypeKind::string) &&
                         function.symbol ==
@@ -216,18 +218,18 @@ bool supported_builtin(const bytecode::Function &function) {
         {"_NI_Cos_____Fradomii"},
         {"_NI_Cos_____Fsleepiv"},
         {"_NI_Ccpp_____Fcrc32yli"},
-        {"_Cstring_____Fbytesyl", "_NI_Cobject_____Fstring_bytesstringyl"},
-        {"_NI_Cobject_____Fint_bytesiyl"},
-        {"_NI_Cobject_____Ffloat_bytesfyl"},
-        {"_NI_Cobject_____Fbool_bytesbyl"},
-        {"_NI_Cobject_____Fbyte_bytesyyl"},
-        {"_NI_Cobject_____Fstr_bytessyl"},
-        {"_NI_Cobject_____Fbytes_intyli"},
-        {"_NI_Cobject_____Fbytes_floatylf"},
-        {"_NI_Cobject_____Fbytes_boolylb"},
-        {"_NI_Cobject_____Fbytes_byteyly"},
-        {"_NI_Cobject_____Fbytes_stryls"},
-        {"_NI_Cobject_____Fbytes_stringylstring"},
+        {"_Cstring_____Fbytesyl", "_NI_Cobject_____Fstring_bytesstringyl", "_F()stringyl"},
+        {"_NI_Cobject_____Fint_bytesiyl", "_F()iyl"},
+        {"_NI_Cobject_____Ffloat_bytesfyl", "_F()fyl"},
+        {"_NI_Cobject_____Fbool_bytesbyl", "_F()byl"},
+        {"_NI_Cobject_____Fbyte_bytesyyl", "_F()yyl"},
+        {"_NI_Cobject_____Fstr_bytessyl", "_F()syl"},
+        {"_NI_Cobject_____Fbytes_intyli", "_F()yli"},
+        {"_NI_Cobject_____Fbytes_floatylf", "_F()ylf"},
+        {"_NI_Cobject_____Fbytes_boolylb", "_F()ylb"},
+        {"_NI_Cobject_____Fbytes_byteyly", "_F()yly"},
+        {"_NI_Cobject_____Fbytes_stryls", "_F()yls"},
+        {"_NI_Cobject_____Fbytes_stringylstring", "_F()ylstring"},
         {"_Cstring_____Finitii"}};
     return id >= 56 && id - 56 < last.size() &&
            std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) !=
@@ -259,11 +261,12 @@ Kind code_kind(char code) {
 }
 
 Signature signature(const bytecode::Function &function, const ObjectKinds &objects) {
-    const auto marker = function.symbol.rfind("_F" + function.name);
+    const auto name = function.name == "=" ? std::string("$assign") : function.name;
+    const auto marker = function.symbol.rfind("_F" + name);
     if (marker == std::string::npos) {
         fail(function, function.code_offset, "unsupported native signature");
     }
-    auto codes = function.symbol.substr(marker + 2 + function.name.size());
+    auto codes = function.symbol.substr(marker + 2 + name.size());
     // Instance operators encode the self position in their names; it is not
     // a type code. Their implicit receiver is handled separately below.
     if (codes.starts_with("$self_left"))

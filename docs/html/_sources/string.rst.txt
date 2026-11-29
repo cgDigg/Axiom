@@ -99,8 +99,8 @@ VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomStd 动�
 每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，
 超出容量会失败；空字符串转换为空列表。``byte`` 才是类型名，``bte`` 不是别名。
 
-``ioput::printf(text:string)`` 输出文本，
-``ioput::input(prompt:string):string`` 显示提示并读取一行。
+``oiput::printf(text:string)`` 输出文本，
+``oiput::input(prompt:string):string`` 显示提示并读取一行。
 ``oiput`` 是兼容别名。换行接口及其他类型转换参见 :doc:`standard-library`。
 
 这些原生接口使用运行时资源，不能在要求编译期求值的 ``const`` 函数中调用。

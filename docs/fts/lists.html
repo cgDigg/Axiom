@@ -27,6 +27,29 @@ func main:int() {
 <pre><code>value numbers:List&lt;int&gt; = List&lt;int&gt;();
 numbers.new(10);  // 长度为 1
 numbers.new(20);  // 长度为 2</code></pre>
+<h3>追加另一个列表</h3>
+<p>从 SDK 1.27.0 起，<code>new(other)</code> 也接受相同类型的 <code>List&lt;T&gt;</code>，<br>
+按顺序追加其中所有元素，并返回新长度。接收者和参数各求值一次；<br>
+追加前固定源列表长度，因此 <code>numbers.new(numbers)</code> 只把原内容复制一次。<br>
+空列表不改变接收者。元素按原值复制，类对象继续共享引用，不做深复制。<br>
+不同元素类型的列表在编译期报错。</p>
+<pre><code>value a:List&lt;int&gt; = List&lt;int&gt;();
+value b:List&lt;int&gt; = List&lt;int&gt;();
+a.new(10);
+b.new(20);
+a.new(b);  // a 为 [10,20]，b 不变
+a.new(a);  // a 为 [10,20,10,20]</code></pre>
+<h3>比较列表</h3>
+<p><code>==</code> 按长度和顺序比较相同类型的列表，逐项使用元素类型的 <code>==</code>，<br>
+遇到首个不匹配即返回 false。两个空列表相等，<code>!=</code> 返回相反结果。<br>
+string 元素按文本比较；自定义类元素可以注册 <code>==</code>。<br>
+比较接收者和参数各求值一次，不要求两个列表是同一对象。<br>
+不同元素类型的两个列表沿用不同类型的比较规则，<code>==</code> 为 false，<code>!=</code> 为 true。</p>
+<pre><code>value a:List&lt;int&gt; = List&lt;int&gt;();
+value b:List&lt;int&gt; = List&lt;int&gt;();
+a.new(42);
+b.new(42);
+value same:bool = a == b;  // true</code></pre>
 <h3>删除元素</h3>
 <p><code>delete(index)</code> 删除指定下标的元素，后面的元素向前移动，并返回删除后的长度：</p>
 <pre><code>numbers.delete(0);</code></pre>
