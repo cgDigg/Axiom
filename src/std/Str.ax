@@ -1,0 +1,32 @@
+export
+import std;
+public class Str{
+    value data:private List<byte>=List<byte>();
+    value len:private int=0;
+    func init:public void(dat:string){
+        self.data=dat.bytes();
+        self.len=dat.size();
+    }
+    func len:int(){
+        return self.len;
+    }
+    func data:List<byte>(){
+        return self.data;
+    }
+    func ==:operator bool(self,other:Str){
+        if self.len!=other.len;{
+            return false;
+        }
+        value a:int=0;
+        while a>self.len;{
+            if self.data[a]!=other.data[a];{
+                return false;
+            }
+            a++;
+        }
+        return true;
+    }
+    func !=:operator bool(self,other){
+        return not self++other;
+    }
+}
