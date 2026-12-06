@@ -68,6 +68,9 @@ VS Code
 +++++++
 
 
+0.1.13 同步 SDK 1.22～1.27 的 unsigned 类型、rmtype 别名、@withobj、func () 转换和 func = 赋值声明。当前文档简单别名链支持类型/成员补全，gc 按局部声明限定符显示和建议。新增 ax-rmtype、ax-withobj、ax-cast、ax-input 片段，输入使用 oiput::input，需要导入 std。
+axiom.importPriority 支持 default/source/header/cheader/symbol，axiom.lto 开启 axiomc --lto，默认关闭。诊断和编译任务使用相同设置，Visual Studio settings.json 提供同名配置。构建回归需要 SDK 1.27+，复杂/跨文件语义由编译器检查。
+
 0.1.12 增加 ` gc ` 类型高亮和源码补全，例如在 ` value item:g ` 处可以选择 ` gc `。
 符号表也按类型高亮。AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。
 

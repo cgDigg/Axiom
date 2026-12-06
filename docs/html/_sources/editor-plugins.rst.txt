@@ -60,8 +60,17 @@ VS Code 自身单词建议和其他提供者仍可另外贡献列表项。
 VS Code
 -------
 
-0.1.12 增加 ``gc`` 类型高亮和源码补全，例如在 ``value item:g`` 处可以选择 ``gc``。
-符号表也按类型高亮。AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。
+0.1.13 同步 SDK 1.22～1.27 的 unsigned 类型、rmtype 别名、@withobj 注解、
+``func ()`` 转换和 ``func =`` 赋值操作符声明。当前文档中的简单别名链可用于类型与成员补全。
+``gc`` 按局部声明限定符显示，只在函数体的声明起始类型位置建议，随后填写实际对象类型。
+VS Code 增加 ``ax-rmtype``、``ax-withobj``、``ax-cast``、``ax-input`` 片段，
+输入片段使用 ``oiput::input``，需要先导入 std。
+``axiom.importPriority`` 可设为 default/source/header/cheader/symbol，后四项传入相应的 ``--*-first``。
+``axiom.lto`` 开启 ``axiomc --lto``，默认关闭。这些工作区设置同时用于诊断与源码编译任务，
+Visual Studio settings.json 提供同名配置。构建回归需要 SDK 1.27+，复杂或跨文件类型仍由编译器检查。
+
+0.1.12 起识别 ``gc``，当前按局部声明限定符高亮并提供补全。
+AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。
 
 0.1.11 同步 SDK 1.20 的前置 ``const 名称:类型`` 声明和十六进制、八进制整数字面量。
 常量名独立高亮并进入对应作用域的补全，旧 ``value 名称:const 类型`` 仍可补全；
