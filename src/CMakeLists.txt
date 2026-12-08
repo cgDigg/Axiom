@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.28.0 LANGUAGES C CXX)
+project(axiom_native VERSION 1.29.0 LANGUAGES C CXX)
 option(AXIOM_WITH_LTO "Enable link-time optimization" OFF)
 if(AXIOM_WITH_LTO)
     include(CheckIPOSupported)
@@ -25,7 +25,28 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Threads REQUIRED)
 include(cmake/AsmJit.cmake)
 include(cmake/Testing.cmake)
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../stdlib" "${CMAKE_CURRENT_BINARY_DIR}/entity-stdlib")
+# Native support is part of the SDK, independent of the retired entity library.
+add_library(AxiomStd SHARED src/cpp/native_stdlib.cpp src/cpp/native_system.cpp src/cpp/native_system_abi.cpp)
+target_include_directories(AxiomStd PRIVATE include PUBLIC Clib/include)
+target_compile_definitions(AxiomStd PRIVATE AXIOM_STDLIB_BUILD)
+target_link_libraries(AxiomStd PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+if(WIN32)
+    target_link_libraries(AxiomStd PRIVATE user32 shell32)
+endif()
+if(MSVC)
+    target_compile_options(AxiomStd PRIVATE /W4 /utf-8 /permissive-)
+else()
+    target_compile_options(AxiomStd PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+add_custom_command(TARGET AxiomStd POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:AxiomStd>/include"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/Clib/include/AxiomStd.hpp" "$<TARGET_FILE_DIR:AxiomStd>/include/AxiomStd.hpp"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/Clib/include/object.hpp" "$<TARGET_FILE_DIR:AxiomStd>/include/object.hpp"
+    VERBATIM)
+install(TARGETS AxiomStd RUNTIME DESTINATION bin LIBRARY DESTINATION bin ARCHIVE DESTINATION lib)
+install(FILES $<TARGET_LINKER_FILE:AxiomStd> DESTINATION bin)
+install(FILES Clib/include/AxiomStd.hpp Clib/include/object.hpp DESTINATION include)
+install(FILES Clib/include/AxiomStd.hpp DESTINATION bin/include)
 set(AXIOM_AOT_ASSEMBLY_SYNTAX "" CACHE STRING "AOT assembly syntax: MASM or GAS")
 if(NOT AXIOM_AOT_ASSEMBLY_SYNTAX)
     if(MSVC)
@@ -185,6 +206,9 @@ axiom_add_test(NAME standalone_stdlib_scripts COMMAND "${CMAKE_COMMAND}"
     "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/.." "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
     "-DCOMPILER=$<TARGET_FILE:axiomc>" "-DLIBRARY_DIRECTORY=$<TARGET_FILE_DIR:AxiomStd>"
     -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/stdlib_scripts_test.cmake")
+add_executable(native_system_tests tool/tests/native_system_tests.cpp)
+target_link_libraries(native_system_tests PRIVATE AxiomStd Threads::Threads)
+axiom_add_test(NAME sdk_native_system_abi COMMAND native_system_tests)
 add_executable(pathlib_tests tool/tests/pathlib_tests.cpp)
 target_link_libraries(pathlib_tests PRIVATE axiom_bytecode AxiomStd)
 if(MSVC)

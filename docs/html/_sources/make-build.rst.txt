@@ -89,6 +89,36 @@ Axiom 程序另用 ``axiomc --lto`` 合并普通库并裁剪未引用的函数�
 工具与测试源码目录
 ------------------
 
+SDK 原生运行库自包含构建
+------------------------------------------------------------
+
+从 1.29.0 开始，总构建不再依赖根目录的 ``stdlib/``，也不从 ``dist`` 借用预编译库。
+CMake、GNU Make 和 NMake 都直接编译 SDK 自有的三个源文件：
+
+* ``src/src/cpp/native_stdlib.cpp``：VM/AOT 内置函数的原生支持。
+* ``src/src/cpp/native_system.cpp``：内部 MessageBox、INI 配置实现。
+* ``src/src/cpp/native_system_abi.cpp``：路径、配置和系统接口的 C ABI。
+
+三者仍组成 ``AxiomStd.dll``、``libAxiomStd.so`` 或 ``libAxiomStd.dylib``，
+供 VM 和 AOT 使用；解除旧源码目录依赖不代表删除这个运行库。
+公开兼容头文件位于 ``src/Clib/include/AxiomStd.hpp``，随 SDK 同时安装到
+``include`` 和 ``bin/include``。内部 ``native_system.hpp`` 不安装为公开 C++ API。
+旧实体库的 String、List、File 等 C++ 包装实现不再参与 SDK 编译。
+Axiom 源码标准库 ``src/std`` 仍在原生工具完成后编译并打包。
+
+全新工作区可以直接执行：
+
+.. code-block:: text
+
+   ./build.ps1 --release --notest -j 8
+   bash build.sh --release --notest -j 8
+
+不使用 ``--notest`` 时仍执行测试；不需要恢复已删除的实体库目录。
+``sdk_native_system_abi`` 验证路径、INI 往返、参数错误、线程局部错误状态及简记导出接口。
+
+SDK 工具源码
+------------------------------------------------------------
+
 SDK 工具的 C++ 源码位于 ``src/tool/``，测试程序、脚本和语言实验输入位于
 ``src/tool/tests/``。CMake、GNU Make、NMake、源码格式检查和诊断文档生成器
 均使用这一目录；根目录 ``tools/`` 继续存放构建及维护脚本。

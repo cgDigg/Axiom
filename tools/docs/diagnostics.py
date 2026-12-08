@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
-ROOTS = ("src/src/cpp", "src/apps", "src/tool", "src/include", "stdlib/src", "stdlib/include")
+ROOTS = ("src/src/cpp", "src/apps", "src/tool", "src/include", "src/Clib/include")
 HELPERS = {"error", "fail", "binary_error", "require", "write_error"}
 OUTPUT = ROOT / "docs/diagnostics.json"
 REFERENCE = ROOT / "docs/rst/diagnostic-reference.rst"

@@ -30,8 +30,7 @@ run "$bin/run_list_c_test"
 run "$bin/axbin-dump" "$build_dir/dump_program.axbin" --list --file "$work/dump file.h"
 cmp "$build_dir/dump_program.h" "$work/dump file.h"
 run "$bin/dynamic_import_tests" "$bin/libdynamic_import_probe.$([[ $(uname -s) == Darwin ]] && echo dylib || echo so)"
-run "$bin/entity_stdlib_tests"
-run "$bin/system_stdlib_tests" "$bin/system_dialog_probe"
+run "$bin/native_system_tests"
 suffix=so
 [[ "$(uname -s)" != Darwin ]] || suffix=dylib
 run "$bin/pathlib_tests" "$bin/libAxiomStd.$suffix" "$bin/std/pathlib.axbin"

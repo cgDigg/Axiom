@@ -8,7 +8,7 @@
 动态名称、数值和路径在实际输出中会变化，``…`` 表示消息由多段文本或表达式组成。
 ``DX-`` 是本教程的稳定索引编号，不是 SDK 已实现的错误码。
 
-当前索引包含 918 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、
+当前索引包含 944 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、
 字节码/汇编工具、公开 SDK 头文件和实体标准库中的 throw、error、binary_error、fail、require、write_error，
 系统 C ABI 的 error_text 赋值，
 以及直接输出的原生错误文本；重复的同文件、同发出方式和同消息表达式合并。
@@ -1594,6 +1594,30 @@
 
 处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
 
+**DX-7DCCD2E9EC**
+
+.. code-block:: text
+
+   invalid INI section or key
+
+来源：``src/src/cpp/native_system.cpp:39``（``throw Error``）。
+
+原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
+
+处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
+
+**DX-75002349FE**
+
+.. code-block:: text
+
+   invalid INI section at line
+
+来源：``src/src/cpp/native_system.cpp:256``（``throw Error``）。
+
+原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
+
+处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
+
 **DX-9D10914D76**
 
 .. code-block:: text
@@ -2036,6 +2060,90 @@
    input failed
 
 来源：``src/src/cpp/native_stdlib.cpp:676``（``require``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-6F5165B017**
+
+.. code-block:: text
+
+   INI file exceeds 1 MiB
+
+来源：``src/src/cpp/native_system.cpp:224``（``throw Error``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-EA096BA19D**
+
+.. code-block:: text
+
+   cannot open INI file
+
+来源：``src/src/cpp/native_system.cpp:231``（``throw Error``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-796F1D4E45**
+
+.. code-block:: text
+
+   cannot read INI file
+
+来源：``src/src/cpp/native_system.cpp:237``（``throw Error``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-05AC794210**
+
+.. code-block:: text
+
+   cannot create temporary INI file
+
+来源：``src/src/cpp/native_system.cpp:293``（``throw Error``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-617CABCC1B**
+
+.. code-block:: text
+
+   cannot write temporary INI file
+
+来源：``src/src/cpp/native_system.cpp:324``（``throw Error``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-1681199FBA**
+
+.. code-block:: text
+
+   cannot reserve temporary INI file
+
+来源：``src/src/cpp/native_system.cpp:329``（``throw Error``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-459BB67796**
+
+.. code-block:: text
+
+   cannot replace INI file:
+
+来源：``src/src/cpp/native_system.cpp:340``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -3265,6 +3373,18 @@
 
 处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
 
+**DX-022818F694**
+
+.. code-block:: text
+
+   integer outside Axiom range
+
+来源：``src/src/cpp/native_system_abi.cpp:243``（``throw axiom::native_system::Error``）。
+
+原因：数值、计数或计算结果超出该接口允许的范围。
+
+处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
+
 二进制与布尔转换
 --------------------------------------------
 
@@ -3701,6 +3821,42 @@
    dynamic str result exceeds 512 bytes
 
 来源：``src/src/cpp/native_stdlib.cpp:485``（``require``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-5F31CE6E47**
+
+.. code-block:: text
+
+   text exceeds 512 bytes
+
+来源：``src/src/cpp/native_system_abi.cpp:16``（``throw axiom::native_system::Error``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-74E12D8150**
+
+.. code-block:: text
+
+   path exceeds 512-byte str capacity
+
+来源：``src/src/cpp/native_system_abi.cpp:101``（``throw axiom::native_system::Error``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-5AD0F5670C**
+
+.. code-block:: text
+
+   INI value exceeds 512-byte str capacity
+
+来源：``src/src/cpp/native_system_abi.cpp:213``（``throw axiom::native_system::Error``）。
 
 原因：文本长度超过 str 或该转换接口的容量。
 
@@ -6691,6 +6847,42 @@
 
 处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
 
+**DX-67ADA367B0**
+
+.. code-block:: text
+
+   invalid INI entry at line
+
+来源：``src/src/cpp/native_system.cpp:263``（``throw Error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-C7997A2FB9**
+
+.. code-block:: text
+
+   invalid INI integer
+
+来源：``src/src/cpp/native_system.cpp:363``（``throw Error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-0C059F80B4**
+
+.. code-block:: text
+
+   invalid INI boolean
+
+来源：``src/src/cpp/native_system.cpp:375``（``throw Error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
 **DX-026B9A208B**
 
 .. code-block:: text
@@ -7822,6 +8014,42 @@
 
 处理：保存原始输入、SDK/扩展版本、调用位置和 C ABI 错误缓冲区；从更靠近故障的日志定位原因，不把此提示当作完整根因。
 
+**DX-9989BE12F0**
+
+.. code-block:: text
+
+   [动态消息] error . what ( )
+
+来源：``src/src/cpp/native_system_abi.cpp:26``（``error_text assignment``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-2AE72F561B**
+
+.. code-block:: text
+
+   unknown system library error
+
+来源：``src/src/cpp/native_system_abi.cpp:32``（``error_text assignment``）。
+
+原因：捕获边界没有获得标准异常的详细消息，只能报告通用失败。
+
+处理：保存原始输入、SDK/扩展版本、调用位置和 C ABI 错误缓冲区；从更靠近故障的日志定位原因，不把此提示当作完整根因。
+
+**DX-B845BEAFA6**
+
+.. code-block:: text
+
+   [动态消息] error . message ( )
+
+来源：``src/src/cpp/native_system_abi.cpp:93``（``throw axiom::native_system::Error``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
 **DX-FF89E4696E**
 
 .. code-block:: text
@@ -8816,6 +9044,18 @@
    string.cut separator must contain exactly one character
 
 来源：``src/src/cpp/native_stdlib.cpp:946``（``require``）。
+
+原因：文本编码或切分分隔符不符合接口所要求的字符边界。
+
+处理：使用合法 UTF-8；需要单个字符的接口传一个 Unicode 字符，不传空文本或多个字符。
+
+**DX-64DD4FF4EF**
+
+.. code-block:: text
+
+   invalid UTF-8 text
+
+来源：``src/src/cpp/native_system.cpp:101``（``throw Error``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -11157,6 +11397,84 @@ JIT 后端
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
 处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+配置文本
+--------------------------------------------
+
+**DX-93CE36CDE5**
+
+.. code-block:: text
+
+   unfinished INI escape
+
+来源：``src/src/cpp/native_system.cpp:73``（``throw Error``）。
+
+原因：配置字段或文本指针包含不被接口接受的空值或转义。
+
+处理：提供非空有效指针，核对 INI 的转义和 NUL 限制；先以最小键值对验证输入。
+
+**DX-DCB0411CD1**
+
+.. code-block:: text
+
+   invalid INI escape
+
+来源：``src/src/cpp/native_system.cpp:88``（``throw Error``）。
+
+原因：配置字段或文本指针包含不被接口接受的空值或转义。
+
+处理：提供非空有效指针，核对 INI 的转义和 NUL 限制；先以最小键值对验证输入。
+
+**DX-ED605A807B**
+
+.. code-block:: text
+
+   INI value contains NUL
+
+来源：``src/src/cpp/native_system.cpp:381``（``throw Error``）。
+
+原因：配置字段或文本指针包含不被接口接受的空值或转义。
+
+处理：提供非空有效指针，核对 INI 的转义和 NUL 限制；先以最小键值对验证输入。
+
+**DX-B5999520B8**
+
+.. code-block:: text
+
+   null text argument
+
+来源：``src/src/cpp/native_system_abi.cpp:13``（``throw axiom::native_system::Error``）。
+
+原因：配置字段或文本指针包含不被接口接受的空值或转义。
+
+处理：提供非空有效指针，核对 INI 的转义和 NUL 限制；先以最小键值对验证输入。
+
+系统界面
+--------------------------------------------
+
+**DX-9F69B9A081**
+
+.. code-block:: text
+
+   invalid MessageBox kind
+
+来源：``src/src/cpp/native_system_abi.cpp:69``（``error_text assignment``）。
+
+原因：消息框参数无效，或当前环境没有可用的图形会话/对话框后端。
+
+处理：确认 kind 在 0 到 3 的范围内并读取 system_error()；无图形会话时使用命令行反馈，不反复启动同一失败的界面调用。
+
+**DX-4789358C2D**
+
+.. code-block:: text
+
+   no graphical session or dialog backend available … MessageBox failed
+
+来源：``src/src/cpp/native_system_abi.cpp:75``（``error_text assignment``）。
+
+原因：消息框参数无效，或当前环境没有可用的图形会话/对话框后端。
+
+处理：确认 kind 在 0 到 3 的范围内并读取 system_error()；无图形会话时使用命令行反馈，不反复启动同一失败的界面调用。
 
 调试映射
 --------------------------------------------

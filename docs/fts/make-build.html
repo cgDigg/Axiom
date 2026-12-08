@@ -65,6 +65,26 @@ LTO 同时传给 Release 引导和最终构建。保留缓存后改变 LTO 设�
 Axiom 程序另用 <code>axiomc --lto</code> 合并普通库并裁剪未引用的函数，见 <a href="language-lto.html">language-lto</a>。<br>
 两者也不替代 <code>axiom-aot -O</code>，性能收益需按实际程序测量。</p>
 <h3>工具与测试源码目录</h3>
+<h3>SDK 原生运行库自包含构建</h3>
+<p>从 1.29.0 开始，总构建不再依赖根目录的 <code>stdlib/</code>，也不从 <code>dist</code> 借用预编译库。<br>
+CMake、GNU Make 和 NMake 都直接编译 SDK 自有的三个源文件：</p>
+<ul>
+<li><code>src/src/cpp/native_stdlib.cpp</code>：VM/AOT 内置函数的原生支持。</li>
+<li><code>src/src/cpp/native_system.cpp</code>：内部 MessageBox、INI 配置实现。</li>
+<li><code>src/src/cpp/native_system_abi.cpp</code>：路径、配置和系统接口的 C ABI。</li>
+</ul>
+<p>三者仍组成 <code>AxiomStd.dll</code>、<code>libAxiomStd.so</code> 或 <code>libAxiomStd.dylib</code>，<br>
+供 VM 和 AOT 使用；解除旧源码目录依赖不代表删除这个运行库。<br>
+公开兼容头文件位于 <code>src/Clib/include/AxiomStd.hpp</code>，随 SDK 同时安装到<br>
+<code>include</code> 和 <code>bin/include</code>。内部 <code>native_system.hpp</code> 不安装为公开 C++ API。<br>
+旧实体库的 String、List、File 等 C++ 包装实现不再参与 SDK 编译。<br>
+Axiom 源码标准库 <code>src/std</code> 仍在原生工具完成后编译并打包。</p>
+<p>全新工作区可以直接执行：</p>
+<pre><code>./build.ps1 --release --notest -j 8
+bash build.sh --release --notest -j 8</code></pre>
+<p>不使用 <code>--notest</code> 时仍执行测试；不需要恢复已删除的实体库目录。<br>
+<code>sdk_native_system_abi</code> 验证路径、INI 往返、参数错误、线程局部错误状态及简记导出接口。</p>
+<h3>SDK 工具源码</h3>
 <p>SDK 工具的 C++ 源码位于 <code>src/tool/</code>，测试程序、脚本和语言实验输入位于<br>
 <code>src/tool/tests/</code>。CMake、GNU Make、NMake、源码格式检查和诊断文档生成器<br>
 均使用这一目录；根目录 <code>tools/</code> 继续存放构建及维护脚本。<br>

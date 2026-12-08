@@ -39,7 +39,7 @@ CORE_DLL := $(BIN)/libAxiomCore.$(SHARED_EXT)
 CORE_LIB := $(LIB)/libaxiom_bytecode.a
 JIT_LIB := $(LIB)/libaxiom_asmjit.a
 ASMJIT_SOURCES := $(shell find libs/asmjit -name '*.cpp' ! -name '*_test.cpp' ! -name '*_bench.cpp' | LC_ALL=C sort)
-CPPFLAGS += -Iinclude -I$(BUILD) -I../stdlib/include -IClib/include -isystem libs -DASMJIT_STATIC -DAXIOM_AOT_ASSEMBLY_GAS=1
+CPPFLAGS += -Iinclude -I$(BUILD) -IClib/include -isystem libs -DASMJIT_STATIC -DAXIOM_AOT_ASSEMBLY_GAS=1
 CPPFLAGS += -DAXIOM_TEST_SOURCE_DIR='"$(CURDIR)"' -DAXIOM_OS_COMMAND_PROBE='"$(abspath $(BIN))/process_probe"'
 CPPFLAGS += -DAXIOM_TEST_ASSEMBLER='"$(abspath $(BIN))/tools/axiom-as"' -DAXIOM_TEST_LINKER='"$(abspath $(BIN))/tools/axiom-ld"'
 CXXFLAGS += -std=c++20 -fPIC -pthread -Wall -Wextra -Wpedantic -Werror
@@ -68,13 +68,13 @@ $(shell mkdir -p "$(BUILD)"; printf '%s\n' '$(WITH_LTO)' | cmp -s - "$(LTO_CONFI
 LDLIBS += -pthread $(DL_LIBS)
 CORE_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(CORE_SOURCES))
 JIT_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(ASMJIT_SOURCES))
-STDLIB_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(subst ../stdlib/,entity/,$(STDLIB_SOURCES)))
+STDLIB_OBJECTS := $(patsubst %.cpp,$(BUILD)/obj/%.o,$(STDLIB_SOURCES))
 ALL_TARGETS := $(TOOLS)
 ifneq ($(NOTEST),1)
 ALL_TARGETS += $(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS)
 endif
 $(foreach target,$(ALL_TARGETS),$(eval $(target)_SOURCE ?= tool/tests/$(target).cpp))
-object_for = $(BUILD)/obj/$(patsubst %.cpp,%.o,$(subst ../stdlib/,entity/,$(1)))
+object_for = $(BUILD)/obj/$(patsubst %.cpp,%.o,$(1))
 $(foreach target,$(TESTS) $(CORE_TESTS) $(STD_TESTS) $(EXTRA_TARGETS),$(eval $(call object_for,$($(target)_SOURCE)): CXXFLAGS := $(filter-out -DNDEBUG,$(CXXFLAGS))))
 $(CORE_OBJECTS) $(JIT_OBJECTS) $(STDLIB_OBJECTS) $(foreach target,$(ALL_TARGETS),$(call object_for,$($(target)_SOURCE))): Makefile ../tools/make/targets.mk $(LTO_CONFIG)
 ALL_BINARIES := $(addprefix $(BIN)/,$(ALL_TARGETS)) $(addprefix $(BIN)/tools/,$(FAKE_TOOLS)) $(if $(filter 1,$(NOTEST)),,$(BIN)/run_list_c_test)
@@ -96,10 +96,7 @@ clean:
 
 $(BUILD)/obj/src/cpp/aot.o: CPPFLAGS += -DAXIOM_NATIVE_STDLIB_PATH='"$(abspath $(STD))"' -DAXIOM_NATIVE_STDLIB_LINK='"$(abspath $(STD))"'
 $(BUILD)/obj/src/cpp/runtime.o: CPPFLAGS += -DAXIOM_CORE_BUILD
-$(BUILD)/obj/src/cpp/native_stdlib.o: CPPFLAGS += -DAXIOM_STDLIB_BUILD
-$(BUILD)/obj/entity/%.o: ../stdlib/%.cpp
-	@mkdir -p "$(@D)"
-	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -DAXIOM_STDLIB_BUILD -MMD -MP -c "$<" -o "$@"
+$(STDLIB_OBJECTS): CPPFLAGS += -DAXIOM_STDLIB_BUILD
 $(BUILD)/obj/%.o: %.cpp $(LTO_CONFIG)
 	@mkdir -p "$(@D)"
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c "$<" -o "$@"
@@ -109,10 +106,10 @@ $(BUILD)/obj/libs/asmjit/%.o: libs/asmjit/%.cpp
 $(STD): $(STDLIB_OBJECTS)
 	@mkdir -p "$(@D)/include"
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
-	cp ../stdlib/include/AxiomStd.hpp "$(@D)/include/"
-$(BIN)/include/AxiomStd.hpp: ../stdlib/include/AxiomStd.hpp
+	cp Clib/include/AxiomStd.hpp Clib/include/object.hpp "$(@D)/include/"
+$(BIN)/include/AxiomStd.hpp: Clib/include/AxiomStd.hpp Clib/include/object.hpp
 	@mkdir -p "$(@D)"
-	cp "$<" "$@"
+	cp Clib/include/AxiomStd.hpp Clib/include/object.hpp "$(@D)/"
 $(JIT_LIB): $(JIT_OBJECTS)
 	@mkdir -p "$(@D)"
 	$(AR) rcs "$@" $^

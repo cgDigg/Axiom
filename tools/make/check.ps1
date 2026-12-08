@@ -13,7 +13,7 @@ foreach ($file in Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1') {
     if ($errors.Count) { throw "PowerShell syntax errors: $($file.Name) $errors" }
 }
 $manifest = Get-Content -LiteralPath "$PSScriptRoot/targets.mk" -Raw
-$sources = (Get-ChildItem "$Root/src/src/cpp" -Filter '*.cpp').Name | Where-Object { $_ -notin @('runtime.cpp','native_stdlib.cpp') }
+$sources = (Get-ChildItem "$Root/src/src/cpp" -Filter '*.cpp').Name | Where-Object { $_ -notin @('runtime.cpp') }
 foreach ($name in $sources) { if (-not $manifest.Contains("src/cpp/$name")) { throw "Unlisted SDK translation unit: $name" } }
 $script = Get-Content -LiteralPath "$PSScriptRoot/windows.ps1" -Raw
 foreach ($required in @('/MP$Jobs','runtime-object','-Action Test','-Action Install','RUNTIME_REWRITE')) {
