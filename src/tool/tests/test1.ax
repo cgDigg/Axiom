@@ -6,7 +6,7 @@ func main:int(){
     a1=a::b(67);
     a=cpp::sin(a1);
     value c:string;
-    c=object::float_string(a);
+    c=(string)(a);
     oiput::printf(c);
     value b:int;
     return 1;
@@ -14,6 +14,6 @@ func main:int(){
 public class a{
     value a:private int;
     func b:public float(d:int){
-        return object::int_float(d);
+        return (float)(d);
     }
 }

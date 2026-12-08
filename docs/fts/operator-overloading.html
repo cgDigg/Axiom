@@ -280,7 +280,7 @@ func main:int() {
 字符串结果是原始字节数据，可能包含零字节或无效 UTF-8。<br>
 <code>"ABC" &lt;&lt; 8</code> 返回以 <code>B、C、0</code> 开头的 512 字节，<br>
 <code>"ABC" &gt;&gt; 8</code> 返回以 <code>0、A、B、C</code> 开头的 512 字节。<br>
-可以用 <code>object::str_bytes</code> 获取全部字节；它不是标准库 <code>string</code> 对象的隐式移位。</p>
+可以用 <code>(List&lt;byte&gt;)value</code> 获取全部字节；它不是标准库 <code>string</code> 对象的隐式移位。</p>
 <h4>优先级、重载与警告</h4>
 <p><code>&lt;&lt;</code>、<code>&gt;&gt;</code> 与 <code>&amp;</code>、<code>|</code>、<code>^</code> 同级，从左到右。<br>
 算术高于移位，比较和逻辑低于移位：<code>1 + 2 &lt;&lt; 3</code> 为 24，<br>

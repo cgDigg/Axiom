@@ -69,7 +69,7 @@ func main:int(){
 <p>数值转 byte 与转字节列表不同：<code class="docutils literal notranslate"><span class="pre">(byte)42</span></code> 是单个字节，
 <code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)42</span></code> 是整数的二进制编码。
 <code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)&quot;42&quot;S</span></code> 则得到文本的 UTF-8 字节。
-旧的 object 转换成员和 string 构造函数继续可用；新代码可以统一使用转换语法。</p>
+SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换统一使用此语法。</p>
 </section>
 <section id="id4">
 <h2>注册转换函数<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
@@ -128,19 +128,22 @@ alias 仍引用同一个对象，因此可以观察修改。
 </section>
 <section id="id6">
 <h2>输入输出名称迁移<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
-<p>SDK 1.27.0 删除虚拟标准库的整个 <code class="docutils literal notranslate"><span class="pre">ioput</span></code> 空间，包括
-<code class="docutils literal notranslate"><span class="pre">std::ioput</span></code> 限定形式。输入输出使用现有 <code class="docutils literal notranslate"><span class="pre">oiput</span></code>：</p>
+<p>SDK 1.28.0 恢复 <code class="docutils literal notranslate"><span class="pre">ioput``（包括</span> <span class="pre">``std::ioput</span></code> 限定形式），
+同时保留兼容名称 <code class="docutils literal notranslate"><span class="pre">oiput</span></code>。两者提供 printf、input、byte_int 和 int_byte。
+输入输出示例：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
 func main:int(){
-    value line:string=oiput::input("Number: "S);
-    oiput::printf(line);
+    value line:string=ioput::input("Number: "S);
+    ioput::printf(line);
     return (int)line;
 }
 </pre></div>
 </div>
-<p>将旧源码中的 <code class="docutils literal notranslate"><span class="pre">ioput::input</span></code>、<code class="docutils literal notranslate"><span class="pre">ioput::printf</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">oiput</span></code>；
-<code class="docutils literal notranslate"><span class="pre">ioput::byte_int(x)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(int)x</span></code>，<code class="docutils literal notranslate"><span class="pre">ioput::int_byte(x)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(byte)x</span></code>。
-旧字节码保留原生函数编号兼容性；重新编译旧源码时需要迁移名称。</p>
+<p>删除的是虚拟标准库 <code class="docutils literal notranslate"><span class="pre">object</span></code> 转换空间，类与对象、GC 和运行时对象表示不变。
+把旧的 <code class="docutils literal notranslate"><span class="pre">object::int_string(x)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(string)x</span></code>，
+<code class="docutils literal notranslate"><span class="pre">object::bytes_int(data)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(int)data</span></code>，
+<code class="docutils literal notranslate"><span class="pre">object::int_bytes(x)</span></code> 改为 <code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)x</span></code>。
+原生函数编号保持不变，已有带符号字节码中的旧转换入口继续可执行。</p>
 </section>
 </section>
 

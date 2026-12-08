@@ -50,10 +50,16 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 auto 只识别直接构造函数形式的对象类型。复杂代码以编译结果为准。<br>
 VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 <h3>VS Code</h3>
-<p>0.1.13 同步 SDK 1.22～1.27 的 unsigned 类型、rmtype 别名、@withobj、func () 转换和 func = 赋值声明。当前文档简单别名链支持类型/成员补全，gc 按局部声明限定符显示和建议。新增 ax-rmtype、ax-withobj、ax-cast、ax-input 片段，输入使用 oiput::input，需要导入 std。<br>
-axiom.importPriority 支持 default<em>source</em>header<em>cheader</em>symbol，axiom.lto 开启 axiomc --lto，默认关闭。诊断和编译任务使用相同设置，Visual Studio settings.json 提供同名配置。构建回归需要 SDK 1.27+，复杂/跨文件语义由编译器检查。</p>
-<p>0.1.12 增加 <code>gc</code> 类型高亮和源码补全，例如在 <code>value item:g</code> 处可以选择 <code>gc</code>。<br>
-符号表也按类型高亮。AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。</p>
+<p>0.1.13 同步 SDK 1.22～1.27 的 unsigned 类型、rmtype 别名、@withobj 注解、<br>
+<code>func ()</code> 转换和 <code>func =</code> 赋值操作符声明。当前文档中的简单别名链可用于类型与成员补全。<br>
+<code>gc</code> 按局部声明限定符显示，只在函数体的声明起始类型位置建议，随后填写实际对象类型。<br>
+VS Code 增加 <code>ax-rmtype</code>、<code>ax-withobj</code>、<code>ax-cast</code>、<code>ax-input</code> 片段，<br>
+输入片段使用 <code>oiput::input</code>，需要先导入 std。<br>
+<code>axiom.importPriority</code> 可设为 default<em>source</em>header<em>cheader</em>symbol，后四项传入相应的 <code>--*-first</code>。<br>
+<code>axiom.lto</code> 开启 <code>axiomc --lto</code>，默认关闭。这些工作区设置同时用于诊断与源码编译任务，<br>
+Visual Studio settings.json 提供同名配置。构建回归需要 SDK 1.27+，复杂或跨文件类型仍由编译器检查。</p>
+<p>0.1.12 起识别 <code>gc</code>，当前按局部声明限定符高亮并提供补全。<br>
+AXI 和 dimport 保留标量签名补全，编译诊断以所用 SDK 为准。</p>
 <p>0.1.11 同步 SDK 1.20 的前置 <code>const 名称:类型</code> 声明和十六进制、八进制整数字面量。<br>
 常量名独立高亮并进入对应作用域的补全，旧 <code>value 名称:const 类型</code> 仍可补全；<br>
 VS Code 新增 <code>ax-const</code> 片段。<code>0x2A</code> 和 <code>0755</code> 使用不同数字作用域，<br>

@@ -100,13 +100,12 @@ func main:int() {
 +++++++
 
 
-` object ` 提供显式转换，命名方式为 ` 源类型_目标类型 `，例如
-` object::int_string `、` object::str_string `、` object::string_str ` 和
-` object::string_int `。数值解析失败或超出目标范围会报告运行时错误。
+显式转换使用 ` (string)42 `、` (string)raw `、` (str)text ` 或 ` (int)text `。
+SDK 1.28.0 移除了 object 转换空间；数值解析失败或超出目标范围仍报告运行时错误。
 转换为 ` str ` 时还需满足内置字符串容量限制。
 
-` object::string_bytes(text) ` 与 ` text.bytes() ` 相同；
-` object::bytes_string(data:List<byte>):string ` 反向构造字符串。
+` (List<byte>)(text) ` 与 ` text.bytes() ` 相同；
+` (string)data `（data 为 List<byte>） 反向构造字符串。
 字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。
 每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，
 超出容量会失败；空字符串转换为空列表。` byte ` 才是类型名，` bte ` 不是别名。

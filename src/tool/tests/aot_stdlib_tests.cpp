@@ -167,7 +167,7 @@ std::string conversion_source() {
             }
             source << "\nfunc conversion" << index++ << ":public " << types[to] << "() {\n"
                    << "    value input:" << types[from] << " = " << values[from] << ";\n"
-                   << "    return object::" << types[from] << "_" << types[to] << "(input);\n}\n";
+                   << "    return (" << types[to] << ")(input);\n}\n";
         }
     }
     return source.str();

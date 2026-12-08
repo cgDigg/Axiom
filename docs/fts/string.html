@@ -69,12 +69,11 @@ func main:int() {
     return 1;
 }</code></pre>
 <h3>转换和输入输出</h3>
-<p><code>object</code> 提供显式转换，命名方式为 <code>源类型_目标类型</code>，例如<br>
-<code>object::int_string</code>、<code>object::str_string</code>、<code>object::string_str</code> 和<br>
-<code>object::string_int</code>。数值解析失败或超出目标范围会报告运行时错误。<br>
+<p>显式转换使用 <code>(string)42</code>、<code>(string)raw</code>、<code>(str)text</code> 或 <code>(int)text</code>。<br>
+SDK 1.28.0 移除了 object 转换空间；数值解析失败或超出目标范围仍报告运行时错误。<br>
 转换为 <code>str</code> 时还需满足内置字符串容量限制。</p>
-<p><code>object::string_bytes(text)</code> 与 <code>text.bytes()</code> 相同；<br>
-<code>object::bytes_string(data:List&lt;byte&gt;):string</code> 反向构造字符串。<br>
+<p><code>(List&lt;byte&gt;)(text)</code> 与 <code>text.bytes()</code> 相同；<br>
+<code>(string)data</code>（data 为 List&lt;byte&gt;） 反向构造字符串。<br>
 字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。<br>
 每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，<br>
 超出容量会失败；空字符串转换为空列表。<code>byte</code> 才是类型名，<code>bte</code> 不是别名。</p>

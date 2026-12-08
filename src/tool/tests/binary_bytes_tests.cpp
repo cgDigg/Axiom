@@ -174,8 +174,8 @@ int main(int argc, char **argv) {
         for (
             const auto *source :
             {"import std; func main:int() { return object::bytes_int(1); }",
-             "import std; func main:int() { value x:List<int>; return object::bytes_int(x); }",
-             "import std; func f:const int() { return object::bytes_int(object::int_bytes(1)); } func main:int() { return 0; }"}) {
+             "import std; func main:int() { value x:List<int>; return (int)(x); }",
+             "import std; func f:const int() { return (int)((List<byte>)(1)); } func main:int() { return 0; }"}) {
             bool rejected{};
             try {
                 (void)axiom::compile_source(source);
@@ -217,9 +217,9 @@ int main(int argc, char **argv) {
             fs::remove(directory / "binary.symbol");
             for (
                 const auto *body :
-                {"value b:List<byte>; value x:int = object::bytes_int(b);",
-                 "value b:List<byte>; b.new(2); value x:bool = object::bytes_bool(b);",
-                 "value b:List<byte>; value i:int = 0; while i < 8; { if i == 4; { b.new(2); } else { b.new(0); } i++; } value x:int = object::bytes_int(b);"}) {
+                {"value b:List<byte>; value x:int = (int)(b);",
+                 "value b:List<byte>; b.new(2); value x:bool = (bool)(b);",
+                 "value b:List<byte>; value i:int = 0; while i < 8; { if i == 4; { b.new(2); } else { b.new(0); } i++; } value x:int = (int)(b);"}) {
                 auto source = std::string("import std; func main:int() { ") + body + " return 0; }";
                 axiom::bytecode::write_file(axiom::compile_source(source), binary);
                 axiom::build_aot(binary, assembly, object, executable, tools);

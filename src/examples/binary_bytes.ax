@@ -1,7 +1,7 @@
 import std;
 
 func main:int() {
-    value data:List<byte> = object::int_bytes(42);
-    value restored:int = object::bytes_int(data);
+    value data:List<byte> = (List<byte>)(42);
+    value restored:int = (int)(data);
     return restored;
 }

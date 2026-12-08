@@ -311,7 +311,7 @@ os、cpp、std 的原生实体库
 - ``os.platform()`` 返回 ``windows``、``linux``、``macos`` 或 ``unknown``。
 - ``cpp`` 支持 ``abs``、``sqrt``、``pow``、``min``、``max``、``sin``、``cos``、
   ``to_string``、``stoi``、``stod`` 及已有整数/浮点重载。
-- ``std`` 内置实体支持上述字符串操作、``Error.init``、``object`` 类型转换、
+- ``std`` 内置实体支持上述字符串操作、``Error.init``、显式类型转换、
   ``oiput.printf``、``input`` 和文件全部成员：``init``、``read``、``write``、
   ``overwrite``、``size``、``binary``、``bread``、``bwrite``、``boverwrite``。
   二进制读写使用 ``List<byte>``，字节范围为 0 到 255。

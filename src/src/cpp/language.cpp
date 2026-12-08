@@ -631,6 +631,8 @@ Value shift_value(const Value &value, const Value &count, bool left, std::uint8_
 }
 
 std::string lower_namespace_name(std::string name) {
+    if (name == "std::ioput")
+        return "ioput";
     if (name.find("::") == std::string::npos)
         return name;
     std::string result = "nsp_";
@@ -800,15 +802,19 @@ void install_std(ModuleAst &module) {
     output.methods.push_back(method("oiput", "input", Type::custom("string"),
                                     {Type::custom("string")}, "oiput.input",
                                     Visibility::static_access));
-    for (auto *space : {&output}) {
+    SpaceAst input_output;
+    input_output.name = "ioput";
+    input_output.non_type = true;
+    input_output.methods.push_back(method("ioput", "printf", Type::integer, {Type::custom("string")},
+                                          "oiput.printf", Visibility::static_access));
+    input_output.methods.push_back(method("ioput", "input", Type::custom("string"), {Type::custom("string")},
+                                          "oiput.input", Visibility::static_access));
+    for (auto *space : {&output, &input_output}) {
         space->methods.push_back(method(space->name, "byte_int", Type::integer, {Type::byte},
                                         "object.convert.byte.int", Visibility::static_access));
         space->methods.push_back(method(space->name, "int_byte", Type::byte, {Type::integer},
                                         "object.convert.int.byte", Visibility::static_access));
     }
-    SpaceAst object;
-    object.name = "object";
-    object.non_type = true;
     auto conversion_operator = [&](Type source, Type target, std::string native) {
         FunctionAst function;
         function.name = "()";
@@ -833,30 +839,10 @@ void install_std(ModuleAst &module) {
         conversion_operator(Type::list(Type::byte), named_type(name),
             std::string("object.binary.decode.") + name);
 
-    for (auto source : names)
-        for (auto target : names)
-            if (source != target)
-                object.methods.push_back(method(
-                    "object", std::string(source) + "_" + target, named_type(target),
-                    {named_type(source)}, std::string("object.convert.") + source + "." + target,
-                    Visibility::static_access));
-    object.methods.push_back(method("object", "string_bytes", Type::list(Type::byte),
-                                    {Type::custom("string")}, "string.bytes",
-                                    Visibility::static_access));
-    for (const auto *name : {"int", "float", "bool", "byte", "str"}) {
-        object.methods.push_back(method(
-            "object", std::string(name) + "_bytes", Type::list(Type::byte), {named_type(name)},
-            std::string("object.binary.encode.") + name, Visibility::static_access));
-    }
-    for (const auto *name : {"int", "float", "bool", "byte", "str", "string"}) {
-        object.methods.push_back(method(
-            "object", std::string("bytes_") + name, named_type(name), {Type::list(Type::byte)},
-            std::string("object.binary.decode.") + name, Visibility::static_access));
-    }
     module.spaces.push_back(std::move(string_space));
     module.spaces.push_back(std::move(file));
     module.spaces.push_back(std::move(output));
-    module.spaces.push_back(std::move(object));
+    module.spaces.push_back(std::move(input_output));
     if (std::none_of(module.spaces.begin(), module.spaces.end(), [](const SpaceAst &space) {
             return space.name == "List";
         })) {

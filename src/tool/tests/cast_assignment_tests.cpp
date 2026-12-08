@@ -193,8 +193,9 @@ int main(int argc, char **argv) {
                 require(!axiom::generate_aot(program).assembly.empty(),
                         "LTO operators failed native lowering");
         }
-        reject("import std;func main:int(){return ioput::printf(\"x\"S);}", "ioput");
-        reject("import std;func main:int(){return std::ioput::printf(\"x\"S);}", "ioput");
+        check("import std;func main:int(){return ioput::byte_int(ioput::int_byte(42));}");
+        check("import std;func main:int(){return std::ioput::byte_int((byte)42);}");
+        reject("import std;func main:int(){return object::int_byte(42);}","object");
         reject("func =:operator void(a:int,b:int){}func main:int(){return 0;}", "class instance");
         reject("class X{func =:operator int(self,x:int){return x;}}func main:int(){return 0;}",
                "void result");

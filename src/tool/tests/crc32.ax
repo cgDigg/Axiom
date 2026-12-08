@@ -11,7 +11,7 @@ func bytes:public List<byte>(text:string) {
 }
 
 func convert:public List<byte>(text:string) {
-    return object::string_bytes(text);
+    return (List<byte>)(text);
 }
 
 func from_text:public int(text:str) {
@@ -21,7 +21,7 @@ func from_text:public int(text:str) {
 func main:public int() {
     value text:string = "123456789"S;
     value a:List<byte> = text.bytes();
-    value b:List<byte> = object::string_bytes(text);
+    value b:List<byte> = (List<byte>)(text);
     value zero:byte = 0;
     value digit:byte = 49;
     if a.size() != 9 or b.size() != 9; {

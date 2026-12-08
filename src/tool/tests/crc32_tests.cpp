@@ -217,7 +217,7 @@ int main(int argc, char **argv) {
                                          {"_Cstring_____Fsizei", 1u},
                                          {"_NI_Ccpp_____Fcrc32yli", 67u},
                                          {"_Cstring_____Fbytesyl", 68u},
-                                         {"_NI_Cobject_____Fstring_bytesstringyl", 68u}}) {
+                                         {"_F()stringyl", 68u}}) {
             auto function = std::find_if(program.functions.begin(), program.functions.end(),
                                          [&](const auto &item) {
                                              return item.symbol == symbol;
@@ -279,7 +279,7 @@ int main(int argc, char **argv) {
              {"return cpp::crc32();", "return cpp::crc32(1);", "return cpp::crc32(\"x\");",
               "value x:List<int>; return cpp::crc32(x);",
               "value x:List<byte>; return cpp::crc32(x, x);", "return string::bytes();",
-              "return object::string_bytes(\"x\");",
+              "return (List<byte>)(\"x\");",
               "value x:byte[1]; x[0] = 0; return cpp::crc32(x);"})
             reject(std::string("import cpp; import std; func main:int() { ") + body + " }");
         reject(

@@ -190,18 +190,18 @@ func invalid:public int(kind:int, path:str) {
         return output.size();
     }
     if kind == 3; {
-        return object::bool_int(true);
+        return (int)(true);
     }
     if kind == 4; {
-        value floating_number:float = object::bool_float(true);
+        value floating_number:float = (float)(true);
         return 0;
     }
     if kind == 5; {
-        value byte_number:byte = object::bool_byte(true);
+        value byte_number:byte = (byte)(true);
         return 0;
     }
     if kind == 6; {
-        value oversized_number:byte = object::int_byte(256);
+        value oversized_number:byte = (byte)(256);
         return 0;
     }
     return 0;

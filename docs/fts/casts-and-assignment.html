@@ -37,7 +37,7 @@ func main:int(){
 <p>数值转 byte 与转字节列表不同：<code>(byte)42</code> 是单个字节，<br>
 <code>(List&lt;byte&gt;)42</code> 是整数的二进制编码。<br>
 <code>(List&lt;byte&gt;)"42"S</code> 则得到文本的 UTF-8 字节。<br>
-旧的 object 转换成员和 string 构造函数继续可用；新代码可以统一使用转换语法。</p>
+SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换统一使用此语法。</p>
 <h3>注册转换函数</h3>
 <p>转换函数名写作 <code>()</code>，返回类型必须包含 <code>operator</code>，且不能返回 void。<br>
 自由函数接收一个有类型的参数；成员转换只接收 self：</p>
@@ -84,16 +84,19 @@ alias 仍引用同一个对象，因此可以观察修改。<br>
 赋值成员的简记符号使用 <code>$assign</code> 作为函数名编码，再附加 self 位置和类型编码，<br>
 以避免原生链接器把 <code>=</code> 当作导出别名分隔符；源码函数名仍为 <code>=</code>。</p>
 <h3>输入输出名称迁移</h3>
-<p>SDK 1.27.0 删除虚拟标准库的整个 <code>ioput</code> 空间，包括<br>
-<code>std::ioput</code> 限定形式。输入输出使用现有 <code>oiput</code>：</p>
+<p>SDK 1.28.0 恢复 <code>ioput</code>（包括 <code>std::ioput</code> 限定形式），<br>
+同时保留兼容名称 <code>oiput</code>。两者提供 printf、input、byte_int 和 int_byte。<br>
+输入输出示例：</p>
 <pre><code>import std;
 func main:int(){
-    value line:string=oiput::input("Number: "S);
-    oiput::printf(line);
+    value line:string=ioput::input("Number: "S);
+    ioput::printf(line);
     return (int)line;
 }</code></pre>
-<p>将旧源码中的 <code>ioput::input</code>、<code>ioput::printf</code> 改为 <code>oiput</code>；<br>
-<code>ioput::byte_int(x)</code> 改为 <code>(int)x</code>，<code>ioput::int_byte(x)</code> 改为 <code>(byte)x</code>。<br>
-旧字节码保留原生函数编号兼容性；重新编译旧源码时需要迁移名称。</p>
+<p>删除的是虚拟标准库 <code>object</code> 转换空间，类与对象、GC 和运行时对象表示不变。<br>
+把旧的 <code>object::int_string(x)</code> 改为 <code>(string)x</code>，<br>
+<code>object::bytes_int(data)</code> 改为 <code>(int)data</code>，<br>
+<code>object::int_bytes(x)</code> 改为 <code>(List&lt;byte&gt;)x</code>。<br>
+原生函数编号保持不变，已有带符号字节码中的旧转换入口继续可执行。</p>
 </body>
 </html>

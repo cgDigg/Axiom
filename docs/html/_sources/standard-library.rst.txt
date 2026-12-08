@@ -42,7 +42,7 @@
    func main:int() {
        value text:string = string("hello");
        value number:string = string::int_str(37);
-       return text.size() + object::string_int(number);
+       return text.size() + (int)(number);
    }
 
 ``string`` 的 ``init`` 支持 ``str`` 和 ``int`` 两个重载。现在可以直接使用
@@ -104,12 +104,12 @@ VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，
 ``"a"``、``"b"`` 和 ``""``。
 ``import std`` 会同时提供 ``List``，所以 ``cut`` 的返回值不要求额外导入 ``cpp``。
 
-``text.bytes()`` 与 ``object::string_bytes(text)`` 是相同的显式转换入口，
+``text.bytes()`` 与 ``(List<byte>)(text)`` 是相同的显式转换入口，
 参数使用对象类型 ``string``，不是内置 ``str``。要转换 ``str``，先用 ``string(text)``。
 转换不会追加末尾零，内嵌 ``\0`` 会保留；多字节字符按 UTF-8 字节复制，不进行字符集转换或归一化。
 每次返回独立的列表，修改列表不会修改原字符串或其他转换结果。
 最多复制 65536 个字节，超出 ``List`` 容量时报告运行时错误；空字符串得到空列表。
-原有 ``object::string_byte`` 仍是单个 ``byte`` 的数值转换，不是这个字节列表接口。
+``(byte)text`` 是单个 byte 的数值转换，不是字节列表编码。
 现有类型名是 ``byte``，``bte`` 不是类型别名。
 
 字符串字面量支持标准反斜杠转义。换行使用 ``\n``，制表使用 ``\t``；例如：
@@ -140,19 +140,18 @@ VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，
    value text:string = "hello"S;
    value empty:string = null;
 
-``object`` 提供基础类型与 ``string`` 之间的显式转换，方法名采用
-``源类型_目标类型``，例如 ``object::int_string``。
+基础类型与 ``string`` 之间的显式转换写作 ``(目标类型)值``，例如 ``(string)42``。
 
 输入输出
 --------
 
 ``oiput::printf(string)`` 输出文本，``oiput::input(string)`` 显示提示并读取一行。
-SDK 1.27.0 已删除 ``ioput`` 空间，输入输出统一使用 ``oiput``，见 :doc:`casts-and-assignment`。
+SDK 1.28.0 恢复 ``ioput``；``ioput`` 与 ``oiput`` 均可用于输入输出，见 :doc:`casts-and-assignment`。
 
 ``oiput::byte_int(value:byte):int`` 返回字节对应的无符号整数值（0～255），
 ``oiput::int_byte(value:int):byte`` 进行反向转换，超出 0～255 时报告运行时错误，
 不截断、不取模，也不是字符编码转换。这两个旧转换入口保留以兼容既有 ``oiput`` 源码，
-与 ``object::byte_int`` / ``object::int_byte`` 使用相同转换实现。
+与 ``(int)value`` / ``(byte)value`` 使用相同的范围检查。
 
 .. code-block:: text
 
@@ -222,40 +221,40 @@ C++ 数学包装
 object 与字节列表的双向转换
 ------------------------------------------
 
-导入 ``std`` 后，``object`` 非类型空间支持基本类型与 ``List<byte>`` 的显式二进制转换。
-``bytes`` 是转换函数名中的后缀，不是新增的数据类型。
+导入 ``std`` 后，用 ``(List<byte>)value`` 编码，用 ``(目标类型)data`` 解码。
+SDK 1.28.0 移除了 object 转换空间；下述格式继续保持不变。
 
-* ``int_bytes(int): List<byte>`` / ``bytes_int(List<byte>): int``：8 字节，小端序、有符号二进制补码；整数范围仍为 ``-4294967296..4294967296``。
-* ``float_bytes(float): List<byte>`` / ``bytes_float(List<byte>): float``：8 字节小端 IEEE 754 binary64，按原始位转换。
-* ``bool_bytes(bool): List<byte>`` / ``bytes_bool(List<byte>): bool``：1 字节，只允许 0 或 1。
-* ``byte_bytes(byte): List<byte>`` / ``bytes_byte(List<byte>): byte``：1 字节，值在 0..255。
-* ``str_bytes(str): List<byte>`` / ``bytes_str(List<byte>): str``：原始 UTF-8 字节，最多 512 字节。
-* ``string_bytes(string): List<byte>`` / ``bytes_string(List<byte>): string``：原始 UTF-8 字节，最多 65536 字节；正向接口与 ``text.bytes()`` 相同。
+* ``int`` 与 ``List<byte>``：8 字节，小端序、有符号二进制补码；整数范围仍为 ``-4294967296..4294967296``。
+* ``float`` 与 ``List<byte>``：8 字节小端 IEEE 754 binary64，按原始位转换。
+* ``bool`` 与 ``List<byte>``：1 字节，只允许 0 或 1。
+* ``byte`` 与 ``List<byte>``：1 字节，值在 0..255。
+* ``str`` 与 ``List<byte>``：原始 UTF-8 字节，最多 512 字节。
+* ``string`` 与 ``List<byte>``：原始 UTF-8 字节，最多 65536 字节；正向接口与 ``text.bytes()`` 相同。
 
 .. code-block:: text
 
    import std;
 
    func main:int() {
-       value data:List<byte> = object::int_bytes(42);
-       value restored:int = object::bytes_int(data);
+       value data:List<byte> = (List<byte>)(42);
+       value restored:int = (int)(data);
        return restored;
    }
 
-例如 ``object::int_bytes(258)`` 的元素依次是 ``2, 1, 0, 0, 0, 0, 0, 0``，
-``object::int_bytes(-1)`` 为八个 255。编码与宿主机器的字节序无关。
+例如 ``(List<byte>)(258)`` 的元素依次是 ``2, 1, 0, 0, 0, 0, 0, 0``，
+``(List<byte>)(-1)`` 为八个 255。编码与宿主机器的字节序无关。
 浮点转换不是十进制字符串转换，保留负零、无穷和 NaN 原始位（包括载荷）；
 得到这些值后再进行运算仍按普通浮点规则处理。
 
 列表中不携带类型标签或长度前缀，解码时需要调用者选择正确的目标类型。
 整数和浮点解码必须恰好 8 字节，布尔和单字节解码必须恰好 1 字节；
 整数越界、布尔值不是 0/1、字节越界或错误长度会报运行时错误，不截断、不补零。
-``bytes_str`` 超过 512 字节也会拒绝，``bytes_string`` 最多 65536 字节。
+转换为 ``str`` 时超过 512 字节会被拒绝；``string`` 最多 65536 字节。
 
 文本转换不添加末尾零，保留内嵌 ``\0``。按原始字节复制，不进行字符集重编码、
 Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致。
 编码每次产生新的列表，解码产生独立文本值，均不修改输入。
-原有 ``object::int_str`` 等数值/文本转换不变，这些二进制接口不替代它们。
+``(str)value`` 是文本转换，``(List<byte>)value`` 是二进制编码，两者用途不同。
 所有入口都有静态类型检查，不接受 ``List<int>`` 或固定数组代替 ``List<byte>``。
 这些原生入口是运行时函数，不能在 ``const`` 函数中调用。
 
@@ -287,7 +286,7 @@ CRC32 与字符串字节转换
        return 1;
    }
 
-也可以写 ``cpp::crc32(object::string_bytes(text))``。
+也可以写 ``cpp::crc32((List<byte>)(text))``。
 函数按元素顺序读取，每个 ``byte`` 值只作为一个字节参与校验，不修改列表。
 空列表返回 0。结果在 ``0..4294967295`` 范围内，用 Axiom ``int`` 表示，
 不会错误地转成负的有符号 32 位数。标准测试文本 ``123456789`` 的结果为

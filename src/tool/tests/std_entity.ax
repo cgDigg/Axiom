@@ -18,7 +18,7 @@ func main:int() {
     }
 
     value octet:std::Byte = std::Byte(42);
-    if object::byte_int(octet.value()) != 42; {
+    if (int)(octet.value()) != 42; {
         return 4;
     }
 
@@ -52,7 +52,7 @@ func main:int() {
     bytes.new(2);
     output.boverwrite(bytes);
     value stored:std::List<byte> = output.bread();
-    if object::byte_int(stored[0]) + object::byte_int(stored[1]) != 42; {
+    if (int)(stored[0]) + (int)(stored[1]) != 42; {
         return 11;
     }
 

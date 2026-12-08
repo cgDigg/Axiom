@@ -500,7 +500,7 @@ int main() {
             value bytes:List<byte>=data.bread();
             bytes.new(2);
             data.boverwrite(bytes);
-            return object::byte_int(bytes[0])+object::byte_int(bytes[1]);
+            return (int)(bytes[0])+(int)(bytes[1]);
         }
     )");
         assert(std::get<std::int64_t>(
@@ -926,7 +926,7 @@ int main() {
             value number:string=string::int_str(37);
             value joined:string=text+number;
             if joined.size()!=7;{return 0;}
-            return text.size()+object::string_int(number);
+            return text.size()+(int)(number);
         }
     )");
         auto native_std_result =
@@ -949,8 +949,8 @@ int main() {
             value unicode_pieces:List<string>=string("甲分乙分").cut(string("分"));
             value first_character:string=original[0];
             if first_character!="A"S or original[5]!="\n"S or indexed[1]!="l"S;{return 0;}
-            if object::string_str(upper)!="ALPHA\nBETA\n";{return 0;}
-            if object::string_str(lower)!="alpha\nbeta\n";{return 0;}
+            if (str)(upper)!="ALPHA\nBETA\n";{return 0;}
+            if (str)(lower)!="alpha\nbeta\n";{return 0;}
             if pieces.size()!=3 or pieces[0].size()!=5 or pieces[1].size()!=4 or pieces[2].size()!=0;{return 0;}
             if unicode_pieces.size()!=3 or unicode_pieces[0]!="甲"S or unicode_pieces[1]!="乙"S or unicode_pieces[2].size()!=0;{return 0;}
             return 42;
@@ -1011,7 +1011,7 @@ int main() {
             value empty_raw:str=null;
             value empty_text:string=null;
             value values:List<int>=null;
-            if raw!="axiom"s or object::string_str(text.upper())!="AXIOM"s;{return 0;}
+            if raw!="axiom"s or (str)(text.upper())!="AXIOM"s;{return 0;}
             if integer!=0 or decimal!=0.0 or flag or octet!=zero_octet;{return 0;}
             if empty_raw!=""s or empty_text.size()!=0 or values.size()!=0;{return 0;}
             return 41+accept_file(null:file);
@@ -1130,7 +1130,7 @@ int main() {
             assert(error.message().find("container.type is read-only") != std::string::npos);
         }
         auto integer_math = axiom::compile_source(
-            "import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=object::float_string(angle);oiput::printf(text);return 42;}");
+            "import cpp;import std;func main:int(){value angle:float=cpp::sin(67);value text:string=(string)(angle);oiput::printf(text);return 42;}");
         assert(std::any_of(
             integer_math.code.begin(), integer_math.code.end(), [&](const auto &instruction) {
                 return (instruction.opcode == axiom::bytecode::OpCode::call ||

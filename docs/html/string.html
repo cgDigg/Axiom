@@ -109,15 +109,14 @@ func main:int() {
 </section>
 <section id="id4">
 <h2>转换和输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">object</span></code> 提供显式转换，命名方式为 <code class="docutils literal notranslate"><span class="pre">源类型_目标类型</span></code>，例如
-<code class="docutils literal notranslate"><span class="pre">object::int_string</span></code>、<code class="docutils literal notranslate"><span class="pre">object::str_string</span></code>、<code class="docutils literal notranslate"><span class="pre">object::string_str</span></code> 和
-<code class="docutils literal notranslate"><span class="pre">object::string_int</span></code>。数值解析失败或超出目标范围会报告运行时错误。
+<p>显式转换使用 <code class="docutils literal notranslate"><span class="pre">(string)42</span></code>、<code class="docutils literal notranslate"><span class="pre">(string)raw</span></code>、<code class="docutils literal notranslate"><span class="pre">(str)text</span></code> 或 <code class="docutils literal notranslate"><span class="pre">(int)text</span></code>。
+SDK 1.28.0 移除了 object 转换空间；数值解析失败或超出目标范围仍报告运行时错误。
 转换为 <code class="docutils literal notranslate"><span class="pre">str</span></code> 时还需满足内置字符串容量限制。</p>
-<p><code class="docutils literal notranslate"><span class="pre">object::string_bytes(text)</span></code> 与 <code class="docutils literal notranslate"><span class="pre">text.bytes()</span></code> 相同；
-<code class="docutils literal notranslate"><span class="pre">object::bytes_string(data:List&lt;byte&gt;):string</span></code> 反向构造字符串。
-字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。
-每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，
-超出容量会失败；空字符串转换为空列表。<code class="docutils literal notranslate"><span class="pre">byte</span></code> 才是类型名，<code class="docutils literal notranslate"><span class="pre">bte</span></code> 不是别名。</p>
+<p><code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)(text)</span></code> 与 <code class="docutils literal notranslate"><span class="pre">text.bytes()</span></code> 相同；
+<code class="docutils literal notranslate"><span class="pre">(string)data``（data</span> <span class="pre">为</span> <span class="pre">List&lt;byte&gt;）</span> <span class="pre">反向构造字符串。</span>
+<span class="pre">字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。</span>
+<span class="pre">每次返回的字节列表独立，修改列表不会修改原字符串。列表最多</span> <span class="pre">65536</span> <span class="pre">个元素，</span>
+<span class="pre">超出容量会失败；空字符串转换为空列表。``byte</span></code> 才是类型名，<code class="docutils literal notranslate"><span class="pre">bte</span></code> 不是别名。</p>
 <p><code class="docutils literal notranslate"><span class="pre">oiput::printf(text:string)</span></code> 输出文本，
 <code class="docutils literal notranslate"><span class="pre">oiput::input(prompt:string):string</span></code> 显示提示并读取一行。
 <code class="docutils literal notranslate"><span class="pre">oiput</span></code> 是兼容别名。换行接口及其他类型转换参见 <a class="reference internal" href="standard-library.html"><span class="doc">标准库与 C++ 包装</span></a>。</p>

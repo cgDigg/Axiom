@@ -48,7 +48,7 @@ func main:int(){
 数值转 byte 与转字节列表不同：` (byte)42 ` 是单个字节，
 ` (List<byte>)42 ` 是整数的二进制编码。
 ` (List<byte>)"42"S ` 则得到文本的 UTF-8 字节。
-旧的 object 转换成员和 string 构造函数继续可用；新代码可以统一使用转换语法。
+SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换统一使用此语法。
 
 注册转换函数
 ++++++
@@ -119,18 +119,21 @@ alias 仍引用同一个对象，因此可以观察修改。
 ++++++++
 
 
-SDK 1.27.0 删除虚拟标准库的整个 ` ioput ` 空间，包括
-` std::ioput ` 限定形式。输入输出使用现有 ` oiput `：
+SDK 1.28.0 恢复 ` ioput `（包括 ` std::ioput ` 限定形式），
+同时保留兼容名称 ` oiput `。两者提供 printf、input、byte_int 和 int_byte。
+输入输出示例：
 
 :: codebox{
 import std;
 func main:int(){
-    value line:string=oiput::input("Number: "S);
-    oiput::printf(line);
+    value line:string=ioput::input("Number: "S);
+    ioput::printf(line);
     return (int)line;
 }
 }
 
-将旧源码中的 ` ioput::input `、` ioput::printf ` 改为 ` oiput `；
-` ioput::byte_int(x) ` 改为 ` (int)x `，` ioput::int_byte(x) ` 改为 ` (byte)x `。
-旧字节码保留原生函数编号兼容性；重新编译旧源码时需要迁移名称。
+删除的是虚拟标准库 ` object ` 转换空间，类与对象、GC 和运行时对象表示不变。
+把旧的 ` object::int_string(x) ` 改为 ` (string)x `，
+` object::bytes_int(data) ` 改为 ` (int)data `，
+` object::int_bytes(x) ` 改为 ` (List<byte>)x `。
+原生函数编号保持不变，已有带符号字节码中的旧转换入口继续可执行。
