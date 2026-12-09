@@ -90,6 +90,8 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
 .. toctree::
    :maxdepth: 2
 
+   ci-cd
+
    make-build
    runtime-build
    standard-library-build

@@ -56,6 +56,8 @@ docs/language.html
 # Bash total-build cache and exclusive lock
 **/build-bash/
 **/.build-bash.lock/
+# CI build reports and SDK artifacts
+.ci-out/
 # AI files
 .workbuddy/
 AGENTS.md

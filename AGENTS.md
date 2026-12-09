@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- CI/CD：配置 GitHub Actions 与 GitLab 的 Windows/Linux x64 Debug/Release 矩阵，共用 PowerShell 自举、构建、JUnit 测试和 SDK 归档入口，失败保留日志并清理缓存。正式发布手动触发，核对现有版本、标签与归档提交，GitLab 发布到 Generic Package Registry。新增配置、发布 API 模拟及失败处理回归；跳过 localhost 子模块并说明 Runner 条件。本次不更新版本号，不创建版本标签。
+
 - 1.29.0：解除对已退休 stdlib/ 源码及 dist 预编译库的构建依赖，AxiomStd 由 SDK 自有 native_stdlib、native_system 和 native_system_abi 构建，仅保留运行时使用的 C ABI 与私有系统实现，不恢复旧实体类型。统一 CMake/GNU Make/NMake 源清单、头文件安装、格式检查和测试入口，新增配置/路径/错误状态回归，验证从源码构建和独立打包。
 
 - 1.28.0：恢复 ioput 输入输出及字节转换接口，继续兼容 oiput；移除虚拟 object 转换空间，保留类、对象表示和既有原生函数编号。迁移测试与教程到显式转换，补接口、转换与旧字节码兼容回归。实体 stdlib 源码已由用户删除，总构建仍引用该目录，本次使用分发包 AxiomStd 隔离验证，不恢复已删除源码。

@@ -98,6 +98,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
 
 
 :: numlist{
+[ GitHub 与 GitLab CI/CD & ci-cd.html ]
 [ 独立 Make 构建与安装 & make-build.html ]
 [ 运行时源码与分阶段构建 & runtime-build.html ]
 [ 独立编译标准库 & standard-library-build.html ]

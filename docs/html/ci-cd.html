@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>GitHub 与 GitLab CI/CD &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="独立 Make 构建与安装" href="make-build.html" />
+    <link rel="prev" title="AxiomCore 动态链接库" href="dynamic-library.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="github-gitlab-ci-cd">
+<h1>GitHub 与 GitLab CI/CD<a class="headerlink" href="#github-gitlab-ci-cd" title="Link to this heading">¶</a></h1>
+<p>本章说明 SDK 的持续集成、产物下载与手动发布。本次配置不更改 SDK 版本或创建版本标签。</p>
+<section id="id1">
+<h2>默认流水线<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">.github/workflows/ci.yml</span></code> 用于 GitHub Actions；根目录 <code class="docutils literal notranslate"><span class="pre">.gitlab-ci.yml</span></code> 用于 GitLab。
+提交、PR/MR 和版本标签会触发验证，GitHub 也支持手动运行。
+GitLab 对已有 MR 的分支推送避免重复创建分支流水线。</p>
+<p>先执行配置、发布脚本和文档回归，再运行四组 SDK 作业：</p>
+<ul class="simple">
+<li><p>Windows x64：Debug、Release。</p></li>
+<li><p>Linux x64：Debug、Release。</p></li>
+</ul>
+<p>四组共用 <code class="docutils literal notranslate"><span class="pre">tools/ci/run.ps1</span></code>，顺序为配置、编译、CTest、安装和归档。
+Release 会先构建编译器与 AOT 引导工具，生成重写内核目标文件，再构建最终 SDK。
+编译警告视为错误，CTest 使用 <code class="docutils literal notranslate"><span class="pre">--no-tests=error</span></code>，不会把未注册任何测试当作成功。
+任一阶段失败都会停止，失败的作业不安装或发布 SDK，也不保留上次成功的旧归档。
+每次执行结束清理 build/bootstrap 缓存，保留报告、日志和成功归档。</p>
+<p>输出位于 <code class="docutils literal notranslate"><span class="pre">.ci-out/&lt;平台&gt;-x64-&lt;配置&gt;/</span></code>：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">junit.xml</span></code>：CTest 的 JUnit 报告。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">logs/*.log</span></code>：自举、配置、编译、测试及安装日志。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">axiom-windows-x64-&lt;配置&gt;.zip</span></code>、<code class="docutils literal notranslate"><span class="pre">axiom-linux-x64-&lt;配置&gt;.tar.gz</span></code>：验证成功后的完整 SDK。</p></li>
+</ul>
+<p>归档根目录含 bin、lib、include 和 build-info.json。
+build-info.json 记录既有 SDK 版本、平台、配置、架构及 CI 提交号。
+Linux 使用 tar.gz 保留工具的可执行权限，Windows 使用 ZIP。
+两平台普通作业产物保留 14 天；日志和测试报告在失败时仍尝试上传。
+GitLab 在流水线测试页面显示 JUnit；GitHub 可从作业 Artifacts 下载报告与 SDK。</p>
+</section>
+<section id="runner">
+<h2>Runner 要求<a class="headerlink" href="#runner" title="Link to this heading">¶</a></h2>
+<p>GitHub 使用 <code class="docutils literal notranslate"><span class="pre">ubuntu-24.04</span></code> 与 <code class="docutils literal notranslate"><span class="pre">windows-2022</span></code> 托管 Runner。
+Windows 需要 Visual Studio 2022 或更新版本的 x64 C++ 工具、Windows SDK、
+ml64、link、rc、mt，以及 CMake 3.24+、Ninja 1.11+、Git、Python 和 PowerShell 7。
+已有正确开发者环境时直接使用；否则脚本通过 vswhere 初始化 x64 MSVC 环境。
+自建机器需要将 Ninja 加入 PATH，且建议使用与托管 Runner 相同的 VS 2022 工具链。</p>
+<p>GitLab 需要可运行 x64 Ubuntu 24.04 镜像的 Linux Docker Runner；Linux 作业通过
+<code class="docutils literal notranslate"><span class="pre">tools/ci/setup-linux.sh</span></code> 安装编译器、binutils、CMake、Ninja、Git、Python、
+YAML 解析器和 PowerShell。安装使用 Ubuntu 与 Microsoft 官方软件源，需要网络访问。</p>
+<p>GitLab Windows Runner 使用 pwsh shell，并设置全部标签：
+<code class="docutils literal notranslate"><span class="pre">windows</span></code>、<code class="docutils literal notranslate"><span class="pre">x64</span></code>、<code class="docutils literal notranslate"><span class="pre">powershell</span></code>。请禁止该 Windows Runner 接收未打标签的作业，
+让未打标签的 Linux 作业由 Linux Docker Runner 执行。默认每个构建使用 2 个并行任务；
+GitLab 可设置 <code class="docutils literal notranslate"><span class="pre">CI_BUILD_JOBS</span></code> 修改并行数。</p>
+<p>两平台均不初始化子模块，因为当前 .gitmodules 的 IDEP/wix 地址指向 localhost，
+云端不能使用。此流水线只构建 SDK，不构建独立 IDE 插件或 WiX MSI。
+这些仓库需先配置可访问的远程地址，再另外接入其构建与权限。</p>
+</section>
+<section id="id2">
+<h2>手动发布<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>普通提交和标签推送只验证、归档，不自动创建公开 Release。
+发布前，标签必须包含流水线配置，且等于配置头文件中现有 VERSION 的 <code class="docutils literal notranslate"><span class="pre">v</span></code> 前缀形式，
+例如 VERSION 为 1.29.0 时使用 v1.29.0。
+旧标签不会因后来添加配置而自动补运行。本次不会创建、移动或推送任何标签。</p>
+<p>GitHub 合并配置后，可以在对应版本标签上手动运行工作流并启用 publish_release。
+也可使用已登录的 GitHub CLI：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>gh workflow run ci.yml --ref v1.29.0 -f publish_release=true
+</pre></div>
+</div>
+<p>全部构建通过后，release 作业才取得 contents:write 权限并创建 Release。
+默认构建作业只获得 contents:read；不需要保存个人访问令牌。
+组织策略仍需允许该手动作业写入 Releases。</p>
+<p>GitLab 先将版本标签设为受保护标签，待四组构建通过后，手动启动
+<code class="docutils literal notranslate"><span class="pre">publish:release</span></code>。它使用 CI_JOB_TOKEN 上传两平台 Release 归档 与 SHA256SUMS.txt
+到项目 Generic Package Registry，再创建引用这些持久文件的 Release。
+项目必须启用 Package Registry，且平台策略允许作业令牌调用相应 API。</p>
+<p><code class="docutils literal notranslate"><span class="pre">tools/ci/publish.py</span></code> 在上传前检查两平台归档、配置、版本和提交信息。
+归档缺失、重复、标签不匹配或来自其他提交都会失败。
+已经存在的正式 Release 不会被覆盖；发布中途失败时可能留下未被 Release 引用的包文件，
+可以在 Package Registry 检查后重试。版本与标签的管理仍由维护者负责。</p>
+</section>
+<section id="id3">
+<h2>本地验证<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>配置测试需要 Python 与 PyYAML，原生阶段需要上述工具链：</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>python -m pip install PyYAML==6.0.2
+python -m unittest discover -s tools/ci -p "test_*.py" -v
+pwsh -NoProfile -File tools/ci/test-run.ps1
+pwsh -NoProfile -File tools/ci/run.ps1 -Configuration Release -Jobs 2
+</pre></div>
+</div>
+<p>配置测试以模拟网络和工具检查发布顺序、失败停止、旧产物移除和报告生成，
+不会调用远程发布 API。实际云端 Runner 注册、仓库 Actions 开关和保护标签策略需要
+维护者在相应平台完成；只提交配置文件不会替代这些服务端设置。</p>
+<p>官方参考：<a class="reference external" href="https://github.com/actions/upload-artifact">GitHub artifact 操作</a>、
+<a class="reference external" href="https://docs.gitlab.com/ci/yaml/">GitLab CI YAML</a>、
+<a class="reference external" href="https://docs.gitlab.com/user/packages/generic_packages/">GitLab Generic Packages</a>。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">GitHub 与 GitLab CI/CD</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">默认流水线</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#runner">Runner 要求</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">手动发布</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">本地验证</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-toolchain-20261124.html">工具链吞吐量测试（2026-11-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="dynamic-library.html" title="previous chapter">AxiomCore 动态链接库</a></li>
+      <li>Next: <a href="make-build.html" title="next chapter">独立 Make 构建与安装</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/ci-cd.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

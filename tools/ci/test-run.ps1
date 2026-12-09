@@ -1,0 +1,58 @@
+#requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$work = Join-Path ([IO.Path]::GetTempPath()) "axiom-ci-test-$([guid]::NewGuid())"
+[void][IO.Directory]::CreateDirectory((Join-Path $work 'src/include/axiom'))
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../src/include/axiom/config.hpp') -Destination (Join-Path $work 'src/include/axiom')
+$global:ciEvents = [Collections.Generic.List[string]]::new()
+$global:ciFailedStage = ''
+function global:cmake {
+    $global:ciEvents.Add("cmake $args")
+    $global:LASTEXITCODE = 0
+    if ($args[0] -eq '-S') {
+        [void][IO.Directory]::CreateDirectory($args[[Array]::IndexOf($args,'-B') + 1])
+    }
+    if ($global:ciFailedStage -eq 'build' -and $args[0] -eq '--build') { $global:LASTEXITCODE=5; return }
+    if ($args[0] -eq '--install') {
+        $prefix = $args[[Array]::IndexOf($args,'--prefix') + 1]
+        [void][IO.Directory]::CreateDirectory((Join-Path $prefix 'bin'))
+        [IO.File]::WriteAllText((Join-Path $prefix 'bin/axiom'), 'fixture')
+    }
+}
+function global:ctest {
+    $global:ciEvents.Add("ctest $args")
+    $report = $args[[Array]::IndexOf($args,'--output-junit') + 1]
+    [IO.File]::WriteAllText($report,'<testsuite tests="1"/>')
+    $global:LASTEXITCODE = if ($global:ciFailedStage -eq 'test') { 7 } else { 0 }
+}
+function global:ninja { $global:LASTEXITCODE=0 }
+function global:cl.exe { $global:LASTEXITCODE=0 }
+function global:ml64.exe { $global:LASTEXITCODE=0 }
+function global:link.exe { $global:LASTEXITCODE=0 }
+function global:rc.exe { $global:LASTEXITCODE=0 }
+function global:mt.exe { $global:LASTEXITCODE=0 }
+function Assert([bool]$Condition,[string]$Message) { if (-not $Condition) { throw $Message } }
+try {
+    foreach ($mode in @('Debug','Release')) {
+        $global:ciEvents.Clear()
+        & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration $mode
+        Assert (@(Get-ChildItem -LiteralPath (Join-Path $work '.ci-out') -Recurse -Directory | Where-Object Name -In @('build','bootstrap')).Count -eq 0) 'Build caches survived'
+        Assert ($global:ciEvents[-1].StartsWith('cmake --install')) 'Installation must follow tests'
+        Assert (@($global:ciEvents | Where-Object { $_ -match 'axiom_runtime_object' }).Count -eq $(if ($mode -eq 'Release') {1} else {0})) 'Wrong bootstrap mode'
+    }
+    foreach ($stage in @('build','test')) {
+        $global:ciFailedStage = $stage
+        $global:ciEvents.Clear()
+        $rejected = $false
+        try { & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration Debug } catch { $rejected=$true }
+        Assert $rejected 'Failed native stage was accepted'
+        Assert (@($global:ciEvents | Where-Object { $_ -match '--install' }).Count -eq 0) 'Failed build installed a package'
+        Assert (@(Get-ChildItem -LiteralPath (Join-Path $work '.ci-out') -Filter 'axiom-*-Debug.*' -Recurse).Count -eq 0) 'Stale SDK archive survived failure'
+    }
+    Write-Host 'CI bootstrap, ordering, report and failure regressions passed'
+} finally {
+    $resolvedWork = (Resolve-Path -LiteralPath $work).Path
+    if (-not $resolvedWork.StartsWith([IO.Path]::GetTempPath(),[StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe test directory' }
+    Remove-Item -LiteralPath $resolvedWork -Recurse -Force
+    foreach ($name in @('cmake','ctest','ninja','cl.exe','ml64.exe','link.exe','rc.exe','mt.exe')) { Remove-Item -LiteralPath "Function:\global:$name" -ErrorAction SilentlyContinue }
+    Remove-Variable ciEvents,ciFailedStage -Scope Global
+}

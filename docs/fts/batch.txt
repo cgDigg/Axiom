@@ -4,6 +4,7 @@ bytecode-and-aot.fts
 bytecode-assembly.fts
 caller-qualifiers.fts
 casts-and-assignment.fts
+ci-cd.fts
 classes.fts
 containers.fts
 control-flow.fts

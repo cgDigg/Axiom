@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>GitHub 与 GitLab CI/CD</h2>
+<p>本章说明 SDK 的持续集成、产物下载与手动发布。本次配置不更改 SDK 版本或创建版本标签。</p>
+<h3>默认流水线</h3>
+<p><code>.github/workflows/ci.yml</code> 用于 GitHub Actions；根目录 <code>.gitlab-ci.yml</code> 用于 GitLab。<br>
+提交、PR/MR 和版本标签会触发验证，GitHub 也支持手动运行。<br>
+GitLab 对已有 MR 的分支推送避免重复创建分支流水线。</p>
+<p>先执行配置、发布脚本和文档回归，再运行四组 SDK 作业：</p>
+<ul>
+<li>Windows x64：Debug、Release。</li>
+<li>Linux x64：Debug、Release。</li>
+</ul>
+<p>四组共用 <code>tools/ci/run.ps1</code>，顺序为配置、编译、CTest、安装和归档。<br>
+Release 会先构建编译器与 AOT 引导工具，生成重写内核目标文件，再构建最终 SDK。<br>
+编译警告视为错误，CTest 使用 <code>--no-tests=error</code>，不会把未注册任何测试当作成功。<br>
+任一阶段失败都会停止，失败的作业不安装或发布 SDK，也不保留上次成功的旧归档。<br>
+每次执行结束清理 build/bootstrap 缓存，保留报告、日志和成功归档。</p>
+<p>输出位于 <code>.ci-out/&lt;平台&gt;-x64-&lt;配置&gt;/</code>：</p>
+<ul>
+<li><code>junit.xml</code>：CTest 的 JUnit 报告。</li>
+<li><code>logs/*.log</code>：自举、配置、编译、测试及安装日志。</li>
+<li><code>axiom-windows-x64-&lt;配置&gt;.zip</code>、<code>axiom-linux-x64-&lt;配置&gt;.tar.gz</code>：验证成功后的完整 SDK。</li>
+</ul>
+<p>归档根目录含 bin、lib、include 和 build-info.json。<br>
+build-info.json 记录既有 SDK 版本、平台、配置、架构及 CI 提交号。<br>
+Linux 使用 tar.gz 保留工具的可执行权限，Windows 使用 ZIP。<br>
+两平台普通作业产物保留 14 天；日志和测试报告在失败时仍尝试上传。<br>
+GitLab 在流水线测试页面显示 JUnit；GitHub 可从作业 Artifacts 下载报告与 SDK。</p>
+<h3>Runner 要求</h3>
+<p>GitHub 使用 <code>ubuntu-24.04</code> 与 <code>windows-2022</code> 托管 Runner。<br>
+Windows 需要 Visual Studio 2022 或更新版本的 x64 C++ 工具、Windows SDK、<br>
+ml64、link、rc、mt，以及 CMake 3.24+、Ninja 1.11+、Git、Python 和 PowerShell 7。<br>
+已有正确开发者环境时直接使用；否则脚本通过 vswhere 初始化 x64 MSVC 环境。<br>
+自建机器需要将 Ninja 加入 PATH，且建议使用与托管 Runner 相同的 VS 2022 工具链。</p>
+<p>GitLab 需要可运行 x64 Ubuntu 24.04 镜像的 Linux Docker Runner；Linux 作业通过<br>
+<code>tools/ci/setup-linux.sh</code> 安装编译器、binutils、CMake、Ninja、Git、Python、<br>
+YAML 解析器和 PowerShell。安装使用 Ubuntu 与 Microsoft 官方软件源，需要网络访问。</p>
+<p>GitLab Windows Runner 使用 pwsh shell，并设置全部标签：<br>
+<code>windows</code>、<code>x64</code>、<code>powershell</code>。请禁止该 Windows Runner 接收未打标签的作业，<br>
+让未打标签的 Linux 作业由 Linux Docker Runner 执行。默认每个构建使用 2 个并行任务；<br>
+GitLab 可设置 <code>CI_BUILD_JOBS</code> 修改并行数。</p>
+<p>两平台均不初始化子模块，因为当前 .gitmodules 的 IDEP/wix 地址指向 localhost，<br>
+云端不能使用。此流水线只构建 SDK，不构建独立 IDE 插件或 WiX MSI。<br>
+这些仓库需先配置可访问的远程地址，再另外接入其构建与权限。</p>
+<h3>手动发布</h3>
+<p>普通提交和标签推送只验证、归档，不自动创建公开 Release。<br>
+发布前，标签必须包含流水线配置，且等于配置头文件中现有 VERSION 的 <code>v</code> 前缀形式，<br>
+例如 VERSION 为 1.29.0 时使用 v1.29.0。<br>
+旧标签不会因后来添加配置而自动补运行。本次不会创建、移动或推送任何标签。</p>
+<p>GitHub 合并配置后，可以在对应版本标签上手动运行工作流并启用 publish_release。<br>
+也可使用已登录的 GitHub CLI：</p>
+<pre><code>gh workflow run ci.yml --ref v1.29.0 -f publish_release=true</code></pre>
+<p>全部构建通过后，release 作业才取得 contents:write 权限并创建 Release。<br>
+默认构建作业只获得 contents:read；不需要保存个人访问令牌。<br>
+组织策略仍需允许该手动作业写入 Releases。</p>
+<p>GitLab 先将版本标签设为受保护标签，待四组构建通过后，手动启动<br>
+<code>publish:release</code>。它使用 CI_JOB_TOKEN 上传两平台 Release 归档 与 SHA256SUMS.txt<br>
+到项目 Generic Package Registry，再创建引用这些持久文件的 Release。<br>
+项目必须启用 Package Registry，且平台策略允许作业令牌调用相应 API。</p>
+<p><code>tools/ci/publish.py</code> 在上传前检查两平台归档、配置、版本和提交信息。<br>
+归档缺失、重复、标签不匹配或来自其他提交都会失败。<br>
+已经存在的正式 Release 不会被覆盖；发布中途失败时可能留下未被 Release 引用的包文件，<br>
+可以在 Package Registry 检查后重试。版本与标签的管理仍由维护者负责。</p>
+<h3>本地验证</h3>
+<p>配置测试需要 Python 与 PyYAML，原生阶段需要上述工具链：</p>
+<pre><code>python -m pip install PyYAML==6.0.2
+python -m unittest discover -s tools/ci -p "test_*.py" -v
+pwsh -NoProfile -File tools/ci/test-run.ps1
+pwsh -NoProfile -File tools/ci/run.ps1 -Configuration Release -Jobs 2</code></pre>
+<p>配置测试以模拟网络和工具检查发布顺序、失败停止、旧产物移除和报告生成，<br>
+不会调用远程发布 API。实际云端 Runner 注册、仓库 Actions 开关和保护标签策略需要<br>
+维护者在相应平台完成；只提交配置文件不会替代这些服务端设置。</p>
+<p>官方参考：<code>GitHub artifact 操作 &lt;https://github.com/actions/upload-artifact&gt;</code>_、<br>
+<code>GitLab CI YAML &lt;https://docs.gitlab.com/ci/yaml/&gt;</code>_、<br>
+<code>GitLab Generic Packages &lt;https://docs.gitlab.com/user/packages/generic_packages/&gt;</code>_。</p>
+</body>
+</html>
