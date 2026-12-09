@@ -10,6 +10,7 @@ workflow:
       when: never
     - if: '$CI_COMMIT_BRANCH'
 .linux:
+  tags: [linux]
   image: ubuntu:24.04
   before_script:
     - bash tools/ci/setup-linux.sh
@@ -41,11 +42,12 @@ sdk:linux:
     - pwsh -NoProfile -File tools/ci/run.ps1 -Configuration "$CONFIGURATION" -Jobs "$CI_BUILD_JOBS"
 sdk:windows:
   extends: .sdk
-  tags: [windows, x64, powershell]
+  tags: [windows]
   script:
     - pwsh -NoProfile -File tools/ci/run.ps1 -Configuration "$env:CONFIGURATION" -Jobs "$env:CI_BUILD_JOBS"
 publish:release:
   stage: release
+  tags: [linux]
   image: python:3.12-slim
   needs:
     - job: sdk:linux

@@ -73,9 +73,10 @@ ml64、link、rc、mt，以及 CMake 3.24+、Ninja 1.11+、Git、Python 和 Powe
 <p>GitLab 需要可运行 x64 Ubuntu 24.04 镜像的 Linux Docker Runner；Linux 作业通过
 <code class="docutils literal notranslate"><span class="pre">tools/ci/setup-linux.sh</span></code> 安装编译器、binutils、CMake、Ninja、Git、Python、
 YAML 解析器和 PowerShell。安装使用 Ubuntu 与 Microsoft 官方软件源，需要网络访问。</p>
-<p>GitLab Windows Runner 使用 pwsh shell，并设置全部标签：
-<code class="docutils literal notranslate"><span class="pre">windows</span></code>、<code class="docutils literal notranslate"><span class="pre">x64</span></code>、<code class="docutils literal notranslate"><span class="pre">powershell</span></code>。请禁止该 Windows Runner 接收未打标签的作业，
-让未打标签的 Linux 作业由 Linux Docker Runner 执行。默认每个构建使用 2 个并行任务；
+<p>GitLab 按单个平台标签选择 Runner：Linux 使用 <code class="docutils literal notranslate"><span class="pre">tags:</span> <span class="pre">[linux]</span></code>，
+Windows 使用 <code class="docutils literal notranslate"><span class="pre">tags:</span> <span class="pre">[windows]</span></code>。配置验证、Linux 构建和发布作业均使用 Linux 标签；
+Windows 构建使用 Windows 标签。Windows Runner 仍需使用 pwsh shell 和 x64 工具链，
+但不要求额外的 x64 或 powershell 标签。默认每个构建使用 2 个并行任务；
 GitLab 可设置 <code class="docutils literal notranslate"><span class="pre">CI_BUILD_JOBS</span></code> 修改并行数。</p>
 <p>两平台均不初始化子模块，因为当前 .gitmodules 的 IDEP/wix 地址指向 localhost，
 云端不能使用。此流水线只构建 SDK，不构建独立 IDE 插件或 WiX MSI。

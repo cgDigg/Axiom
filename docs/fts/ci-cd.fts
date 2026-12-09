@@ -59,9 +59,10 @@ GitLab 需要可运行 x64 Ubuntu 24.04 镜像的 Linux Docker Runner；Linux �
 ` tools/ci/setup-linux.sh ` 安装编译器、binutils、CMake、Ninja、Git、Python、
 YAML 解析器和 PowerShell。安装使用 Ubuntu 与 Microsoft 官方软件源，需要网络访问。
 
-GitLab Windows Runner 使用 pwsh shell，并设置全部标签：
-` windows `、` x64 `、` powershell `。请禁止该 Windows Runner 接收未打标签的作业，
-让未打标签的 Linux 作业由 Linux Docker Runner 执行。默认每个构建使用 2 个并行任务；
+GitLab 按单个平台标签选择 Runner：Linux 使用 ` tags: [linux] `，
+Windows 使用 ` tags: [windows] `。配置验证、Linux 构建和发布作业均使用 Linux 标签；
+Windows 构建使用 Windows 标签。Windows Runner 仍需使用 pwsh shell 和 x64 工具链，
+但不要求额外的 x64 或 powershell 标签。默认每个构建使用 2 个并行任务；
 GitLab 可设置 ` CI_BUILD_JOBS ` 修改并行数。
 
 两平台均不初始化子模块，因为当前 .gitmodules 的 IDEP/wix 地址指向 localhost，

@@ -21,6 +21,14 @@ spec.loader.exec_module(publish)
 
 
 class PipelineTests(unittest.TestCase):
+    def test_gitlab_platform_tags(self):
+        gitlab = yaml.safe_load((ROOT / '.gitlab-ci.yml').read_text())
+        self.assertEqual(gitlab['.linux']['tags'], ['linux'])
+        self.assertEqual(gitlab['configuration']['extends'], '.linux')
+        self.assertIn('.linux', gitlab['sdk:linux']['extends'])
+        self.assertEqual(gitlab['sdk:windows']['tags'], ['windows'])
+        self.assertEqual(gitlab['publish:release']['tags'], ['linux'])
+
     def test_platform_matrix_and_permissions(self):
         github = yaml.safe_load((ROOT / '.github/workflows/ci.yml').read_text())
         gitlab = yaml.safe_load((ROOT / '.gitlab-ci.yml').read_text())
