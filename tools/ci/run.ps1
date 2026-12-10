@@ -1,7 +1,7 @@
 #requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidateSet('Debug','Release')][string]$Configuration = 'Release',
+    [ValidateSet('Release')][string]$Configuration = 'Release',
     [ValidateRange(1,32)][int]$Jobs = 2,
     [string]$RepositoryRoot = (Join-Path $PSScriptRoot '../..')
 )
@@ -19,7 +19,7 @@ $package = Join-Path $output 'package'
 $archiveExtension = if ($IsWindows) { 'zip' } else { 'tar.gz' }
 $archive = Join-Path $output "axiom-$id.$archiveExtension"
 foreach ($path in @((Join-Path $root '.ci-out'),$output,$build,$package)) {
-    if ((Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    if ((Test-Path -LiteralPath $path) -and ((Get-Item -Force -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'CI paths must not be symbolic links or junctions'
     }
 }
@@ -64,7 +64,7 @@ try {
     $common = @('-G','Ninja',"-DCMAKE_BUILD_TYPE=$Configuration",'-DCMAKE_COMPILE_WARNING_AS_ERROR=ON')
     $options = @('-S',$source,'-B',$build) + $common + @('-DBUILD_TESTING=ON','-DAXIOM_RUNTIME_REWRITE=OFF')
     if ($Configuration -eq 'Release') {
-        if ((Test-Path -LiteralPath $bootstrap) -and ((Get-Item -LiteralPath $bootstrap).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        if ((Test-Path -LiteralPath $bootstrap) -and ((Get-Item -Force -LiteralPath $bootstrap).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw 'Bootstrap cache must not be a symbolic link or junction'
         }
         Invoke-CiCommand 'bootstrap-configure' 'cmake' (@('-S',$source,'-B',$bootstrap) + $common + @(
@@ -96,7 +96,7 @@ try {
         if (Test-Path -LiteralPath $cache) {
             $resolved = (Resolve-Path -LiteralPath $cache).Path
             if (-not $resolved.StartsWith($output + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or
-                ((Get-Item -LiteralPath $cache).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                ((Get-Item -Force -LiteralPath $cache).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
                 throw 'Unsafe CI cache cleanup path'
             }
             Remove-Item -LiteralPath $resolved -Recurse -Force

@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 修复 Linux CI 隐藏目录读取缺少 Force 导致重复执行失败的问题；GitHub/GitLab 和共享 CI 入口仅允许 Release，增加重复执行、Debug 拒绝与失败重试回归，同步教程，不更新版本号。
+
 - GitLab CI 按 linux/windows 单一平台标签选择 Runner，验证、Linux 构建与发布均指定 linux，Windows 构建指定 windows；同步配置回归与教程，不更改版本号或创建版本标签。
 
 - CI/CD：配置 GitHub Actions 与 GitLab 的 Windows/Linux x64 Debug/Release 矩阵，共用 PowerShell 自举、构建、JUnit 测试和 SDK 归档入口，失败保留日志并清理缓存。正式发布手动触发，核对现有版本、标签与归档提交，GitLab 发布到 Generic Package Registry。新增配置、发布 API 模拟及失败处理回归；跳过 localhost 子模块并说明 Runner 条件。本次不更新版本号，不创建版本标签。

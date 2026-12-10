@@ -10,12 +10,12 @@ GitHub 与 GitLab CI/CD
 提交、PR/MR 和版本标签会触发验证，GitHub 也支持手动运行。
 GitLab 对已有 MR 的分支推送避免重复创建分支流水线。
 
-先执行配置、发布脚本和文档回归，再运行四组 SDK 作业：
+先执行配置、发布脚本和文档回归，再运行两组 SDK 作业：
 
-* Windows x64：Debug、Release。
-* Linux x64：Debug、Release。
+* Windows x64：Release。
+* Linux x64：Release。
 
-四组共用 ``tools/ci/run.ps1``，顺序为配置、编译、CTest、安装和归档。
+两组共用 ``tools/ci/run.ps1``，顺序为配置、编译、CTest、安装和归档。
 Release 会先构建编译器与 AOT 引导工具，生成重写内核目标文件，再构建最终 SDK。
 编译警告视为错误，CTest 使用 ``--no-tests=error``，不会把未注册任何测试当作成功。
 任一阶段失败都会停止，失败的作业不安装或发布 SDK，也不保留上次成功的旧归档。
@@ -33,6 +33,9 @@ Linux 使用 tar.gz 保留工具的可执行权限，Windows 使用 ZIP。
 两平台普通作业产物保留 14 天；日志和测试报告在失败时仍尝试上传。
 GitLab 在流水线测试页面显示 JUnit；GitHub 可从作业 Artifacts 下载报告与 SDK。
 
+Linux 隐藏输出目录的路径检查使用 ``Get-Item -Force``，支持重复运行、缓存清理和失败重试。
+CI 入口只接受 Release；Debug 参数会被拒绝，本地常规构建脚本不受影响。
+
 Runner 要求
 ------------------------------------------------------------
 
@@ -49,7 +52,7 @@ YAML 解析器和 PowerShell。安装使用 Ubuntu 与 Microsoft 官方软件源
 GitLab 按单个平台标签选择 Runner：Linux 使用 ``tags: [linux]``，
 Windows 使用 ``tags: [windows]``。配置验证、Linux 构建和发布作业均使用 Linux 标签；
 Windows 构建使用 Windows 标签。Windows Runner 仍需使用 pwsh shell 和 x64 工具链，
-但不要求额外的 x64 或 powershell 标签。默认每个构建使用 2 个并行任务；
+但不要求额外的 x64 或 powershell 标签。GitLab 默认每个构建使用 4 个并行任务；
 GitLab 可设置 ``CI_BUILD_JOBS`` 修改并行数。
 
 两平台均不初始化子模块，因为当前 .gitmodules 的 IDEP/wix 地址指向 localhost，
@@ -75,7 +78,7 @@ GitHub 合并配置后，可以在对应版本标签上手动运行工作流并�
 默认构建作业只获得 contents:read；不需要保存个人访问令牌。
 组织策略仍需允许该手动作业写入 Releases。
 
-GitLab 先将版本标签设为受保护标签，待四组构建通过后，手动启动
+GitLab 先将版本标签设为受保护标签，待两组构建通过后，手动启动
 ``publish:release``。它使用 CI_JOB_TOKEN 上传两平台 Release 归档 与 SHA256SUMS.txt
 到项目 Generic Package Registry，再创建引用这些持久文件的 Release。
 项目必须启用 Package Registry，且平台策略允许作业令牌调用相应 API。

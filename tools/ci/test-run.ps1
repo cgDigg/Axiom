@@ -32,21 +32,29 @@ function global:rc.exe { $global:LASTEXITCODE=0 }
 function global:mt.exe { $global:LASTEXITCODE=0 }
 function Assert([bool]$Condition,[string]$Message) { if (-not $Condition) { throw $Message } }
 try {
-    foreach ($mode in @('Debug','Release')) {
+    foreach ($mode in @('Release','Release')) {
         $global:ciEvents.Clear()
         & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration $mode
+        # Unix dot directories are hidden automatically; exercise that attribute on Windows too.
+        if ($IsWindows) {
+            $hiddenOutput = Get-Item -Force -LiteralPath (Join-Path $work '.ci-out')
+            $hiddenOutput.Attributes = $hiddenOutput.Attributes -bor [IO.FileAttributes]::Hidden
+        }
         Assert (@(Get-ChildItem -LiteralPath (Join-Path $work '.ci-out') -Recurse -Directory | Where-Object Name -In @('build','bootstrap')).Count -eq 0) 'Build caches survived'
         Assert ($global:ciEvents[-1].StartsWith('cmake --install')) 'Installation must follow tests'
         Assert (@($global:ciEvents | Where-Object { $_ -match 'axiom_runtime_object' }).Count -eq $(if ($mode -eq 'Release') {1} else {0})) 'Wrong bootstrap mode'
     }
+    $rejected = $false
+    try { & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration Debug } catch { $rejected = $true }
+    Assert $rejected 'Debug CI build was accepted'
     foreach ($stage in @('build','test')) {
         $global:ciFailedStage = $stage
         $global:ciEvents.Clear()
         $rejected = $false
-        try { & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration Debug } catch { $rejected=$true }
+        try { & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration Release } catch { $rejected=$true }
         Assert $rejected 'Failed native stage was accepted'
         Assert (@($global:ciEvents | Where-Object { $_ -match '--install' }).Count -eq 0) 'Failed build installed a package'
-        Assert (@(Get-ChildItem -LiteralPath (Join-Path $work '.ci-out') -Filter 'axiom-*-Debug.*' -Recurse).Count -eq 0) 'Stale SDK archive survived failure'
+        Assert (@(Get-ChildItem -LiteralPath (Join-Path $work '.ci-out') -Filter 'axiom-*-Release.*' -Recurse).Count -eq 0) 'Stale SDK archive survived failure'
     }
     Write-Host 'CI bootstrap, ordering, report and failure regressions passed'
 } finally {
@@ -56,3 +64,5 @@ try {
     foreach ($name in @('cmake','ctest','ninja','cl.exe','ml64.exe','link.exe','rc.exe','mt.exe')) { Remove-Item -LiteralPath "Function:\global:$name" -ErrorAction SilentlyContinue }
     Remove-Variable ciEvents,ciFailedStage -Scope Global
 }
+
+exit 0
