@@ -11,9 +11,7 @@ workflow:
     - if: '$CI_COMMIT_BRANCH'
 .linux:
   tags: [linux]
-  image: ubuntu:24.04
-  before_script:
-    - bash tools/ci/setup-linux.sh
+  image: axiom-ci-linux:ubuntu24.04
 configuration:
   extends: .linux
   stage: validate

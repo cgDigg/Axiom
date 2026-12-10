@@ -1,0 +1,7 @@
+# From the repository root:
+# docker build -f tools/ci/Dockerfile.linux -t axiom-ci-linux:ubuntu24.04 tools/ci
+FROM ubuntu:24.04
+COPY setup-linux.sh /tmp/setup-linux.sh
+RUN bash /tmp/setup-linux.sh \
+    && rm -f /tmp/setup-linux.sh \
+    && rm -rf /var/lib/apt/lists/*
