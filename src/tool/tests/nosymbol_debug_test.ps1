@@ -30,7 +30,7 @@ import cpp;
     $listing = (& $Dump $binary) -join "`n"
     if ($LASTEXITCODE -ne 0 -or $listing.Contains('secret_calculation') -or
         -not $listing.Contains('] ??')) { throw "Unstripped dump: $listing" }
-    & $Aot $binary --asm -o (Join-Path $directory 'native.asm')
+    & $Aot $binary --asm -o (Join-Path $directory $(if ($IsWindows) { 'native.asm' } else { 'native.s' }))
     if ($LASTEXITCODE -ne 0) { throw 'AOT could not read stripped builtin signatures' }
     Move-Item -LiteralPath $debug -Destination $saved
     $anonymous = ('quit' | & $Debugger --run $binary) -join "`n"

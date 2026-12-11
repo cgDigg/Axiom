@@ -77,7 +77,7 @@ try {
     $debug = Invoke-Tool $Debugger @('--silent','--run',$binary) "run 999`n"
     Require ($debug.Code -eq 0 -and $debug.Out.Contains('instruction') -and $debug.Out.Contains('result RET') -and
              -not $debug.Out.Contains('debug>') -and -not $debug.Out.Contains('finished')) 'Silent debugger lost results or kept prompts'
-    $assembly = Join-Path $directory 'main.asm'
+    $assembly = Join-Path $directory $(if ($IsWindows) { 'main.asm' } else { 'main.s' })
     $object = Join-Path $directory $(if ($IsWindows) { 'main.obj' } else { 'main.o' })
     $linked = Join-Path $directory 'linked.bin'
     Quiet $Aot @('--silent','--asm',$binary,'-o',$assembly)

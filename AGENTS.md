@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 实跑 Windows/Linux x64 Release CI 自举、构建、CTest 和打包；修复标准库 PowerShell 隐藏锁清理、Bash 测试夹具缺少 build-options.sh 及两项 AOT 测试的平台汇编后缀，补归档/元数据/JUnit 与锁清理回归，同步验证说明，保持版本号不变。
+
 - 修复 Linux CI 隐藏目录读取缺少 Force 导致重复执行失败的问题；GitHub/GitLab 和共享 CI 入口仅允许 Release，增加重复执行、Debug 拒绝与失败重试回归，同步教程，不更新版本号。
 
 - GitLab CI 按 linux/windows 单一平台标签选择 Runner，验证、Linux 构建与发布均指定 linux，Windows 构建指定 windows；同步配置回归与教程，不更改版本号或创建版本标签。

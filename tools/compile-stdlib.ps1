@@ -56,4 +56,4 @@ try {
     if (-not $resolved.StartsWith($output + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe staging cleanup target' }
     Remove-Item -LiteralPath $resolved -Recurse -Force
     Write-Host "Standard-library modules compiled: $($modules -join ', ')"
-} finally { Remove-Item -LiteralPath $lock -ErrorAction Stop }
+} finally { Remove-Item -LiteralPath $lock -Force -ErrorAction Stop }

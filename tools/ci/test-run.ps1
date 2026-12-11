@@ -41,6 +41,13 @@ try {
             $hiddenOutput.Attributes = $hiddenOutput.Attributes -bor [IO.FileAttributes]::Hidden
         }
         Assert (@(Get-ChildItem -LiteralPath (Join-Path $work '.ci-out') -Recurse -Directory | Where-Object Name -In @('build','bootstrap')).Count -eq 0) 'Build caches survived'
+        $platform = if ($IsWindows) { 'windows' } else { 'linux' }
+        $output = Join-Path $work ".ci-out/$platform-x64-Release"
+        Assert (Test-Path -LiteralPath (Join-Path $output 'junit.xml')) 'JUnit report was not preserved'
+        $metadata = Get-Content -LiteralPath (Join-Path $output 'package/build-info.json') -Raw | ConvertFrom-Json
+        Assert ($metadata.configuration -eq 'Release' -and $metadata.platform -eq $platform -and $metadata.architecture -eq 'x64') 'Wrong packaged build metadata'
+        $extension = if ($IsWindows) { 'zip' } else { 'tar.gz' }
+        Assert ((Get-Item -Force -LiteralPath (Join-Path $output "axiom-$platform-x64-Release.$extension")).Length -gt 0) 'SDK archive is missing or empty'
         Assert ($global:ciEvents[-1].StartsWith('cmake --install')) 'Installation must follow tests'
         Assert (@($global:ciEvents | Where-Object { $_ -match 'axiom_runtime_object' }).Count -eq $(if ($mode -eq 'Release') {1} else {0})) 'Wrong bootstrap mode'
     }

@@ -107,3 +107,22 @@ GitLab 先将版本标签设为受保护标签，待两组构建通过后，手�
 官方参考：`GitHub artifact 操作 <https://github.com/actions/upload-artifact>`_、
 `GitLab CI YAML <https://docs.gitlab.com/ci/yaml/>`_、
 `GitLab Generic Packages <https://docs.gitlab.com/user/packages/generic_packages/>`_。
+
+2026-12-10 跨平台 Release 验证
+------------------------------------------------------------
+
+本次使用共享 CI 入口，以 4 个并行任务从自举开始验证 Windows x64 与 Linux x64。
+Windows 使用 MSVC 19.52；Linux 使用 Ubuntu 24.04 容器及 GCC 13.3。
+测试包含真实原生编译、CTest、安装和 SDK 归档，而非仅检查 YAML 或模拟工具。
+最终 Windows 的 99 项启用测试全部通过，CTest 用时 23.96 秒；Linux 的 90 项启用测试
+全部通过，CTest 用时 7.70 秒。这些时间仅为测试阶段，不含编译时间。
+两侧均成功生成 SDK 归档，并自动清理 build/bootstrap 缓存。
+
+实测修复了标准库 PowerShell 脚本删除隐藏锁目录时缺少 ``-Force`` 的问题。
+Bash 构建测试夹具补齐 ``build-options.sh``；静默输出和匿名符号测试根据平台选择
+Windows 的 ``.asm`` 或 Linux 的 ``.s``，继续验证 AOT 的实际行为。
+新增成功归档、Release 平台元数据、JUnit 保留及锁目录清理检查。
+
+两平台已有的实体标准库测试在缺少相应源码时仍按原配置禁用；不会将其计为通过。
+本地构建验证不替代 GitHub/GitLab 服务端权限、Runner 注册或网络连通性检查。
+SDK 版本保持 1.29.0，不创建版本标签。

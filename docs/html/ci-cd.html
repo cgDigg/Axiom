@@ -123,6 +123,22 @@ pwsh -NoProfile -File tools/ci/run.ps1 -Configuration Release -Jobs 2
 <a class="reference external" href="https://docs.gitlab.com/ci/yaml/">GitLab CI YAML</a>、
 <a class="reference external" href="https://docs.gitlab.com/user/packages/generic_packages/">GitLab Generic Packages</a>。</p>
 </section>
+<section id="release">
+<h2>2026-12-10 跨平台 Release 验证<a class="headerlink" href="#release" title="Link to this heading">¶</a></h2>
+<p>本次使用共享 CI 入口，以 4 个并行任务从自举开始验证 Windows x64 与 Linux x64。
+Windows 使用 MSVC 19.52；Linux 使用 Ubuntu 24.04 容器及 GCC 13.3。
+测试包含真实原生编译、CTest、安装和 SDK 归档，而非仅检查 YAML 或模拟工具。
+最终 Windows 的 99 项启用测试全部通过，CTest 用时 23.96 秒；Linux 的 90 项启用测试
+全部通过，CTest 用时 7.70 秒。这些时间仅为测试阶段，不含编译时间。
+两侧均成功生成 SDK 归档，并自动清理 build/bootstrap 缓存。</p>
+<p>实测修复了标准库 PowerShell 脚本删除隐藏锁目录时缺少 <code class="docutils literal notranslate"><span class="pre">-Force</span></code> 的问题。
+Bash 构建测试夹具补齐 <code class="docutils literal notranslate"><span class="pre">build-options.sh</span></code>；静默输出和匿名符号测试根据平台选择
+Windows 的 <code class="docutils literal notranslate"><span class="pre">.asm</span></code> 或 Linux 的 <code class="docutils literal notranslate"><span class="pre">.s</span></code>，继续验证 AOT 的实际行为。
+新增成功归档、Release 平台元数据、JUnit 保留及锁目录清理检查。</p>
+<p>两平台已有的实体标准库测试在缺少相应源码时仍按原配置禁用；不会将其计为通过。
+本地构建验证不替代 GitHub/GitLab 服务端权限、Runner 注册或网络连通性检查。
+SDK 版本保持 1.29.0，不创建版本标签。</p>
+</section>
 </section>
 
 
@@ -208,6 +224,7 @@ pwsh -NoProfile -File tools/ci/run.ps1 -Configuration Release -Jobs 2
 <li class="toctree-l2"><a class="reference internal" href="#runner">Runner 要求</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">手动发布</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">本地验证</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#release">2026-12-10 跨平台 Release 验证</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
