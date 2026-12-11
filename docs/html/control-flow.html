@@ -106,6 +106,10 @@ while index &lt; 10; {
 </pre></div>
 </div>
 <p>每个 <code class="docutils literal notranslate"><span class="pre">case</span></code> 的类型必须与 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 值一致。</p>
+<p>从 1.29.1 起，编译器会保留 <code class="docutils literal notranslate"><span class="pre">switch</span></code> 隐式使用的相等重载，即使程序中没有其他
+显式 <code class="docutils literal notranslate"><span class="pre">==</span></code> 表达式。此规则也适用于库及库内静态函数。旧版本若在字符串 <code class="docutils literal notranslate"><span class="pre">switch</span></code>
+编译时报告 <code class="docutils literal notranslate"><span class="pre">invalid</span> <span class="pre">unordered_map&lt;K,</span> <span class="pre">T&gt;</span> <span class="pre">key</span></code>，应升级编译器后重新编译；
+这是编译器依赖收集缺陷，不需要在源码中额外添加比较语句。</p>
 <p>值类型重载了 <code class="docutils literal notranslate"><span class="pre">==</span></code> 运算符时（例如标准 <code class="docutils literal notranslate"><span class="pre">string</span></code> 类），<code class="docutils literal notranslate"><span class="pre">case</span></code> 通过该运算符
 比较，因此可以直接匹配 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;S</span></code> 文本内容：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func describe:string(name:string) {

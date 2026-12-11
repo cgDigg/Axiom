@@ -670,7 +670,7 @@
 
    module contains no functions
 
-来源：``src/src/cpp/language.cpp:6822``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:6824``（``throw SourceError``）。
 
 原因：输入没有可执行的函数表或入口。
 
@@ -682,7 +682,7 @@
 
    function ended without return
 
-来源：``src/src/cpp/language.cpp:10216``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10218``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -694,7 +694,7 @@
 
    assembly export requires a concrete return type
 
-来源：``src/src/cpp/language.cpp:11222``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11224``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -1081,7 +1081,7 @@
 
    invalid anonymous native signature
 
-来源：``src/src/cpp/language.cpp:8934``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8936``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1552,7 +1552,7 @@
 
    dynamic AXBIN library requires an export .symbol file:
 
-来源：``src/src/cpp/language.cpp:8979``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8981``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1564,7 +1564,7 @@
 
    import() requires an .axbin, .dll, .so or .dylib library
 
-来源：``src/src/cpp/language.cpp:9001``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9003``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1831,7 +1831,7 @@
 
    file object required
 
-来源：``src/src/cpp/language.cpp:9223``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9225``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1843,7 +1843,7 @@
 
    file is not initialized
 
-来源：``src/src/cpp/language.cpp:9225``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9227``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1855,7 +1855,7 @@
 
    cannot initialize file:
 
-来源：``src/src/cpp/language.cpp:9235``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9237``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1867,7 +1867,7 @@
 
    cannot read file
 
-来源：``src/src/cpp/language.cpp:9241``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9243``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1879,7 +1879,7 @@
 
    cannot write file
 
-来源：``src/src/cpp/language.cpp:9250``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9252``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1891,7 +1891,7 @@
 
    cannot open source file:
 
-来源：``src/src/cpp/language.cpp:10766``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10768``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -1903,7 +1903,7 @@
 
    linked source file not found:
 
-来源：``src/src/cpp/language.cpp:10839``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10841``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2482,7 +2482,7 @@
 
    circular binary dependency:
 
-来源：``src/src/cpp/language.cpp:8618``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8620``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2494,7 +2494,7 @@
 
    missing library dependency:
 
-来源：``src/src/cpp/language.cpp:8624``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8626``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2506,7 +2506,7 @@
 
    unresolved external symbol:
 
-来源：``src/src/cpp/language.cpp:8801``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8803``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2518,7 +2518,7 @@
 
    import() requires a non-empty library path without NUL bytes
 
-来源：``src/src/cpp/language.cpp:8951``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8953``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2530,7 +2530,7 @@
 
    import() alias must be an identifier
 
-来源：``src/src/cpp/language.cpp:8962``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8964``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2542,7 +2542,7 @@
 
    dynamic library not found:
 
-来源：``src/src/cpp/language.cpp:8970``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8972``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2554,7 +2554,7 @@
 
    cannot load dynamic library:
 
-来源：``src/src/cpp/language.cpp:8999``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9001``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2566,7 +2566,7 @@
 
    invalid dynamic function signature:
 
-来源：``src/src/cpp/language.cpp:9016``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9018``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2578,7 +2578,7 @@
 
    dynamic library has no matching exported signature:
 
-来源：``src/src/cpp/language.cpp:9019``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9021``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2590,7 +2590,7 @@
 
    file and local imports require compile_file
 
-来源：``src/src/cpp/language.cpp:10285``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10287``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2602,7 +2602,7 @@
 
    external imports require compile_file
 
-来源：``src/src/cpp/language.cpp:10293``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10295``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2614,7 +2614,7 @@
 
    invalid hex text in symbol file
 
-来源：``src/src/cpp/language.cpp:10414``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10416``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2626,7 +2626,7 @@
 
    cannot open symbol file:
 
-来源：``src/src/cpp/language.cpp:10478``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10480``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2638,7 +2638,7 @@
 
    invalid symbol line in  … :
 
-来源：``src/src/cpp/language.cpp:10489``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10491``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2650,7 +2650,7 @@
 
    invalid global symbol:
 
-来源：``src/src/cpp/language.cpp:10505``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10507``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2662,7 +2662,7 @@
 
    invalid member symbol name:
 
-来源：``src/src/cpp/language.cpp:10583``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10585``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2674,7 +2674,7 @@
 
    member appears before its space symbol:
 
-来源：``src/src/cpp/language.cpp:10591``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10593``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2686,7 +2686,7 @@
 
    missing shorthand symbol:
 
-来源：``src/src/cpp/language.cpp:10620``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10622``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2698,7 +2698,7 @@
 
    invalid method symbol name:
 
-来源：``src/src/cpp/language.cpp:10642``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10644``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2710,7 +2710,7 @@
 
    invalid @withobj method symbol:
 
-来源：``src/src/cpp/language.cpp:10650``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10652``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2722,7 +2722,7 @@
 
    method appears before its space symbol:
 
-来源：``src/src/cpp/language.cpp:10669``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10671``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2734,7 +2734,7 @@
 
    circular import detected at:
 
-来源：``src/src/cpp/language.cpp:10792``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10794``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2746,7 +2746,7 @@
 
    imported library does not begin with export:
 
-来源：``src/src/cpp/language.cpp:10802``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10804``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2758,7 +2758,7 @@
 
    inline/const library requires source body:
 
-来源：``src/src/cpp/language.cpp:10883``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10885``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2770,7 +2770,7 @@
 
    library binary missing beside symbol file:
 
-来源：``src/src/cpp/language.cpp:10888``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10890``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2782,7 +2782,7 @@
 
    standard library not found:  … local library not found:  … library not found:
 
-来源：``src/src/cpp/language.cpp:10964``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10966``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2794,7 +2794,7 @@
 
    library source must begin with export
 
-来源：``src/src/cpp/language.cpp:11166``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11168``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2806,7 +2806,7 @@
 
    assembly export requires concrete non-void parameters
 
-来源：``src/src/cpp/language.cpp:11220``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11222``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3049,7 +3049,7 @@
 
    byte list exceeds 65536 elements
 
-来源：``src/src/cpp/language.cpp:9167``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9169``（``throw SourceError``）。
 
 原因：请求超过列表或字节列表的容量。
 
@@ -3061,7 +3061,7 @@
 
    string.bytes exceeds List<byte> capacity of 65536
 
-来源：``src/src/cpp/language.cpp:9195``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9197``（``throw SourceError``）。
 
 原因：请求超过列表或字节列表的容量。
 
@@ -3172,7 +3172,7 @@
 
    byte list values must be in 0..255
 
-来源：``src/src/cpp/language.cpp:9172``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9174``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3184,7 +3184,7 @@
 
    crc32 requires List<byte> containing byte values
 
-来源：``src/src/cpp/language.cpp:9210``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9212``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3196,7 +3196,7 @@
 
    byte value out of range
 
-来源：``src/src/cpp/language.cpp:9278``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9280``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3697,7 +3697,7 @@
 
    bitwise operands must be integers
 
-来源：``src/src/cpp/language.cpp:9899``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9901``（``throw SourceError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3709,7 +3709,7 @@
 
    ! operand must be an initialized integer
 
-来源：``src/src/cpp/language.cpp:10041``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10043``（``throw SourceError``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
@@ -3772,7 +3772,7 @@
 
    str value exceeds 512 characters
 
-来源：``src/src/cpp/language.cpp:9919``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9921``（``throw SourceError``）。
 
 原因：文本长度超过 str 或该转换接口的容量。
 
@@ -3784,7 +3784,7 @@
 
    manual instruction exceeds frame stack limit
 
-来源：``src/src/cpp/language.cpp:10210``（``error``）。
+来源：``src/src/cpp/language.cpp:10212``（``error``）。
 
 原因：文本长度超过 str 或该转换接口的容量。
 
@@ -4045,7 +4045,7 @@
 
    recursive inline expansion or expansion limit exceeded:
 
-来源：``src/src/cpp/language.cpp:6985``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:6987``（``throw SourceError``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4396,7 +4396,7 @@
 
    string index out of bounds
 
-来源：``src/src/cpp/language.cpp:9130``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9132``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4408,7 +4408,7 @@
 
    array index must be a non-negative int
 
-来源：``src/src/cpp/language.cpp:9494``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9496``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4420,7 +4420,7 @@
 
    array index out of bounds
 
-来源：``src/src/cpp/language.cpp:9658``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9660``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4432,7 +4432,7 @@
 
    List.delete index out of bounds
 
-来源：``src/src/cpp/language.cpp:9690``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9692``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4444,7 +4444,7 @@
 
    object member index out of bounds
 
-来源：``src/src/cpp/language.cpp:9736``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9738``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4939,7 +4939,7 @@
 
    ambiguous external symbol:
 
-来源：``src/src/cpp/language.cpp:8809``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8811``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4951,7 +4951,7 @@
 
    ambiguous dynamic library signature:
 
-来源：``src/src/cpp/language.cpp:9028``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9030``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5242,7 +5242,7 @@
 
    unsupported local opcode
 
-来源：``src/src/cpp/language.cpp:10008``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10010``（``throw SourceError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5254,7 +5254,7 @@
 
    unsupported opcode
 
-来源：``src/src/cpp/language.cpp:10166``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10168``（``throw SourceError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5824,7 +5824,7 @@
 
    stack underflow
 
-来源：``src/src/cpp/language.cpp:9467``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9469``（``throw SourceError``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5836,7 +5836,7 @@
 
    protection stack exceeds 256 values
 
-来源：``src/src/cpp/language.cpp:9607``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9609``（``throw SourceError``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5848,7 +5848,7 @@
 
    protection stack underflow
 
-来源：``src/src/cpp/language.cpp:9612``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9614``（``throw SourceError``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5983,7 +5983,7 @@
 
    use of uninitialized local variable
 
-来源：``src/src/cpp/language.cpp:9600``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9602``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -5995,7 +5995,7 @@
 
    use of uninitialized array element
 
-来源：``src/src/cpp/language.cpp:9660``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9662``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6007,7 +6007,7 @@
 
    use of uninitialized object member
 
-来源：``src/src/cpp/language.cpp:9738``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9740``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6142,7 +6142,7 @@
 
    invalid fhandle value
 
-来源：``src/src/cpp/language.cpp:9588``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9590``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6154,7 +6154,7 @@
 
    fhandle runtime signature mismatch
 
-来源：``src/src/cpp/language.cpp:9594``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9596``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6709,7 +6709,7 @@
 
    unknown function
 
-来源：``src/src/cpp/language.cpp:8912``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8914``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6721,7 +6721,7 @@
 
    unknown anonymous native function
 
-来源：``src/src/cpp/language.cpp:8943``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8945``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6733,7 +6733,7 @@
 
    native function requires an object
 
-来源：``src/src/cpp/language.cpp:9094``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9096``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6745,7 +6745,7 @@
 
    unsupported native function:
 
-来源：``src/src/cpp/language.cpp:9412``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9414``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6757,7 +6757,7 @@
 
    invalid try handler stack
 
-来源：``src/src/cpp/language.cpp:9812``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9814``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6769,7 +6769,7 @@
 
    invalid Error message
 
-来源：``src/src/cpp/language.cpp:9821``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9823``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6781,7 +6781,7 @@
 
    unsupported string operation
 
-来源：``src/src/cpp/language.cpp:9942``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9944``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6793,7 +6793,7 @@
 
    unsupported bool operation
 
-来源：``src/src/cpp/language.cpp:9948``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9950``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6805,7 +6805,7 @@
 
    invalid global literal tag:
 
-来源：``src/src/cpp/language.cpp:10539``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10541``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6817,7 +6817,7 @@
 
    invalid member metadata:
 
-来源：``src/src/cpp/language.cpp:10595``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10597``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6829,7 +6829,7 @@
 
    invalid assembly function signature
 
-来源：``src/src/cpp/language.cpp:11212``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11214``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7300,7 +7300,7 @@
 
    binary conversion requires List<byte>
 
-来源：``src/src/cpp/language.cpp:9165``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9167``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7312,7 +7312,7 @@
 
    crc32 requires List<byte>
 
-来源：``src/src/cpp/language.cpp:9205``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9207``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7324,7 +7324,7 @@
 
    array value required
 
-来源：``src/src/cpp/language.cpp:9482``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9484``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7336,7 +7336,7 @@
 
    container value required
 
-来源：``src/src/cpp/language.cpp:9720``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9722``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7348,7 +7348,7 @@
 
    invalid symbol array type:
 
-来源：``src/src/cpp/language.cpp:10362``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10364``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7531,7 +7531,7 @@
 
    invalid catch handler group
 
-来源：``src/src/cpp/language.cpp:9784``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9786``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7543,7 +7543,7 @@
 
    invalid Error object
 
-来源：``src/src/cpp/language.cpp:9818``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9820``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7606,7 +7606,7 @@
 
    argument count mismatch
 
-来源：``src/src/cpp/language.cpp:9433``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9435``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7618,7 +7618,7 @@
 
    assembly signature parameter count mismatch:
 
-来源：``src/src/cpp/language.cpp:11200``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11202``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7630,7 +7630,7 @@
 
    assembly signature does not match .function:
 
-来源：``src/src/cpp/language.cpp:11217``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11219``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7801,7 +7801,7 @@
 
    static member is not initialized
 
-来源：``src/src/cpp/language.cpp:9753``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9755``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -7960,7 +7960,7 @@
 
    [动态消息] * message
 
-来源：``src/src/cpp/language.cpp:9822``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9824``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -7972,7 +7972,7 @@
 
    [动态消息] warning . message
 
-来源：``src/src/cpp/language.cpp:10221``（``error``）。
+来源：``src/src/cpp/language.cpp:10223``（``error``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -7984,7 +7984,7 @@
 
    [动态消息] format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )
 
-来源：``src/src/cpp/language.cpp:10859``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10861``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8326,7 +8326,7 @@
 
    duplicate compiled symbol:
 
-来源：``src/src/cpp/language.cpp:6885``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:6887``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8338,7 +8338,7 @@
 
    dynamic import alias is already bound to another library:
 
-来源：``src/src/cpp/language.cpp:8966``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8968``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8665,7 +8665,7 @@
 
    friend appears before its space symbol:
 
-来源：``src/src/cpp/language.cpp:10562``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10564``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8677,7 +8677,7 @@
 
    invalid friend method symbol:
 
-来源：``src/src/cpp/language.cpp:10572``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10574``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -9019,7 +9019,7 @@
 
    string.cut separator must contain exactly one character
 
-来源：``src/src/cpp/language.cpp:9329``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9331``（``throw SourceError``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -9142,7 +9142,7 @@
 
    NullReferenceException: cannot use None as a value
 
-来源：``src/src/cpp/language.cpp:9732``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9734``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9154,7 +9154,7 @@
 
    None global requires nullable type:
 
-来源：``src/src/cpp/language.cpp:10515``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10517``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9652,7 +9652,7 @@
 
    floor division requires int operands
 
-来源：``src/src/cpp/language.cpp:9795``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9797``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9664,7 +9664,7 @@
 
    modulo by zero
 
-来源：``src/src/cpp/language.cpp:9985``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9987``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9691,7 +9691,7 @@
 
    maximum function call depth exceeded
 
-来源：``src/src/cpp/language.cpp:9420``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9422``（``throw SourceError``）。
 
 原因：函数递归深度超过执行器允许的上限。
 
@@ -9826,7 +9826,7 @@
 
    exported global const initializer must be a literal:
 
-来源：``src/src/cpp/language.cpp:10436``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10438``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10390,7 +10390,7 @@ JIT 后端
 
    bool operands required
 
-来源：``src/src/cpp/language.cpp:9909``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9911``（``throw SourceError``）。
 
 原因：运算的实际值类别或复合赋值结果与目标类型不一致。
 
@@ -10402,7 +10402,7 @@ JIT 后端
 
    string operands must have the same type
 
-来源：``src/src/cpp/language.cpp:9914``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9916``（``throw SourceError``）。
 
 原因：运算的实际值类别或复合赋值结果与目标类型不一致。
 
@@ -10867,7 +10867,7 @@ JIT 后端
 
    dynamic library has no matching function:
 
-来源：``src/src/cpp/language.cpp:9033``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9035``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11032,7 +11032,7 @@ JIT 后端
 
    C extension byte argument is out of range
 
-来源：``src/src/cpp/language.cpp:8399``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8401``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11044,7 +11044,7 @@ JIT 后端
 
    C extension returned a null string
 
-来源：``src/src/cpp/language.cpp:8420``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8422``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11056,7 +11056,7 @@ JIT 后端
 
    C extension crashed during FFI call
 
-来源：``src/src/cpp/language.cpp:8480``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8482``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11068,7 +11068,7 @@ JIT 后端
 
    C extensions support at most four parameters
 
-来源：``src/src/cpp/language.cpp:8492``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8494``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11080,7 +11080,7 @@ JIT 后端
 
    unsupported C extension parameter type code
 
-来源：``src/src/cpp/language.cpp:8509``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8511``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11092,7 +11092,7 @@ JIT 后端
 
    cannot load C extension DLL:
 
-来源：``src/src/cpp/language.cpp:8587``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8589``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11104,7 +11104,7 @@ JIT 后端
 
    cannot load C extension shared object:
 
-来源：``src/src/cpp/language.cpp:8593``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8595``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11116,7 +11116,7 @@ JIT 后端
 
    invalid C extension dependency:
 
-来源：``src/src/cpp/language.cpp:8666``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:8668``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11128,7 +11128,7 @@ JIT 后端
 
    C extension library is not loaded:
 
-来源：``src/src/cpp/language.cpp:9046``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9048``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11140,7 +11140,7 @@ JIT 后端
 
    invalid C extension symbol:
 
-来源：``src/src/cpp/language.cpp:9051``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9053``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11152,7 +11152,7 @@ JIT 后端
 
    C extension shorthand symbol is not exported:
 
-来源：``src/src/cpp/language.cpp:9061``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9063``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11164,7 +11164,7 @@ JIT 后端
 
    invalid C extension signature:
 
-来源：``src/src/cpp/language.cpp:9064``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9066``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11176,7 +11176,7 @@ JIT 后端
 
    unsupported C extension return type:
 
-来源：``src/src/cpp/language.cpp:9080``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9082``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11188,7 +11188,7 @@ JIT 后端
 
    string object required
 
-来源：``src/src/cpp/language.cpp:9100``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9102``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11200,7 +11200,7 @@ JIT 后端
 
    unlinked external function:
 
-来源：``src/src/cpp/language.cpp:9439``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9441``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11212,7 +11212,7 @@ JIT 后端
 
    object value required
 
-来源：``src/src/cpp/language.cpp:9488``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:9490``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11224,7 +11224,7 @@ JIT 后端
 
    unsupported C extension type in header:
 
-来源：``src/src/cpp/language.cpp:10707``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10709``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11236,7 +11236,7 @@ JIT 后端
 
    cannot open C extension header:
 
-来源：``src/src/cpp/language.cpp:10714``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10716``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11248,7 +11248,7 @@ JIT 后端
 
    C extension header contains no AXIOM_C_EXPORT or extern "C" declarations:
 
-来源：``src/src/cpp/language.cpp:10747``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10749``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11260,7 +11260,7 @@ JIT 后端
 
    C extension dynamic library missing for import:
 
-来源：``src/src/cpp/language.cpp:10920``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10922``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -11272,7 +11272,7 @@ JIT 后端
 
    C extension header missing for import:
 
-来源：``src/src/cpp/language.cpp:10923``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:10925``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 

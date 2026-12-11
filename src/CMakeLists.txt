@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(axiom_native VERSION 1.29.0 LANGUAGES C CXX)
+project(axiom_native VERSION 1.29.1 LANGUAGES C CXX)
 option(AXIOM_WITH_LTO "Enable link-time optimization" OFF)
 if(AXIOM_WITH_LTO)
     include(CheckIPOSupported)

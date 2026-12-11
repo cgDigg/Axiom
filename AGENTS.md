@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 1.29.1：修复 switch 隐式相等重载未纳入函数依赖、标准 string 比较被错误裁剪导致 unordered_map 查表异常的问题。新增无显式比较的程序、库静态函数与字节码往返执行回归，补充教程及补丁版本说明。
+
 - CI 优先复用兼容环境，Linux 仅安装缺失包、对旧工具直接报错并复查，GitHub 复用 Python/YAML；共享入口校验 CMake/CTest/Ninja，增加无安装、缺包、版本与 C++20 回归。对 GCC 在 AOT emit_function 的 VRP 内部崩溃增加函数级规避，保留其他优化及版本号，同步教程。
 
 - 实跑 Windows/Linux x64 Release CI 自举、构建、CTest 和打包；修复标准库 PowerShell 隐藏锁清理、Bash 测试夹具缺少 build-options.sh 及两项 AOT 测试的平台汇编后缀，补归档/元数据/JUnit 与锁清理回归，同步验证说明，保持版本号不变。

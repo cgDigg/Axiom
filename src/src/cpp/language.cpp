@@ -6781,6 +6781,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 for (const auto &clause : cast_101->catches)
                     find_statement_calls(clause.body);
             } else if (auto *cast_102 = dynamic_cast<const SwitchStmt *>(statement.get())) {
+                if (!cast_102->equality_symbol.empty())
+                    called_symbols.insert(cast_102->equality_symbol);
                 find_calls(cast_102->value.get());
                 for (const auto &item : cast_102->cases) {
                     find_calls(item.value.get());

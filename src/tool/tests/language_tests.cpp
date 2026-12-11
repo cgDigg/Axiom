@@ -119,6 +119,12 @@ int main() {
             "func main:int(){if pick(\"b\"S)==\"B\"S;{return 42;}return 0;}");
         assert(std::get<std::int64_t>(
                    axiom::VirtualMachine(std::move(string_switch)).call("main")) == 42);
+        // No explicit == may keep the native equality implementation alive here.
+        auto isolated_switch = axiom::compile_source(
+            "import std;func main:int(){value text:string=\"exit\"S;"
+            "switch(text){case \"exit\"S{return 42;}case default{return 1;}}return 0;}");
+        assert(std::get<std::int64_t>(
+                   axiom::VirtualMachine(std::move(isolated_switch)).call("main")) == 42);
         auto program = axiom::compile_source(R"(
         value base:const int = 40;
         value offsets:const int[2] = {1, 2};
@@ -1249,6 +1255,17 @@ int main() {
                 .call("main");
         assert(std::get<std::int64_t>(linked_result) == 42);
         auto library_artifacts = axiom::compile_library_file(library_directory / "math.ax");
+        {
+            std::ofstream library(library_directory / "switchlib.ax");
+            library << "export;import std;func boot:int(){return pick(\"exit\"S);}"
+                       "func pick:static int(text:string){switch(text){"
+                       "case \"exit\"S{return 42;}case default{return 1;}}return 0;}";
+        }
+        auto switch_library = axiom::compile_library_file(library_directory / "switchlib.ax");
+        auto switch_roundtrip =
+            axiom::bytecode::decode(axiom::bytecode::encode(switch_library.program));
+        assert(std::get<std::int64_t>(
+                   axiom::VirtualMachine(std::move(switch_roundtrip)).call("boot")) == 42);
         auto decoded_library =
             axiom::bytecode::decode(axiom::bytecode::encode(library_artifacts.program));
         assert(decoded_library.functions.size() == 1 && decoded_library.functions[0].name == "add");
