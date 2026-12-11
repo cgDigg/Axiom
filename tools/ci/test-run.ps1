@@ -5,7 +5,9 @@ $work = Join-Path ([IO.Path]::GetTempPath()) "axiom-ci-test-$([guid]::NewGuid())
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../src/include/axiom/config.hpp') -Destination (Join-Path $work 'src/include/axiom')
 $global:ciEvents = [Collections.Generic.List[string]]::new()
 $global:ciFailedStage = ''
+$global:ciCmakeVersion = '3.28.3'
 function global:cmake {
+    if ($args[0] -eq '--version') { $global:LASTEXITCODE=0; "cmake version $global:ciCmakeVersion"; return }
     $global:ciEvents.Add("cmake $args")
     $global:LASTEXITCODE = 0
     if ($args[0] -eq '-S') {
@@ -19,12 +21,13 @@ function global:cmake {
     }
 }
 function global:ctest {
+    if ($args[0] -eq '--version') { $global:LASTEXITCODE=0; 'ctest version 3.28.3'; return }
     $global:ciEvents.Add("ctest $args")
     $report = $args[[Array]::IndexOf($args,'--output-junit') + 1]
     [IO.File]::WriteAllText($report,'<testsuite tests="1"/>')
     $global:LASTEXITCODE = if ($global:ciFailedStage -eq 'test') { 7 } else { 0 }
 }
-function global:ninja { $global:LASTEXITCODE=0 }
+function global:ninja { $global:LASTEXITCODE=0; '1.11.1' }
 function global:cl.exe { $global:LASTEXITCODE=0 }
 function global:ml64.exe { $global:LASTEXITCODE=0 }
 function global:link.exe { $global:LASTEXITCODE=0 }
@@ -32,6 +35,12 @@ function global:rc.exe { $global:LASTEXITCODE=0 }
 function global:mt.exe { $global:LASTEXITCODE=0 }
 function Assert([bool]$Condition,[string]$Message) { if (-not $Condition) { throw $Message } }
 try {
+    $global:ciCmakeVersion = '3.20.0'
+    $rejected = $false
+    try { & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work } catch { $rejected = $_.Exception.Message -like '*cmake requires version*' }
+    Assert $rejected 'Incompatible CMake was accepted'
+    Assert ($global:ciEvents.Count -eq 0) 'Build started before version validation'
+    $global:ciCmakeVersion = '3.28.3'
     foreach ($mode in @('Release','Release')) {
         $global:ciEvents.Clear()
         & (Join-Path $PSScriptRoot 'run.ps1') -RepositoryRoot $work -Configuration $mode
@@ -69,7 +78,7 @@ try {
     if (-not $resolvedWork.StartsWith([IO.Path]::GetTempPath(),[StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe test directory' }
     Remove-Item -LiteralPath $resolvedWork -Recurse -Force
     foreach ($name in @('cmake','ctest','ninja','cl.exe','ml64.exe','link.exe','rc.exe','mt.exe')) { Remove-Item -LiteralPath "Function:\global:$name" -ErrorAction SilentlyContinue }
-    Remove-Variable ciEvents,ciFailedStage -Scope Global
+    Remove-Variable ciEvents,ciFailedStage,ciCmakeVersion -Scope Global
 }
 
 exit 0

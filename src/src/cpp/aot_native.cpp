@@ -1255,6 +1255,10 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsign
     output.line("movzx eax, al");
 }
 
+// GCC VRP can ICE on this large control-flow emitter. Keep other optimizations enabled.
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("no-tree-vrp")))
+#endif
 void emit_function(Emitter &output, const bytecode::Program &program, std::size_t index,
                    const std::vector<Signature> &signatures, const Analysis &analysis,
                    const MemberKinds &members, const ObjectKinds &objects) {

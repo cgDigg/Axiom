@@ -48,6 +48,15 @@ if ($IsWindows -and @(@('cl.exe','ml64.exe','link.exe','rc.exe','mt.exe') |
     }
 }
 foreach ($tool in @('cmake','ctest','ninja')) { Get-Command $tool -ErrorAction Stop | Out-Null }
+foreach ($requirement in @(@('cmake','3.24'),@('ctest','3.24'),@('ninja','1.11'))) {
+    $tool = $requirement[0]
+    $text = (& $tool --version 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0 -or $text -notmatch '(\d+\.\d+(?:\.\d+)?)' -or
+        [version]$Matches[1] -lt [version]$requirement[1]) {
+        throw "$tool requires version >= $($requirement[1]); update the Runner environment"
+    }
+    Write-Host "Compatible: $tool $($Matches[1])"
+}
 if ($IsWindows) {
     foreach ($tool in @('cl.exe','ml64.exe','link.exe','rc.exe','mt.exe')) { Get-Command $tool -ErrorAction Stop | Out-Null }
 } else {

@@ -247,7 +247,7 @@
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-733053B28A<strong></strong></p>
 <pre><code>executable main must take no parameters and return int or void</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2729</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2733</code>（<code>fail</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-40B2F0DBFC<strong></strong></p>
@@ -438,27 +438,27 @@
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-E57FED5BF4<strong></strong></p>
 <pre><code>static value has no known initialized native type</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1767</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1771</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-EB0FFFF6D7<strong></strong></p>
 <pre><code>native AOT currently requires an x86-64 compiler target</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2324</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2328</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-F5F3D46FA4<strong></strong></p>
 <pre><code>native AOT requires a function</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2359</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2363</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-75FB14B4AD<strong></strong></p>
 <pre><code>native/external library function is not yet supported by native AOT</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2400</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2404</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-1D3D06C3D2<strong></strong></p>
 <pre><code>native member slot limit exceeded</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2433</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2437</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-105293FB7B<strong></strong></p>
@@ -986,22 +986,22 @@
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-2E8C487973<strong></strong></p>
 <pre><code>dynamic imports support at most four scalar parameters</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2183</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2187</code>（<code>fail</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-095090E30E<strong></strong></p>
 <pre><code>invalid dynamic function signature</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2340</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2344</code>（<code>fail</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-38D47F8B56<strong></strong></p>
 <pre><code>unsupported native export symbol:</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2383</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2387</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-6099214EDC<strong></strong></p>
 <pre><code>native gc does not support calls into the native standard library</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2572</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2576</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-8D0B11D3AC<strong></strong></p>
@@ -1379,7 +1379,7 @@
 <p>处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。</p>
 <p><strong></strong>DX-7DA2ED8CC7<strong></strong></p>
 <pre><code>int constant is outside Axiom range</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1535</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1539</code>（<code>throw SourceError</code>）。</p>
 <p>原因：数值、计数或计算结果超出该接口允许的范围。</p>
 <p>处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。</p>
 <p><strong></strong>DX-000FF6DCE1<strong></strong></p>
@@ -1685,7 +1685,7 @@
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong></strong>DX-413A0ED539<strong></strong></p>
 <pre><code>native static slot limit exceeded</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2429</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2433</code>（<code>fail</code>）。</p>
 <p>原因：请求超过内存、容量、递归深度或执行预算。</p>
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong></strong>DX-7A0F2B63A3<strong></strong></p>
@@ -2113,12 +2113,12 @@
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-B47ED498CE<strong></strong></p>
 <pre><code>invalid or excessive native local slot count</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2404</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2408</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-7762DE08EA<strong></strong></p>
 <pre><code>local slot is outside function frame</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2412</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2416</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-8BD7702269<strong></strong></p>
@@ -2325,7 +2325,7 @@
 <p>处理：对照字节码教程逐条核算入栈<em>出栈；所有合流路径保持相同深度，push</em>pop 局部槽成对并遵守函数边界。</p>
 <p><strong></strong>DX-59E067277F<strong></strong></p>
 <pre><code>native stack frame exceeds 4096 bytes</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1308</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1312</code>（<code>fail</code>）。</p>
 <p>原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。</p>
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong></strong>DX-C14AC43B62<strong></strong></p>
@@ -2461,7 +2461,7 @@
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-37AD57F302<strong></strong></p>
 <pre><code>use of uninitialized local variable</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1554</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1558</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-0C4C44DF97<strong></strong></p>
@@ -2598,17 +2598,17 @@
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-BAB69DB383<strong></strong></p>
 <pre><code>negation requires initialized numeric operand</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1967</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1971</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-E0688219D2<strong></strong></p>
 <pre><code>unsupported native str operation</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1982</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1986</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-DEC4B071C3<strong></strong></p>
 <pre><code>native gc requires a standalone executable without external libraries</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2330</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2334</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-B4BC3FD3D2<strong></strong></p>
@@ -3273,12 +3273,12 @@
 <h3>传播与动态消息</h3>
 <p><strong></strong>DX-14653EA46A<strong></strong></p>
 <pre><code>[动态消息] error . message ( )</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2048</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2052</code>（<code>fail</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-89E10B613D<strong></strong></p>
 <pre><code>[动态消息] error . what ( )</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2355</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2359</code>（<code>throw SourceError</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-9A882663A6<strong></strong></p>

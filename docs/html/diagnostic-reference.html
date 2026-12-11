@@ -369,7 +369,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>executable main must take no parameters and return int or void
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2729``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2733``（``fail</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-40B2F0DBFC</strong></p>
@@ -638,35 +638,35 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>static value has no known initialized native type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1767``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1771``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-EB0FFFF6D7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT currently requires an x86-64 compiler target
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2324``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2328``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-F5F3D46FA4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT requires a function
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2359``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2363``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-75FB14B4AD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native/external library function is not yet supported by native AOT
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2400``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2404``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-1D3D06C3D2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native member slot limit exceeded
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2433``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2437``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-105293FB7B</strong></p>
@@ -1410,28 +1410,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>dynamic imports support at most four scalar parameters
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2183``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2187``（``fail</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-095090E30E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid dynamic function signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2340``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2344``（``fail</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-38D47F8B56</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported native export symbol:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2383``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2387``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-6099214EDC</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native gc does not support calls into the native standard library
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2572``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2576``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-8D0B11D3AC</strong></p>
@@ -1965,7 +1965,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>int constant is outside Axiom range
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1535``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1539``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：数值、计数或计算结果超出该接口允许的范围。</p>
 <p>处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。</p>
 <p><strong>DX-000FF6DCE1</strong></p>
@@ -2403,7 +2403,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native static slot limit exceeded
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2429``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2433``（``fail</span></code>）。</p>
 <p>原因：请求超过内存、容量、递归深度或执行预算。</p>
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong>DX-7A0F2B63A3</strong></p>
@@ -3007,14 +3007,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid or excessive native local slot count
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2404``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2408``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-7762DE08EA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>local slot is outside function frame
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2412``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2416``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-8BD7702269</strong></p>
@@ -3307,7 +3307,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native stack frame exceeds 4096 bytes
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1308``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1312``（``fail</span></code>）。</p>
 <p>原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。</p>
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong>DX-C14AC43B62</strong></p>
@@ -3499,7 +3499,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>use of uninitialized local variable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1554``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1558``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-0C4C44DF97</strong></p>
@@ -3694,21 +3694,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>negation requires initialized numeric operand
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1967``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1971``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-E0688219D2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported native str operation
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1982``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:1986``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-DEC4B071C3</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native gc requires a standalone executable without external libraries
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2330``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2334``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-B4BC3FD3D2</strong></p>
@@ -4647,14 +4647,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[动态消息] error . message ( )
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2048``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2052``（``fail</span></code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong>DX-89E10B613D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[动态消息] error . what ( )
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2355``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot_native.cpp:2359``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong>DX-9A882663A6</strong></p>

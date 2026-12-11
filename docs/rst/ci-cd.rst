@@ -46,8 +46,23 @@ ml64、link、rc、mt，以及 CMake 3.24+、Ninja 1.11+、Git、Python 和 Powe
 自建机器需要将 Ninja 加入 PATH，且建议使用与托管 Runner 相同的 VS 2022 工具链。
 
 GitLab 需要可运行 x64 Ubuntu 24.04 镜像的 Linux Docker Runner；Linux 作业通过
-``tools/ci/setup-linux.sh`` 安装编译器、binutils、CMake、Ninja、Git、Python、
-YAML 解析器和 PowerShell。安装使用 Ubuntu 与 Microsoft 官方软件源，需要网络访问。
+``tools/ci/setup-linux.sh`` 先检查现有工具。全部兼容时只输出版本与能力检查结果，
+不运行 apt、刷新软件源或下载依赖；因此预装镜像不需要安装权限或安装阶段的网络访问。
+仅缺少工具时安装对应包，缺少 PowerShell 时才配置 Microsoft 软件源。
+已有工具版本过低、版本无法查询或 C++20 检查失败时直接报错，要求维护者更新 Runner，
+不擅自升级已有工具。安装完成后再次检查，避免把安装成功误当作工具可用。
+
+Linux 检查下限为 CMake/CTest 3.24、Ninja 1.11、Git 2.34、Make 4.3、
+GNU as/ld 2.38、tar 1.34、curl 7.81、Python 3.10、PyYAML 6.0、PowerShell 7.0；
+同时实际编译 C++20 标准库语法，检查 CA 证书文件。
+共享构建入口也校验 Windows/Linux 的 CMake、CTest、Ninja 版本，Windows 保留
+已有 MSVC 环境复用及缺少开发者环境时的初始化逻辑，不下载安装 Visual Studio。
+GitHub 配置验证作业优先复用现有 Python 和 PyYAML，缺少时才安装。
+
+GCC 曾在 ``emit_function`` 的 VRP 阶段发生内部编译器崩溃。
+该函数针对 GCC 使用 ``optimize("no-tree-vrp")`` 局部规避，其他函数和优化保持原设置；
+Clang/MSVC 不使用此属性。此措施作用于构建 AOT 工具自身，不关闭 Axiom 的 AOT 优化。
+版本检查不能保证编译器没有内部缺陷，仍需通过实际 Release 编译和测试验证。
 
 GitLab 按单个平台标签选择 Runner：Linux 使用 ``tags: [linux]``，
 Windows 使用 ``tags: [windows]``。配置验证、Linux 构建和发布作业均使用 Linux 标签；
