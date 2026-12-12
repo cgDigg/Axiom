@@ -158,6 +158,22 @@ int main(int argc, char **argv) {
         run("func main:int(){value a:int?=None;try{return a.value;}catch(NullReferenceException){if Error.message==\"cannot use None as a value\";{return 42;}return 0;}return 0;}",
             42);
         run("import std;func main:int(){value a:byte?=42;return oiput::byte_int(a.value);}", 42);
+        run(R"ax(func main:int(){value h:handle<int>=handle<int>(42);h.free();
+            try{return *h;}catch(NullReferenceException){
+                if Error.message=="cannot dereference a None handle";{h.point(42);return *h;}}
+            return 0;})ax",
+            42);
+        run(R"ax(func main:int(){value h:handle<int>=handle<int>(0);h.free();h.free();
+            try{*h=7;}catch(NullReferenceException){h.point(42);return *h;}return 0;})ax",
+            42);
+        run(R"ax(func main:int(){value h:handle<int>=handle<int>(0);h.free();
+            try{(*h)++;}catch(NullReferenceException){return 42;}return 0;})ax",
+            42);
+        run("func main:int(){value h:handle<int>=handle<int>(0);h.free();h.point(0);return *h+42;}",
+            42);
+        native(axiom::compile_source(
+                   "func main:int(){value h:handle<int>=handle<int>(42);h.free();return *h;}"),
+               1);
         const auto library_source = directory / "nullable_library.ax";
         std::ofstream(library_source)
             << "export;value empty:const int?=None;func maybe:public int?(a:int){return a;}";

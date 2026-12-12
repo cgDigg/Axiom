@@ -12,6 +12,9 @@
 <p>Axiom 1.11.0 提供文本字节码汇编器 axbin-as，以及函数内的 asm 语句。<br>
 它们生成普通 AXBIN 指令，不是 CPU 原生汇编；VM、JIT 和 AOT 使用同一份字节码。<br>
 本功能不更改运行模式参数的位置要求。<br>
+编译器生成 handle 访问时，<code>load_index</code> 和 <code>store_index</code> 的 <code>b</code> 操作数<br>
+用作空值检查标记：1 表示解引用访问，2 表示 free，3 表示 point；0 保持普通列表语义。<br>
+反汇编和重新汇编必须保留这些标记，不能把它们作为无用操作数删除。<br>
 JIT 保留既有指令支持范围：例如 LNEG 可回退 VM，严格 JIT 模式遇到不支持的指令仍报错，<br>
 不会因其来自 asm 就绕过原生执行检查。</p>
 <h3>编译时附加输出字节码文本</h3>

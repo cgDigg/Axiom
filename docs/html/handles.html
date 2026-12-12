@@ -80,7 +80,9 @@ func main:int() {
 <h2><code class="docutils literal notranslate"><span class="pre">free</span></code> 与 <code class="docutils literal notranslate"><span class="pre">point</span></code><a class="headerlink" href="#free-point" title="Link to this heading">¶</a></h2>
 <p>只有操作者可以使用这两个成员：</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">target.free()</span></code> 解除当前目标；解除后解引用会产生运行时错误。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target.free()</span></code> 将共享目标置为 <code class="docutils literal notranslate"><span class="pre">None</span></code>；重复调用也是安全的。
+所有引用此 handle 的调用者随后读取或写入 <code class="docutils literal notranslate"><span class="pre">*target</span></code>，都会触发
+<code class="docutils literal notranslate"><span class="pre">NullReferenceException</span></code>，而不是未初始化变量错误。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">target.point(value)</span></code> 指向一个新目标；新值的类型必须仍然是原来的 <code class="docutils literal notranslate"><span class="pre">T</span></code>。</p></li>
 </ul>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>target.free();
@@ -89,6 +91,21 @@ return *target;
 </pre></div>
 </div>
 <p>即使某个函数通过 <code class="docutils literal notranslate"><span class="pre">&#64;agree</span></code> 获得写权限，它仍不能调用 <code class="docutils literal notranslate"><span class="pre">free</span></code> 或 <code class="docutils literal notranslate"><span class="pre">point</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
+    value target:handle&lt;int&gt; = handle&lt;int&gt;(42);
+    target.free();
+    try { return *target; }
+    catch(NullReferenceException) {
+        target.point(42);
+        return *target;
+    }
+    return 0;
+}
+</pre></div>
+</div>
+<p>捕获时通过 <code class="docutils literal notranslate"><span class="pre">Error.message</span></code> 查看空值错误。恢复目标必须使用操作者的 <code class="docutils literal notranslate"><span class="pre">point</span></code>，
+不能用 <code class="docutils literal notranslate"><span class="pre">*target</span> <span class="pre">=</span> <span class="pre">value</span></code> 绕过空值检查。原生 AOT 保留同样的空值检查，
+沿用其现有异常限制：打印异常并退出，不执行 VM 的 catch 展开。</p>
 </section>
 <section id="id2">
 <h2>实现说明<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
@@ -126,6 +143,7 @@ return *target;
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-repl.html">源码交互模式</a></li>
 <li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
 <li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
 </ul>

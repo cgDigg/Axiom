@@ -695,6 +695,11 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
                 state.stack.push_back(Kind::boolean);
             } else if (std::holds_alternative<std::string>(constant)) {
                 state.stack.push_back(Kind::string);
+            } else if (std::holds_alternative<std::monostate>(constant) &&
+                       pc + 1 < program.code.size() &&
+                       program.code[pc + 1].opcode == OpCode::store_index &&
+                       program.code[pc + 1].b == bytecode::handle_release) {
+                state.stack.push_back(Kind::empty);
             } else {
                 fail(function, pc,
                      "unsupported constant: " + bytecode::describe_constant(constant));
@@ -781,7 +786,8 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
             const auto index = pop();
             const auto list = pop();
             if (!list_kind(list) || index != Kind::integer ||
-                value != element_kind(list, objects)) {
+                (value != element_kind(list, objects) &&
+                 !(instruction.b == bytecode::handle_release && value == Kind::empty))) {
                 if (!inferred ||
                     (value != Kind::unset && list != Kind::unset && index != Kind::unset)) {
                     fail(function, pc, "native indexed assignment type mismatch");
@@ -1580,7 +1586,9 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     output.line("lea rax, [" + std::string(output.masm ? "" : "rip+") +
                                 "axiom_str_" + std::to_string(instruction.a) + "]");
                 } else {
-                    forwarded[size] = std::get<bool>(constant) ? "1" : "0";
+                    forwarded[size] = std::holds_alternative<std::monostate>(constant) ? "0"
+                                      : std::get<bool>(constant)                       ? "1"
+                                                                                       : "0";
                     break;
                 }
                 store(temporary(size));
@@ -1689,6 +1697,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 }
                 load("rax", temporary(size - 2));
                 output.line("call axiom_native_check_list");
+                if (instruction.b == bytecode::handle_access) {
+                    output.line("cmp " + output.pointer("[rax]") + ", 0");
+                    output.line("je axiom_null_reference");
+                }
                 load("r10", temporary(size - 1));
                 output.line("cmp r10, " + output.pointer("[rax]"));
                 output.line("jae axiom_native_trap");
@@ -1699,6 +1711,21 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             case OpCode::store_index:
                 load("rax", temporary(size - 3));
                 output.line("call axiom_native_check_list");
+                if (instruction.b == bytecode::handle_repoint ||
+                    instruction.b == bytecode::handle_release)
+                    output.line("mov " + output.pointer("[rax]") + ", 1");
+                if (instruction.b == bytecode::handle_access) {
+                    output.line("cmp " + output.pointer("[rax]") + ", 0");
+                    output.line("je axiom_null_reference");
+                }
+                if (instruction.b == bytecode::handle_release) {
+                    output.line("mov " + output.pointer("[rax]") + ", 0");
+                    load("r11", output.pointer("[rax+16]"));
+                    output.line("mov " + output.pointer("[r11]") + ", 0");
+                    output.line("xor eax, eax");
+                    store(temporary(size - 3));
+                    break;
+                }
                 load("r10", temporary(size - 2));
                 output.line("cmp r10, " + output.pointer("[rax]"));
                 output.line("jae axiom_native_trap");
@@ -2549,8 +2576,14 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
     }
     std::set<std::string> runtime_imports;
     const bool nullable_runtime =
-        std::any_of(objects.begin(), objects.end(), [](const auto &entry) {
-            return entry.first.starts_with("__axiom_nullable_");
+        std::any_of(objects.begin(), objects.end(),
+                    [](const auto &entry) {
+                        return entry.first.starts_with("__axiom_nullable_");
+                    }) ||
+        std::any_of(program.code.begin(), program.code.end(), [](const auto &instruction) {
+            return (instruction.opcode == OpCode::load_index ||
+                    instruction.opcode == OpCode::store_index) &&
+                   instruction.b == bytecode::handle_access;
         });
     if (nullable_runtime)
         runtime_imports.insert("axiom_native_null_reference");

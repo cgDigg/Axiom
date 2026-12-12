@@ -7294,7 +7294,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     out.code.push_back({bytecode::OpCode::SLCL, 0, 0, *subscript});
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, *receiver});
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, *subscript});
-                    out.code.push_back({bytecode::OpCode::load_index});
+                    out.code.push_back({bytecode::OpCode::load_index, 0, 0, 0,
+                                        deref ? bytecode::handle_access : 0});
                 } else {
                     expr(*update->target);
                 }
@@ -7341,7 +7342,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, *receiver});
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, *subscript});
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, result});
-                    out.code.push_back({bytecode::OpCode::store_index});
+                    out.code.push_back({bytecode::OpCode::store_index, 0, 0, 0,
+                                        deref ? bytecode::handle_access : 0});
                     out.code.push_back({bytecode::OpCode::pop});
                 }
                 out.code.push_back(
@@ -7428,7 +7430,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 out.constants.emplace_back(std::int64_t{0});
                 out.code.push_back({bytecode::OpCode::constant, 0, 0,
                                     static_cast<std::uint32_t>(out.constants.size() - 1)});
-                out.code.push_back({bytecode::OpCode::load_index});
+                out.code.push_back(
+                    {bytecode::OpCode::load_index, 0, 0, 0, bytecode::handle_access});
                 return;
             }
             if (auto *x = dynamic_cast<CallExpr *>(&e)) {
@@ -7595,7 +7598,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         out.code.push_back({bytecode::OpCode::constant, 0, 0,
                                             static_cast<std::uint32_t>(out.constants.size() - 1)});
                     }
-                    out.code.push_back({bytecode::OpCode::store_index});
+                    out.code.push_back({bytecode::OpCode::store_index, 0, 0, 0,
+                                        cast_109->resolved_symbol == "$handle.free"
+                                            ? bytecode::handle_release
+                                            : bytecode::handle_repoint});
                     return;
                 }
                 if (cast_109->resolved_symbol == "$fhandle.call") {
@@ -7643,7 +7649,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         out.code.push_back(
                             {bytecode::OpCode::store_member, 0, 0, member->member_index});
                     else
-                        out.code.push_back({bytecode::OpCode::store_index});
+                        out.code.push_back({bytecode::OpCode::store_index, 0, 0, 0,
+                                            deref ? bytecode::handle_access : 0});
                     out.code.push_back({bytecode::OpCode::pop});
                     out.constants.push_back(std::int64_t{0});
                     out.code.push_back({bytecode::OpCode::constant, 0, 0,
@@ -8277,7 +8284,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         out.code.push_back({bytecode::OpCode::constant, 0, 0,
                                             static_cast<std::uint32_t>(out.constants.size() - 1)});
                         expr(*x->value);
-                        out.code.push_back({bytecode::OpCode::store_index});
+                        out.code.push_back(
+                            {bytecode::OpCode::store_index, 0, 0, 0, bytecode::handle_access});
                         out.code.push_back({bytecode::OpCode::pop});
                     } else if (auto *member = dynamic_cast<MemberExpr *>(x->target.get())) {
                         if (member->static_member) {
@@ -9899,8 +9907,19 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 auto array = array_of(value);
                 if (index >= array->elements.size())
                     throw SourceError("array index out of bounds");
-                if (std::holds_alternative<std::monostate>(array->elements[index]))
+                if (std::holds_alternative<std::monostate>(array->elements[index])) {
+                    if (i.b == bytecode::handle_access) {
+                        auto error = allocate_value<ObjectValue>();
+                        error->type_name = "NullReferenceException";
+                        error->base_types.push_back("Error");
+                        error->members.emplace_back(
+                            std::string("cannot dereference a None handle"));
+                        throw SourceError(
+                            "NullReferenceException: cannot dereference a None handle", 0, 0,
+                            std::move(error));
+                    }
                     throw SourceError("use of uninitialized array element");
+                }
                 stack.push_back(array->elements[index]);
                 break;
             }
@@ -9910,6 +9929,15 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 auto array = array_of(pop());
                 if (index >= array->elements.size())
                     throw SourceError("array index out of bounds");
+                if (i.b == bytecode::handle_access &&
+                    std::holds_alternative<std::monostate>(array->elements[index])) {
+                    auto error = allocate_value<ObjectValue>();
+                    error->type_name = "NullReferenceException";
+                    error->base_types.push_back("Error");
+                    error->members.emplace_back(std::string("cannot dereference a None handle"));
+                    throw SourceError("NullReferenceException: cannot dereference a None handle", 0,
+                                      0, std::move(error));
+                }
                 array->elements[index] = value;
                 stack.push_back(std::move(value));
                 break;
@@ -10995,7 +11023,8 @@ void import_c_header(const std::filesystem::path &header, const std::string &lib
 
 LoadedModule load_linked_module(const std::filesystem::path &source,
                                 const std::vector<std::filesystem::path> &library_paths,
-                                ImportPriority priority = ImportPriority::default_order) {
+                                ImportPriority priority = ImportPriority::default_order,
+                                std::optional<std::string_view> root_source = std::nullopt) {
     enum class Visit {
         visiting,
         done
@@ -11003,7 +11032,10 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
     std::unordered_map<std::string, Visit> visits;
     std::unordered_set<std::string> imported_interfaces;
     LoadedModule result;
-    auto read = [](const std::filesystem::path &path) {
+    auto read = [&](const std::filesystem::path &path) {
+        if (root_source &&
+            std::filesystem::weakly_canonical(path) == std::filesystem::weakly_canonical(source))
+            return std::string(*root_source);
         std::ifstream input(path, std::ios::binary);
         if (!input)
             throw SourceError("cannot open source file: " + path.string());
@@ -11376,6 +11408,19 @@ std::string symbol_text(ModuleAst &module) {
     return output.str();
 }
 } // namespace
+
+bytecode::Program compile_source_at(std::string_view source,
+                                    const std::filesystem::path &source_path,
+                                    const std::vector<std::filesystem::path> &library_paths,
+                                    std::vector<SourceWarning> *warnings) {
+    auto loaded =
+        load_linked_module(source_path, library_paths, ImportPriority::default_order, source);
+    TypeChecker{}.check(loaded.module, true);
+    if (warnings)
+        *warnings = loaded.module.warnings;
+    Optimizer{}.optimize(loaded.module);
+    return Compiler{}.compile(loaded.module, true);
+}
 
 bytecode::Program compile_file(const std::filesystem::path &source,
                                const std::vector<std::filesystem::path> &library_paths,

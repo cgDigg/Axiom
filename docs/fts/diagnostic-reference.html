@@ -12,7 +12,7 @@
 <p>先按 <a href="errors.html">errors</a> 识别失败阶段，再用本章的英文原文片段搜索。每条包含来源、原因和处理方法；<br>
 动态名称、数值和路径在实际输出中会变化，<code>…</code> 表示消息由多段文本或表达式组成。<br>
 <code>DX-</code> 是本教程的稳定索引编号，不是 SDK 已实现的错误码。</p>
-<p>当前索引包含 950 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、<br>
+<p>当前索引包含 954 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、<br>
 字节码/汇编工具、公开 SDK 头文件和实体标准库中的 throw、error、binary_error、fail、require、write_error，<br>
 系统 C ABI 的 error_text 赋值，<br>
 以及直接输出的原生错误文本；重复的同文件、同发出方式和同消息表达式合并。<br>
@@ -24,19 +24,29 @@
 <p>维护命令：<code>python tools/docs/diagnostics.py</code> 重新生成；<br>
 <code>python tools/docs/diagnostics.py --check</code> 检查源码是否新增或改变了诊断。</p>
 <h3>命令行</h3>
+<p><strong></strong>DX-E0E499069B<strong></strong></p>
+<pre><code>return belongs inside a declared function in --code mode</code></pre>
+<p>来源：<code>src/apps/axiom.cpp:105</code>（<code>throw std::runtime_error</code>）。</p>
+<p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
+<p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-F6AAD437DD<strong></strong></p>
 <pre><code>unknown runtime option:  … ; runtime options must precede the input file</code></pre>
-<p>来源：<code>src/apps/axiom.cpp:35</code>（<code>throw std::runtime_error</code>）。</p>
+<p>来源：<code>src/apps/axiom.cpp:241</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-0DC6B7714B<strong></strong></p>
 <pre><code>--vm and --jit-only are mutually exclusive</code></pre>
-<p>来源：<code>src/apps/axiom.cpp:40</code>（<code>throw std::runtime_error</code>）。</p>
+<p>来源：<code>src/apps/axiom.cpp:246</code>（<code>throw std::runtime_error</code>）。</p>
+<p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
+<p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
+<p><strong></strong>DX-A3E55993E5<strong></strong></p>
+<pre><code>--code cannot be combined with an input file or --jit-only</code></pre>
+<p>来源：<code>src/apps/axiom.cpp:249</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-2F7079B4FC<strong></strong></p>
 <pre><code>Axiom requires an .axbin input file</code></pre>
-<p>来源：<code>src/apps/axiom.cpp:47</code>（<code>throw std::runtime_error</code>）。</p>
+<p>来源：<code>src/apps/axiom.cpp:259</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong></strong>DX-B35FD808FD<strong></strong></p>
@@ -224,15 +234,86 @@
 <p>来源：<code>src/tool/fake_linker.cpp:90</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
+<h3>校验与状态</h3>
+<p><strong></strong>DX-0E46CE328C<strong></strong></p>
+<pre><code>REPL lost a retained function:</code></pre>
+<p>来源：<code>src/apps/axiom.cpp:145</code>（<code>throw std::runtime_error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-15A1B79B45<strong></strong></p>
+<pre><code>native string/object arithmetic is not yet supported</code></pre>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1175</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-6482342364<strong></strong></p>
+<pre><code>unsigned float result is out of range</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:514</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-BBC78CBEAE<strong></strong></p>
+<pre><code>model parameter must have its own type name</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:1646</code>（<code>error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-76735F17C8<strong></strong></p>
+<pre><code>str and string are reserved builtin type names</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:1660</code>（<code>error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-7EA9188735<strong></strong></p>
+<pre><code>class base must be a class type</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:1679</code>（<code>error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-2900FF0371<strong></strong></p>
+<pre><code>type alias cannot refer to itself:</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:1908</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-1B9FE3E750<strong></strong></p>
+<pre><code>type alias target is a non-type namespace:</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:3378</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-D0750FC39E<strong></strong></p>
+<pre><code>@agree target must be a function accepting  … :</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:3753</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-31BDE438E1<strong></strong></p>
+<pre><code>unsigned values cannot be negated</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:5219</code>（<code>binary_error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-C675B1C4C7<strong></strong></p>
+<pre><code>operation is unavailable for unsigned operands</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:5378</code>（<code>binary_error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-6F9D29CAA2<strong></strong></p>
+<pre><code>static member is not initialized</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:10024</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-F832C49040<strong></strong></p>
+<pre><code>class and model have the same name:</code></pre>
+<p>来源：<code>src/src/cpp/model_classes.inc:118</code>（<code>throw SourceError</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
+<p><strong></strong>DX-E9D1043D51<strong></strong></p>
+<pre><code>function body does not start at .function code_offset:</code></pre>
+<p>来源：<code>src/tool/axbin_as.cpp:83</code>（<code>throw std::runtime_error</code>）。</p>
+<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
+<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <h3>返回值与入口</h3>
 <p><strong></strong>DX-38EE37E054<strong></strong></p>
 <pre><code>main exit value is outside the process exit-code range</code></pre>
-<p>来源：<code>src/apps/axiom.cpp:60</code>（<code>throw std::runtime_error</code>）。</p>
+<p>来源：<code>src/apps/axiom.cpp:272</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-4819FB977E<strong></strong></p>
 <pre><code>main must return int, byte, or void</code></pre>
-<p>来源：<code>src/apps/axiom.cpp:63</code>（<code>throw std::runtime_error</code>）。</p>
+<p>来源：<code>src/apps/axiom.cpp:275</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-CFE95682FF<strong></strong></p>
@@ -242,12 +323,12 @@
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-11C3B3C950<strong></strong></p>
 <pre><code>return type does not match native signature</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:905</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:911</code>（<code>fail</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-733053B28A<strong></strong></p>
 <pre><code>executable main must take no parameters and return int or void</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2766</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2799</code>（<code>fail</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-40B2F0DBFC<strong></strong></p>
@@ -297,12 +378,12 @@
 <p>处理：编译完整的带 main 的应用；库与接口声明应按库模式处理，不能作为普通程序直接运行。</p>
 <p><strong></strong>DX-25AF14D05D<strong></strong></p>
 <pre><code>function ended without return</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10459</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10487</code>（<code>throw SourceError</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-360BC7FA76<strong></strong></p>
 <pre><code>assembly export requires a concrete return type</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11473</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11518</code>（<code>throw SourceError</code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong></strong>DX-7408D20652<strong></strong></p>
@@ -403,67 +484,67 @@
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-FA4BB9F9C0<strong></strong></p>
 <pre><code>inconsistent native member type</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:835</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:841</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-25BE55AE97<strong></strong></p>
 <pre><code>native member type cannot be inferred from reachable member stores</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:849</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:855</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-77A2AC0C47<strong></strong></p>
 <pre><code>call argument type does not match native signature</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:873</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:879</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-D750AE801C<strong></strong></p>
 <pre><code>native AOT: logical operands must be bool</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1188</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1194</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-58349C75F5<strong></strong></p>
 <pre><code>native AOT: unsupported bool operands</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1195</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1201</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-C694615CAD<strong></strong></p>
 <pre><code>native AOT: unsupported floating operation</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1221</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1227</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-DF2094D977<strong></strong></p>
 <pre><code>native AOT: unsupported integer operation</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1266</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1272</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-E57FED5BF4<strong></strong></p>
 <pre><code>static value has no known initialized native type</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1804</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1831</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-EB0FFFF6D7<strong></strong></p>
 <pre><code>native AOT currently requires an x86-64 compiler target</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2361</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2388</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-F5F3D46FA4<strong></strong></p>
 <pre><code>native AOT requires a function</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2396</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2423</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-75FB14B4AD<strong></strong></p>
 <pre><code>native/external library function is not yet supported by native AOT</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2437</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2464</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-1D3D06C3D2<strong></strong></p>
 <pre><code>native member slot limit exceeded</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2470</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2497</code>（<code>fail</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-105293FB7B<strong></strong></p>
 <pre><code>invalid anonymous native signature</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9157</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9165</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong></strong>DX-DF7597D48C<strong></strong></p>
@@ -659,12 +740,12 @@
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong></strong>DX-A32D400C6F<strong></strong></p>
 <pre><code>dynamic AXBIN library requires an export .symbol file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9203</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9211</code>（<code>throw SourceError</code>）。</p>
 <p>原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。</p>
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong></strong>DX-546F949A34<strong></strong></p>
 <pre><code>import() requires an .axbin, .dll, .so or .dylib library</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9225</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9233</code>（<code>throw SourceError</code>）。</p>
 <p>原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。</p>
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong></strong>DX-AB274604D0<strong></strong></p>
@@ -775,37 +856,37 @@
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-6D2272F0CC<strong></strong></p>
 <pre><code>file object required</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9467</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9475</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-18E23EC3CC<strong></strong></p>
 <pre><code>file is not initialized</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9469</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9477</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-5E94F79A00<strong></strong></p>
 <pre><code>cannot initialize file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9479</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9487</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-A479C73BAC<strong></strong></p>
 <pre><code>cannot read file</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9485</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9493</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-B07F129277<strong></strong></p>
 <pre><code>cannot write file</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9494</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9502</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-AD4A4F0925<strong></strong></p>
 <pre><code>cannot open source file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11009</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11041</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-6492DAFBA9<strong></strong></p>
 <pre><code>linked source file not found:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11082</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11114</code>（<code>throw SourceError</code>）。</p>
 <p>原因：路径、访问权限、输入格式或外部资源状态不能满足请求。</p>
 <p>处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。</p>
 <p><strong></strong>DX-04AFA0A11A<strong></strong></p>
@@ -986,22 +1067,22 @@
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-2E8C487973<strong></strong></p>
 <pre><code>dynamic imports support at most four scalar parameters</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2220</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2247</code>（<code>fail</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-095090E30E<strong></strong></p>
 <pre><code>invalid dynamic function signature</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2377</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2404</code>（<code>fail</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-38D47F8B56<strong></strong></p>
 <pre><code>unsupported native export symbol:</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2420</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2447</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-6099214EDC<strong></strong></p>
 <pre><code>native gc does not support calls into the native standard library</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2609</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2642</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-8D0B11D3AC<strong></strong></p>
@@ -1051,142 +1132,142 @@
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-75AD2FAB1C<strong></strong></p>
 <pre><code>circular binary dependency:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8839</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8847</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-8FD53DAAB4<strong></strong></p>
 <pre><code>missing library dependency:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8845</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8853</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-4AD8E93C6F<strong></strong></p>
 <pre><code>unresolved external symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9022</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9030</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-C7A0C62AB9<strong></strong></p>
 <pre><code>import() requires a non-empty library path without NUL bytes</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9175</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9183</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-930F1341FC<strong></strong></p>
 <pre><code>import() alias must be an identifier</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9186</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9194</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-5E6FC24B4E<strong></strong></p>
 <pre><code>dynamic library not found:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9194</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9202</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-A37C1FE369<strong></strong></p>
 <pre><code>cannot load dynamic library:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9223</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9231</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-8FC3B5132A<strong></strong></p>
 <pre><code>invalid dynamic function signature:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9240</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9248</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-0D3BEE7B09<strong></strong></p>
 <pre><code>dynamic library has no matching exported signature:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9243</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9251</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-94630DFEFF<strong></strong></p>
 <pre><code>file and local imports require compile_file</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10528</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10556</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-C83DB8A94D<strong></strong></p>
 <pre><code>external imports require compile_file</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10536</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10564</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-253AC24313<strong></strong></p>
 <pre><code>invalid hex text in symbol file</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10657</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10685</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-B7F13CAC68<strong></strong></p>
 <pre><code>cannot open symbol file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10721</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10749</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-BAE45D984E<strong></strong></p>
 <pre><code>invalid symbol line in  … :</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10732</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10760</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-63FA467C0A<strong></strong></p>
 <pre><code>invalid global symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10748</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10776</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-C8E7CB0088<strong></strong></p>
 <pre><code>invalid member symbol name:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10826</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10854</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-E57430ADF8<strong></strong></p>
 <pre><code>member appears before its space symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10834</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10862</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-9023D822EB<strong></strong></p>
 <pre><code>missing shorthand symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10863</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10891</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-C0AB24A099<strong></strong></p>
 <pre><code>invalid method symbol name:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10885</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10913</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-2DEF0C4D32<strong></strong></p>
 <pre><code>invalid @withobj method symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10893</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10921</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-CEDC0F437F<strong></strong></p>
 <pre><code>method appears before its space symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10912</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10940</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-06CD794A04<strong></strong></p>
 <pre><code>circular import detected at:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11035</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11067</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-4C9E3321E8<strong></strong></p>
 <pre><code>imported library does not begin with export:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11045</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11077</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-8C29954F1B<strong></strong></p>
 <pre><code>inline/const library requires source body:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11126</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11158</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-C62EF2FCD4<strong></strong></p>
 <pre><code>library binary missing beside symbol file:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11131</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11163</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-1C353D6207<strong></strong></p>
 <pre><code>standard library not found:  … local library not found:  … library not found:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11208</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11240</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-69CB3E5568<strong></strong></p>
 <pre><code>library source must begin with export</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11416</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11461</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-CFA2AB61CB<strong></strong></p>
 <pre><code>assembly export requires concrete non-void parameters</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11471</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11516</code>（<code>throw SourceError</code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local<em>std</em>file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong></strong>DX-3ACDD0E5EC<strong></strong></p>
@@ -1287,12 +1368,12 @@
 <p>处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。</p>
 <p><strong></strong>DX-C12EAF1D9A<strong></strong></p>
 <pre><code>byte list exceeds 65536 elements</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9411</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9419</code>（<code>throw SourceError</code>）。</p>
 <p>原因：请求超过列表或字节列表的容量。</p>
 <p>处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。</p>
 <p><strong></strong>DX-DD81CDE310<strong></strong></p>
 <pre><code>string.bytes exceeds List&lt;byte&gt; capacity of 65536</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9439</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9447</code>（<code>throw SourceError</code>）。</p>
 <p>原因：请求超过列表或字节列表的容量。</p>
 <p>处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。</p>
 <p><strong></strong>DX-0E5E206F97<strong></strong></p>
@@ -1338,17 +1419,17 @@
 <p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
 <p><strong></strong>DX-909FC50F1C<strong></strong></p>
 <pre><code>byte list values must be in 0..255</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9416</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9424</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不能表示为一个有效字节。</p>
 <p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
 <p><strong></strong>DX-D8EFC9558B<strong></strong></p>
 <pre><code>crc32 requires List&lt;byte&gt; containing byte values</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9454</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9462</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不能表示为一个有效字节。</p>
 <p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
 <p><strong></strong>DX-76FE29C1A7<strong></strong></p>
 <pre><code>byte value out of range</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9522</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9530</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不能表示为一个有效字节。</p>
 <p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
 <p><strong></strong>DX-F50822D6E3<strong></strong></p>
@@ -1384,7 +1465,7 @@
 <p>处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。</p>
 <p><strong></strong>DX-7DA2ED8CC7<strong></strong></p>
 <pre><code>int constant is outside Axiom range</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1572</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1578</code>（<code>throw SourceError</code>）。</p>
 <p>原因：数值、计数或计算结果超出该接口允许的范围。</p>
 <p>处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。</p>
 <p><strong></strong>DX-000FF6DCE1<strong></strong></p>
@@ -1461,17 +1542,17 @@
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong></strong>DX-256EE07E30<strong></strong></p>
 <pre><code>shift count must be integer</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:928</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:934</code>（<code>fail</code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong></strong>DX-1791467808<strong></strong></p>
 <pre><code>shift input type does not match encoded kind</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:930</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:936</code>（<code>fail</code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong></strong>DX-9C4F3E2905<strong></strong></p>
 <pre><code>! operand must be integer</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:954</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:960</code>（<code>fail</code>）。</p>
 <p>原因：位取反输入不是已初始化的整数或 byte。</p>
 <p>处理：逻辑取反使用 not；! 用于整数/字节位模式，先完成初始化并核对实际类型。</p>
 <p><strong></strong>DX-A523F27517<strong></strong></p>
@@ -1556,12 +1637,12 @@
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong></strong>DX-7904FE0A14<strong></strong></p>
 <pre><code>bitwise operands must be integers</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10142</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10170</code>（<code>throw SourceError</code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong></strong>DX-F6F3CE2523<strong></strong></p>
 <pre><code>! operand must be an initialized integer</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10284</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10312</code>（<code>throw SourceError</code>）。</p>
 <p>原因：位取反输入不是已初始化的整数或 byte。</p>
 <p>处理：逻辑取反使用 not；! 用于整数/字节位模式，先完成初始化并核对实际类型。</p>
 <h3>工具链路径</h3>
@@ -1624,12 +1705,12 @@
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong></strong>DX-855D92CF01<strong></strong></p>
 <pre><code>object member count exceeds native arena capacity</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:820</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:826</code>（<code>fail</code>）。</p>
 <p>原因：请求超过内存、容量、递归深度或执行预算。</p>
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong></strong>DX-413A0ED539<strong></strong></p>
 <pre><code>native static slot limit exceeded</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2466</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2493</code>（<code>fail</code>）。</p>
 <p>原因：请求超过内存、容量、递归深度或执行预算。</p>
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong></strong>DX-7A0F2B63A3<strong></strong></p>
@@ -1665,17 +1746,17 @@
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-9259BD49B9<strong></strong></p>
 <pre><code>native indexing requires int</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:766</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:771</code>（<code>fail</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-C65DE7411E<strong></strong></p>
 <pre><code>native indexing requires List/array or string</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:775</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:780</code>（<code>fail</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-17304E8601<strong></strong></p>
 <pre><code>native indexed assignment type mismatch</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:787</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:793</code>（<code>fail</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-AEA537FF77<strong></strong></p>
@@ -1785,27 +1866,27 @@
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-26D3153CA8<strong></strong></p>
 <pre><code>string index out of bounds</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9374</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9382</code>（<code>throw SourceError</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-D86EFA3281<strong></strong></p>
 <pre><code>array index must be a non-negative int</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9738</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9746</code>（<code>throw SourceError</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-186EC09968<strong></strong></p>
 <pre><code>array index out of bounds</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9901</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9909</code>（<code>throw SourceError</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-5FBD6F578A<strong></strong></p>
 <pre><code>List.delete index out of bounds</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9933</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9961</code>（<code>throw SourceError</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-3764DBEE8C<strong></strong></p>
 <pre><code>object member index out of bounds</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9979</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10007</code>（<code>throw SourceError</code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong></strong>DX-628C49A11E<strong></strong></p>
@@ -2016,12 +2097,12 @@
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong></strong>DX-2F20B14DDA<strong></strong></p>
 <pre><code>ambiguous external symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9030</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9038</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong></strong>DX-061C9255EC<strong></strong></p>
 <pre><code>ambiguous dynamic library signature:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9252</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9260</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong></strong>DX-EFD37E10C9<strong></strong></p>
@@ -2047,27 +2128,27 @@
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-EF48926B48<strong></strong></p>
 <pre><code>branch requires bool</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:889</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:895</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-74440E0905<strong></strong></p>
 <pre><code>branch requires initialized bool slot</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:897</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:903</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-80973787AE<strong></strong></p>
 <pre><code>unsupported opcode  … ; native AOT never falls back to VM execution</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:977</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:983</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-B47ED498CE<strong></strong></p>
 <pre><code>invalid or excessive native local slot count</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2441</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2468</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-7762DE08EA<strong></strong></p>
 <pre><code>local slot is outside function frame</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2449</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2476</code>（<code>fail</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-8BD7702269<strong></strong></p>
@@ -2142,12 +2223,12 @@
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-7D3CED28BE<strong></strong></p>
 <pre><code>unsupported local opcode</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10251</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10279</code>（<code>throw SourceError</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-52353F5160<strong></strong></p>
 <pre><code>unsupported opcode</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10409</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10437</code>（<code>throw SourceError</code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong></strong>DX-1C4EC9F19C<strong></strong></p>
@@ -2274,7 +2355,7 @@
 <p>处理：对照字节码教程逐条核算入栈<em>出栈；所有合流路径保持相同深度，push</em>pop 局部槽成对并遵守函数边界。</p>
 <p><strong></strong>DX-59E067277F<strong></strong></p>
 <pre><code>native stack frame exceeds 4096 bytes</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1345</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1351</code>（<code>fail</code>）。</p>
 <p>原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。</p>
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong></strong>DX-C14AC43B62<strong></strong></p>
@@ -2384,17 +2465,17 @@
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong></strong>DX-E2B47A70BC<strong></strong></p>
 <pre><code>stack underflow</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9711</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9719</code>（<code>throw SourceError</code>）。</p>
 <p>原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。</p>
 <p>处理：对照字节码教程逐条核算入栈<em>出栈；所有合流路径保持相同深度，push</em>pop 局部槽成对并遵守函数边界。</p>
 <p><strong></strong>DX-A839DE79AE<strong></strong></p>
 <pre><code>protection stack exceeds 256 values</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9850</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9858</code>（<code>throw SourceError</code>）。</p>
 <p>原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。</p>
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong></strong>DX-429064AB72<strong></strong></p>
 <pre><code>protection stack underflow</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9855</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9863</code>（<code>throw SourceError</code>）。</p>
 <p>原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。</p>
 <p>处理：对照字节码教程逐条核算入栈<em>出栈；所有合流路径保持相同深度，push</em>pop 局部槽成对并遵守函数边界。</p>
 <h3>变量与生命周期</h3>
@@ -2405,12 +2486,12 @@
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-39ADA1F47E<strong></strong></p>
 <pre><code>native AOT: use of uninitialized or void operand</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1166</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1172</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-37AD57F302<strong></strong></p>
 <pre><code>use of uninitialized local variable</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1591</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:1599</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-0C4C44DF97<strong></strong></p>
@@ -2450,17 +2531,17 @@
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-2A5958C79F<strong></strong></p>
 <pre><code>use of uninitialized local variable</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9843</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9851</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-9E24437169<strong></strong></p>
 <pre><code>use of uninitialized array element</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9903</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9921</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-CC09B94A01<strong></strong></p>
 <pre><code>use of uninitialized object member</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9981</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10009</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong></strong>DX-99DC829BD2<strong></strong></p>
@@ -2516,48 +2597,48 @@
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong></strong>DX-28454949F6<strong></strong></p>
 <pre><code>invalid fhandle value</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9831</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9839</code>（<code>throw SourceError</code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong></strong>DX-EF0427C8DA<strong></strong></p>
 <pre><code>fhandle runtime signature mismatch</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9837</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9845</code>（<code>throw SourceError</code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <h3>语法与约定</h3>
 <p><strong></strong>DX-2687741A8A<strong></strong></p>
 <pre><code>unsupported constant:</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:699</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:704</code>（<code>fail</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-4BE11CD310<strong></strong></p>
 <pre><code>member store requires an object and initialized value</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:829</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:835</code>（<code>fail</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-28F6DEA5E5<strong></strong></p>
 <pre><code>member load requires an object</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:845</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:851</code>（<code>fail</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-8CC082C84C<strong></strong></p>
 <pre><code>invalid unsigned scalar operands</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:946</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:952</code>（<code>fail</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-BAB69DB383<strong></strong></p>
 <pre><code>negation requires initialized numeric operand</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2004</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2031</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-E0688219D2<strong></strong></p>
 <pre><code>unsupported native str operation</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2019</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2046</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-DEC4B071C3<strong></strong></p>
 <pre><code>native gc requires a standalone executable without external libraries</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2367</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2394</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-B4BC3FD3D2<strong></strong></p>
@@ -2767,57 +2848,57 @@
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-B588A04B34<strong></strong></p>
 <pre><code>unknown function</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9135</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9143</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-B391FC534B<strong></strong></p>
 <pre><code>unknown anonymous native function</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9167</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9175</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-8ADE070A5B<strong></strong></p>
 <pre><code>native function requires an object</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9334</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9342</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-92E85A54E0<strong></strong></p>
 <pre><code>unsupported native function:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9656</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9664</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-86968D36A5<strong></strong></p>
 <pre><code>invalid try handler stack</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10055</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10083</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-7ABF4AEB2E<strong></strong></p>
 <pre><code>invalid Error message</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10064</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10092</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-8066780805<strong></strong></p>
 <pre><code>unsupported string operation</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10185</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10213</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-3E5DCE3049<strong></strong></p>
 <pre><code>unsupported bool operation</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10191</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10219</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-008853BCBB<strong></strong></p>
 <pre><code>invalid global literal tag:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10782</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10810</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-7A0BF69E8C<strong></strong></p>
 <pre><code>invalid member metadata:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10838</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10866</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-D7F66468A9<strong></strong></p>
 <pre><code>invalid assembly function signature</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11463</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11508</code>（<code>throw SourceError</code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong></strong>DX-6D06EAE8A4<strong></strong></p>
@@ -2873,32 +2954,32 @@
 <h3>集合与存储</h3>
 <p><strong></strong>DX-1E867A9534<strong></strong></p>
 <pre><code>native array capacity exceeded</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:723</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:728</code>（<code>fail</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-6C4F6DEA31<strong></strong></p>
 <pre><code>unsupported native array element type:</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:742</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:747</code>（<code>fail</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-DE7077C2E9<strong></strong></p>
 <pre><code>native array element type mismatch</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:750</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:755</code>（<code>fail</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-AC8FC94E27<strong></strong></p>
 <pre><code>native size requires List/array</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:758</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:763</code>（<code>fail</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-04036189EB<strong></strong></p>
 <pre><code>native delete requires List and int</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:798</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:804</code>（<code>fail</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-B39D2AC538<strong></strong></p>
 <pre><code>native append element type mismatch</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:808</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:814</code>（<code>fail</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-018411DF24<strong></strong></p>
@@ -3013,27 +3094,27 @@
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-49FFAA004B<strong></strong></p>
 <pre><code>binary conversion requires List&lt;byte&gt;</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9409</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9417</code>（<code>throw SourceError</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-B9A1883881<strong></strong></p>
 <pre><code>crc32 requires List&lt;byte&gt;</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9449</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9457</code>（<code>throw SourceError</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-80A45B9903<strong></strong></p>
 <pre><code>array value required</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9726</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9734</code>（<code>throw SourceError</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-93C7BCDBE0<strong></strong></p>
 <pre><code>container value required</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9963</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9991</code>（<code>throw SourceError</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-8CB584D869<strong></strong></p>
 <pre><code>invalid symbol array type:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10605</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10633</code>（<code>throw SourceError</code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong></strong>DX-0DF50AAB84<strong></strong></p>
@@ -3069,7 +3150,7 @@
 <h3>异常处理</h3>
 <p><strong></strong>DX-FA98E0C8CA<strong></strong></p>
 <pre><code>native throw requires an Error object</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:815</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:821</code>（<code>fail</code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong></strong>DX-CA12391903<strong></strong></p>
@@ -3109,18 +3190,18 @@
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong></strong>DX-717E52E155<strong></strong></p>
 <pre><code>invalid catch handler group</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10027</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10055</code>（<code>throw SourceError</code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong></strong>DX-6C074129B3<strong></strong></p>
 <pre><code>invalid Error object</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10061</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10089</code>（<code>throw SourceError</code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <h3>调用签名</h3>
 <p><strong></strong>DX-A032D979E4<strong></strong></p>
 <pre><code>call argument count does not match native signature</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:868</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:874</code>（<code>fail</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-355E147ED7<strong></strong></p>
@@ -3145,17 +3226,17 @@
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-A768885A04<strong></strong></p>
 <pre><code>argument count mismatch</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9677</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9685</code>（<code>throw SourceError</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-AC21B0B2FA<strong></strong></p>
 <pre><code>assembly signature parameter count mismatch:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11451</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11496</code>（<code>throw SourceError</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-06358573DC<strong></strong></p>
 <pre><code>assembly signature does not match .function:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11468</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11513</code>（<code>throw SourceError</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong></strong>DX-DBFA821DE3<strong></strong></p>
@@ -3183,81 +3264,15 @@
 <p>来源：<code>src/tool/axbin_as.cpp:171</code>（<code>throw std::runtime_error</code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
-<h3>校验与状态</h3>
-<p><strong></strong>DX-15A1B79B45<strong></strong></p>
-<pre><code>native string/object arithmetic is not yet supported</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:1169</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-6482342364<strong></strong></p>
-<pre><code>unsigned float result is out of range</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:514</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-BBC78CBEAE<strong></strong></p>
-<pre><code>model parameter must have its own type name</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:1646</code>（<code>error</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-76735F17C8<strong></strong></p>
-<pre><code>str and string are reserved builtin type names</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:1660</code>（<code>error</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-7EA9188735<strong></strong></p>
-<pre><code>class base must be a class type</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:1679</code>（<code>error</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-2900FF0371<strong></strong></p>
-<pre><code>type alias cannot refer to itself:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:1908</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-1B9FE3E750<strong></strong></p>
-<pre><code>type alias target is a non-type namespace:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:3378</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-D0750FC39E<strong></strong></p>
-<pre><code>@agree target must be a function accepting  … :</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:3753</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-31BDE438E1<strong></strong></p>
-<pre><code>unsigned values cannot be negated</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:5219</code>（<code>binary_error</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-C675B1C4C7<strong></strong></p>
-<pre><code>operation is unavailable for unsigned operands</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:5378</code>（<code>binary_error</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-6F9D29CAA2<strong></strong></p>
-<pre><code>static member is not initialized</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9996</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-F832C49040<strong></strong></p>
-<pre><code>class and model have the same name:</code></pre>
-<p>来源：<code>src/src/cpp/model_classes.inc:118</code>（<code>throw SourceError</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
-<p><strong></strong>DX-E9D1043D51<strong></strong></p>
-<pre><code>function body does not start at .function code_offset:</code></pre>
-<p>来源：<code>src/tool/axbin_as.cpp:83</code>（<code>throw std::runtime_error</code>）。</p>
-<p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
-<p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <h3>传播与动态消息</h3>
 <p><strong></strong>DX-14653EA46A<strong></strong></p>
 <pre><code>[动态消息] error . message ( )</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2085</code>（<code>fail</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2112</code>（<code>fail</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-89E10B613D<strong></strong></p>
 <pre><code>[动态消息] error . what ( )</code></pre>
-<p>来源：<code>src/src/cpp/aot_native.cpp:2392</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/aot_native.cpp:2419</code>（<code>throw SourceError</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-9A882663A6<strong></strong></p>
@@ -3302,17 +3317,17 @@
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-29F6108969<strong></strong></p>
 <pre><code>[动态消息] * message</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10065</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10093</code>（<code>throw SourceError</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-D7537E62E6<strong></strong></p>
 <pre><code>[动态消息] warning . message</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10464</code>（<code>error</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10492</code>（<code>error</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-120941CE1E<strong></strong></p>
 <pre><code>[动态消息] format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11102</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11134</code>（<code>throw SourceError</code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong></strong>DX-B8789E913B<strong></strong></p>
@@ -3459,7 +3474,7 @@
 <p>处理：保留一份明确的声明；检查导入重复、修饰符重复及 public<em>private</em>override 等互斥组合。</p>
 <p><strong></strong>DX-1912CA482C<strong></strong></p>
 <pre><code>dynamic import alias is already bound to another library:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9190</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9198</code>（<code>throw SourceError</code>）。</p>
 <p>原因：同一位置出现重复或相互冲突的声明、标志或名称。</p>
 <p>处理：保留一份明确的声明；检查导入重复、修饰符重复及 public<em>private</em>override 等互斥组合。</p>
 <p><strong></strong>DX-7E2B341381<strong></strong></p>
@@ -3600,12 +3615,12 @@
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong></strong>DX-0373F2D96F<strong></strong></p>
 <pre><code>friend appears before its space symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10805</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10833</code>（<code>throw SourceError</code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong></strong>DX-0F040B95E6<strong></strong></p>
 <pre><code>invalid friend method symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10815</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10843</code>（<code>throw SourceError</code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <h3>类型检查</h3>
@@ -3752,7 +3767,7 @@
 <p>处理：使用合法 UTF-8；需要单个字符的接口传一个 Unicode 字符，不传空文本或多个字符。</p>
 <p><strong></strong>DX-67E0E9AFA8<strong></strong></p>
 <pre><code>string.cut separator must contain exactly one character</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9573</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9581</code>（<code>throw SourceError</code>）。</p>
 <p>原因：文本编码或切分分隔符不符合接口所要求的字符边界。</p>
 <p>处理：使用合法 UTF-8；需要单个字符的接口传一个 Unicode 字符，不传空文本或多个字符。</p>
 <p><strong></strong>DX-03B3BB1645<strong></strong></p>
@@ -3806,14 +3821,19 @@
 <p>来源：<code>src/src/cpp/language.cpp:5588</code>（<code>throw SourceError</code>）。</p>
 <p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
 <p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
+<p><strong></strong>DX-ED89065211<strong></strong></p>
+<pre><code>NullReferenceException: cannot dereference a None handle</code></pre>
+<p>来源：<code>src/src/cpp/language.cpp:9917</code>（<code>throw SourceError</code>）。</p>
+<p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
+<p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
 <p><strong></strong>DX-9ADA22E1D3<strong></strong></p>
 <pre><code>NullReferenceException: cannot use None as a value</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9975</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10003</code>（<code>throw SourceError</code>）。</p>
 <p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
 <p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
 <p><strong></strong>DX-F723F8BEA4<strong></strong></p>
 <pre><code>None global requires nullable type:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10758</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10786</code>（<code>throw SourceError</code>）。</p>
 <p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
 <p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
 <p><strong></strong>DX-95D37FA7D5<strong></strong></p>
@@ -4025,12 +4045,12 @@
 <p>处理：运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。</p>
 <p><strong></strong>DX-B3015E6E7F<strong></strong></p>
 <pre><code>floor division requires int operands</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10038</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10066</code>（<code>throw SourceError</code>）。</p>
 <p>原因：除数为零，或整除/余数操作数不符合数值要求。</p>
 <p>处理：运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。</p>
 <p><strong></strong>DX-5EB32E9055<strong></strong></p>
 <pre><code>modulo by zero</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10228</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10256</code>（<code>throw SourceError</code>）。</p>
 <p>原因：除数为零，或整除/余数操作数不符合数值要求。</p>
 <p>处理：运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。</p>
 <h3>递归</h3>
@@ -4041,7 +4061,7 @@
 <p>处理：检查终止条件和输入递减是否有效；必要时改为循环或显式工作列表，跨库递归也受相同预算约束。</p>
 <p><strong></strong>DX-488AC024BA<strong></strong></p>
 <pre><code>maximum function call depth exceeded</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9664</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9672</code>（<code>throw SourceError</code>）。</p>
 <p>原因：函数递归深度超过执行器允许的上限。</p>
 <p>处理：检查终止条件和输入递减是否有效；必要时改为循环或显式工作列表，跨库递归也受相同预算约束。</p>
 <h3>全局常量</h3>
@@ -4097,7 +4117,7 @@
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong></strong>DX-AC869B45A2<strong></strong></p>
 <pre><code>exported global const initializer must be a literal:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10679</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10707</code>（<code>throw SourceError</code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <h3>JIT 后端</h3>
@@ -4336,12 +4356,12 @@
 <p>处理：核对数值<em>布尔</em>文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。</p>
 <p><strong></strong>DX-FD7B765BA3<strong></strong></p>
 <pre><code>bool operands required</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10152</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10180</code>（<code>throw SourceError</code>）。</p>
 <p>原因：运算的实际值类别或复合赋值结果与目标类型不一致。</p>
 <p>处理：核对数值<em>布尔</em>文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。</p>
 <p><strong></strong>DX-9F971F3B6E<strong></strong></p>
 <pre><code>string operands must have the same type</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10157</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10185</code>（<code>throw SourceError</code>）。</p>
 <p>原因：运算的实际值类别或复合赋值结果与目标类型不一致。</p>
 <p>处理：核对数值<em>布尔</em>文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。</p>
 <h3>字符串内插</h3>
@@ -4404,12 +4424,12 @@
 <p>处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。</p>
 <p><strong></strong>DX-9C4509D702<strong></strong></p>
 <pre><code>str value exceeds runtime size limit</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10162</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10190</code>（<code>throw SourceError</code>）。</p>
 <p>原因：文本长度超过 str 或该转换接口的容量。</p>
 <p>处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。</p>
 <p><strong></strong>DX-869B5B03E8<strong></strong></p>
 <pre><code>manual instruction exceeds frame stack limit</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10453</code>（<code>error</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10481</code>（<code>error</code>）。</p>
 <p>原因：文本长度超过 str 或该转换接口的容量。</p>
 <p>处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。</p>
 <p><strong></strong>DX-009163403C<strong></strong></p>
@@ -4560,7 +4580,7 @@
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <p><strong></strong>DX-4474F14CD2<strong></strong></p>
 <pre><code>dynamic library has no matching function:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9257</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9265</code>（<code>throw SourceError</code>）。</p>
 <p>原因：当前作用域或限定空间中没有匹配的函数/方法签名。</p>
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <h3>只读与权限</h3>
@@ -4628,107 +4648,107 @@
 <h3>原生接口输入</h3>
 <p><strong></strong>DX-51F1975DD6<strong></strong></p>
 <pre><code>C extension byte argument is out of range</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8620</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8628</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-C90981E5CB<strong></strong></p>
 <pre><code>C extension returned a null string</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8641</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8649</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-35CD119D6A<strong></strong></p>
 <pre><code>C extension crashed during FFI call</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8701</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8709</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-7F2D797AB1<strong></strong></p>
 <pre><code>C extensions support at most four parameters</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8713</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8721</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-E96A921C70<strong></strong></p>
 <pre><code>unsupported C extension parameter type code</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8730</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8738</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-3954D95780<strong></strong></p>
 <pre><code>cannot load C extension DLL:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8808</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8816</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-5D92D61EC4<strong></strong></p>
 <pre><code>cannot load C extension shared object:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8814</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8822</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-65566A2601<strong></strong></p>
 <pre><code>invalid C extension dependency:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:8887</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:8895</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-8CD3DAA1A7<strong></strong></p>
 <pre><code>C extension library is not loaded:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9270</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9278</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-49FBCF2A97<strong></strong></p>
 <pre><code>invalid C extension symbol:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9275</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9283</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-F50E9E7948<strong></strong></p>
 <pre><code>C extension shorthand symbol is not exported:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9285</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9293</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-98D60957A8<strong></strong></p>
 <pre><code>invalid C extension signature:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9288</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9296</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-250B0C1370<strong></strong></p>
 <pre><code>unsupported C extension return type:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9304</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9312</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-E596E6E178<strong></strong></p>
 <pre><code>string object required</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9342</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9350</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-DE4AD97EBB<strong></strong></p>
 <pre><code>unlinked external function:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9683</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9691</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-4011CFFD8D<strong></strong></p>
 <pre><code>object value required</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:9732</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:9740</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-3E98FF4306<strong></strong></p>
 <pre><code>unsupported C extension type in header:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10950</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10978</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-298D16B7FE<strong></strong></p>
 <pre><code>cannot open C extension header:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10957</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:10985</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-9924061E8A<strong></strong></p>
 <pre><code>C extension header contains no AXIOM_C_EXPORT or extern "C" declarations:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:10990</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11018</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-73FDEDCE30<strong></strong></p>
 <pre><code>C extension dynamic library missing for import:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11164</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11196</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-D8A0500CDA<strong></strong></p>
 <pre><code>C extension header missing for import:</code></pre>
-<p>来源：<code>src/src/cpp/language.cpp:11167</code>（<code>throw SourceError</code>）。</p>
+<p>来源：<code>src/src/cpp/language.cpp:11199</code>（<code>throw SourceError</code>）。</p>
 <p>原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。</p>
 <p>处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。</p>
 <p><strong></strong>DX-2B84F9BDCA<strong></strong></p>

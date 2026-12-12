@@ -48,6 +48,7 @@ README.fts
 register-allocation.fts
 runtime-build.fts
 source-labs.fts
+source-repl.fts
 standard-library-build.fts
 standard-library.fts
 string-interpolation.fts

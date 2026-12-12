@@ -42,13 +42,30 @@ func main:int() {
 <h3><code>free</code> 与 <code>point</code></h3>
 <p>只有操作者可以使用这两个成员：</p>
 <ul>
-<li><code>target.free()</code> 解除当前目标；解除后解引用会产生运行时错误。</li>
+<li><code>target.free()</code> 将共享目标置为 <code>None</code>；重复调用也是安全的。</li>
+</ul>
+<p>所有引用此 handle 的调用者随后读取或写入 <code>*target</code>，都会触发<br>
+<code>NullReferenceException</code>，而不是未初始化变量错误。</p>
+<ul>
 <li><code>target.point(value)</code> 指向一个新目标；新值的类型必须仍然是原来的 <code>T</code>。</li>
 </ul>
 <pre><code>target.free();
 target.point(42);
 return *target;</code></pre>
 <p>即使某个函数通过 <code>@agree</code> 获得写权限，它仍不能调用 <code>free</code> 或 <code>point</code>。</p>
+<pre><code>func main:int() {
+    value target:handle&lt;int&gt; = handle&lt;int&gt;(42);
+    target.free();
+    try { return *target; }
+    catch(NullReferenceException) {
+        target.point(42);
+        return *target;
+    }
+    return 0;
+}</code></pre>
+<p>捕获时通过 <code>Error.message</code> 查看空值错误。恢复目标必须使用操作者的 <code>point</code>，<br>
+不能用 <code>*target = value</code> 绕过空值检查。原生 AOT 保留同样的空值检查，<br>
+沿用其现有异常限制：打印异常并退出，不执行 VM 的 catch 展开。</p>
 <h3>实现说明</h3>
 <p>handle 在字节码中使用共享引用表示，因此传参不会复制目标对象。权限规则由编译器静态<br>
 检查；<code>free</code> 后的悬空读取则由虚拟机和 AOT 运行时检查。</p>

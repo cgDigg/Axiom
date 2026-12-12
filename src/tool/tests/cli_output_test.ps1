@@ -6,13 +6,14 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $directory = Join-Path ([IO.Path]::GetTempPath()) "axiom-cli-output-$([guid]::NewGuid())"
 [void][IO.Directory]::CreateDirectory($directory)
-function Invoke-Tool([string]$Tool, [string[]]$Options, [string]$InputText = '') {
+function Invoke-Tool([string]$Tool, [string[]]$Options, [string]$InputText = '', [string]$WorkingDirectory = '') {
     $info = [Diagnostics.ProcessStartInfo]::new($Tool)
     $info.UseShellExecute = $false
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
     $info.RedirectStandardInput = $true
     $info.CreateNoWindow = $true
+    if ($WorkingDirectory) { $info.WorkingDirectory = $WorkingDirectory }
     foreach ($option in $Options) { [void]$info.ArgumentList.Add($option) }
     $process = [Diagnostics.Process]::Start($info)
     try {
@@ -48,6 +49,54 @@ try {
         $invalid = Invoke-Tool $tool @('--silent')
         Require ($invalid.Code -ne 0 -and $invalid.Err -ne '') "Silent hid an error: $name"
     }
+    $session = @'
+value counter:int=40;
+func next:int(a:int){
+    return a+1;
+}
+counter=next(counter);
+ioput::printf((str)counter);
+value bad:int="wrong";
+counter++;
+ioput::printf((str)counter);
+value h:handle<int>=handle<int>(42);
+h.free();
+try{ioput::printf((str)*h);}catch(NullReferenceException){ioput::printf("caught");}
+value callback:fhandle<int,int>=::next;
+class Box{value n:public int=1;func init:void(){}}
+ioput::printf((str)callback.call(42));
+value box:Box=Box();
+box.n=8;
+ioput::printf((str)box.n);
+value items:List<int>=List<int>();
+items.new(9);
+ioput::printf((str)items[0]);
+# Braces in comments do not open a block: {
+ioput::printf($"x{str::paste("{","}")}");
+{counter=45;ioput::printf((str)*h);}
+ioput::printf((str)counter);
+while true;{
+:cancel
+:reset
+value counter:int=7;
+ioput::printf((str)counter);
+:quit
+'@
+    $repl = Invoke-Tool $Runtime @('--code','--silent') $session
+    Require ($repl.Code -eq 0 -and $repl.Out -eq '4142caught4389x{}457' -and $repl.Err.Contains('error:') -and $repl.Err.Contains('NullReferenceException')) "REPL state/recovery failed: $($repl.Out) $($repl.Err)"
+    foreach ($newline in @("`n", "`r`n")) {
+        $inputScript = (@('value n:int=42;','while true;{',':cancel','ioput::printf((str)n);',':reset',':quit','') -join $newline)
+        $lineEndings = Invoke-Tool $Runtime @('--code','--silent') $inputScript
+        Require ($lineEndings.Code -eq 0 -and $lineEndings.Out -eq '42' -and $lineEndings.Err -eq '') 'REPL line-ending commands failed'
+    }
+    $incomplete = Invoke-Tool $Runtime @('--code','--silent') "func open:int(){`n"
+    Require ($incomplete.Code -eq 1 -and $incomplete.Err.Contains('incomplete')) 'REPL accepted incomplete EOF'
+    $conflict = Invoke-Tool $Runtime @('--code','--just-jit')
+    Require ($conflict.Code -ne 0) 'REPL accepted incompatible strict JIT'
+    [IO.File]::WriteAllText((Join-Path $directory 'repl_dependency.ax'), 'export;func answer:public int(){return 47;}')
+    $imported = Invoke-Tool $Runtime @('--code','--silent') "from local import repl_dependency;`nioput::printf((str)answer());`n:quit`n" $directory
+    Require ($imported.Code -eq 0 -and $imported.Out -eq '47' -and $imported.Err -eq '') "REPL import failed: $($imported.Err)"
+    Require (-not (Test-Path (Join-Path $directory '__axiom_repl__.ax'))) 'REPL wrote its virtual source to disk'
     $source = Join-Path $directory 'main.ax'
     $binary = Join-Path $directory 'main.axbin'
     [IO.File]::WriteAllText($source, '@debug func main:int(){value n:int=40;return n+2;}')

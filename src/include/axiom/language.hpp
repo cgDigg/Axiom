@@ -654,6 +654,13 @@ enum class ImportPriority {
     symbol
 };
 
+// Compile an in-memory root at a virtual path; relative imports use its directory.
+// The root file is never read or written.
+[[nodiscard]] bytecode::Program
+compile_source_at(std::string_view source, const std::filesystem::path &source_path,
+                  const std::vector<std::filesystem::path> &library_paths = {},
+                  std::vector<SourceWarning> *warnings = nullptr);
+
 [[nodiscard]] bytecode::Program
 compile_file(const std::filesystem::path &source,
              const std::vector<std::filesystem::path> &library_paths = {},

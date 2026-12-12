@@ -57,7 +57,9 @@ handle 不能作为函数或方法的返回值，也不能存入全局变量或�
 
 只有操作者可以使用这两个成员：
 
-* ``target.free()`` 解除当前目标；解除后解引用会产生运行时错误。
+* ``target.free()`` 将共享目标置为 ``None``；重复调用也是安全的。
+  所有引用此 handle 的调用者随后读取或写入 ``*target``，都会触发
+  ``NullReferenceException``，而不是未初始化变量错误。
 * ``target.point(value)`` 指向一个新目标；新值的类型必须仍然是原来的 ``T``。
 
 .. code-block:: text
@@ -67,6 +69,23 @@ handle 不能作为函数或方法的返回值，也不能存入全局变量或�
    return *target;
 
 即使某个函数通过 ``@agree`` 获得写权限，它仍不能调用 ``free`` 或 ``point``。
+
+.. code-block:: text
+
+   func main:int() {
+       value target:handle<int> = handle<int>(42);
+       target.free();
+       try { return *target; }
+       catch(NullReferenceException) {
+           target.point(42);
+           return *target;
+       }
+       return 0;
+   }
+
+捕获时通过 ``Error.message`` 查看空值错误。恢复目标必须使用操作者的 ``point``，
+不能用 ``*target = value`` 绕过空值检查。原生 AOT 保留同样的空值检查，
+沿用其现有异常限制：打印异常并退出，不执行 VM 的 catch 展开。
 
 实现说明
 --------

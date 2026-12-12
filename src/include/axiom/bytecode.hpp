@@ -124,6 +124,10 @@ inline constexpr std::uint8_t object_ancestry_flag = 1;
 // make_array: b names the element type code in the strings table.
 inline constexpr std::uint8_t array_element_type_flag = 1;
 // AXBIN 1.3 SLCL: write the top value without consuming it, and check initialization.
+// load/store_index operand b identifies checked handle accesses and owner operations.
+inline constexpr std::uint32_t handle_access = 1;
+inline constexpr std::uint32_t handle_release = 2;
+inline constexpr std::uint32_t handle_repoint = 3;
 inline constexpr std::uint8_t local_store_keep_flag = 1;
 // BITNOT/LBITNOT: invert only eight bits for a byte operand.
 inline constexpr std::uint8_t bitnot_byte_flag = 1;

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>源码交互模式</h2>
+<p>运行 <code>axiom --code</code> 进入源码 REPL，无需先生成 AXBIN 文件。<br>
+会话保留变量的当前值、函数、类和导入声明；每次只执行新输入的语句，<br>
+不会再次执行历史输入。当前使用 VM 执行，并自动导入 std 以便输入输出。<br>
+普通源码、AXI 和二进制导入沿用编译器查找规则；相对导入以启动时的当前目录为基准，<br>
+标准库也会从 SDK 的 std 目录查找。会话根源码只存在内存中，不在项目中创建临时源码文件。</p>
+<pre><code>&gt;&gt;&gt; value count:int = 40;
+&gt;&gt;&gt; func next:int(a:int) {
+...     return a + 1;
+... }
+&gt;&gt;&gt; count = next(count);
+&gt;&gt;&gt; ioput::printf((str)count + "\n");
+41
+&gt;&gt;&gt; :quit</code></pre>
+<p>示例中 <code>&gt;&gt;&gt;</code> 和 <code>...</code> 是提示符，不需要输入。语句仍需以分号结尾；<br>
+函数、循环等代码块可以分多行输入，闭合后编译执行。表达式语句不会自动显示值，<br>
+需要显示结果时使用 <code>ioput::printf</code>。会话语句不能使用 return 退出；<br>
+声明的函数内部可以正常 return。</p>
+<ul>
+<li><code>:help</code> 显示简短帮助。</li>
+<li><code>:quit</code> 在没有未完成输入时退出；也可以结束标准输入。</li>
+<li><code>:cancel</code> 丢弃正在输入的多行代码。</li>
+<li><code>:reset</code> 清空会话定义和变量；已完成的文件、终端等外部操作不会撤销。</li>
+</ul>
+<p>编译错误会拒绝本次输入，保留此前会话。运行时错误会显示诊断并继续接受输入；<br>
+错误发生前已经完成的赋值及外部操作不会回滚。重复定义同名变量或函数仍按普通源码<br>
+规则检查，需要重新开始时使用 :reset。错误位置对应 <code>&lt;repl&gt;</code> 合成源码的行号。</p>
+<p><code>axiom --silent --code</code> 隐藏欢迎语和提示符，保留程序输出、警告和错误，<br>
+可以从标准输入传入会话脚本。输入结束时仍有未闭合代码会报告错误并返回 1。<br>
+正常退出返回 0；单次输入错误不会自动结束整个会话。<br>
+<code>--code</code> 不能与 AXBIN 文件或严格 JIT 模式组合，<code>--vm</code> 可以显式指定。<br>
+普通 AXBIN 文件后的 <code>--code</code> 仍然只是传给程序的参数。</p>
+<p>实现按保留的源码重新检查类型，并在执行入口恢复局部变量快照、跳过历史语句。<br>
+快照保留会话局部变量及其共享对象；库内静态状态和运行时 import() 的加载上下文<br>
+不属于这个快照。需要依赖同一模块运行时状态的操作，应放在同一段输入的代码块中执行。<br>
+长会话的编译成本会随历史长度增长；需要稳定启动性能或原生产物时，<br>
+应保存为普通 .ax 文件，使用 axiomc 和 AOT 工具链。</p>
+</body>
+</html>
