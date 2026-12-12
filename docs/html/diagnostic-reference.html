@@ -58,35 +58,35 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>return belongs inside a declared function in --code mode
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:105``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:234``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong>DX-F6AAD437DD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown runtime option:  … ; runtime options must precede the input file
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:241``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:445``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong>DX-0DC6B7714B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>--vm and --jit-only are mutually exclusive
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:246``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:450``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong>DX-A3E55993E5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>--code cannot be combined with an input file or --jit-only
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:249``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:453``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong>DX-2F7079B4FC</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Axiom requires an .axbin input file
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:259``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:463``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：工具没有收到符合其命令行协议的输入、选项或输出目标。</p>
 <p>处理：核对工具名称和 usage；运行模式写在 axbin 文件之前，-o/--file 等选项紧跟路径，不混用互斥阶段，先确认输入扩展名。</p>
 <p><strong>DX-B35FD808FD</strong></p>
@@ -355,7 +355,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>REPL lost a retained function:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:145``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:325``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
 <p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <p><strong>DX-15A1B79B45</strong></p>
@@ -456,14 +456,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>main exit value is outside the process exit-code range
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:272``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:476``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-4819FB977E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>main must return int, byte, or void
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:275``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/apps/axiom.cpp:479``（``throw</span> <span class="pre">std::runtime_error</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-CFE95682FF</strong></p>
@@ -561,7 +561,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>assembly export requires a concrete return type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11518``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11521``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-7408D20652</strong></p>
@@ -1798,14 +1798,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>library source must begin with export
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11461``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11464``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-CFA2AB61CB</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>assembly export requires concrete non-void parameters
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11516``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11519``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-3ACDD0E5EC</strong></p>
@@ -4114,7 +4114,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid assembly function signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11508``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11511``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-6D06EAE8A4</strong></p>
@@ -4585,14 +4585,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>assembly signature parameter count mismatch:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11496``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11499``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong>DX-06358573DC</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>assembly signature does not match .function:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11513``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language.cpp:11516``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong>DX-DBFA821DE3</strong></p>

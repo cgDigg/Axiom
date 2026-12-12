@@ -4,7 +4,7 @@
     {
       "id": "DX-E0E499069B",
       "source": "src/apps/axiom.cpp",
-      "line": 105,
+      "line": 234,
       "emitter": "throw std::runtime_error",
       "expression": "\"return belongs inside a declared function in --code mode\"",
       "pattern": "return belongs inside a declared function in --code mode",
@@ -15,7 +15,7 @@
     {
       "id": "DX-0E46CE328C",
       "source": "src/apps/axiom.cpp",
-      "line": 145,
+      "line": 325,
       "emitter": "throw std::runtime_error",
       "expression": "\"REPL lost a retained function: \" + symbol",
       "pattern": "REPL lost a retained function:",
@@ -26,7 +26,7 @@
     {
       "id": "DX-F6AAD437DD",
       "source": "src/apps/axiom.cpp",
-      "line": 241,
+      "line": 445,
       "emitter": "throw std::runtime_error",
       "expression": "\"unknown runtime option: \" + arg + \"; runtime options must precede the input file\"",
       "pattern": "unknown runtime option:  … ; runtime options must precede the input file",
@@ -37,7 +37,7 @@
     {
       "id": "DX-0DC6B7714B",
       "source": "src/apps/axiom.cpp",
-      "line": 246,
+      "line": 450,
       "emitter": "throw std::runtime_error",
       "expression": "\"--vm and --jit-only are mutually exclusive\"",
       "pattern": "--vm and --jit-only are mutually exclusive",
@@ -48,7 +48,7 @@
     {
       "id": "DX-A3E55993E5",
       "source": "src/apps/axiom.cpp",
-      "line": 249,
+      "line": 453,
       "emitter": "throw std::runtime_error",
       "expression": "\"--code cannot be combined with an input file or --jit-only\"",
       "pattern": "--code cannot be combined with an input file or --jit-only",
@@ -59,7 +59,7 @@
     {
       "id": "DX-2F7079B4FC",
       "source": "src/apps/axiom.cpp",
-      "line": 259,
+      "line": 463,
       "emitter": "throw std::runtime_error",
       "expression": "\"Axiom requires an .axbin input file\"",
       "pattern": "Axiom requires an .axbin input file",
@@ -70,7 +70,7 @@
     {
       "id": "DX-38EE37E054",
       "source": "src/apps/axiom.cpp",
-      "line": 272,
+      "line": 476,
       "emitter": "throw std::runtime_error",
       "expression": "\"main exit value is outside the process exit-code range\"",
       "pattern": "main exit value is outside the process exit-code range",
@@ -81,7 +81,7 @@
     {
       "id": "DX-4819FB977E",
       "source": "src/apps/axiom.cpp",
-      "line": 275,
+      "line": 479,
       "emitter": "throw std::runtime_error",
       "expression": "\"main must return int, byte, or void\"",
       "pattern": "main must return int, byte, or void",
@@ -8650,7 +8650,7 @@
     {
       "id": "DX-69CB3E5568",
       "source": "src/src/cpp/language.cpp",
-      "line": 11461,
+      "line": 11464,
       "emitter": "throw SourceError",
       "expression": "\"library source must begin with export\"",
       "pattern": "library source must begin with export",
@@ -8661,7 +8661,7 @@
     {
       "id": "DX-AC21B0B2FA",
       "source": "src/src/cpp/language.cpp",
-      "line": 11496,
+      "line": 11499,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature parameter count mismatch: \" + function . name",
       "pattern": "assembly signature parameter count mismatch:",
@@ -8672,7 +8672,7 @@
     {
       "id": "DX-D7F66468A9",
       "source": "src/src/cpp/language.cpp",
-      "line": 11508,
+      "line": 11511,
       "emitter": "throw SourceError",
       "expression": "\"invalid assembly function signature\"",
       "pattern": "invalid assembly function signature",
@@ -8683,7 +8683,7 @@
     {
       "id": "DX-06358573DC",
       "source": "src/src/cpp/language.cpp",
-      "line": 11513,
+      "line": 11516,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature does not match .function: \" + function . name",
       "pattern": "assembly signature does not match .function:",
@@ -8694,7 +8694,7 @@
     {
       "id": "DX-CFA2AB61CB",
       "source": "src/src/cpp/language.cpp",
-      "line": 11516,
+      "line": 11519,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires concrete non-void parameters\"",
       "pattern": "assembly export requires concrete non-void parameters",
@@ -8705,7 +8705,7 @@
     {
       "id": "DX-360BC7FA76",
       "source": "src/src/cpp/language.cpp",
-      "line": 11518,
+      "line": 11521,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires a concrete return type\"",
       "pattern": "assembly export requires a concrete return type",

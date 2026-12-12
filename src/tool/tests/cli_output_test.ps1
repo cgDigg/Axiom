@@ -82,23 +82,68 @@ value counter:int=7;
 ioput::printf((str)counter);
 :quit
 '@
+    $displayIndex = 0
+    $session = (($session -split '\r?\n') | ForEach-Object {
+        if ($_ -match '^ioput::printf') { $displayIndex++; "value display$($displayIndex):int=$_" }
+        elseif ($_ -eq 'counter++;') { 'value previous:int=counter++;' }
+        elseif ($_ -eq 'items.new(9);') { 'value appended:int=items.new(9);' }
+        else { $_ }
+    }) -join "`n"
     $repl = Invoke-Tool $Runtime @('--code','--silent') $session
     Require ($repl.Code -eq 0 -and $repl.Out -eq '4142caught4389x{}457' -and $repl.Err.Contains('error:') -and $repl.Err.Contains('NullReferenceException')) "REPL state/recovery failed: $($repl.Out) $($repl.Err)"
     foreach ($newline in @("`n", "`r`n")) {
-        $inputScript = (@('value n:int=42;','while true;{',':cancel','ioput::printf((str)n);',':reset',':quit','') -join $newline)
+        $inputScript = (@('value n:int=42;','while true;{',':cancel','n;',':reset',':quit','') -join $newline)
         $lineEndings = Invoke-Tool $Runtime @('--code','--silent') $inputScript
-        Require ($lineEndings.Code -eq 0 -and $lineEndings.Out -eq '42' -and $lineEndings.Err -eq '') 'REPL line-ending commands failed'
+        Require ($lineEndings.Code -eq 0 -and $lineEndings.Out.Trim() -eq '42' -and $lineEndings.Err -eq '') 'REPL line-ending commands failed'
     }
     $incomplete = Invoke-Tool $Runtime @('--code','--silent') "func open:int(){`n"
     Require ($incomplete.Code -eq 1 -and $incomplete.Err.Contains('incomplete')) 'REPL accepted incomplete EOF'
     $conflict = Invoke-Tool $Runtime @('--code','--just-jit')
     Require ($conflict.Code -ne 0) 'REPL accepted incompatible strict JIT'
     [IO.File]::WriteAllText((Join-Path $directory 'repl_dependency.ax'), 'export;func answer:public int(){return 47;}')
-    $imported = Invoke-Tool $Runtime @('--code','--silent') "from local import repl_dependency;`nioput::printf((str)answer());`n:quit`n" $directory
-    Require ($imported.Code -eq 0 -and $imported.Out -eq '47' -and $imported.Err -eq '') "REPL import failed: $($imported.Err)"
+    $imported = Invoke-Tool $Runtime @('--code','--silent') "from local import repl_dependency;`nanswer();`n:quit`n" $directory
+    Require ($imported.Code -eq 0 -and $imported.Out.Trim() -eq '47' -and $imported.Err -eq '') "REPL import failed: $($imported.Err)"
+    $expressions = Invoke-Tool $Runtime @('--code','--silent') @'
+value a:int=40;
+a+2;
+a=41;
+a++;
+a;
+true;
+"a\nb";
+func quiet:void(){return;}
+quiet();
+value items:List<int>=List<int>();
+dir(items);
+items.new(7);
+items;
+dir();
+dir(items);
+dir("hello");
+class Base{value inherited:public int=9;func init:void(){}}
+class Inspect{extends Base;value hidden:int=9;value shown:public int=3;func init:void(){}}
+value object:Inspect=Inspect();
+dir(object);
+:quit
+'@
+    $expressionOutput = $expressions.Out.Replace("`r`n","`n")
+    Require ($expressions.Code -eq 0 -and $expressions.Err -eq '' -and $expressionOutput.StartsWith("42`n41`n42`ntrue`n`"a\nb`"`n") -and $expressionOutput.Contains('[7]') -and $expressionOutput.Contains('a: int') -and $expressionOutput.Contains('type: List<int>') -and $expressionOutput.Contains('value: []') -and $expressionOutput.Contains('upper()') -and $expressionOutput.Contains('shown: int') -and $expressionOutput.Contains('inherited: int') -and -not $expressionOutput.Contains('hidden:')) "REPL expression/dir failed: $expressionOutput $($expressions.Err)"
+    $once = Invoke-Tool $Runtime @('--code','--silent') @'
+func bump:int(h:List<int>){h[0]=h[0]+1;return h[0];}
+value h:List<int>=List<int>();value size:int=h.new(0);
+bump(h);
+h[0];
+dir(bump(h));
+h[0];
+:quit
+'@
+    Require ($once.Code -eq 0 -and $once.Err -eq '' -and $once.Out.Replace("`r`n","`n") -eq "1`n1`ntype: int`nmembers: (none)`nvalue: 2`n2`n") "REPL evaluated an expression twice: $($once.Out) $($once.Err)"
     Require (-not (Test-Path (Join-Path $directory '__axiom_repl__.ax'))) 'REPL wrote its virtual source to disk'
     $source = Join-Path $directory 'main.ax'
     $binary = Join-Path $directory 'main.axbin'
+    [IO.File]::WriteAllText($source, 'func main:int(){dir();return 0;}')
+    $ordinaryDir = Invoke-Tool $Compiler @('--silent',$source,'-o',$binary)
+    Require ($ordinaryDir.Code -ne 0 -and $ordinaryDir.Err.Contains('undefined function: dir')) 'dir leaked into ordinary source compilation'
     [IO.File]::WriteAllText($source, '@debug func main:int(){value n:int=40;return n+2;}')
     Quiet $Compiler @('--silent',$source,'/asm','-o',$binary)
     $before = (Get-FileHash $binary).Hash

@@ -31,7 +31,7 @@
 
    return belongs inside a declared function in --code mode
 
-来源：``src/apps/axiom.cpp:105``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:234``（``throw std::runtime_error``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -43,7 +43,7 @@
 
    unknown runtime option:  … ; runtime options must precede the input file
 
-来源：``src/apps/axiom.cpp:241``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:445``（``throw std::runtime_error``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -55,7 +55,7 @@
 
    --vm and --jit-only are mutually exclusive
 
-来源：``src/apps/axiom.cpp:246``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:450``（``throw std::runtime_error``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -67,7 +67,7 @@
 
    --code cannot be combined with an input file or --jit-only
 
-来源：``src/apps/axiom.cpp:249``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:453``（``throw std::runtime_error``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -79,7 +79,7 @@
 
    Axiom requires an .axbin input file
 
-来源：``src/apps/axiom.cpp:259``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:463``（``throw std::runtime_error``）。
 
 原因：工具没有收到符合其命令行协议的输入、选项或输出目标。
 
@@ -538,7 +538,7 @@
 
    REPL lost a retained function:
 
-来源：``src/apps/axiom.cpp:145``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:325``（``throw std::runtime_error``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -709,7 +709,7 @@
 
    main exit value is outside the process exit-code range
 
-来源：``src/apps/axiom.cpp:272``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:476``（``throw std::runtime_error``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -721,7 +721,7 @@
 
    main must return int, byte, or void
 
-来源：``src/apps/axiom.cpp:275``（``throw std::runtime_error``）。
+来源：``src/apps/axiom.cpp:479``（``throw std::runtime_error``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -889,7 +889,7 @@
 
    assembly export requires a concrete return type
 
-来源：``src/src/cpp/language.cpp:11518``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11521``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -3001,7 +3001,7 @@
 
    library source must begin with export
 
-来源：``src/src/cpp/language.cpp:11461``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11464``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3013,7 +3013,7 @@
 
    assembly export requires concrete non-void parameters
 
-来源：``src/src/cpp/language.cpp:11516``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11519``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -6937,7 +6937,7 @@
 
    invalid assembly function signature
 
-来源：``src/src/cpp/language.cpp:11508``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11511``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7738,7 +7738,7 @@
 
    assembly signature parameter count mismatch:
 
-来源：``src/src/cpp/language.cpp:11496``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11499``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7750,7 +7750,7 @@
 
    assembly signature does not match .function:
 
-来源：``src/src/cpp/language.cpp:11513``（``throw SourceError``）。
+来源：``src/src/cpp/language.cpp:11516``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 

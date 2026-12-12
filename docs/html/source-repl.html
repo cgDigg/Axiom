@@ -45,15 +45,45 @@
 ...     return a + 1;
 ... }
 &gt;&gt;&gt; count = next(count);
-&gt;&gt;&gt; ioput::printf((str)count + "\n");
+&gt;&gt;&gt; count;
 41
 &gt;&gt;&gt; :quit
 </pre></div>
 </div>
 <p>示例中 <code class="docutils literal notranslate"><span class="pre">&gt;&gt;&gt;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">...</span></code> 是提示符，不需要输入。语句仍需以分号结尾；
-函数、循环等代码块可以分多行输入，闭合后编译执行。表达式语句不会自动显示值，
-需要显示结果时使用 <code class="docutils literal notranslate"><span class="pre">ioput::printf</span></code>。会话语句不能使用 return 退出；
+函数、循环等代码块可以分多行输入，闭合后编译执行。
+未被变量声明或赋值接收的顶层表达式会显示结果，例如 <code class="docutils literal notranslate"><span class="pre">count</span> <span class="pre">+</span> <span class="pre">1;</span></code>、<code class="docutils literal notranslate"><span class="pre">next(count);</span></code>。
+表达式只执行一次；<code class="docutils literal notranslate"><span class="pre">void</span></code> 调用不显示结果，函数体和控制流块内部的表达式不额外显示。
+已有输出的函数如果返回非 void 值，也会显示返回值；例如 printf 输出文本后还会显示字节数。
+不需要显示时，可以用变量接收结果。
+字符串带引号并转义控制字符，列表最多显示前 32 项，过深的嵌套以省略号表示。
+对象和函数指针使用类型或函数摘要，不自动调用用户定义的转换函数。
+<code class="docutils literal notranslate"><span class="pre">--silent</span></code> 隐藏提示符，但保留这些表达式结果。
+会话语句不能使用 return 退出；
 声明的函数内部可以正常 return。</p>
+<section id="repl-dir">
+<h2>REPL 专用查询 dir<a class="headerlink" href="#repl-dir" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">dir();</span></code> 列出会话变量的类型、函数签名、类型和导入名，隐藏会话内部辅助函数。
+<code class="docutils literal notranslate"><span class="pre">dir(expression);</span></code> 显示表达式的静态类型、公开成员及当前值。表达式只求值一次；
+即使列表为空，也能显示准确的元素类型。继承的公开成员也会列出，私有成员不列出。
+查询不会调用 getter、构造函数或用户转换来生成成员说明；但作为参数传入的表达式
+本身仍会正常执行，因此 <code class="docutils literal notranslate"><span class="pre">dir(next(count));</span></code> 会调用一次 next。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&gt;&gt;&gt; dir(count);
+type: int
+members: (none)
+value: 41
+&gt;&gt;&gt; dir("hello");
+type: str
+members:
+  ...
+value: "hello"
+</pre></div>
+</div>
+<p>dir 是交互模式保留的查询入口，使用完整的 <code class="docutils literal notranslate"><span class="pre">dir(...);</span></code> 语句调用；
+它不返回可赋值的数据，也不是普通 .ax 源文件中的标准库函数。</p>
+</section>
+<section id="id2">
+<h2>会话命令与错误恢复<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">:help</span></code> 显示简短帮助。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">:quit</span></code> 在没有未完成输入时退出；也可以结束标准输入。</p></li>
@@ -73,6 +103,7 @@
 不属于这个快照。需要依赖同一模块运行时状态的操作，应放在同一段输入的代码块中执行。
 长会话的编译成本会随历史长度增长；需要稳定启动性能或原生产物时，
 应保存为普通 .ax 文件，使用 axiomc 和 AOT 工具链。</p>
+</section>
 </section>
 
 
@@ -104,7 +135,11 @@
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
 <li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">源码交互模式</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">源码交互模式</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#repl-dir">REPL 专用查询 dir</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">会话命令与错误恢复</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
 <li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
 </ul>

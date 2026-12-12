@@ -659,7 +659,8 @@ enum class ImportPriority {
 [[nodiscard]] bytecode::Program
 compile_source_at(std::string_view source, const std::filesystem::path &source_path,
                   const std::vector<std::filesystem::path> &library_paths = {},
-                  std::vector<SourceWarning> *warnings = nullptr);
+                  std::vector<SourceWarning> *warnings = nullptr,
+                  const std::function<void(const ModuleAst &)> &inspect = {});
 
 [[nodiscard]] bytecode::Program
 compile_file(const std::filesystem::path &source,

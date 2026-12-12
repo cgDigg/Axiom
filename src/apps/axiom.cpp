@@ -6,8 +6,128 @@
 #include <limits>
 #include <unordered_set>
 #include <algorithm>
+#include <iomanip>
+#include <sstream>
+#include <set>
+#include <map>
 
 namespace {
+std::string show_value(const axiom::Value &value, unsigned depth = 0) {
+    using namespace axiom;
+    if (depth >= 6)
+        return "...";
+    if (std::holds_alternative<std::monostate>(value))
+        return "None";
+    if (const auto *boolean = std::get_if<bool>(&value))
+        return *boolean ? "true" : "false";
+    if (const auto *integer = std::get_if<std::int64_t>(&value))
+        return std::to_string(*integer);
+    if (const auto *floating = std::get_if<double>(&value)) {
+        std::ostringstream output;
+        output << std::setprecision(std::numeric_limits<double>::max_digits10) << *floating;
+        return output.str();
+    }
+    if (const auto *text = std::get_if<std::string>(&value)) {
+        std::string output = "\"";
+        constexpr char hex[] = "0123456789abcdef";
+        for (const unsigned char c : *text) {
+            if (c == '\n')
+                output += "\\n";
+            else if (c == '\r')
+                output += "\\r";
+            else if (c == '\t')
+                output += "\\t";
+            else if (c == 0)
+                output += "\\0";
+            else if (c == '\\' || c == '"') {
+                output += '\\';
+                output += static_cast<char>(c);
+            } else if (c < 32 || c == 127) {
+                output += "\\x";
+                output += hex[c >> 4];
+                output += hex[c & 15];
+            } else
+                output += static_cast<char>(c);
+        }
+        return output + '"';
+    }
+    if (const auto *array = std::get_if<std::shared_ptr<ArrayValue>>(&value)) {
+        if (!*array)
+            return "None";
+        std::string output = "[";
+        for (std::size_t n = 0; n < std::min<std::size_t>(32, (*array)->elements.size()); ++n) {
+            if (n)
+                output += ", ";
+            output += show_value((*array)->elements[n], depth + 1);
+        }
+        if ((*array)->elements.size() > 32)
+            output += ", ...";
+        return output + ']';
+    }
+    if (const auto *object = std::get_if<std::shared_ptr<ObjectValue>>(&value)) {
+        if (!*object)
+            return "None";
+        if ((*object)->type_name.starts_with("__axiom_nullable_") && (*object)->members.size() == 2)
+            return std::get<bool>((*object)->members[0])
+                       ? show_value((*object)->members[1], depth + 1)
+                       : "None";
+        return "<" + (*object)->type_name + ">";
+    }
+    return "<function>";
+}
+
+std::string describe_type(const axiom::Type &type, const axiom::ModuleAst &module) {
+    using namespace axiom;
+    std::set<std::string> members;
+    if (type == Type::string)
+        members = {"init(str|int)", "size()",  "upper()",    "lower()",
+                   "cut(str)",      "bytes()", "index(int)", "[]"};
+    else if (type.is_handle())
+        members = {"* (dereference)", "free() (owner only)", "point(value) (owner only)"};
+    else if (type.is_array())
+        members = type.is_list()
+                      ? std::set<std::string>{"size()", "new(value)", "delete(int)", "[]"}
+                      : std::set<std::string>{"size()", "[]"};
+    else if (type.is_nullable())
+        members = {"has_value", "value"};
+    else if (type.is_fhandle())
+        members = {"call(arguments...)"};
+    else if (type.is_container())
+        members = {"type"};
+    std::set<std::string> seen;
+    auto name = type.name;
+    while (!name.empty() && seen.insert(name).second) {
+        const auto found =
+            std::find_if(module.spaces.begin(), module.spaces.end(), [&](const auto &space) {
+                return space.name == name;
+            });
+        if (found == module.spaces.end())
+            break;
+        for (const auto &member : found->members)
+            if (member.visibility == Visibility::public_access)
+                members.insert(member.name + ": " + member.type.display());
+        for (const auto &method : found->methods) {
+            if (method.visibility != Visibility::public_access &&
+                method.visibility != Visibility::override_access)
+                continue;
+            std::string signature = method.name + '(';
+            for (std::size_t n = 0; n < method.parameters.size(); ++n) {
+                if (n)
+                    signature += ", ";
+                signature += method.parameters[n].type.display();
+            }
+            members.insert(signature + ") -> " + method.result.display());
+        }
+        name = found->base_name;
+    }
+    std::string output = "type: " + type.display() + "\nmembers:";
+    if (members.empty())
+        output += " (none)";
+    for (const auto &member : members)
+        output += "\n  " + member;
+    return output;
+}
+
 bool complete_input(const std::string &source) {
     std::vector<axiom::Token> tokens;
     try {
@@ -48,7 +168,9 @@ int repl(bool silent) {
                                                           executable.parent_path(),
                                                           std::filesystem::current_path()};
     const std::string prelude = "import std;\nfunc __axiom_repl_boundary:int(){return 0;}\n"
-                                "func __axiom_repl_keep:void(a:auto){return;}\n";
+                                "func __axiom_repl_keep:void(a:auto){return;}\n"
+                                "func __axiom_repl_dir:void(){return;}\n"
+                                "func __axiom_repl_dir:void(a:auto){return;}\n";
     std::string definitions = prelude;
     std::string body, pending, line;
     std::vector<Value> saved;
@@ -91,6 +213,13 @@ int repl(bool silent) {
                 continue;
             }
             const auto &first = tokens.front().text;
+            if (first == "dir" && tokens.size() > 1 && tokens[1].text == "(") {
+                std::size_t offset = 0;
+                for (std::uint32_t n = 1; n < tokens[0].line; ++n)
+                    offset = pending.find('\n', offset) + 1;
+                offset += tokens[0].column - 1;
+                pending.replace(offset, 3, "__axiom_repl_dir");
+            }
             const bool declaration =
                 first == "func" || first == "class" || first == "model" || first == "namespace" ||
                 first == "enum" || first == "rmtype" ||
@@ -107,23 +236,74 @@ int repl(bool silent) {
             const auto next_definitions = definitions + (declaration ? pending : "");
             const auto next_body =
                 body + "\n__axiom_repl_boundary();\n" + (declaration ? "" : pending);
-            source = next_definitions + "\nfunc main:int(){\n" + next_body + "\nreturn 0;}\n";
+            const auto prefix = next_definitions + "\n@debug func main:int(){\n";
+            const auto previous = prefix + body + "\n__axiom_repl_boundary();\n";
+            const auto first_line =
+                static_cast<std::uint32_t>(std::count(previous.begin(), previous.end(), '\n') + 1);
+            source = prefix + next_body + "\nreturn 0;}\n";
             // Keep session declarations live even before a later input first reads them.
             // Ordinary compilation correctly removes unused local declarations.
             auto parsed = Parser(Lexer(source).scan()).parse();
             std::string keep;
+            std::set<std::pair<std::uint32_t, std::uint32_t>> expressions;
             for (const auto &function : parsed.functions)
                 if (function.name == "main")
                     for (const auto &statement : function.body)
                         if (const auto *variable =
                                 dynamic_cast<const VariableStmt *>(statement.get()))
                             keep += "\n__axiom_repl_keep(" + variable->name + ");";
-            source =
-                next_definitions + "\nfunc main:int(){\n" + next_body + keep + "\nreturn 0;}\n";
+                        else if (dynamic_cast<const ExprStmt *>(statement.get()) &&
+                                 statement->line >= first_line)
+                            expressions.emplace(statement->line, statement->column);
+            source = prefix + next_body + keep + "\nreturn 0;}\n";
             std::vector<SourceWarning> warnings;
+            std::string directory;
+            std::map<std::string, std::string> type_information;
+            auto inspect = [&](const ModuleAst &module) {
+                std::set<std::string> entries;
+                for (const auto &function : module.functions) {
+                    if (function.name == "main") {
+                        for (const auto &statement : function.body) {
+                            if (const auto *variable =
+                                    dynamic_cast<const VariableStmt *>(statement.get()))
+                                entries.insert(variable->name + ": " + variable->type.display());
+                            if (const auto *expression =
+                                    dynamic_cast<const ExprStmt *>(statement.get()))
+                                if (const auto *call =
+                                        dynamic_cast<const CallExpr *>(expression->value.get());
+                                    call && call->name == "__axiom_repl_dir" &&
+                                    call->arguments.size() == 1)
+                                    type_information[call->resolved_symbol] =
+                                        describe_type(call->arguments[0]->inferred, module);
+                        }
+                    } else if (function.origin == "__root" &&
+                               !function.name.starts_with("__axiom_repl_") &&
+                               !function.generic_binding) {
+                        std::string signature = "func " + function.name + '(';
+                        for (std::size_t n = 0; n < function.parameters.size(); ++n) {
+                            if (n)
+                                signature += ", ";
+                            signature += function.parameters[n].name + ": " +
+                                         function.parameters[n].type.display();
+                        }
+                        entries.insert(signature + ") -> " + function.result.display());
+                    }
+                }
+                for (const auto &space : parsed.spaces)
+                    entries.insert(std::string(space.enumeration ? "enum " : "class ") +
+                                   space.name);
+                for (const auto &model : parsed.models)
+                    entries.insert("model class " + model.name);
+                for (const auto &alias : parsed.aliases)
+                    entries.insert("type " + alias.name);
+                for (const auto &item : parsed.imports)
+                    entries.insert("import " + item.name);
+                for (const auto &entry : entries)
+                    directory += entry + '\n';
+            };
             auto program =
                 compile_source_at(source, std::filesystem::current_path() / "__axiom_repl__.ax",
-                                  libraries, &warnings);
+                                  libraries, &warnings, inspect);
             for (const auto &warning : warnings)
                 std::cerr << "warning: " << warning.message << '\n';
             std::uint32_t main_index = 0, boundary_index = 0;
@@ -158,6 +338,13 @@ int repl(bool silent) {
                 relocate(value);
             saved_symbols = std::move(symbols);
             const auto &main = program.functions.at(main_index);
+            std::set<std::uint32_t> echoes;
+            for (const auto &record : program.debug_records)
+                if (record.symbol == main.symbol &&
+                    expressions.contains({record.line, record.column}) &&
+                    record.end > record.begin &&
+                    program.code[record.end - 1].opcode == bytecode::OpCode::pop)
+                    echoes.insert(record.end - 1);
             auto start = main.code_offset;
             for (auto pc = main.code_offset; pc < main.code_offset + main.code_count; ++pc)
                 if (program.code[pc].opcode == bytecode::OpCode::call &&
@@ -169,6 +356,14 @@ int repl(bool silent) {
             VirtualMachine::ExecutionHooks hooks;
             hooks.region = [&](std::uint32_t fi, std::uint32_t &pc, std::vector<Value> &locals,
                                std::vector<Value> &) {
+                if (program.functions[fi].name == "__axiom_repl_dir" &&
+                    pc == program.functions[fi].code_offset) {
+                    if (program.functions[fi].parameter_count == 0)
+                        std::cout << directory;
+                    else
+                        std::cout << type_information.at(program.functions[fi].symbol)
+                                  << "\nvalue: " << show_value(locals.at(0)) << '\n';
+                }
                 if (fi != main_index)
                     return;
                 if (!entered) {
@@ -178,6 +373,15 @@ int repl(bool silent) {
                     entered = true;
                 }
                 snapshot = locals;
+            };
+            hooks.instruction =
+                [&](const bytecode::Program &, std::uint32_t fi, std::uint32_t pc,
+                    std::vector<Value> &,
+                    std::vector<Value> &stack) -> std::optional<bytecode::Instruction> {
+                if (fi == main_index && echoes.contains(pc) && !stack.empty() &&
+                    !std::holds_alternative<std::monostate>(stack.back()))
+                    std::cout << show_value(stack.back()) << '\n';
+                return std::nullopt;
             };
             machine.set_execution_hooks(std::move(hooks));
             definitions = next_definitions;

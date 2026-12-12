@@ -11412,10 +11412,13 @@ std::string symbol_text(ModuleAst &module) {
 bytecode::Program compile_source_at(std::string_view source,
                                     const std::filesystem::path &source_path,
                                     const std::vector<std::filesystem::path> &library_paths,
-                                    std::vector<SourceWarning> *warnings) {
+                                    std::vector<SourceWarning> *warnings,
+                                    const std::function<void(const ModuleAst &)> &inspect) {
     auto loaded =
         load_linked_module(source_path, library_paths, ImportPriority::default_order, source);
     TypeChecker{}.check(loaded.module, true);
+    if (inspect)
+        inspect(loaded.module);
     if (warnings)
         *warnings = loaded.module.warnings;
     Optimizer{}.optimize(loaded.module);
