@@ -84,8 +84,9 @@ int main(int argc, char **argv) {
         require(!path_exists("data.txt/child") && system_error()[0] == '\0',
                 "non-directory ancestor");
         require(!path_exists(nullptr) && system_error()[0] != '\0', "null argument error");
-        require(!path_exists(std::string(513, 'a').c_str()) && system_error()[0] != '\0',
-                "path capacity");
+        require(std::string(path_filename(std::string(1024, 'a').c_str())) ==
+                    std::string(1024, 'a'),
+                "dynamic path text");
         require(std::string(path_filename("std/name.txt")) == "name.txt" &&
                     system_error()[0] == '\0',
                 "filename and error reset");
@@ -93,9 +94,9 @@ int main(int argc, char **argv) {
         require(std::filesystem::path(path_join("std", "name.txt")) ==
                     std::filesystem::path("std/name.txt"),
                 "join");
-        require(std::string(path_join(std::string(510, 'a').c_str(), "bbbb")).empty() &&
-                    system_error()[0] != '\0',
-                "join result capacity");
+        require(!std::string(path_join(std::string(510, 'a').c_str(), "bbbb")).empty() &&
+                    system_error()[0] == '\0',
+                "dynamic join result");
         std::error_code error;
         std::filesystem::create_symlink("data.txt", "link", error);
         if (!error) {

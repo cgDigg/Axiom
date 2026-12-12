@@ -183,8 +183,8 @@ int dialog(std::vector<std::string> arguments, bool capture = false) {
 
 int messageBox(const std::string &title, const std::string &text, MessageKind kind) {
     const int mode = static_cast<int>(kind);
-    if (mode < 0 || mode > 3 || title.size() > 512 || text.size() > 512 ||
-        title.find('\0') != std::string::npos || text.find('\0') != std::string::npos)
+    if (mode < 0 || mode > 3 || title.find('\0') != std::string::npos ||
+        text.find('\0') != std::string::npos)
         return -3;
 #ifdef _WIN32
     const UINT flags = mode == 3 ? MB_YESNO | MB_ICONQUESTION

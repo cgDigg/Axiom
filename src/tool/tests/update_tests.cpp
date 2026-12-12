@@ -139,8 +139,7 @@ func choose:Counter(Counter counter, handle<int> count) {
 }
 func main:int() {
     value counter:Counter = Counter();
-    value count:handle<int> = handle<int>(0);
-    count.agree(choose);
+    @agree(choose) value count:handle<int> = handle<int>(0);
     choose(counter, count).number += 5;
     return counter.number * 10 + *count;
 })",

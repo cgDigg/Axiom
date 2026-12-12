@@ -12,27 +12,13 @@ backcolor: 248,250,252
 ` src/std ` 另外提供位于 ` std ` 命名空间中的 Axiom 实体包装，详见
 [ entity-standard-library & entity-standard-library.html ]。操作系统参数和平台信息参见 [ os-library & os-library.html ]。
 
-独立实体库
+原生运行库
 +++++
 
 
-仓库的 ` stdlib/ ` 目录还提供独立的 C++20 实体标准库 ` AxiomStd `。它不链接
-编译器或虚拟机，可以由普通原生程序直接链接。公开头文件为
-` stdlib/include/axiom/entity.hpp `，包含 ` Axiom::Std::String `、
-` Axiom::Std::File `、` Axiom::Std::List<T> `、` Io `、` Object ` 和 ` Cpp `。
-
-:: codebox{
-#include <axiom/entity.hpp>
-
-Axiom::Std::List<Axiom::Std::Int> values;
-values.append(40);
-values.append(2);
-
-auto text = Axiom::Std::String::int_str(values[0] + values[1]);
-}
-
-` List<T> ` 是头文件模板，允许基础类型及用户实体类型，并在编译期拒绝嵌套
-` List<List<T>> `。实体库的构建和测试命令参见 ` stdlib/README.md `。
+当前 SDK 自行构建单个 AxiomStd 动态库，提供运行时 C ABI 与系统操作。
+旧 ` stdlib/ ` 实体库已经退休；不要使用旧 entity.hpp 包装作为当前 SDK 的公开接口。
+` str ` 和 ` List<T> ` 是内置能力，使用它们本身不要求导入 std 或 cpp。
 
 字符串对象
 +++++
@@ -40,147 +26,10 @@ auto text = Axiom::Std::String::int_str(values[0] + values[1]);
 
 完整的虚拟标准库字符串使用说明参见 [ string & string.html ]。
 
-基础 ` str ` 最多 512 个字符。需要对象式字符串操作时导入 ` std ` 并使用 ` string `：
-
-:: codebox{
-import std;
-
-func main:int() {
-    value text:string = string("hello");
-    value number:string = string::int_str(37);
-    return text.size() + (int)(number);
-}
-}
-
-` string ` 的 ` init ` 支持 ` str ` 和 ` int ` 两个重载。现在可以直接使用
-` string(37) `，其结果为 ` string ` 对象，内容是十进制文本 ` "37" `；
-` string(0) ` 为 ` "0" `，` string(-37) ` 为 ` "-37" `，不会补零、添加正号或使用科学计数法。
-支持整个 ` int ` 范围 ` -4294967296..4294967296 `，运行时变量和整数表达式也可以传入。
-
-:: codebox{
-import std;
-func main:int() {
-    value n:int = -37;
-    value text:string = string(n);
-    return text.size();
-}
-}
-
-` text.init(42) ` 可将已有实例重新初始化为 ` "42" `；原有 ` string("hello") `、
-字符串后缀和 ` string::int_str(int) ` 继续可用。新结果不是内置 ` str `。
-` bool ` 和 ` float ` 不会隐式转换来匹配整数构造重载。
-VM 和汇编 AOT 使用一致的十进制转换；新增原生入口编号 80，不改变旧入口编号，
-部署时需要一起更新编译器、VM、AOT 与 ` AxiomStd.dll `。
-` string_integer_constructor ` 与 ` string_integer_aot_execution ` 测试零、负数、
-上下界、运行时参数、重新初始化和已有文本构造行为。
-
-` string ` 还提供以下实例成员：
-
-:: list{
-` upper(): string `：返回 ASCII 字母转为大写后的新字符串；
-` lower(): string `：返回 ASCII 字母转为小写后的新字符串；
-` cut(separator:string): List<string> `：按单个字符分割字符串。
-` bytes(): List<byte> `：复制字符串的原始 UTF-8 字节，返回新的字节列表。
-}
-
-
-` string ` 支持只读下标访问，` text[index] ` 返回长度为 1 的 ` string `。下标从 0
-开始，必须是非负 ` int `；越界会报告 ` string index out of bounds `。当前下标按 UTF-8
-字节计算，因此一个非 ASCII 字符可能占用多个下标。
-
-类也可以用 ` func []:operator ` 声明自己的只读下标操作。例如：
-
-:: codebox{
-func []:operator string(self, index:int) {
-    return self.dat[index];
-}
-}
-
-两个标准库 ` string ` 值可以使用 ` + ` 拼接，结果仍为 ` string `：
-
-:: codebox{
-value prefix:string = "hello "S;
-value suffix:string = "world"S;
-value greeting:string = prefix + suffix;
-}
-
-这与内置 ` str ` 的 ` + ` 类型操作相互独立；两边必须是同一种字符串类型。标准库
-` string ` 也重载了 ` == ` 和 ` != `，按字符串内容比较。
-
-` cut ` 的参数必须恰好包含一个 Unicode 字符；空字符串和包含多个字符的字符串都会
-在运行时报告 ` string.cut separator must contain exactly one character `。分隔符可
-以多个 UTF-8 字节编码，例如 ` string("甲分乙").cut(string("分")) ` 合法。` cut `
-保留空片段，因此 ` string("a\nb\n").cut(string("\n")) ` 会得到三个元素：
-` "a" `、` "b" ` 和 ` "" `。
-` import std ` 会同时提供 ` List `，所以 ` cut ` 的返回值不要求额外导入 ` cpp `。
-
-` text.bytes() ` 与 ` (List<byte>)(text) ` 是相同的显式转换入口，
-参数使用对象类型 ` string `，不是内置 ` str `。要转换 ` str `，先用 ` string(text) `。
-转换不会追加末尾零，内嵌 ` \0 ` 会保留；多字节字符按 UTF-8 字节复制，不进行字符集转换或归一化。
-每次返回独立的列表，修改列表不会修改原字符串或其他转换结果。
-最多复制 65536 个字节，超出 ` List ` 容量时报告运行时错误；空字符串得到空列表。
-` (byte)text ` 是单个 byte 的数值转换，不是字节列表编码。
-现有类型名是 ` byte `，` bte ` 不是类型别名。
-
-字符串字面量支持标准反斜杠转义。换行使用 ` \n `，制表使用 ` \t `；例如：
-
-:: codebox{
-value lines:string = string("first\nsecond");
-value parts:List<string> = lines.cut(string("\n"));
-}
-
-这里是反斜杠 ` \ `，不是正斜杠 ` / `。
-
-字符串字面量后缀
-++++++++
-
-
-字符串后缀可以在词法阶段明确区分两种字符串类型：
-
-:: list{
-` "text"s ` 的类型是内置 ` str `；
-` "text"S ` 的类型是标准库 ` string `，使用前需要 ` import std `；
-无后缀字符串继续按 ` str ` 处理，以兼容现有代码。
-}
-
-
-后缀区分大小写，并且必须紧跟在右引号之后：
-
-:: codebox{
-import std;
-
-value raw:str = "hello"s;
-value text:string = "hello"S;
-value empty:string = null;
-}
-
-基础类型与 ` string ` 之间的显式转换写作 ` (目标类型)值 `，例如 ` (string)42 `。
-
-输入输出
-++++
-
-
-` oiput::printf(string) ` 输出文本，` oiput::input(string) ` 显示提示并读取一行。
-SDK 1.28.0 恢复 ` ioput `；` ioput ` 与 ` oiput ` 均可用于输入输出，见 [ casts-and-assignment & casts-and-assignment.html ]。
-
-` oiput::byte_int(value:byte):int ` 返回字节对应的无符号整数值（0～255），
-` oiput::int_byte(value:int):byte ` 进行反向转换，超出 0～255 时报告运行时错误，
-不截断、不取模，也不是字符编码转换。这两个旧转换入口保留以兼容既有 ` oiput ` 源码，
-与 ` (int)value ` / ` (byte)value ` 使用相同的范围检查。
-
-:: codebox{
-import std;
-func main:int() {
-    value data:byte = (byte)255;
-    return (int)data;
-}
-}
-
-` byte_int ` 不接受 ` bool `、` str ` 或普通 ` int ` 参数；先用
-` int_byte ` 将整数转换成 ` byte `。函数也可赋给相应显式签名的 ` fhandle `。
-` ioput_byte_conversions ` 和 ` ioput_byte_aot_execution ` 验证边界、
-类型错误、旧名称及 VM / 汇编 AOT 执行，不改变原有原生函数编号。
-
+从 1.29.2 起，` str ` 与 ` string ` 是同一动态字符串类型，不受原来的 512 字节限制。
+两种类型名及普通、s、S 后缀字面量可以互换。构造、size/index、upper/lower、cut、bytes、
+重初始化、转换和拼接的完整说明见 [ string & string.html ]。
+字符串使用值语义；公开旧 string 对象接口的库需要重新编译，以统一 ABI 与符号编码。
 
 文件
 ++
@@ -247,7 +96,7 @@ SDK 1.28.0 移除了 object 转换空间；下述格式继续保持不变。
 ` float ` 与 ` List<byte> `：8 字节小端 IEEE 754 binary64，按原始位转换。
 ` bool ` 与 ` List<byte> `：1 字节，只允许 0 或 1。
 ` byte ` 与 ` List<byte> `：1 字节，值在 0..255。
-` str ` 与 ` List<byte> `：原始 UTF-8 字节，最多 512 字节。
+` str `（别名 ` string `）与 ` List<byte> `：原始字节，受列表的 65536 元素容量约束。
 ` string ` 与 ` List<byte> `：原始 UTF-8 字节，最多 65536 字节；正向接口与 ` text.bytes() ` 相同。
 }
 
@@ -270,7 +119,7 @@ func main:int() {
 列表中不携带类型标签或长度前缀，解码时需要调用者选择正确的目标类型。
 整数和浮点解码必须恰好 8 字节，布尔和单字节解码必须恰好 1 字节；
 整数越界、布尔值不是 0/1、字节越界或错误长度会报运行时错误，不截断、不补零。
-转换为 ` str ` 时超过 512 字节会被拒绝；` string ` 最多 65536 字节。
+` str ` 和 ` string ` 使用相同转换规则；字节列表容量仍为 65536。
 
 文本转换不添加末尾零，保留内嵌 ` \0 `。按原始字节复制，不进行字符集重编码、
 Unicode 归一化或 UTF-8 合法性验证；解码后的字节与输入一致。

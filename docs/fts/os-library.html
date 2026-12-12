@@ -44,7 +44,7 @@ func main:int() {
     value status:int = os::command("echo Axiom"s);
     return status;
 }</code></pre>
-<p>参数是内置 <code>str</code>，不是动态 <code>string</code>，长度上限仍为 512 字节。<br>
+<p>参数是统一的动态 <code>str</code>，<code>string</code> 为其别名，不再有 512 字节上限。<br>
 默认字符串字面量或 <code>"..."s</code> 可以直接传入。</p>
 <ul>
 <li>正常结束时返回 shell 的退出码，0 通常表示成功；命令不存在时返回 shell 的非零退出码，不保证是 -1。</li>

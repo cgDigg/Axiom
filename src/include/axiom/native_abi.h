@@ -16,7 +16,8 @@ enum axiom_native_member_tag {
 };
 
 /* Exactly size bytes follow the header, without a required NUL terminator.
-   The caller must supply readable storage and size must not exceed 512. */
+   The caller must supply readable storage. Text is dynamic and remains subject
+   to the receiving module's allocation budget, not a 512-byte language limit. */
 typedef struct axiom_native_str {
     uint64_t size;
 } axiom_native_str;
@@ -31,13 +32,14 @@ typedef struct axiom_native_object {
     uint64_t member_count;
 } axiom_native_object;
 
-/* Native string objects have one member: a STR pointer with tag 5. */
+/* Legacy object strings have one member: a STR pointer with tag 5.
+   Source str/string compiled by SDK 1.29.2+ uses axiom_native_str instead. */
 typedef struct axiom_native_string {
     axiom_native_object header;
     axiom_native_member text;
 } axiom_native_string;
 
-/* List<string>: size <= capacity <= 65536; data has capacity pointer slots.
+/* Legacy object-string List: size <= capacity <= 65536; data has pointer slots.
    A zero capacity permits null data. Each live element is a native string.
    Appending may replace data with module-owned arena storage. Elements are
    shared references; their storage must outlive every list referring to them.
@@ -50,12 +52,19 @@ typedef struct axiom_native_string_list {
 
 /* All typed native Lists use the same three-word layout. Element slots contain
    integer/boolean values, IEEE double bits, or pointers according to the static
-   element type. List<string> keeps its existing pointer-slot ABI. */
+   element type. Current List<str>/List<string> elements point to axiom_native_str;
+   legacy object-string lists must not be passed as the new value ABI. */
 typedef struct axiom_native_list {
     uint64_t size;
     uint64_t capacity;
     uint64_t *data;
 } axiom_native_list;
+
+typedef struct axiom_native_str_list {
+    uint64_t size;
+    uint64_t capacity;
+    axiom_native_str **data;
+} axiom_native_str_list;
 
 /* Arguments to the entity standard library, not bytecode/VM values. */
 typedef struct axiom_native_argument {

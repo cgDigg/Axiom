@@ -17,6 +17,8 @@
    value flag:byte = 255;
 
 内置基础类型包括 ``int``、``float``、``str``、``bool`` 和 ``byte``。
+从 1.29.2 起，``string`` 是 ``str`` 的等价别名，两者为同一动态文本类型，
+不再有 512 字节上限；``str`` 与 ``List<T>`` 无需导入。详见 :doc:`string`。
 ``void`` 只能作为函数返回类型。``byte`` 的范围是 0 到 255。
 需要显式验证类型类别时，可以使用 ``type$``、``class$`` 和 ``enum$``；完整规则参见
 :doc:`type-qualifiers`。

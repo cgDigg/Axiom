@@ -219,20 +219,16 @@ void test_exported_tags(const std::string &symbols) {
     }
 
     expect_record(symbols, "nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|");
+    expect_record(symbols, "nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<str>|private,0");
     expect_record(symbols,
-                  "nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<string>|private,0");
-    expect_record(symbols,
-                  "nsp_std_Group.value|member|_Cnsp_std_Group_____Vvalue|List<string>|private,0");
+                  "nsp_std_Group.value|member|_Cnsp_std_Group_____Vvalue|List<str>|private,0");
     expect_record(
         symbols,
-        "nsp_std_Group.init|method|_Cnsp_std_Group_____Finitstringlstringlv|void|List<string>,List<string>");
+        "nsp_std_Group.init|method|_Cnsp_std_Group_____Finitslslv|void|List<str>,List<str>");
+    expect_record(symbols, "nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeysl|List<str>|");
     expect_record(symbols,
-                  "nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List<string>|");
-    expect_record(
-        symbols,
-        "nsp_std_Group.getvalue|method|_Cnsp_std_Group_____Fgetvaluestringl|List<string>|");
-    expect_record(symbols,
-                  "nsp_std_Group.find|method|_Cnsp_std_Group_____Ffindstringstring|string|string");
+                  "nsp_std_Group.getvalue|method|_Cnsp_std_Group_____Fgetvaluesl|List<str>|");
+    expect_record(symbols, "nsp_std_Group.find|method|_Cnsp_std_Group_____Ffindss|str|str");
     expect_record(symbols, "Box::offset|static_method|_CBox_____Foffseti|int|");
     expect_record(symbols, "Tools::answer|static_method|_NI_CTools_____Fansweri|int|");
     expect_record(symbols, "Mark|enum|_CMark|Mark|");

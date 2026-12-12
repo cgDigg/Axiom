@@ -544,36 +544,22 @@ func main:int() {
 </div>
 </section>
 <section id="r05">
-<h2>R05：运行时文本超过容量<a class="headerlink" href="#r05" title="Link to this heading">¶</a></h2>
-<p>两个合法的 300 字节片段拼接成了超长 str。</p>
-<p>处理：分块处理文本，检查拼接后的总字节数。</p>
-<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R05_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">str</span> <span class="pre">value</span> <span class="pre">exceeds</span> <span class="pre">512</span></code>。</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R05 运行时文本超过容量 — 错误版：预期失败。
-func repeat:str(count:int) {
-    value result:str = "";
-    while count &gt; 0; {
-        result = result + "x";
-        count--;
-    }
-    return result;
-}
-func join:str(a:str, b:str) {
-    return a + b;
-}
+<h2>R05：非法字符串分隔符<a class="headerlink" href="#r05" title="Link to this heading">¶</a></h2>
+<p>cut 的分隔符必须是一个完整 UTF-8 字符，空文本不是有效分隔符。</p>
+<p>处理：传入一个字符，并检查首尾或连续分隔符产生的空项。</p>
+<p>错误版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R05_bad.ax</span></code>。预期运行失败，退出码 1；诊断片段：<code class="docutils literal notranslate"><span class="pre">separator</span> <span class="pre">must</span> <span class="pre">contain</span> <span class="pre">exactly</span> <span class="pre">one</span> <span class="pre">character</span></code>。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R05 非法字符串分隔符 — 错误版：预期失败。
 func main:int() {
-    value part:str = repeat(300);
-    value result:str = join(part, part);
+    value parts:List&lt;str&gt; = "a,b".cut("");
     return 0;
 }
 </pre></div>
 </div>
 <p>修复版：<code class="docutils literal notranslate"><span class="pre">docs/labs/R05_fixed.ax</span></code>。预期正常运行，退出码 42。</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
-func join:str(a:str,b:str) {
-    return a+b;
-}
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>// R05 非法字符串分隔符 — 修复版：保留末尾空项。
 func main:int() {
-    if join("Ax","iom")=="Axiom"; {
+    value parts:List&lt;str&gt; = "a,b,".cut(",");
+    if parts.size()==3 and parts[1]=="b" and parts[2]==""; {
         return 42;
     }
     return 0;
@@ -674,7 +660,7 @@ func main:int() {
 <li class="toctree-l2"><a class="reference internal" href="#r02">R02：数组越界</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#r03-none">R03：读取 None</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#r04">R04：整数结果越界</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#r05">R05：运行时文本超过容量</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#r05">R05：非法字符串分隔符</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#r06">R06：错误沿调用链传播</a></li>
 </ul>
 </li>
@@ -706,7 +692,7 @@ func main:int() {
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

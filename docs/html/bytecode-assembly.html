@@ -326,12 +326,12 @@ AXBIN 1.11 的 <code class="docutils literal notranslate"><span class="pre">unsi
 无符号运算使用 <code class="docutils literal notranslate"><span class="pre">checked_unsigned</span></code>。它的 <code class="docutils literal notranslate"><span class="pre">operation</span></code> 操作数指定基本运算的
 操作码，0 表示转换并检查栈顶；其他操作码从栈取两个数。<code class="docutils literal notranslate"><span class="pre">floating=1</span></code>
 表示浮点结果，省略则表示整数结果。通过检查后，结果压回求值栈。
-例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，
+例如 Box 和枚举都属于自定义类型，return_type 都可能是 5，
 不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。
 编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。
 null 是操作符，不是类型，因此没有单独的类型编号或类型编码。</p>
-<p>尤其要区别 str 与 string：前者是内置 str，编号为 3、编码为 s；
-后者是虚拟标准库的类，编号为 5、编码为 string。
+<p>从 1.29.2 起，源码中的 str 与 string 均为类型编号 3、编码 s。
+旧字节码中的对象字符串仍可能为编号 5、编码 string，不能当作新值 ABI 使用。
 std::String 等用户封装类还会带命名空间的内部名称，不自动变成编码 s。</p>
 <p>自由函数符号按这个顺序拼接：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>_F + 函数名 + 各显式参数的类型编码 + 返回类型编码
@@ -345,7 +345,7 @@ add 后面的前两个 i 是两个参数，最后一个 i 是返回类型。
 不能把所有类方法都当作自由函数来拆解。</p>
 <p>复合类型编码的例子：</p>
 <ul class="simple">
-<li><p>List&lt;int&gt; 为 il；List&lt;str&gt; 为 sl；List&lt;string&gt; 为 stringl。</p></li>
+<li><p>List&lt;int&gt; 为 il；List&lt;str&gt; 与 List&lt;string&gt; 均为 sl。旧对象字符串列表的编码 stringl 仅用于旧字节码兼容。</p></li>
 <li><p>int[4] 为 ia，int[] 也为 ia；数组符号编码本身不保存固定长度，不能从 ia 还原 4。</p></li>
 <li><p>handle&lt;int&gt; 为 ih。</p></li>
 <li><p>无限制 container 为 cz；container&lt;int,bool&gt; 为 c3_int4_boolz。</p></li>
@@ -586,7 +586,7 @@ Axiom 后续语句可读取的已初始化变量。
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

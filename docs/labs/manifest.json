@@ -345,14 +345,14 @@
     },
     {
       "id": "R05",
-      "title": "运行时文本超过容量",
-      "explanation": "两个合法的 300 字节片段拼接成了超长 str。",
-      "fix": "分块处理文本，检查拼接后的总字节数。",
+      "title": "非法字符串分隔符",
+      "explanation": "cut 的分隔符必须是一个完整 UTF-8 字符，空文本不是有效分隔符。",
+      "fix": "传入一个字符，并检查首尾或连续分隔符产生的空项。",
       "bad": {
         "file": "R05_bad.ax",
         "stage": "run",
         "exit": 1,
-        "message": "str value exceeds 512"
+        "message": "separator must contain exactly one character"
       },
       "fixed": {
         "file": "R05_fixed.ax",

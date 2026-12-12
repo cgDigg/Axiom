@@ -1,9 +1,7 @@
-// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
-func join:str(a:str,b:str) {
-    return a+b;
-}
+// R05 非法字符串分隔符 — 修复版：保留末尾空项。
 func main:int() {
-    if join("Ax","iom")=="Axiom"; {
+    value parts:List<str> = "a,b,".cut(",");
+    if parts.size()==3 and parts[1]=="b" and parts[2]==""; {
         return 42;
     }
     return 0;

@@ -1,17 +1,5 @@
-// R05 运行时文本超过容量 — 错误版：预期失败。
-func repeat:str(count:int) {
-    value result:str = "";
-    while count > 0; {
-        result = result + "x";
-        count--;
-    }
-    return result;
-}
-func join:str(a:str, b:str) {
-    return a + b;
-}
+// R05 非法字符串分隔符 — 错误版：预期失败。
 func main:int() {
-    value part:str = repeat(300);
-    value result:str = join(part, part);
+    value parts:List<str> = "a,b".cut("");
     return 0;
 }

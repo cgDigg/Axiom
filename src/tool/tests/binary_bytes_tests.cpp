@@ -161,16 +161,17 @@ int main(int argc, char **argv) {
         invalid(vm, "decode_bool", {0, 1});
         invalid(vm, "decode_byte", {});
         invalid(vm, "decode_byte", {256});
-        invalid(vm, "decode_str", Bytes(513));
+        require(std::get<std::string>(vm.call("decode_str", {array(Bytes(1024, 120))})) ==
+                    std::string(1024, 'x'),
+                "dynamic str decode failed");
         invalid(vm, "decode_string", Bytes(65537));
         const auto text = std::string("A\0B\xe6\xb1\x89", 6);
         require(std::get<std::string>(
                     vm.call("decode_str", {array(axiom::detail::encode_text(text))})) == text,
                 "NUL/UTF-8 string decode failed");
-        const auto large = std::get<std::shared_ptr<axiom::ObjectValue>>(
-            vm.call("decode_string", {array(Bytes(65536, 120))}));
-        require(large->native_state == std::string(65536, 'x'),
-                "dynamic string maximum decode failed");
+        const auto large =
+            std::get<std::string>(vm.call("decode_string", {array(Bytes(65536, 120))}));
+        require(large == std::string(65536, 'x'), "dynamic string maximum decode failed");
         for (
             const auto *source :
             {"import std; func main:int() { return object::bytes_int(1); }",

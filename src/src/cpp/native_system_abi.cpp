@@ -12,8 +12,6 @@ std::string text(Axiom::Str value) {
     if (!value)
         throw axiom::native_system::Error("null text argument");
     std::string result(value);
-    if (result.size() > 512)
-        throw axiom::native_system::Error("text exceeds 512 bytes");
     return result;
 }
 
@@ -97,8 +95,6 @@ template <class Predicate> bool path_query(Axiom::Str path, Predicate predicate)
 
 Axiom::Str path_result(const std::filesystem::path &path) {
     const auto encoded = path.u8string();
-    if (encoded.size() > 512)
-        throw axiom::native_system::Error("path exceeds 512-byte str capacity");
     returned_text.assign(encoded.begin(), encoded.end());
     return returned_text.c_str();
 }
@@ -209,8 +205,6 @@ Axiom::Str config_get(Axiom::Str path, Axiom::Str section, Axiom::Str key, Axiom
         returned_text = readConfig(path, [&](const axiom::native_system::Config &config) {
             return config.get(text(section), text(key), text(fallback));
         });
-        if (returned_text.size() > 512)
-            throw axiom::native_system::Error("INI value exceeds 512-byte str capacity");
         return returned_text.c_str();
     });
 }

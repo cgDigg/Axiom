@@ -68,7 +68,7 @@ entry:
         'identity|function|_Fidentityylyl|List<byte>|List<byte>')) { throw 'Composite signature failed' }
     foreach ($signature in @(
         @('float','f',1), @('bool','b',2), @('str','s',3), @('byte','y',4),
-        @('string','string',5), @('Box','Box',5), @('int[4]','ia',6),
+        @('string','s',3), @('Box','Box',5), @('int[4]','ia',6),
         @('container<int,bool>','c3_int4_boolz',11), @('fhandle<int,int>','q1_i1_iz',12)
     )) {
         $type, $code, $kind = $signature

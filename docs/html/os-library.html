@@ -84,7 +84,7 @@ func main:int() {
 }
 </pre></div>
 </div>
-<p>参数是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不是动态 <code class="docutils literal notranslate"><span class="pre">string</span></code>，长度上限仍为 512 字节。
+<p>参数是统一的动态 <code class="docutils literal notranslate"><span class="pre">str</span></code>，<code class="docutils literal notranslate"><span class="pre">string</span></code> 为其别名，不再有 512 字节上限。
 默认字符串字面量或 <code class="docutils literal notranslate"><span class="pre">&quot;...&quot;s</span></code> 可以直接传入。</p>
 <ul class="simple">
 <li><p>正常结束时返回 shell 的退出码，0 通常表示成功；命令不存在时返回 shell 的非零退出码，不保证是 -1。</p></li>
@@ -249,7 +249,7 @@ AOT 使用真实调用而非 VM 模拟，部署时需要新版
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a><ul>

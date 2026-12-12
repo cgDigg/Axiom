@@ -42,11 +42,8 @@ std::shared_ptr<axiom::ArrayValue> vm_bytes(const std::vector<std::uint64_t> &in
     return result;
 }
 
-std::shared_ptr<axiom::ObjectValue> vm_string(const std::string &text) {
-    auto result = std::make_shared<axiom::ObjectValue>();
-    result->type_name = "string";
-    result->native_state = text;
-    return result;
+std::string vm_string(const std::string &text) {
+    return text;
 }
 
 void byte_result(const std::shared_ptr<axiom::ArrayValue> &actual, const std::string &expected) {
@@ -96,9 +93,9 @@ class Library {
             symbol("_Fchecksumyli"))(&input);
     }
 
-    axiom_native_list *bytes(const axiom_native_string &input, bool converter = false) {
-        return reinterpret_cast<axiom_native_list *(*)(const axiom_native_string *)>(
-            symbol(converter ? "_Fconvertstringyl" : "_Fbytesstringyl"))(&input);
+    axiom_native_list *bytes(const axiom_native_str &input, bool converter = false) {
+        return reinterpret_cast<axiom_native_list *(*)(const axiom_native_str *)>(
+            symbol(converter ? "_Fconvertsyl" : "_Fbytessyl"))(&input);
     }
 
   private:
@@ -176,7 +173,7 @@ int main(int argc, char **argv) {
         Library library(argv[2]);
         if (std::string(argv[3]) == "string") {
             NativeString input(std::string(65537, 'x'));
-            (void)library.bytes(input.object);
+            (void)library.bytes(*reinterpret_cast<const axiom_native_str *>(input.storage.data()));
         } else {
             std::uint64_t value = 256;
             axiom_native_list input{1, 1, &value};
@@ -213,11 +210,11 @@ int main(int argc, char **argv) {
         const auto artifacts = axiom::compile_library_file(fixture);
         auto program =
             axiom::bytecode::decode(axiom::bytecode::encode(axiom::compile_file(fixture)));
-        for (const auto &[symbol, id] : {std::pair{"_Cstring_____Finitsi", 0u},
-                                         {"_Cstring_____Fsizei", 1u},
+        for (const auto &[symbol, id] : {std::pair{"_Fstrss", 95u},
+                                         {"_F$str_sizesi", 86u},
                                          {"_NI_Ccpp_____Fcrc32yli", 67u},
-                                         {"_Cstring_____Fbytesyl", 68u},
-                                         {"_F()stringyl", 68u}}) {
+                                         {"_F$str_bytessyl", 85u},
+                                         {"_F()syl", 73u}}) {
             auto function = std::find_if(program.functions.begin(), program.functions.end(),
                                          [&](const auto &item) {
                                              return item.symbol == symbol;
@@ -245,7 +242,7 @@ int main(int argc, char **argv) {
             if (!text.empty())
                 a->elements[0] = std::int64_t{1};
             byte_result(b, text);
-            require(input->native_state == text, "byte list aliased source string");
+            require(input == text, "byte list aliased source string");
         }
         for (const auto &bad : {axiom::Value{std::int64_t{-1}}, axiom::Value{std::int64_t{256}},
                                 axiom::Value{true}, axiom::Value{std::string("x")}}) {
@@ -279,14 +276,13 @@ int main(int argc, char **argv) {
              {"return cpp::crc32();", "return cpp::crc32(1);", "return cpp::crc32(\"x\");",
               "value x:List<int>; return cpp::crc32(x);",
               "value x:List<byte>; return cpp::crc32(x, x);", "return string::bytes();",
-              "return (List<byte>)(\"x\");",
-              "value x:byte[1]; x[0] = 0; return cpp::crc32(x);"})
+              "return (List<byte>)(\"x\");", "value x:byte[1]; x[0] = 0; return cpp::crc32(x);"})
             reject(std::string("import cpp; import std; func main:int() { ") + body + " }");
         reject(
             "import cpp; func f:const int(x:List<byte>) { return cpp::crc32(x); } func main:int() { return 0; }");
         const auto assembly_text = axiom::generate_aot(program).assembly;
         require(assembly_text.find("axiom_native_builtin_67") != std::string::npos &&
-                    assembly_text.find("axiom_native_builtin_68") != std::string::npos,
+                    assembly_text.find("axiom_native_builtin_106") != std::string::npos,
                 "new native builtin calls missing");
         require(assembly_text.find("axiom_aot_execute") == std::string::npos,
                 "CRC32 must not use VM AOT");
@@ -326,8 +322,10 @@ int main(int argc, char **argv) {
                 for (const auto &text : {std::string{}, std::string("A\0B", 3),
                                          std::string("\xe6\xb1\x89"), std::string(65536, 'x')}) {
                     NativeString input(text);
-                    auto *a = library.bytes(input.object);
-                    auto *b = library.bytes(input.object, true);
+                    auto *a = library.bytes(
+                        *reinterpret_cast<const axiom_native_str *>(input.storage.data()));
+                    auto *b = library.bytes(
+                        *reinterpret_cast<const axiom_native_str *>(input.storage.data()), true);
                     require(a && b && a != b && a->size == text.size() && b->size == text.size(),
                             "native byte list shape incorrect");
                     for (std::size_t index = 0; index < text.size(); ++index)

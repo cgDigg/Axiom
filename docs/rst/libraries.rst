@@ -116,7 +116,7 @@
    add|function|_Faddiii|int|int,int
    nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
    nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<string>|private,0
-   nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeystringl|List<string>|
+   nsp_std_Group.getkey|method|_Cnsp_std_Group_____Fgetkeysl|List<str>|
    Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 
 符号种类与补充信息：

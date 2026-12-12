@@ -55,7 +55,7 @@ func main:int(){
 <p>签名为 <code class="docutils literal notranslate"><span class="pre">std::MessageBox(title:str,text:str,kind:int):int</span></code>。
 <code class="docutils literal notranslate"><span class="pre">kind</span></code>：0 信息、1 警告、2 错误、3 是/否确认；图标和按钮外观由平台后端决定。
 返回 1 表示确定/是，0 表示取消/否，-1 表示无图形会话或后端，
--2 表示后端执行失败，-3 表示参数无效。标题和内容各限制为 512 字节。
+-2 表示后端执行失败，-3 表示参数无效。标题和内容不再有语言层面的 512 字节限制，仍须满足平台后端约束。
 失败后立即调用 <code class="docutils literal notranslate"><span class="pre">std::system_error():str</span></code> 获取线程局部错误信息；
 它本身不清除错误，下一次系统库操作会清除或替换错误。</p>
 <p>Windows 使用 UTF-8 转 UTF-16 后调用 <code class="docutils literal notranslate"><span class="pre">MessageBoxW</span></code>。
@@ -107,7 +107,7 @@ func main:int(){
 <p>支持 UTF-8 BOM、LF/CRLF、整行 <code class="docutils literal notranslate"><span class="pre">#</span></code> 或 <code class="docutils literal notranslate"><span class="pre">;</span></code> 注释、重复键最后一项覆盖。
 按第一个 <code class="docutils literal notranslate"><span class="pre">=</span></code> 分隔键值；键名和节名必须有效，值中的空格、等号和 Unicode 字节保留。
 值支持 <code class="docutils literal notranslate"><span class="pre">\\</span></code>、<code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code> 转义，未知转义及格式错误明确失败。
-单文件最多 1 MiB，Axiom 字符串参数和返回值最多 512 字节，整数范围仍为 ±4294967296。
+单文件最多 1 MiB，Axiom 字符串参数和返回值使用动态 str，整数范围仍为 ±4294967296。
 整数和布尔读取会忽略值两端的空格，字符串读取保留这些空格。
 不支持 INI 变量展开、内联注释、加密或密码存储。</p>
 <p>保存使用同目录独占临时文件并替换目标；写入或替换失败不先截断原文件。
@@ -216,7 +216,7 @@ Linux 可使用 <code class="docutils literal notranslate"><span class="pre">LD_
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

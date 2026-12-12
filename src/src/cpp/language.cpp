@@ -69,7 +69,8 @@ Type Type::custom(std::string value) {
         std::string argument;
         for (auto offset = argument_begin; offset < value.size(); offset += 2) {
             unsigned encoded_byte{};
-            const auto parsed = std::from_chars(value.data() + offset, value.data() + offset + 2, encoded_byte, 16);
+            const auto parsed =
+                std::from_chars(value.data() + offset, value.data() + offset + 2, encoded_byte, 16);
             if (parsed.ec != std::errc{} || parsed.ptr != value.data() + offset + 2)
                 throw SourceError("invalid model type encoding");
             argument += static_cast<char>(encoded_byte);
@@ -369,8 +370,8 @@ bool contains_generic(const Type &type) {
 
 std::optional<std::string_view> binary_operator_spelling(std::string_view name) {
     static constexpr std::array<std::string_view, 25> names{
-        "+",  "-",  "*",   "/",  "%",   "==", "!=", "<", ">", "<=", ">=", "=<",
-        "=>", "[]", "and", "or", "not", "&",  "|",  "^", "!", "<<", ">>", "()", "="};
+        "+",  "-",   "*",  "/",   "%", "==", "!=", "<", ">",  "<=", ">=", "=<", "=>",
+        "[]", "and", "or", "not", "&", "|",  "^",  "!", "<<", ">>", "()", "="};
     for (auto candidate : names)
         if (name == candidate ||
             (name.starts_with("nsp_") && name.size() > candidate.size() &&
@@ -441,7 +442,7 @@ std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytec
                                               bool byte_operand = false);
 constexpr std::int64_t axiom_int_min = -4294967296LL;
 constexpr std::int64_t axiom_int_max = 4294967296LL;
-constexpr std::size_t axiom_str_max = 512;
+constexpr std::size_t axiom_str_max = std::numeric_limits<std::uint32_t>::max();
 constexpr std::size_t axiom_call_depth_max = 32;
 
 bool unsigned_literal(const Type &target, Expr &source) {
@@ -478,9 +479,9 @@ static double number(const Value &v) {
 bytecode::OpCode unsigned_opcode(std::string_view operation) {
     using bytecode::OpCode;
     static const std::unordered_map<std::string_view, OpCode> operations{
-        {"+", OpCode::ADD}, {"-", OpCode::LSUB}, {"*", OpCode::multiply},
+        {"+", OpCode::ADD},    {"-", OpCode::LSUB},   {"*", OpCode::multiply},
         {"/", OpCode::divide}, {"%", OpCode::modulo}, {"//", OpCode::floor_divide},
-        {"&", OpCode::BITAND}, {"|", OpCode::BITOR}, {"^", OpCode::BITXOR}};
+        {"&", OpCode::BITAND}, {"|", OpCode::BITOR},  {"^", OpCode::BITXOR}};
     return operations.at(operation);
 }
 
@@ -687,6 +688,11 @@ const std::vector<std::string> &native_names() {
             result.push_back(std::string("object.binary.decode.") + type);
         result.push_back("string.init_int");
         result.push_back("runtime.import");
+        for (const auto *name :
+             {"str.upper", "str.lower", "str.cut", "str.bytes", "str.size", "str.index",
+              "str.from_int", "str.paste", "str.printf", "str.input", "file.read_str",
+              "file.write_str", "file.overwrite_str", "str.copy", "str.empty"})
+            result.push_back(name);
         return result;
     }();
     return names;
@@ -779,11 +785,11 @@ void install_std(ModuleAst &module) {
     file.methods.push_back(method("file", "init", Type::integer, {Type::string}, "file.init",
                                   Visibility::public_access));
     file.methods.push_back(
-        method("file", "read", Type::custom("string"), {}, "file.read", Visibility::public_access));
-    file.methods.push_back(method("file", "write", Type::integer, {Type::custom("string")},
-                                  "file.write", Visibility::public_access));
-    file.methods.push_back(method("file", "overwrite", Type::integer, {Type::custom("string")},
-                                  "file.overwrite", Visibility::public_access));
+        method("file", "read", Type::string, {}, "file.read_str", Visibility::public_access));
+    file.methods.push_back(method("file", "write", Type::integer, {Type::string}, "file.write_str",
+                                  Visibility::public_access));
+    file.methods.push_back(method("file", "overwrite", Type::integer, {Type::string},
+                                  "file.overwrite_str", Visibility::public_access));
     file.methods.push_back(
         method("file", "size", Type::integer, {}, "file.size", Visibility::public_access));
     file.methods.push_back(
@@ -797,18 +803,17 @@ void install_std(ModuleAst &module) {
     SpaceAst output;
     output.name = "oiput";
     output.non_type = true;
-    output.methods.push_back(method("oiput", "printf", Type::integer, {Type::custom("string")},
-                                    "oiput.printf", Visibility::static_access));
-    output.methods.push_back(method("oiput", "input", Type::custom("string"),
-                                    {Type::custom("string")}, "oiput.input",
+    output.methods.push_back(method("oiput", "printf", Type::integer, {Type::string}, "str.printf",
+                                    Visibility::static_access));
+    output.methods.push_back(method("oiput", "input", Type::string, {Type::string}, "str.input",
                                     Visibility::static_access));
     SpaceAst input_output;
     input_output.name = "ioput";
     input_output.non_type = true;
-    input_output.methods.push_back(method("ioput", "printf", Type::integer, {Type::custom("string")},
-                                          "oiput.printf", Visibility::static_access));
-    input_output.methods.push_back(method("ioput", "input", Type::custom("string"), {Type::custom("string")},
-                                          "oiput.input", Visibility::static_access));
+    input_output.methods.push_back(method("ioput", "printf", Type::integer, {Type::string},
+                                          "str.printf", Visibility::static_access));
+    input_output.methods.push_back(method("ioput", "input", Type::string, {Type::string},
+                                          "str.input", Visibility::static_access));
     for (auto *space : {&output, &input_output}) {
         space->methods.push_back(method(space->name, "byte_int", Type::integer, {Type::byte},
                                         "object.convert.byte.int", Visibility::static_access));
@@ -830,14 +835,14 @@ void install_std(ModuleAst &module) {
         for (auto target : names)
             if (source != target)
                 conversion_operator(named_type(source), named_type(target),
-                    std::string("object.convert.") + source + "." + target);
+                                    std::string("object.convert.") + source + "." + target);
     conversion_operator(Type::custom("string"), Type::list(Type::byte), "string.bytes");
     for (const auto *name : {"int", "float", "bool", "byte", "str"})
         conversion_operator(named_type(name), Type::list(Type::byte),
-            std::string("object.binary.encode.") + name);
+                            std::string("object.binary.encode.") + name);
     for (auto name : names)
         conversion_operator(Type::list(Type::byte), named_type(name),
-            std::string("object.binary.decode.") + name);
+                            std::string("object.binary.decode.") + name);
 
     module.spaces.push_back(std::move(string_space));
     module.spaces.push_back(std::move(file));
@@ -973,6 +978,58 @@ std::string interpolation_text(const Value &value) {
 }
 
 void install_core(ModuleAst &module) {
+    if (std::none_of(module.spaces.begin(), module.spaces.end(), [](const auto &space) {
+            return space.name == "List";
+        })) {
+        SpaceAst list;
+        list.name = "List";
+        list.non_type = true;
+        list.list_template = true;
+        module.spaces.push_back(std::move(list));
+    }
+    auto scalar = [&](std::string name, Type result, std::vector<Type> parameters,
+                      std::string native, bool op = false) {
+        FunctionAst function;
+        function.name = std::move(name);
+        function.result = std::move(result);
+        function.native_name = std::move(native);
+        function.operator_result = op;
+        for (std::size_t n = 0; n < parameters.size(); ++n)
+            function.parameters.push_back({"arg" + std::to_string(n), parameters[n]});
+        module.functions.push_back(std::move(function));
+    };
+    scalar("$str_upper", Type::string, {Type::string}, "str.upper");
+    scalar("$str_lower", Type::string, {Type::string}, "str.lower");
+    scalar("$str_cut", Type::list(Type::string), {Type::string, Type::string}, "str.cut");
+    scalar("$str_bytes", Type::list(Type::byte), {Type::string}, "str.bytes");
+    scalar("$str_size", Type::integer, {Type::string}, "str.size");
+    scalar("$str_index", Type::string, {Type::string, Type::integer}, "str.index");
+    scalar("[]", Type::string, {Type::string, Type::integer}, "str.index", true);
+    scalar("$str_paste", Type::string, {Type::string, Type::string}, "str.paste");
+    scalar("$str_int_str", Type::string, {Type::integer}, "str.from_int");
+    scalar("str", Type::string, {Type::integer}, "str.from_int");
+    scalar("str", Type::string, {Type::string}, "str.copy");
+    scalar("str", Type::string, {}, "str.empty");
+    auto conversion = [&](Type source, Type target, std::string native) {
+        const auto symbol = function_symbol("()", {source}, target);
+        if (std::none_of(module.functions.begin(), module.functions.end(), [&](const auto &f) {
+                return !f.generic_template && f.model_parameter.empty() &&
+                       !contains_generic(f.result) &&
+                       std::none_of(f.parameters.begin(), f.parameters.end(),
+                                    [](const auto &p) {
+                                        return contains_generic(p.type);
+                                    }) &&
+                       ast_function_symbol(f) == symbol;
+            }))
+            scalar("()", target, {source}, std::move(native), true);
+    };
+    for (const auto *name : {"int", "float", "bool", "byte"}) {
+        conversion(named_type(name), Type::string, std::string("object.convert.") + name + ".str");
+        conversion(Type::string, named_type(name), std::string("object.convert.str.") + name);
+    }
+    conversion(Type::string, Type::list(Type::byte), "object.binary.encode.str");
+    conversion(Type::list(Type::byte), Type::string, "object.binary.decode.str");
+
     for (const auto *name : {"int", "float", "bool", "byte", "string"}) {
         if (std::string_view(name) == "string" &&
             std::none_of(module.spaces.begin(), module.spaces.end(), [](const auto &space) {
@@ -1125,12 +1182,12 @@ std::vector<Token> Lexer::scan() {
         if (source_.substr(position_, 2) == "$\"") {
             advance();
             advance();
-            const auto begin = out.size();
             add(TokenKind::symbol, "(", line, column);
             std::string literal;
             auto flush = [&]() {
                 if (literal.size() > axiom_str_max)
-                    throw SourceError("interpolation text exceeds 512 bytes", line, column);
+                    throw SourceError("interpolation text exceeds compiler size limit", line,
+                                      column);
                 add(TokenKind::string, std::move(literal), line, column);
                 literal.clear();
             };
@@ -1199,14 +1256,7 @@ std::vector<Token> Lexer::scan() {
             if (position_ < source_.size() &&
                 (source_[position_] == 'S' || source_[position_] == 's') &&
                 (position_ + 1 == source_.size() || !identifier_part(source_[position_ + 1]))) {
-                if (advance() == 'S') {
-                    out.insert(out.begin() + static_cast<std::ptrdiff_t>(begin),
-                               {{TokenKind::identifier, "class", line, column},
-                                {TokenKind::symbol, "$", line, column},
-                                {TokenKind::identifier, "string", line, column},
-                                {TokenKind::symbol, "(", line, column}});
-                    add(TokenKind::symbol, ")", line_, column_);
-                }
+                advance();
             }
             continue;
         }
@@ -1277,7 +1327,8 @@ std::vector<Token> Lexer::scan() {
                     throw SourceError("invalid hexadecimal integer literal: " + s, line, column);
                 throw SourceError("invalid octal integer literal: " + s, line, column);
             }
-            if (result.ec == std::errc::result_out_of_range || value > bytecode::unsigned_integer_max)
+            if (result.ec == std::errc::result_out_of_range ||
+                value > bytecode::unsigned_integer_max)
                 throw SourceError("int literal out of range: " + s, line, column);
             out.push_back({TokenKind::integer, std::move(s), line, column, value});
             continue;
@@ -1314,7 +1365,7 @@ std::vector<Token> Lexer::scan() {
             }
             advance();
             if (value.size() > axiom_str_max) {
-                throw SourceError("string literal exceeds 512 characters", line, column);
+                throw SourceError("string literal exceeds compiler size limit", line, column);
             }
             auto kind = TokenKind::string;
             if (position_ < source_.size() &&
@@ -1350,10 +1401,12 @@ Parser::Parser(std::vector<Token> tokens, const std::vector<TypeAlias> &aliases)
     : tokens_(std::move(tokens)) {
     for (std::size_t index = 0; index + 1 < tokens_.size(); ++index) {
         if (tokens_[index].kind != TokenKind::identifier ||
-            (tokens_[index].text != "class" && tokens_[index].text != "enum" && tokens_[index].text != "namespace"))
+            (tokens_[index].text != "class" && tokens_[index].text != "enum" &&
+             tokens_[index].text != "namespace"))
             continue;
         const auto next = index + 1 + (tokens_[index + 1].text == "unsigned" ? 1 : 0);
-        if (next < tokens_.size()) cast_type_names_.emplace(tokens_[next].text, true);
+        if (next < tokens_.size())
+            cast_type_names_.emplace(tokens_[next].text, true);
     }
     for (const auto &alias : aliases)
         if (!aliases_.emplace(alias.name, alias.type).second)
@@ -1429,13 +1482,15 @@ void Parser::expect_list_close() {
     if (accept(">"))
         return;
     if (tokens_[current_].text == ">>") {
-        if (speculative_splits_) speculative_splits_->emplace_back(current_, tokens_[current_]);
+        if (speculative_splits_)
+            speculative_splits_->emplace_back(current_, tokens_[current_]);
         tokens_[current_].text = ">";
         ++tokens_[current_].column;
         return;
     }
     if (tokens_[current_].text == ">=") {
-        if (speculative_splits_) speculative_splits_->emplace_back(current_, tokens_[current_]);
+        if (speculative_splits_)
+            speculative_splits_->emplace_back(current_, tokens_[current_]);
         tokens_[current_].text = "=";
         ++tokens_[current_].column;
         return;
@@ -1522,13 +1577,13 @@ Type Parser::type() {
         if (const auto parameter = model_types_.find(n); parameter != model_types_.end())
             result = parameter->second;
         else
-        result = n == "int"     ? Type::integer
-                 : n == "float" ? Type::floating
-                 : n == "bool"  ? Type::boolean
-                 : n == "str"   ? Type::string
-                 : n == "byte"  ? Type::byte
-                 : n == "void"  ? Type::void_type
-                                : Type::custom(n);
+            result = n == "int"                      ? Type::integer
+                     : n == "float"                  ? Type::floating
+                     : n == "bool"                   ? Type::boolean
+                     : (n == "str" || n == "string") ? Type::string
+                     : n == "byte"                   ? Type::byte
+                     : n == "void"                   ? Type::void_type
+                                                     : Type::custom(n);
         if (result.is_custom() && accept("<")) {
             auto argument = type();
             expect_list_close();
@@ -1586,8 +1641,8 @@ Visibility Parser::visibility() {
 std::string Parser::model_parameter() {
     expect("<");
     auto parameter = identifier();
-    if (parameter == "int" || parameter == "float" || parameter == "bool" ||
-        parameter == "byte" || parameter == "str" || parameter == "void" || parameter == "auto")
+    if (parameter == "int" || parameter == "float" || parameter == "bool" || parameter == "byte" ||
+        parameter == "str" || parameter == "void" || parameter == "auto")
         error("model parameter must have its own type name");
     expect_list_close();
     return parameter;
@@ -1601,6 +1656,8 @@ SpaceAst Parser::space(Visibility access, std::string model) {
     result.line = start.line;
     result.column = start.column;
     result.name = identifier();
+    if (result.name == "str" || result.name == "string")
+        error("str and string are reserved builtin type names");
     const auto saved_types = model_types_;
     result.model_parameter = std::move(model);
     if (!result.model_parameter.empty()) {
@@ -1705,8 +1762,8 @@ SpaceAst Parser::space(Visibility access, std::string model) {
             if (annotation.name == "withobj" &&
                 (result.non_type || method.visibility == Visibility::static_access ||
                  method.name == "init" || method.name == "null" || method.operator_result))
-                throw SourceError("@withobj requires an ordinary instance method",
-                                  annotation.line, annotation.column);
+                throw SourceError("@withobj requires an ordinary instance method", annotation.line,
+                                  annotation.column);
     }
     model_types_ = saved_types;
     return result;
@@ -1775,8 +1832,8 @@ ModuleAst Parser::parse() {
                 item.dynamic_path = tokens_[current_++].text;
             }
             std::string dependency;
-            if (item.dynamic_path.size() > 512)
-                error("dimport library path exceeds the 512-byte str limit");
+            if (item.dynamic_path.size() > axiom_str_max)
+                error("dimport library path exceeds compiler size limit");
             try {
                 dependency = detail::dynamic_import_dependency(item.name, item.dynamic_path);
             } catch (const std::invalid_argument &exception) {
@@ -1838,8 +1895,8 @@ ModuleAst Parser::parse() {
                 const auto start = tokens_[current_];
                 const auto name = identifier();
                 if (name == "int" || name == "float" || name == "bool" || name == "byte" ||
-                    name == "str" || name == "void" || name == "auto" || name == "List" ||
-                    name == "handle" || name == "container" || name == "fhandle")
+                    name == "str" || name == "string" || name == "void" || name == "auto" ||
+                    name == "List" || name == "handle" || name == "container" || name == "fhandle")
                     error("type alias cannot redefine a built-in type");
                 expect("=");
                 auto target = type();
@@ -1848,10 +1905,11 @@ ModuleAst Parser::parse() {
                 expect(";");
                 const auto qualified = lower_namespace_name(prefix + name);
                 if (target.is_custom() && target.name == qualified)
-                    throw SourceError("type alias cannot refer to itself: " + name,
-                                      start.line, start.column);
+                    throw SourceError("type alias cannot refer to itself: " + name, start.line,
+                                      start.column);
                 if (!aliases_.emplace(qualified, target).second)
-                    throw SourceError("duplicate type alias: " + qualified, start.line, start.column);
+                    throw SourceError("duplicate type alias: " + qualified, start.line,
+                                      start.column);
                 m.aliases.push_back({qualified, std::move(target), start.line, start.column});
                 continue;
             }
@@ -1955,11 +2013,21 @@ std::vector<Annotation> Parser::annotations() {
         auto token = tokens_[current_];
         auto name = identifier();
         if (name != "like" && name != "unlike" && name != "debug" && name != "hot" &&
-            name != "unhot" && name != "withobj")
+            name != "unhot" && name != "withobj" && name != "agree")
             throw SourceError("unknown annotation: @" + name, token.line, token.column);
-        if (!names.insert(name).second)
+        std::string argument;
+        if (name == "agree") {
+            expect("(");
+            accept("::");
+            argument = identifier();
+            while (accept("::"))
+                argument += "::" + identifier();
+            expect(")");
+            argument = lower_namespace_name(argument);
+        }
+        if (!names.insert(name).second && name != "agree")
             throw SourceError("duplicate annotation: @" + name, token.line, token.column);
-        result.push_back({name, token.line, token.column});
+        result.push_back({name, token.line, token.column, argument});
     }
     if ((names.contains("like") && names.contains("unlike")) ||
         (names.contains("hot") && names.contains("unhot")))
@@ -2017,6 +2085,8 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
         model = model_parameter();
     }
     for (const auto &a : attributes) {
+        if (a.name == "agree")
+            throw SourceError("@agree requires a local handle declaration", a.line, a.column);
         if (a.name == "withobj" && !class_member)
             throw SourceError("@withobj requires a class instance method", a.line, a.column);
         if (a.name == "like" || a.name == "unlike")
@@ -2030,7 +2100,7 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
     f.line = start.line;
     f.column = start.column;
     static const std::unordered_set<std::string> operator_names{
-        "+",  "-",  "*",  "/", "%", "==", "!=", "<",  ">", "<=",
+        "+",  "-",  "*",  "/", "%", "==", "!=", "<",  ">",  "<=",
         ">=", "=<", "=>", "&", "|", "^",  "!",  "<<", ">>", "="};
     if (tokens_[current_].kind == TokenKind::identifier)
         f.name = identifier();
@@ -2152,7 +2222,14 @@ StmtPtr Parser::statement() {
     for (const auto &a : attributes)
         if (a.name == "withobj")
             throw SourceError("@withobj requires a class instance method", a.line, a.column);
-    if (!attributes.empty() && start.text != "if" && start.text != "while" && start.text != "{")
+    const bool agreements =
+        !attributes.empty() && std::all_of(attributes.begin(), attributes.end(), [](const auto &a) {
+            return a.name == "agree";
+        });
+    if (agreements && start.text != "value")
+        error("@agree requires a local handle declaration");
+    if (!attributes.empty() && !agreements && start.text != "if" && start.text != "while" &&
+        start.text != "{")
         error("statement annotations require if, while or a block");
     for (const auto &a : attributes)
         if ((a.name == "like" || a.name == "unlike") && start.text != "if" && start.text != "while")
@@ -2429,7 +2506,7 @@ ExprPtr Parser::primary() {
         } else if (token.kind == TokenKind::string || token.kind == TokenKind::string_object) {
             auto e = std::make_unique<LiteralExpr>();
             e->value = token.text;
-            e->object_string = token.kind == TokenKind::string_object;
+            e->object_string = false;
             result = std::move(e);
         } else if (token.text == "true" || token.text == "false") {
             auto e = std::make_unique<LiteralExpr>();
@@ -2465,16 +2542,26 @@ ExprPtr Parser::primary() {
                 expect(")");
                 const auto &next = tokens_[current_];
                 const auto &first = tokens_[saved].text;
-                static const std::unordered_set<std::string> builtin_types{"int", "float", "str", "string", "bool", "byte", "void", "fhandle", "handle", "container"};
+                static const std::unordered_set<std::string> builtin_types{
+                    "int",  "float", "str",     "string", "bool",
+                    "byte", "void",  "fhandle", "handle", "container"};
                 const bool known = builtin_types.contains(first) || find_alias(first) ||
-                    model_types_.contains(first) || first == "unsigned" || first == "List" ||
-                    cast_type_names_.contains(first) || first == "class" || first == "type";
-                const bool unambiguous = (next.kind == TokenKind::identifier && next.text != "and" && next.text != "or") || next.kind == TokenKind::integer ||
-                    next.kind == TokenKind::floating || next.kind == TokenKind::string ||
-                    next.kind == TokenKind::string_object || next.text == "(";
-                if (unambiguous || (known && (next.text == "+" || next.text == "-" || next.text == "*" || next.text == "!" || next.text == "++" || next.text == "--" || next.text == "::")))
+                                   model_types_.contains(first) || first == "unsigned" ||
+                                   first == "List" || cast_type_names_.contains(first) ||
+                                   first == "class" || first == "type";
+                const bool unambiguous = (next.kind == TokenKind::identifier &&
+                                          next.text != "and" && next.text != "or") ||
+                                         next.kind == TokenKind::integer ||
+                                         next.kind == TokenKind::floating ||
+                                         next.kind == TokenKind::string ||
+                                         next.kind == TokenKind::string_object || next.text == "(";
+                if (unambiguous ||
+                    (known && (next.text == "+" || next.text == "-" || next.text == "*" ||
+                               next.text == "!" || next.text == "++" || next.text == "--" ||
+                               next.text == "::")))
                     target = std::move(candidate);
-            } catch (const SourceError &) {}
+            } catch (const SourceError &) {
+            }
             speculative_splits_ = previous_splits;
             if (target) {
                 auto conversion = std::make_unique<BinaryExpr>();
@@ -2526,7 +2613,8 @@ ExprPtr Parser::primary() {
                         auto argument = type();
                         expect_list_close();
                         if (tokens_[current_].text == "(" || tokens_[current_].text == "::")
-                            explicit_model = Type::model(lower_namespace_name(name), std::move(argument));
+                            explicit_model =
+                                Type::model(lower_namespace_name(name), std::move(argument));
                         else
                             current_ = saved;
                     } catch (const SourceError &) {
@@ -2534,7 +2622,8 @@ ExprPtr Parser::primary() {
                     }
                     speculative_splits_ = previous_splits;
                     if (!explicit_model)
-                        for (auto entry = saved_closers.rbegin(); entry != saved_closers.rend(); ++entry)
+                        for (auto entry = saved_closers.rbegin(); entry != saved_closers.rend();
+                             ++entry)
                             tokens_[entry->first] = std::move(entry->second);
                 }
                 if (name == "std::List" && accept("<")) {
@@ -2744,7 +2833,8 @@ Type substitute_generic(const Type &type, const Type &concrete, std::string_view
     if (type.is_generic())
         return parameter.empty() || type.name == parameter ? concrete : type;
     if (type.kind == TypeKind::array && contains_generic(type.element_type()))
-        return Type::array(substitute_generic(type.element_type(), concrete, parameter), type.length);
+        return Type::array(substitute_generic(type.element_type(), concrete, parameter),
+                           type.length);
     if (type.is_list() && contains_generic(type.element_type()))
         return Type::list(substitute_generic(type.element_type(), concrete, parameter));
     if (type.is_handle() && contains_generic(type.element_type()))
@@ -2793,7 +2883,8 @@ bool bind_generic(const Type &pattern, const Type &actual, std::optional<Type> &
     return bind_generic(pattern.element_type(), actual.element_type(), binding);
 }
 
-ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr, std::string_view generic_name = {}) {
+ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr,
+                         std::string_view generic_name = {}) {
     if (!source)
         return {};
     ExprPtr result;
@@ -2813,8 +2904,9 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr, std
     } else if (auto *null_value = dynamic_cast<const NullExpr *>(source)) {
         auto node = std::make_unique<NullExpr>();
         if (null_value->explicit_type)
-            node->explicit_type = substitute_generic(
-                *null_value->explicit_type, concrete ? *concrete : *null_value->explicit_type, generic_name);
+            node->explicit_type =
+                substitute_generic(*null_value->explicit_type,
+                                   concrete ? *concrete : *null_value->explicit_type, generic_name);
         node->resolved_symbol = null_value->resolved_symbol;
         node->resolved_origin = null_value->resolved_origin;
         node->builtin_default = null_value->builtin_default;
@@ -2838,7 +2930,9 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr, std
         auto node = std::make_unique<BinaryExpr>();
         node->op = binary->op;
         if (binary->cast_target)
-            node->cast_target = concrete ? substitute_generic(*binary->cast_target, *concrete, generic_name) : *binary->cast_target;
+            node->cast_target =
+                concrete ? substitute_generic(*binary->cast_target, *concrete, generic_name)
+                         : *binary->cast_target;
         node->resolved_symbol = binary->resolved_symbol;
         node->overloaded = binary->overloaded;
         node->receiver_right = binary->receiver_right;
@@ -2875,11 +2969,13 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr, std
         result = std::move(node);
     } else if (auto *list = dynamic_cast<const ListExpr *>(source)) {
         auto node = std::make_unique<ListExpr>();
-        node->element = concrete ? substitute_generic(list->element, *concrete, generic_name) : list->element;
+        node->element =
+            concrete ? substitute_generic(list->element, *concrete, generic_name) : list->element;
         result = std::move(node);
     } else if (auto *handle = dynamic_cast<const HandleExpr *>(source)) {
         auto node = std::make_unique<HandleExpr>();
-        node->element = concrete ? substitute_generic(handle->element, *concrete, generic_name) : handle->element;
+        node->element = concrete ? substitute_generic(handle->element, *concrete, generic_name)
+                                 : handle->element;
         node->value = clone_expression(handle->value.get(), concrete, generic_name);
         result = std::move(node);
     } else if (auto *deref = dynamic_cast<const DerefExpr *>(source)) {
@@ -2914,23 +3010,27 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr, std
     } else
         throw SourceError("cannot clone generic expression");
     if (source->model_type)
-        result->model_type = concrete ? substitute_generic(*source->model_type, *concrete, generic_name)
-                                      : *source->model_type;
+        result->model_type = concrete
+                                 ? substitute_generic(*source->model_type, *concrete, generic_name)
+                                 : *source->model_type;
     result->line = source->line;
     result->column = source->column;
     return result;
 }
 
-StmtPtr clone_statement(const Statement &source, const Type &concrete, std::string_view generic_name);
+StmtPtr clone_statement(const Statement &source, const Type &concrete,
+                        std::string_view generic_name);
 
-std::vector<StmtPtr> clone_statements(const std::vector<StmtPtr> &source, const Type &concrete, std::string_view generic_name = {}) {
+std::vector<StmtPtr> clone_statements(const std::vector<StmtPtr> &source, const Type &concrete,
+                                      std::string_view generic_name = {}) {
     std::vector<StmtPtr> result;
     for (const auto &statement : source)
         result.push_back(clone_statement(*statement, concrete, generic_name));
     return result;
 }
 
-StmtPtr clone_statement(const Statement &source, const Type &concrete, std::string_view generic_name = {}) {
+StmtPtr clone_statement(const Statement &source, const Type &concrete,
+                        std::string_view generic_name = {}) {
     StmtPtr result;
     if (auto *variable = dynamic_cast<const VariableStmt *>(&source)) {
         auto node = std::make_unique<VariableStmt>();
@@ -2972,13 +3072,15 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete, std::stri
         result = std::move(node);
     } else if (auto *compile_branch = dynamic_cast<const CompIfStmt *>(&source)) {
         auto node = std::make_unique<CompIfStmt>();
-        node->condition = clone_expression(compile_branch->condition.get(), &concrete, generic_name);
+        node->condition =
+            clone_expression(compile_branch->condition.get(), &concrete, generic_name);
         node->then_body = clone_statements(compile_branch->then_body, concrete, generic_name);
         node->else_body = clone_statements(compile_branch->else_body, concrete, generic_name);
         result = std::move(node);
     } else if (auto *while_statement = dynamic_cast<const WhileStmt *>(&source)) {
         auto node = std::make_unique<WhileStmt>();
-        node->condition = clone_expression(while_statement->condition.get(), &concrete, generic_name);
+        node->condition =
+            clone_expression(while_statement->condition.get(), &concrete, generic_name);
         node->body = clone_statements(while_statement->body, concrete, generic_name);
         result = std::move(node);
     } else if (auto *loop = dynamic_cast<const LoopStmt *>(&source)) {
@@ -3001,7 +3103,8 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete, std::stri
             entry.body = clone_statements(item.body, concrete, generic_name);
             node->cases.push_back(std::move(entry));
         }
-        node->default_body = clone_statements(switch_statement->default_body, concrete, generic_name);
+        node->default_body =
+            clone_statements(switch_statement->default_body, concrete, generic_name);
         result = std::move(node);
     } else if (auto *try_statement = dynamic_cast<const TryStmt *>(&source)) {
         auto node = std::make_unique<TryStmt>();
@@ -3096,12 +3199,14 @@ FunctionAst specialize_function(const FunctionAst &source, const GenericBindings
     result.body = clone_statements(source.body, *bindings.primary, class_parameter);
     if (!class_parameter.empty()) {
         for (std::size_t index = 0; index < result.parameters.size(); ++index)
-            result.parameters[index].type =
-                substitute_generic(source.parameters[index].type, *bindings.primary, class_parameter);
-        result.generic_template = !result.model_parameter.empty() || contains_generic(result.result) ||
-            std::any_of(result.parameters.begin(), result.parameters.end(), [](const auto &parameter) {
-                return contains_generic(parameter.type);
-            });
+            result.parameters[index].type = substitute_generic(source.parameters[index].type,
+                                                               *bindings.primary, class_parameter);
+        result.generic_template = !result.model_parameter.empty() ||
+                                  contains_generic(result.result) ||
+                                  std::any_of(result.parameters.begin(), result.parameters.end(),
+                                              [](const auto &parameter) {
+                                                  return contains_generic(parameter.type);
+                                              });
     }
     return result;
 }
@@ -3116,7 +3221,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
     for (const auto &space : module.spaces)
         for (const auto &method : space.methods) {
             if (method.name == "()" && method.result == Type::void_type)
-                throw SourceError("conversion operator requires a value result", method.line, method.column);
+                throw SourceError("conversion operator requires a value result", method.line,
+                                  method.column);
             if (method.const_function && method.name == "init")
                 throw SourceError("init cannot be const", method.line, method.column);
         }
@@ -3262,11 +3368,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
     std::unordered_set<std::string> alias_names;
     for (const auto &alias : module.aliases) {
         if (!alias_names.insert(alias.name).second || spaces.contains(alias.name))
-            throw SourceError("duplicate type alias or class: " + alias.name,
-                              alias.line, alias.column);
+            throw SourceError("duplicate type alias or class: " + alias.name, alias.line,
+                              alias.column);
         if (!known_type(alias.type))
-            throw SourceError("unknown type alias target: " + alias.type.display(),
-                              alias.line, alias.column);
+            throw SourceError("unknown type alias target: " + alias.type.display(), alias.line,
+                              alias.column);
         if (alias.type.is_custom() && spaces.at(alias.type.name)->non_type &&
             !spaces.at(alias.type.name)->enumeration)
             throw SourceError("type alias target is a non-type namespace: " + alias.type.name,
@@ -3513,9 +3619,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
     }
     for (const auto &function : module.functions) {
         if (binary_operator_spelling(function.name) == "=")
-            throw SourceError("assignment operator must be a class instance method", function.line, function.column);
+            throw SourceError("assignment operator must be a class instance method", function.line,
+                              function.column);
         if (binary_operator_spelling(function.name) == "()" && function.result == Type::void_type)
-            throw SourceError("conversion operator requires a value result", function.line, function.column);
+            throw SourceError("conversion operator requires a value result", function.line,
+                              function.column);
         if (is_null_operator_name(function.name)) {
             if (!function.operator_result && function.external_library.empty())
                 throw SourceError("null return type must include the operator marker",
@@ -3574,7 +3682,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (existing->origin != f.origin ||
                     existing->parameters.size() != f.parameters.size())
                     return false;
-                if ((f.name == "null" || binary_operator_spelling(f.name) == "()") && existing->result != f.result)
+                if ((f.name == "null" || binary_operator_spelling(f.name) == "()") &&
+                    existing->result != f.result)
                     return false;
                 for (std::size_t index = 0; index < f.parameters.size(); ++index)
                     if (existing->parameters[index].type != f.parameters[index].type)
@@ -3607,84 +3716,75 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                            });
     };
     std::unordered_set<std::string> handle_write_functions;
-    std::function<void(const Expr *)> collect_agreements = [&](const Expr *value) {
-        if (!value)
-            return;
-        if (auto *update = dynamic_cast<const UpdateExpr *>(value)) {
-            collect_agreements(update->target.get());
-            collect_agreements(update->calculation->right.get());
-        } else if (auto *method_call = dynamic_cast<const MethodCallExpr *>(value)) {
-            if (method_call->name == "agree" && method_call->arguments.size() == 1)
-                if (auto *name = dynamic_cast<NameExpr *>(method_call->arguments.front().get()))
-                    handle_write_functions.insert(name->name);
-            collect_agreements(method_call->receiver.get());
-            for (const auto &argument : method_call->arguments)
-                collect_agreements(argument.get());
-        } else if (auto *binary = dynamic_cast<const BinaryExpr *>(value)) {
-            collect_agreements(binary->left.get());
-            collect_agreements(binary->right.get());
-        } else if (auto *function_call = dynamic_cast<const CallExpr *>(value))
-            for (const auto &argument : function_call->arguments)
-                collect_agreements(argument.get());
-        else if (auto *handle = dynamic_cast<const HandleExpr *>(value))
-            collect_agreements(handle->value.get());
-        else if (auto *deref = dynamic_cast<const DerefExpr *>(value))
-            collect_agreements(deref->value.get());
-        else if (auto *array = dynamic_cast<const ArrayLiteralExpr *>(value))
-            for (const auto &item : array->values)
-                collect_agreements(item.get());
-        else if (auto *slice = dynamic_cast<const SliceExpr *>(value)) {
-            collect_agreements(slice->value.get());
-            collect_agreements(slice->lower.get());
-            collect_agreements(slice->upper.get());
-        } else if (auto *index = dynamic_cast<const IndexExpr *>(value)) {
-            collect_agreements(index->value.get());
-            collect_agreements(index->index.get());
-        } else if (auto *member = dynamic_cast<const MemberExpr *>(value))
-            collect_agreements(member->value.get());
+    auto agreement_key = [](const FunctionAst &function) {
+        return ast_function_symbol(function) + '\x1f' + function.origin;
     };
+    std::string agreement_namespace;
     std::function<void(const std::vector<StmtPtr> &)> collect_statement_agreements =
         [&](const auto &body) {
             for (const auto &statement : body) {
-                if (auto *cast_1 = dynamic_cast<const VariableStmt *>(statement.get()))
-                    collect_agreements(cast_1->initializer.get());
-                else if (auto *cast_2 = dynamic_cast<const AssignStmt *>(statement.get())) {
-                    collect_agreements(cast_2->target.get());
-                    collect_agreements(cast_2->value.get());
-                } else if (auto *cast_3 = dynamic_cast<const ReturnStmt *>(statement.get()))
-                    collect_agreements(cast_3->value.get());
-                else if (auto *cast_4 = dynamic_cast<const ExprStmt *>(statement.get()))
-                    collect_agreements(cast_4->value.get());
-                else if (auto *cast_5 = dynamic_cast<const IfStmt *>(statement.get())) {
-                    collect_agreements(cast_5->condition.get());
-                    collect_statement_agreements(cast_5->then_body);
-                    collect_statement_agreements(cast_5->else_body);
-                } else if (auto *cast_6 = dynamic_cast<const CompIfStmt *>(statement.get())) {
-                    collect_agreements(cast_6->condition.get());
-                    collect_statement_agreements(cast_6->then_body);
-                    collect_statement_agreements(cast_6->else_body);
-                } else if (auto *cast_7 = dynamic_cast<const WhileStmt *>(statement.get())) {
-                    collect_agreements(cast_7->condition.get());
-                    collect_statement_agreements(cast_7->body);
-                } else if (auto *cast_8 = dynamic_cast<const LoopStmt *>(statement.get()))
-                    collect_statement_agreements(cast_8->body);
-                else if (auto *cast_9 = dynamic_cast<const TryStmt *>(statement.get())) {
-                    collect_statement_agreements(cast_9->body);
-                    for (const auto &clause : cast_9->catches)
+                for (const auto &annotation : statement->annotations) {
+                    if (annotation.name != "agree")
+                        continue;
+                    const auto *variable = dynamic_cast<const VariableStmt *>(statement.get());
+                    if (!variable || !variable->type.is_handle() || !variable->initializer ||
+                        !dynamic_cast<const HandleExpr *>(variable->initializer.get()))
+                        throw SourceError("@agree requires an owned local handle declaration",
+                                          annotation.line, annotation.column);
+                    auto found = funcs.find(annotation.argument);
+                    if (!agreement_namespace.empty() && !annotation.argument.starts_with("nsp_")) {
+                        const auto scoped = funcs.find(
+                            lower_namespace_name(agreement_namespace + "::" + annotation.argument));
+                        if (scoped != funcs.end())
+                            found = scoped;
+                    }
+                    bool matched = false;
+                    if (found != funcs.end())
+                        for (const auto *candidate : found->second)
+                            if (std::any_of(candidate->parameters.begin(),
+                                            candidate->parameters.end(),
+                                            [&](const auto &parameter) {
+                                                return parameter.type == variable->type;
+                                            })) {
+                                handle_write_functions.insert(agreement_key(*candidate));
+                                matched = true;
+                            }
+                    if (!matched)
+                        throw SourceError("@agree target must be a function accepting " +
+                                              variable->type.display() + ": " + annotation.argument,
+                                          annotation.line, annotation.column);
+                }
+                if (auto *branch = dynamic_cast<const IfStmt *>(statement.get())) {
+                    collect_statement_agreements(branch->then_body);
+                    collect_statement_agreements(branch->else_body);
+                } else if (auto *compile_branch =
+                               dynamic_cast<const CompIfStmt *>(statement.get())) {
+                    collect_statement_agreements(compile_branch->then_body);
+                    collect_statement_agreements(compile_branch->else_body);
+                } else if (auto *loop = dynamic_cast<const WhileStmt *>(statement.get()))
+                    collect_statement_agreements(loop->body);
+                else if (auto *infinite_loop = dynamic_cast<const LoopStmt *>(statement.get()))
+                    collect_statement_agreements(infinite_loop->body);
+                else if (auto *attempt = dynamic_cast<const TryStmt *>(statement.get())) {
+                    collect_statement_agreements(attempt->body);
+                    for (const auto &clause : attempt->catches)
                         collect_statement_agreements(clause.body);
-                } else if (auto *cast_10 = dynamic_cast<const SwitchStmt *>(statement.get())) {
-                    collect_agreements(cast_10->value.get());
-                    for (const auto &item : cast_10->cases)
+                } else if (auto *selection = dynamic_cast<const SwitchStmt *>(statement.get())) {
+                    for (const auto &item : selection->cases)
                         collect_statement_agreements(item.body);
-                    collect_statement_agreements(cast_10->default_body);
+                    collect_statement_agreements(selection->default_body);
                 }
             }
         };
-    for (const auto &function : module.functions)
+    for (const auto &function : module.functions) {
+        agreement_namespace = function.namespace_name;
         collect_statement_agreements(function.body);
+    }
     for (const auto &space : module.spaces)
-        for (const auto &method : space.methods)
+        for (const auto &method : space.methods) {
+            agreement_namespace = method.namespace_name;
             collect_statement_agreements(method.body);
+        }
     std::unordered_set<std::string> concrete_symbols;
     for (auto &function : module.functions)
         if (!function.generic_template)
@@ -3775,6 +3875,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             return result;
         };
         auto resolve_name = [&](NameExpr &name, bool read) -> Type {
+            if (name.global)
+                return name.inferred;
             const auto &q = name.qualifier;
             if (!q.empty() && q != "local" && q != "argv" && q != "namespace" && q != "static" &&
                 !q.starts_with("lib_"))
@@ -3966,7 +4068,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                              actual.display()) != expected.allowed_types.end();
         };
         auto match_arguments = [&](FunctionAst &candidate, std::vector<ExprPtr> &arguments,
-                                   GenericBindings &bindings, const Type *explicit_binding = nullptr) {
+                                   GenericBindings &bindings,
+                                   const Type *explicit_binding = nullptr) {
             if (candidate.parameters.size() != arguments.size())
                 return false;
             if (explicit_binding && candidate.model_parameter.empty())
@@ -4067,8 +4170,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             if (!candidates.empty())
                 message << "\ncandidates:";
             for (const auto *candidate : candidates) {
-                const auto registered = candidate->owner.empty()
-                    ? lower_namespace_name(candidate->name)
+                const auto registered =
+                    candidate->owner.empty() ? lower_namespace_name(candidate->name)
                     : candidate->owner.starts_with("nsp_")
                         ? candidate->owner + "_" + candidate->name
                         : lower_namespace_name(candidate->owner + "::" + candidate->name);
@@ -4198,15 +4301,24 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = owner.element_type();
             }
             if (auto *x = dynamic_cast<CallExpr *>(&e)) {
+                if (!x->resolved_symbol.empty())
+                    return e.inferred;
+                if (x->name == "string")
+                    x->name = "str";
+                if (x->name == "string::paste" || x->name == "str::paste")
+                    x->name = "$str_paste";
+                if (x->name == "string::int_str" || x->name == "str::int_str")
+                    x->name = "$str_int_str";
                 if (x->name == "$unsigned_int" || x->name == "$unsigned_float") {
                     const auto target = x->name == "$unsigned_int" ? Type::unsigned_integer
-                                                                  : Type::unsigned_floating;
+                                                                   : Type::unsigned_floating;
                     auto &argument = *x->arguments.front();
                     if (!unsigned_literal(target, argument)) {
                         const auto source = expr(argument);
                         if (source.kind != target.kind)
-                            throw SourceError("unsigned conversion requires the corresponding numeric type",
-                                              e.line, e.column);
+                            throw SourceError(
+                                "unsigned conversion requires the corresponding numeric type",
+                                e.line, e.column);
                     }
                     return e.inferred = target;
                 }
@@ -4282,7 +4394,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         throw SourceError("ambiguous function reference: " + source_name);
                     if (candidates.empty())
                         throw SourceError(overload_message(q + "$" + source_name, x->arguments,
-                                                           registered, "no matching function for qualifier "));
+                                                           registered,
+                                                           "no matching function for qualifier "));
                     auto *selected = candidates.front();
                     x->name = selected->name;
                     x->resolved_origin = selected->origin;
@@ -4367,7 +4480,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         for (auto *candidate : named_candidates) {
                             GenericBindings binding;
                             if (!match_arguments(*candidate, x->arguments, binding,
-                                                 x->model_type ? &x->model_type->signature.at(0) : nullptr))
+                                                 x->model_type ? &x->model_type->signature.at(0)
+                                                               : nullptr))
                                 continue;
                             if (candidate->generic_template) {
                                 if (generic_selected)
@@ -4419,7 +4533,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         for (auto &method : owner->second->methods) {
                             if (method.name == method_name &&
                                 std::any_of(method.annotations.begin(), method.annotations.end(),
-                                            [](const Annotation &a) { return a.name == "withobj"; }))
+                                            [](const Annotation &a) {
+                                                return a.name == "withobj";
+                                            }))
                                 needs_object = true;
                             const auto scoped = method.visibility == Visibility::static_access ||
                                                 owner->second->non_type;
@@ -4448,8 +4564,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (!selected && needs_object)
                             throw SourceError("@withobj method requires an object: " + source_name);
                         if (!selected)
-                            throw SourceError(overload_message(source_name, x->arguments, registered,
-                                                               "no matching method: "));
+                            throw SourceError(overload_message(source_name, x->arguments,
+                                                               registered, "no matching method: "));
                         if (selected->visibility == Visibility::private_access &&
                             !has_private_access(*owner->second, f))
                             throw SourceError("private method access: " + source_name);
@@ -4466,11 +4582,15 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     for (const auto &method : owner->second->methods)
                         if (method.name == source_name &&
                             std::any_of(method.annotations.begin(), method.annotations.end(),
-                                        [](const Annotation &a) { return a.name == "withobj"; }))
+                                        [](const Annotation &a) {
+                                            return a.name == "withobj";
+                                        }))
                             throw SourceError("@withobj method requires an object: " + source_name);
                 throw SourceError("undefined function: " + source_name);
             }
             if (auto *x = dynamic_cast<MethodCallExpr *>(&e)) {
+                if (!x->resolved_symbol.empty())
+                    return e.inferred;
                 if (auto *name = dynamic_cast<NameExpr *>(x->receiver.get());
                     name && name->name == "self" && !env.contains("self"))
                     throw SourceError(f.name == "null"
@@ -4479,38 +4599,60 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 Type owner;
                 bool space_access = false;
                 if (auto *name = dynamic_cast<NameExpr *>(x->receiver.get());
-                    name && spaces.contains(lower_namespace_name(name->name))) {
-                    name->name = lower_namespace_name(name->name);
-                    owner = Type::custom(name->name);
+                    name && (name->name == "str" || name->name == "string")) {
+                    owner = Type::string;
+                    space_access = true;
+                    x->receiver->inferred = owner;
+                } else if (auto *space_name = dynamic_cast<NameExpr *>(x->receiver.get());
+                           space_name && spaces.contains(lower_namespace_name(space_name->name))) {
+                    space_name->name = lower_namespace_name(space_name->name);
+                    owner = Type::custom(space_name->name);
                     space_access = true;
                     x->receiver->inferred = owner;
                 } else
                     owner = checked_read(x->receiver);
+                if (owner == Type::string && x->name == "init" && !space_access) {
+                    if (x->scope_access || x->arguments.size() != 1)
+                        throw SourceError("str.init requires one value", e.line, e.column);
+                    auto input = expr(*x->arguments.front());
+                    if (input != Type::integer && input != Type::string)
+                        throw SourceError("str.init requires str or int", e.line, e.column);
+                    if (f.const_function)
+                        throw SourceError("const function cannot modify str storage", e.line,
+                                          e.column);
+                    (void)update_target(*x->receiver);
+                    x->resolved_symbol = input == Type::integer ? "$str.init_int" : "$str.init";
+                    return e.inferred = Type::integer;
+                }
+                if (owner == Type::string) {
+                    const bool static_method = x->name == "paste" || x->name == "int_str";
+                    if (space_access != x->scope_access || static_method != space_access)
+                        throw SourceError("str method requires the correct instance or type access",
+                                          e.line, e.column);
+                    const auto found = funcs.find("$str_" + x->name);
+                    if (found == funcs.end())
+                        throw SourceError("unknown str member: " + x->name, e.line, e.column);
+                    auto *method = found->second.front();
+                    const auto offset = static_method ? 0u : 1u;
+                    if (x->arguments.size() + offset != method->parameters.size())
+                        throw SourceError("str method argument count mismatch: " + x->name, e.line,
+                                          e.column);
+                    for (std::size_t n = 0; n < x->arguments.size(); ++n)
+                        if (expr(*x->arguments[n]) != method->parameters[n + offset].type)
+                            throw SourceError("str method argument type mismatch: " + x->name,
+                                              e.line, e.column);
+                    x->static_call = static_method;
+                    x->resolved_symbol = ast_function_symbol(*method);
+                    return e.inferred = method->result;
+                }
                 if (owner.is_handle() && !x->scope_access) {
                     auto *name = dynamic_cast<NameExpr *>(x->receiver.get());
                     if (!name || !handle_operators.contains(name->name))
                         throw SourceError(x->name + " is restricted to the handle operator");
-                    if (x->name == "agree") {
-                        if (x->arguments.size() != 1)
-                            throw SourceError("handle.agree requires one function name");
-                        auto *function_name = dynamic_cast<NameExpr *>(x->arguments.front().get());
-                        if (!function_name)
-                            throw SourceError("handle.agree requires a function name");
-                        auto found = funcs.find(function_name->name);
-                        if (found == funcs.end() ||
-                            std::none_of(found->second.begin(), found->second.end(),
-                                         [&](const FunctionAst *candidate) {
-                                             return std::any_of(candidate->parameters.begin(),
-                                                                candidate->parameters.end(),
-                                                                [&](const Parameter &parameter) {
-                                                                    return parameter.type == owner;
-                                                                });
-                                         }))
-                            throw SourceError("handle.agree target must accept " + owner.display() +
-                                              ": " + function_name->name);
-                        x->resolved_symbol = "$handle.agree";
-                        return e.inferred = Type::void_type;
-                    }
+                    if (x->name == "agree")
+                        throw SourceError(
+                            "handle.agree was removed; use @agree(function) before the handle declaration",
+                            e.line, e.column);
                     if (x->name == "free") {
                         if (!x->arguments.empty())
                             throw SourceError("handle.free takes no arguments");
@@ -4648,7 +4790,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                                        registered, "no matching method: "));
                 if (x->implicit_receiver &&
                     std::any_of(selected->annotations.begin(), selected->annotations.end(),
-                                [](const Annotation &a) { return a.name == "withobj"; }))
+                                [](const Annotation &a) {
+                                    return a.name == "withobj";
+                                }))
                     throw SourceError("@withobj method requires an object: " + owner.name + "." +
                                       x->name);
                 if (selected->visibility == Visibility::private_access &&
@@ -4892,7 +5036,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             auto *cast_20 = dynamic_cast<BinaryExpr *>(&e);
             if (cast_20->cast_target && cast_20->cast_target->is_fhandle())
-                if (auto *address = dynamic_cast<NameExpr *>(cast_20->left.get()); address && address->function_address)
+                if (auto *address = dynamic_cast<NameExpr *>(cast_20->left.get());
+                    address && address->function_address)
                     resolve_address(*address, &*cast_20->cast_target);
             if (cast_20->cast_target)
                 if (auto *null_value = dynamic_cast<NullExpr *>(cast_20->left.get());
@@ -4932,17 +5077,24 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 const auto name = cast_20->op == "==" ? "$list_equal" : "$list_not_equal";
                 const auto symbol = function_symbol(name, {l, l}, Type::boolean);
                 auto exists = [&](const auto &functions) {
-                    return std::any_of(functions.begin(), functions.end(), [&](const FunctionAst &function) {
-                        return ast_function_symbol(function) == symbol;
-                    });
+                    return std::any_of(functions.begin(), functions.end(),
+                                       [&](const FunctionAst &function) {
+                                           return ast_function_symbol(function) == symbol;
+                                       });
                 };
                 if (!exists(module.functions) && !exists(generated)) {
                     const std::string mismatch = cast_20->op == "==" ? "false" : "true";
                     const std::string same = cast_20->op == "==" ? "true" : "false";
-                    auto helper = Parser(Lexer("func __axiom_list_compare"
-                        ":bool(left:int,right:int){if left.size()!=right.size();{return " + mismatch +
-                        ";}value i:int=0;while i<left.size();{if not (left[i]==right[i]);{return " + mismatch +
-                        ";}i++;}return " + same + ";}").scan()).parse();
+                    auto helper =
+                        Parser(
+                            Lexer(
+                                "func __axiom_list_compare"
+                                ":bool(left:int,right:int){if left.size()!=right.size();{return " +
+                                mismatch +
+                                ";}value i:int=0;while i<left.size();{if not (left[i]==right[i]);{return " +
+                                mismatch + ";}i++;}return " + same + ";}")
+                                .scan())
+                            .parse();
                     auto function = std::move(helper.functions.front());
                     function.name = name;
                     function.parameters[0].type = l;
@@ -4987,8 +5139,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             if (is_unary_expression(cast_20->op)) {
                 const auto spelling = unary_spelling(cast_20->op);
                 if (cast_20->cast_target) {
-                    if (!known_type(*cast_20->cast_target) || *cast_20->cast_target == Type::void_type)
-                        return binary_error("invalid conversion target: " + cast_20->cast_target->display());
+                    if (!known_type(*cast_20->cast_target) ||
+                        *cast_20->cast_target == Type::void_type)
+                        return binary_error("invalid conversion target: " +
+                                            cast_20->cast_target->display());
                     if (l == *cast_20->cast_target)
                         return e.inferred = l;
                 }
@@ -5017,7 +5171,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             return;
                     }
                     if (cast_20->cast_target &&
-                        (candidate.generic_template ? substitute_generic(candidate.result, binding.value_or(l), candidate.model_parameter) : candidate.result) != *cast_20->cast_target)
+                        (candidate.generic_template
+                             ? substitute_generic(candidate.result, binding.value_or(l),
+                                                  candidate.model_parameter)
+                             : candidate.result) != *cast_20->cast_target)
                         return;
                     (candidate.generic_template ? generic : exact)
                         .push_back({&candidate, owner, binding.value_or(l)});
@@ -5054,7 +5211,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     return e.inferred = selected.function->result;
                 }
                 if (cast_20->cast_target)
-                    return binary_error("no matching conversion from " + l.display() + " to " + cast_20->cast_target->display());
+                    return binary_error("no matching conversion from " + l.display() + " to " +
+                                        cast_20->cast_target->display());
                 if (cast_20->op == "u+" || cast_20->op == "u-") {
                     if (l.is_unsigned_numeric()) {
                         if (cast_20->op == "u-")
@@ -5242,9 +5400,18 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (count) {
                     if (*count < 0)
                         return binary_error("shift count cannot be negative");
-                    const auto width = l == Type::string                       ? 4096
-                                       : l == Type::boolean || l == Type::byte ? 8
-                                                                               : 64;
+                    std::int64_t width = l == Type::boolean || l == Type::byte ? 8 : 64;
+                    if (l == Type::string) {
+                        width = std::numeric_limits<std::int64_t>::max();
+                        try {
+                            const auto value =
+                                compile_time.evaluate(*cast_20->left, shift_constants);
+                            if (const auto *text = std::get_if<std::string>(&value))
+                                width = static_cast<std::int64_t>(
+                                    std::max<std::size_t>(512, text->size()) * 8);
+                        } catch (const SourceError &) {
+                        }
+                    }
                     if (*count > width) {
                         auto context = f.owner.empty() ? f.name : f.owner + "." + f.name;
                         if (f.generic_binding)
@@ -5394,9 +5561,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             return nullptr;
         };
         update_target = [&](Expr &target) {
-            if (auto *handle = handle_root(&target); handle &&
-                                                     !handle_operators.contains(handle->name) &&
-                                                     !handle_write_functions.contains(f.name)) {
+            if (auto *handle = handle_root(&target);
+                handle && !handle_operators.contains(handle->name) &&
+                !handle_write_functions.contains(agreement_key(f))) {
                 throw SourceError("function is not allowed to write through handle: " + f.name);
             }
             if (auto *name = dynamic_cast<NameExpr *>(&target)) {
@@ -5633,7 +5800,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         Type target_type;
                         if (auto *handle = handle_root(x->target.get());
                             handle && !handle_operators.contains(handle->name) &&
-                            !handle_write_functions.contains(f.name))
+                            !handle_write_functions.contains(agreement_key(f)))
                             throw SourceError("function is not allowed to write through handle: " +
                                               f.name);
                         if (auto *name = dynamic_cast<NameExpr *>(x->target.get())) {
@@ -5675,7 +5842,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (target_type.is_custom() && spaces.contains(target_type.name) &&
                             std::any_of(spaces.at(target_type.name)->methods.begin(),
                                         spaces.at(target_type.name)->methods.end(),
-                                        [](const FunctionAst &method) { return method.name == "="; })) {
+                                        [](const FunctionAst &method) {
+                                            return method.name == "=";
+                                        })) {
                             auto call = std::make_unique<MethodCallExpr>();
                             call->name = "=";
                             call->line = s->line;
@@ -5955,9 +6124,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (cast_31->equality_symbol.empty() && choice.is_custom() &&
                             spaces.contains(choice.name)) {
                             for (auto *owner = spaces.at(choice.name); owner;
-                                 owner = owner->base_name.empty()
-                                             ? nullptr
-                                             : spaces.at(owner->base_name)) {
+                                 owner = owner->base_name.empty() ? nullptr
+                                                                  : spaces.at(owner->base_name)) {
                                 for (const auto &method : owner->methods) {
                                     if (method.generic_template || !method.self_parameter_index ||
                                         method.parameters.size() != 1 ||
@@ -6719,7 +6887,11 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             for (const auto &argument : cast_83->arguments)
                 find_calls(argument.get());
         } else if (auto *cast_84 = dynamic_cast<const MethodCallExpr *>(expression)) {
-            if (!cast_84->resolved_symbol.starts_with("$"))
+            if (cast_84->resolved_symbol == "$str.init_int")
+                called_symbols.insert(
+                    function_symbol("$str_int_str", {Type::integer}, Type::string));
+            else if (!cast_84->resolved_symbol.starts_with("$") ||
+                     cast_84->resolved_symbol.starts_with("_F$str_"))
                 called_symbols.insert(cast_84->resolved_symbol);
             find_calls(cast_84->receiver.get());
             for (const auto &argument : cast_84->arguments)
@@ -6833,7 +7005,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 return;
             std::string tags;
             for (const auto &a : function.annotations)
-                tags += "@" + a.name + " ";
+                tags += "@" + a.name + (a.argument.empty() ? "" : "(" + a.argument + ")") + " ";
             auto symbol = function.generic_template
                               ? function.owner + "::" + function.name + "<template>"
                               : ast_function_symbol(function);
@@ -7357,7 +7529,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     auto integer = [&](std::int64_t value) {
                         out.constants.emplace_back(value);
                         out.code.push_back({bytecode::OpCode::constant, 0, 0,
-                            static_cast<std::uint32_t>(out.constants.size() - 1)});
+                                            static_cast<std::uint32_t>(out.constants.size() - 1)});
                     };
                     expr(*cast_109->receiver);
                     save(destination);
@@ -7441,6 +7613,43 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                                         static_cast<std::uint32_t>(signature.front())});
                     return;
                 }
+                if (cast_109->resolved_symbol == "$str.init" ||
+                    cast_109->resolved_symbol == "$str.init_int") {
+                    auto *local = dynamic_cast<NameExpr *>(cast_109->receiver.get());
+                    auto *member = dynamic_cast<MemberExpr *>(cast_109->receiver.get());
+                    auto *index = dynamic_cast<IndexExpr *>(cast_109->receiver.get());
+                    auto *deref = dynamic_cast<DerefExpr *>(cast_109->receiver.get());
+                    if (deref) {
+                        expr(*deref->value);
+                        out.constants.emplace_back(std::int64_t{0});
+                        out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                            static_cast<std::uint32_t>(out.constants.size() - 1)});
+                    } else if (member)
+                        expr(*member->value);
+                    else if (index) {
+                        expr(*index->value);
+                        expr(*index->index);
+                    }
+                    expr(*cast_109->arguments.front());
+                    if (cast_109->resolved_symbol == "$str.init_int")
+                        emit_call(fn_index.at(function_symbol("$str_int_str", {Type::integer},
+                                                              Type::string)),
+                                  1);
+                    if (local)
+                        out.code.push_back({bytecode::OpCode::SLCL, 0,
+                                            bytecode::local_store_keep_flag,
+                                            locals.at(local->name)});
+                    else if (member)
+                        out.code.push_back(
+                            {bytecode::OpCode::store_member, 0, 0, member->member_index});
+                    else
+                        out.code.push_back({bytecode::OpCode::store_index});
+                    out.code.push_back({bytecode::OpCode::pop});
+                    out.constants.push_back(std::int64_t{0});
+                    out.code.push_back({bytecode::OpCode::constant, 0, 0,
+                                        static_cast<std::uint32_t>(out.constants.size() - 1)});
+                    return;
+                }
                 auto function_index = fn_index.at(cast_109->resolved_symbol);
                 auto *target = units.at(function_index);
                 if (target->inline_function) {
@@ -7451,7 +7660,12 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 if (!cast_109->static_call)
                     expr(*cast_109->receiver);
                 for (std::size_t n = 0; n < cast_109->arguments.size(); ++n)
-                    expr_for_target(*cast_109->arguments[n], target->parameters[n].type);
+                    expr_for_target(
+                        *cast_109->arguments[n],
+                        target
+                            ->parameters[n + (target->owner.empty() && !cast_109->static_call ? 1u
+                                                                                              : 0u)]
+                            .type);
                 out.code.push_back({bytecode::OpCode::call, 0, 0, function_index,
                                     static_cast<std::uint32_t>(cast_109->arguments.size() +
                                                                (cast_109->static_call ? 0 : 1))});
@@ -7491,7 +7705,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 out.code.push_back({O::BR, 0, 0, static_cast<std::uint32_t>(range + 1)});
                 out.code.push_back({O::LLCL, 0, 0, source});
                 out.constants.emplace_back(std::int64_t{-1});
-                out.code.push_back({O::constant, 0, 0, static_cast<std::uint32_t>(out.constants.size() - 1)});
+                out.code.push_back(
+                    {O::constant, 0, 0, static_cast<std::uint32_t>(out.constants.size() - 1)});
                 out.code.push_back({O::load_index});
                 out.code.push_back({O::pop});
                 out.code[range].b = static_cast<std::uint32_t>(out.code.size());
@@ -7513,7 +7728,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 out.code.push_back({O::pop});
                 out.code.push_back({O::LLCL, 0, 0, cursor});
                 out.constants.emplace_back(std::int64_t{1});
-                out.code.push_back({O::constant, 0, 0, static_cast<std::uint32_t>(out.constants.size() - 1)});
+                out.code.push_back(
+                    {O::constant, 0, 0, static_cast<std::uint32_t>(out.constants.size() - 1)});
                 out.code.push_back({O::ADD});
                 out.code.push_back({O::SLCL, 0, 0, cursor});
                 out.code.push_back({O::jump, 0, 0, loop});
@@ -7975,7 +8191,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                             --depth;
                         std::string tags;
                         for (const auto &a : statement.annotations) {
-                            tags += "@" + a.name + " ";
+                            tags += "@" + a.name +
+                                    (a.argument.empty() ? "" : "(" + a.argument + ")") + " ";
                             program.strings.push_back("@axiom.block|" +
                                                       ast_function_symbol(function) + "|" + a.name +
                                                       "|" + std::to_string(statement.line));
@@ -8325,13 +8542,15 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         out.minor = 9;
     if (out.flags & bytecode::managed_heap_flag)
         out.minor = 10;
-    if (std::any_of(out.code.begin(), out.code.end(), [](const auto &instruction) {
-            return instruction.opcode == bytecode::OpCode::checked_unsigned;
-        }) ||
-        std::any_of(out.constants.begin(), out.constants.end(), [](const auto &constant) {
-            const auto *integer = std::get_if<std::int64_t>(&constant);
-            return integer && *integer > axiom_int_max;
-        }) ||
+    if (std::any_of(out.code.begin(), out.code.end(),
+                    [](const auto &instruction) {
+                        return instruction.opcode == bytecode::OpCode::checked_unsigned;
+                    }) ||
+        std::any_of(out.constants.begin(), out.constants.end(),
+                    [](const auto &constant) {
+                        const auto *integer = std::get_if<std::int64_t>(&constant);
+                        return integer && *integer > axiom_int_max;
+                    }) ||
         std::any_of(out.functions.begin(), out.functions.end(), [](const auto &function) {
             return function.symbol.find("__axiom_unsigned_") != std::string::npos;
         }))
@@ -8349,7 +8568,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             continue;
         std::string tags;
         for (const auto &a : unit->annotations) {
-            tags += "@" + a.name + " ";
+            tags += "@" + a.name + (a.argument.empty() ? "" : "(" + a.argument + ")") + " ";
             out.strings.push_back("@axiom.hint|" + ast_function_symbol(*unit) + "|" + a.name);
         }
         for (const auto &function : out.functions)
@@ -8373,7 +8592,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             return;
         std::string tags;
         for (const auto &a : function.annotations)
-            tags += "@" + a.name + " ";
+            tags += "@" + a.name + (a.argument.empty() ? "" : "(" + a.argument + ")") + " ";
         out.debug_records.push_back(
             {function.source_path, symbol, tags, function.line, function.column, 0, 0});
     };
@@ -8815,7 +9034,7 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
     native_libraries.handles.clear();
 }
 
-template<class T> std::shared_ptr<T> VirtualMachine::allocate_value() {
+template <class T> std::shared_ptr<T> VirtualMachine::allocate_value() {
     const bool managed = (program_.flags & bytecode::managed_heap_flag) != 0;
     if (managed && ++allocations_since_collection_ >= 256)
         collect_cycles();
@@ -8830,14 +9049,16 @@ void VirtualMachine::collect_cycles() {
     std::vector<Value> nodes;
     std::unordered_map<const void *, std::size_t> indices;
     std::erase_if(heap_nodes_, [&](const HeapNode &weak) {
-        return std::visit([&](const auto &entry) {
-            auto object = entry.lock();
-            if (!object)
-                return true;
-            indices.emplace(object.get(), nodes.size());
-            nodes.emplace_back(std::move(object));
-            return false;
-        }, weak);
+        return std::visit(
+            [&](const auto &entry) {
+                auto object = entry.lock();
+                if (!object)
+                    return true;
+                indices.emplace(object.get(), nodes.size());
+                nodes.emplace_back(std::move(object));
+                return false;
+            },
+            weak);
     });
     auto children = [](Value &value) -> std::vector<Value> & {
         if (auto *array = std::get_if<std::shared_ptr<ArrayValue>>(&value))
@@ -8936,11 +9157,12 @@ void restore_native_function_symbols(bytecode::Program &program) {
             throw SourceError("invalid anonymous native signature");
         const auto owner = function.symbol.substr(0, marker + 2);
         const auto signature = function.symbol.substr(marker + 2 + function.name.size());
-        const auto found = std::find_if(candidates.begin(), candidates.end(), [&](const auto *candidate) {
-            return !candidate->native_name.empty() &&
-                   (native_flag | native_id(candidate->native_name)) == function.flags &&
-                   ast_function_symbol(*candidate) == owner + candidate->name + signature;
-        });
+        const auto found =
+            std::find_if(candidates.begin(), candidates.end(), [&](const auto *candidate) {
+                return !candidate->native_name.empty() &&
+                       (native_flag | native_id(candidate->native_name)) == function.flags &&
+                       ast_function_symbol(*candidate) == owner + candidate->name + signature;
+            });
         if (found == candidates.end())
             throw SourceError("unknown anonymous native function");
         function.name = (*found)->name;
@@ -9084,7 +9306,23 @@ Value VirtualMachine::execute_c(const bytecode::Function &function, const std::v
 }
 
 Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> &args) {
-    const auto &name = native_names().at(id);
+    auto name = native_names().at(id);
+    const bool scalar_text =
+        name.starts_with("str.") || (name.starts_with("file.") && name.ends_with("_str"));
+    if (name == "str.copy")
+        return std::get<std::string>(args.at(0));
+    if (name == "str.empty")
+        return std::string{};
+    if (name == "str.from_int")
+        return std::to_string(std::get<std::int64_t>(args.at(0)));
+    if (name == "str.printf")
+        name = "oiput.printf";
+    else if (name == "str.input")
+        name = "oiput.input";
+    else if (name.starts_with("str."))
+        name = "string." + name.substr(4);
+    else if (name.starts_with("file.") && name.ends_with("_str"))
+        name.resize(name.size() - 4);
     if (name == "runtime.import") {
         load_dynamic(std::get<std::string>(args.at(0)),
                      args.size() == 2 ? std::get<std::string>(args[1]) : std::string{});
@@ -9097,12 +9335,16 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         return *result;
     };
     auto text = [&](const Value &value) -> const std::string & {
+        if (auto *raw = std::get_if<std::string>(&value))
+            return *raw;
         auto result = object(value);
         if (result->type_name != "string")
             throw SourceError("string object required");
         return result->native_state;
     };
-    auto make_string = [this](std::string value) -> Value {
+    auto make_string = [this, scalar_text](std::string value) -> Value {
+        if (scalar_text)
+            return value;
         auto result = allocate_value<ObjectValue>();
         result->type_name = "string";
         result->native_state = std::move(value);
@@ -9156,7 +9398,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
                         throw SourceError("byte value outside 0..255");
                     data = {static_cast<std::uint64_t>(value)};
                 } else
-                    data = detail::encode_text(std::get<std::string>(args.at(0)), 512);
+                    data = detail::encode_text(std::get<std::string>(args.at(0)));
                 auto result = allocate_value<ArrayValue>();
                 for (auto byte : data)
                     result->elements.emplace_back(static_cast<std::int64_t>(byte));
@@ -9183,7 +9425,7 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
             if (name.ends_with(".byte"))
                 return static_cast<std::int64_t>(detail::decode_single(data));
             if (name.ends_with(".str"))
-                return detail::decode_text(data, 512);
+                return detail::decode_text(data);
             return make_string(detail::decode_text(data));
         } catch (const std::invalid_argument &error) {
             throw SourceError(error.what());
@@ -9553,9 +9795,8 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
         }
         if (pc >= code_end)
             break;
-        const auto manual = hooks_.instruction
-                                ? hooks_.instruction(program_, fi, pc, locals, stack)
-                                : std::nullopt;
+        const auto manual =
+            hooks_.instruction ? hooks_.instruction(program_, fi, pc, locals, stack) : std::nullopt;
         const auto &i = manual ? *manual : program_.code[pc++];
         std::vector<Value> saved_stack, saved_locals;
         if (manual) {
@@ -9918,7 +10159,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     case bytecode::OpCode::LADD: {
                         auto value = *string_left + *string_right;
                         if (value.size() > axiom_str_max)
-                            throw SourceError("str value exceeds 512 characters");
+                            throw SourceError("str value exceeds runtime size limit");
                         result = std::move(value);
                         break;
                     }
@@ -10075,7 +10316,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     std::holds_alternative<std::string>(left)) {
                     auto value = std::get<std::string>(left) + std::get<std::string>(right);
                     if (value.size() > axiom_str_max)
-                        throw SourceError("str value exceeds 512 characters");
+                        throw SourceError("str value exceeds runtime size limit");
                     stack.push_back(std::move(value));
                     break;
                 }
@@ -10647,8 +10888,8 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         function.owner = owner;
         function.name = fields[0].substr(separator + (scoped_name ? 2 : 1));
         if (withobj) {
-            if (scoped_name || (kind != "method" && kind != "private_method" &&
-                                kind != "override_method"))
+            if (scoped_name ||
+                (kind != "method" && kind != "private_method" && kind != "override_method"))
                 throw SourceError("invalid @withobj method symbol: " + fields[0]);
             function.annotations.push_back({"withobj", 0, 0});
         }
@@ -10889,7 +11130,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                             if (!std::filesystem::is_regular_file(binary))
                                 throw SourceError("library binary missing beside symbol file: " +
                                                   binary.string());
-                            import_symbols(symbols, binary.filename().string(), name, result.module);
+                            import_symbols(symbols, binary.filename().string(), name,
+                                           result.module);
                         }
                         return true;
                     }
@@ -10899,11 +11141,11 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
             auto load_c_header = [&] {
                 for (const auto &directory : directories) {
                     std::filesystem::path binary;
-                    for (const auto &candidate :
-                         std::array{directory / (name + ".dll"), directory / ("lib" + name + ".dylib"),
-                                    directory / (name + ".dylib"), directory / ("lib" + name + ".so"),
-                                    directory / (name + ".so"), directory / "bin" / (name + ".dll"),
-                                    directory / "bin" / ("lib" + name + ".so")})
+                    for (const auto &candidate : std::array{
+                             directory / (name + ".dll"), directory / ("lib" + name + ".dylib"),
+                             directory / (name + ".dylib"), directory / ("lib" + name + ".so"),
+                             directory / (name + ".so"), directory / "bin" / (name + ".dll"),
+                             directory / "bin" / ("lib" + name + ".so")})
                         if (std::filesystem::is_regular_file(candidate)) {
                             binary = candidate;
                             break;
@@ -10911,8 +11153,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                     std::filesystem::path header;
                     for (const auto &candidate :
                          std::array{directory / "include" / (name + ".hpp"),
-                                    directory / "include" / (name + ".h"), directory / (name + ".hpp"),
-                                    directory / (name + ".h")})
+                                    directory / "include" / (name + ".h"),
+                                    directory / (name + ".hpp"), directory / (name + ".h")})
                         if (std::filesystem::is_regular_file(candidate)) {
                             header = candidate;
                             break;
@@ -10963,11 +11205,11 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                 (priority != ImportPriority::c_header && load_c_header()) ||
                 (priority != ImportPriority::source && load_source()))
                 continue;
-            throw SourceError(
-                (item.source == ImportSource::standard ? "standard library not found: "
-                 : item.source == ImportSource::local  ? "local library not found: "
-                                                       : "library not found: ") +
-                name);
+            throw SourceError((item.source == ImportSource::standard
+                                   ? "standard library not found: "
+                               : item.source == ImportSource::local ? "local library not found: "
+                                                                    : "library not found: ") +
+                              name);
         }
         if (!result.module.aliases.empty()) {
             Parser resolved_parser(Lexer(read(absolute)).scan(), result.module.aliases);
@@ -11114,7 +11356,9 @@ std::string symbol_text(ModuleAst &module) {
                 tag = scoped_method ? "static_method" : "method";
             }
             if (std::any_of(method.annotations.begin(), method.annotations.end(),
-                            [](const Annotation &a) { return a.name == "withobj"; }))
+                            [](const Annotation &a) {
+                                return a.name == "withobj";
+                            }))
                 tag += "_withobj";
             output << detail::encode_symbol_field(space.name + (scoped_method ? "::" : ".") +
                                                   method.name)
@@ -11141,7 +11385,8 @@ bytecode::Program compile_file(const std::filesystem::path &source,
 
 bytecode::Program compile_file(const std::filesystem::path &source,
                                const std::vector<std::filesystem::path> &library_paths,
-                               std::vector<SourceWarning> *warnings, ImportPriority priority, bool lto) {
+                               std::vector<SourceWarning> *warnings, ImportPriority priority,
+                               bool lto) {
     auto loaded = load_linked_module(source, library_paths, priority);
     TypeChecker{}.check(loaded.module, true);
     if (warnings)
@@ -11149,20 +11394,23 @@ bytecode::Program compile_file(const std::filesystem::path &source,
     Optimizer{}.optimize(loaded.module);
     auto program = Compiler{}.compile(loaded.module, true);
     if (lto)
-        program = link_time_optimize(std::move(program), std::filesystem::absolute(source).parent_path(),
-                                     {false, {}, library_paths});
+        program =
+            link_time_optimize(std::move(program), std::filesystem::absolute(source).parent_path(),
+                               {false, {}, library_paths});
     return program;
 }
 
 LibraryArtifacts compile_library_file(const std::filesystem::path &source,
                                       const std::vector<std::filesystem::path> &library_paths,
-                                      std::vector<SourceWarning> *warnings, ImportPriority priority) {
+                                      std::vector<SourceWarning> *warnings,
+                                      ImportPriority priority) {
     return compile_library_file(source, library_paths, warnings, priority, false);
 }
 
 LibraryArtifacts compile_library_file(const std::filesystem::path &source,
                                       const std::vector<std::filesystem::path> &library_paths,
-                                      std::vector<SourceWarning> *warnings, ImportPriority priority, bool lto) {
+                                      std::vector<SourceWarning> *warnings, ImportPriority priority,
+                                      bool lto) {
     auto loaded = load_linked_module(source, library_paths, priority);
     if (!loaded.root_exported)
         throw SourceError("library source must begin with export");
@@ -11182,8 +11430,9 @@ LibraryArtifacts compile_library_file(const std::filesystem::path &source,
                     if (!method.generic_template &&
                         (method.visibility != Visibility::private_access || !space.friends.empty()))
                         public_symbols.push_back(ast_function_symbol(method));
-        program = link_time_optimize(std::move(program), std::filesystem::absolute(source).parent_path(),
-                                     {true, std::move(public_symbols), library_paths});
+        program =
+            link_time_optimize(std::move(program), std::filesystem::absolute(source).parent_path(),
+                               {true, std::move(public_symbols), library_paths});
     }
     return {std::move(program), std::move(loaded.root_symbols)};
 }

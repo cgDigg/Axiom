@@ -52,9 +52,8 @@
 
 函数和方法的参数不匹配时，``selected`` 显示本次调用的实参类型，
 ``candidates`` 列出该名称及限定范围下的注册签名。
-例如 ``oiput::input("start:")`` 会列出
-``func nsp_oiput_input(arg0:string) -> string``，帮助定位 ``str``
-和 ``string`` 的差异。命名空间及类限定名以 ``nsp_`` 形式展开。
+例如 ``oiput::input(42)`` 会列出
+``func nsp_oiput_input(arg0:str) -> str``，帮助识别参数应为文本。命名空间及类限定名以 ``nsp_`` 形式展开。
 来自库元数据或内置接口的参数可显示为 ``arg0``、``arg1`` 等。
 
 表达式检查失败时，诊断会指出正在处理的函数和具体指令。泛型函数会显示本次 ``auto``

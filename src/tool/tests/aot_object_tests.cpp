@@ -110,7 +110,7 @@ int invoke_fault(const std::filesystem::path &path, const std::string &fault) {
 #endif
     Library library(path);
     StringBuffer message;
-    message.header.size = fault == "oversize" ? 513 : 512;
+    message.header.size = fault == "oversize" ? UINT64_C(1073741825) : 512;
     ErrorObject error;
     if (fault == "bounds") {
         error.header.member_count = 0;

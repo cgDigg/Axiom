@@ -294,7 +294,7 @@ int main(int argc, char **argv) {
                             "argv content changed");
                 }
                 const std::string types[]{"int", "float", "str", "bool", "byte", "string"};
-                const std::string codes[]{"i", "f", "s", "b", "y", "string"};
+                const std::string codes[]{"i", "f", "s", "b", "y", "s"};
                 unsigned index{};
                 for (unsigned from = 0; from < 6; ++from) {
                     for (unsigned to = 0; to < 6; ++to) {
@@ -321,11 +321,8 @@ int main(int argc, char **argv) {
                                         std::get<std::string>(expected),
                                     symbol);
                         } else {
-                            auto *converted_string = library.call<axiom_native_string *>(symbol);
-                            require(text(reinterpret_cast<axiom_native_str *>(
-                                        converted_string->text.value)) ==
-                                        std::get<std::shared_ptr<axiom::ObjectValue>>(expected)
-                                            ->native_state,
+                            require(text(library.call<axiom_native_str *>(symbol)) ==
+                                        std::get<std::string>(expected),
                                     symbol);
                         }
                     }

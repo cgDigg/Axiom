@@ -10,7 +10,7 @@
 <h2>动态列表 <code>List&lt;T&gt;</code></h2>
 <p>本章说明 List 的元素类型、长度变化与下标访问。实验 C15 和 R02 分别验证类型层级限制与运行时边界，二者不能相互替代。</p>
 <h3>创建列表</h3>
-<p><code>List&lt;T&gt;</code> 是 <code>cpp</code> 标准库提供的强类型动态数组，使用前需要导入 <code>cpp</code>。<br>
+<p><code>List&lt;T&gt;</code> 是内置强类型动态数组，从 1.29.2 起无需导入任何库。<br>
 <code>T</code> 可以是基础类型、字符串、枚举、类或固定长度数组，但不能是另一个<br>
 <code>List</code>。因此 <code>List&lt;List&lt;int&gt;&gt;</code> 会在编译期报告 <code>nested List is not allowed</code>：</p>
 <pre><code>import cpp;

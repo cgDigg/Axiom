@@ -28,10 +28,7 @@ void check_compare(const std::string &a, const std::string &b) {
 }
 
 axiom::Value vm_string(const std::string &text) {
-    auto value = std::make_shared<axiom::ObjectValue>();
-    value->type_name = "string";
-    value->native_state = text;
-    return value;
+    return text;
 }
 } // namespace
 
@@ -115,10 +112,8 @@ func main:int(){return 0;}
                     require(result->elements.size() == expected.size(),
                             "VM split lost empty pieces");
                     for (std::size_t index = 0; index < expected.size(); ++index)
-                        require(
-                            std::get<std::shared_ptr<axiom::ObjectValue>>(result->elements[index])
-                                    ->native_state == expected[index],
-                            "VM split content or Unicode separator changed");
+                        require(std::get<std::string>(result->elements[index]) == expected[index],
+                                "VM split content or Unicode separator changed");
                     require(std::get<bool>(vm.call("equal", {vm_string(input), vm_string(input)})),
                             "VM string equality failed");
                     require(std::get<bool>(

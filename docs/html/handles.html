@@ -35,7 +35,7 @@
 
   <section id="handle">
 <h1>受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code><a class="headerlink" href="#handle" title="Link to this heading">¶</a></h1>
-<p>本章说明 handle 的读取、操作者权限与写授权。把“持有引用”与“获得写权限”分开理解，再检查 point/free 和 agree 的适用范围。</p>
+<p>本章说明 handle 的读取、操作者权限与写授权。把“持有引用”与“获得写权限”分开理解，再检查 point/free 和 &#64;agree 的适用范围。</p>
 <section id="id1">
 <h2>创建与读取<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">handle&lt;T&gt;</span></code> 是目标类型固定为 <code class="docutils literal notranslate"><span class="pre">T</span></code> 的受控共享引用。使用 <code class="docutils literal notranslate"><span class="pre">handle&lt;T&gt;(value)</span></code> 创建，
@@ -49,26 +49,32 @@ handle 不能作为函数或方法的返回值，也不能存入全局变量或�
 在编译期始终明确。</p>
 </section>
 <section id="agree">
-<h2>写权限与 <code class="docutils literal notranslate"><span class="pre">agree</span></code><a class="headerlink" href="#agree" title="Link to this heading">¶</a></h2>
+<h2>写权限与 <code class="docutils literal notranslate"><span class="pre">&#64;agree</span></code><a class="headerlink" href="#agree" title="Link to this heading">¶</a></h2>
 <p>创建 handle 的函数称为该 handle 的操作者。操作者可以直接通过解引用写入：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>*target = 41;
 </pre></div>
 </div>
-<p>其他函数默认不能写入。操作者可把函数名传给 <code class="docutils literal notranslate"><span class="pre">agree</span></code>，授予该函数写权限：</p>
+<p>其他函数默认不能写入。操作者在本地 handle 变量声明前使用 <code class="docutils literal notranslate"><span class="pre">&#64;agree(函数名)</span></code>，授予该函数写权限：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func increase:void(handle&lt;int&gt; target) {
     *target = *target + 1;
 }
 
 func main:int() {
+    @agree(increase)
     value target:handle&lt;int&gt; = handle&lt;int&gt;(40);
-    target.agree(increase);
     increase(target);
     return *target;
 }
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">agree</span></code> 的参数必须是一个真实函数名，而且该函数必须至少有一个类型相同的 handle
+<p><code class="docutils literal notranslate"><span class="pre">&#64;agree</span></code> 的参数必须是一个真实函数名，而且该函数必须至少有一个类型相同的 handle
 参数。未获许可的函数尝试通过 <code class="docutils literal notranslate"><span class="pre">*</span></code>、成员或下标赋值时，编译器会拒绝程序。</p>
+<p>多个授权累积生效：<code class="docutils literal notranslate"><span class="pre">&#64;agree(write)</span> <span class="pre">&#64;agree(reset)</span></code> 同时授权两个函数，重复同一授权不会报错。
+注解只能用于显式 handle 类型、以 <code class="docutils literal notranslate"><span class="pre">handle&lt;T&gt;(value)</span></code> 创建的本地变量；不能标记其他变量、
+参数、函数或代码块。目标可以是自由函数的限定名称，也可在命名空间内按当前作用域查找。
+同名重载中只授权具有该 handle 参数类型的签名。授权按编译期函数签名检查，
+不是运行时按某个 handle 实例维护的权限表。
+1.29.2 起移除 <code class="docutils literal notranslate"><span class="pre">target.agree(func)</span></code>，请把授权移到该变量声明前。</p>
 </section>
 <section id="free-point">
 <h2><code class="docutils literal notranslate"><span class="pre">free</span></code> 与 <code class="docutils literal notranslate"><span class="pre">point</span></code><a class="headerlink" href="#free-point" title="Link to this heading">¶</a></h2>
@@ -82,7 +88,7 @@ target.point(42);
 return *target;
 </pre></div>
 </div>
-<p>即使某个函数通过 <code class="docutils literal notranslate"><span class="pre">agree</span></code> 获得写权限，它仍不能调用 <code class="docutils literal notranslate"><span class="pre">free</span></code> 或 <code class="docutils literal notranslate"><span class="pre">point</span></code>。</p>
+<p>即使某个函数通过 <code class="docutils literal notranslate"><span class="pre">&#64;agree</span></code> 获得写权限，它仍不能调用 <code class="docutils literal notranslate"><span class="pre">free</span></code> 或 <code class="docutils literal notranslate"><span class="pre">point</span></code>。</p>
 </section>
 <section id="id2">
 <h2>实现说明<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
@@ -140,7 +146,7 @@ return *target;
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">创建与读取</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#agree">写权限与 <code class="docutils literal notranslate"><span class="pre">agree</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="#agree">写权限与 <code class="docutils literal notranslate"><span class="pre">&#64;agree</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#free-point"><code class="docutils literal notranslate"><span class="pre">free</span></code> 与 <code class="docutils literal notranslate"><span class="pre">point</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">实现说明</a></li>
 </ul>
@@ -155,7 +161,7 @@ return *target;
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

@@ -655,32 +655,20 @@ func main:int() {
 }
 }
 
-R05：运行时文本超过容量
-+++++++++++++
+R05：非法字符串分隔符
+++++++++++++
 
 
-两个合法的 300 字节片段拼接成了超长 str。
+cut 的分隔符必须是一个完整 UTF-8 字符，空文本不是有效分隔符。
 
-处理：分块处理文本，检查拼接后的总字节数。
+处理：传入一个字符，并检查首尾或连续分隔符产生的空项。
 
-错误版：` docs/labs/R05_bad.ax `。预期运行失败，退出码 1；诊断片段：` str value exceeds 512 `。
+错误版：` docs/labs/R05_bad.ax `。预期运行失败，退出码 1；诊断片段：` separator must contain exactly one character `。
 
 :: codebox{
-// R05 运行时文本超过容量 — 错误版：预期失败。
-func repeat:str(count:int) {
-    value result:str = "";
-    while count > 0; {
-        result = result + "x";
-        count--;
-    }
-    return result;
-}
-func join:str(a:str, b:str) {
-    return a + b;
-}
+// R05 非法字符串分隔符 — 错误版：预期失败。
 func main:int() {
-    value part:str = repeat(300);
-    value result:str = join(part, part);
+    value parts:List<str> = "a,b".cut("");
     return 0;
 }
 }
@@ -688,12 +676,10 @@ func main:int() {
 修复版：` docs/labs/R05_fixed.ax `。预期正常运行，退出码 42。
 
 :: codebox{
-// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
-func join:str(a:str,b:str) {
-    return a+b;
-}
+// R05 非法字符串分隔符 — 修复版：保留末尾空项。
 func main:int() {
-    if join("Ax","iom")=="Axiom"; {
+    value parts:List<str> = "a,b,".cut(",");
+    if parts.size()==3 and parts[1]=="b" and parts[2]==""; {
         return 42;
     }
     return 0;

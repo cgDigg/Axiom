@@ -196,7 +196,9 @@ int main(int argc, char **argv) {
         rejects(R"ax(func main:int(){value x:str=$"{"x",1}";return 0;})ax");
         rejects(R"ax(func main:int(){value x:int=$"{42}";return x;})ax");
         std::string oversized(513, 'x');
-        rejects("func main:int(){value x:str=$\"" + oversized + "\";return 0;}");
+        run("func main:int(){value x:str=$\"" + oversized +
+                "\";if x.size()==513;{return 42;}return 0;}",
+            42);
         const std::string invalid_line = "    value text:str=$\"prefix{missing}\";";
         bool located{};
         try {
@@ -211,7 +213,7 @@ int main(int argc, char **argv) {
         rejects("func main:int(){value text:str=" + nested + ";return 0;}");
         const std::string part(300, 'x');
         run("func main:int(){value a:str=\"" + part + "\";value b:str=\"" + part +
-                "\";try{value text:str=$\"{a}{b}\";}catch(Error){return 42;}return 0;}",
+                "\";value text:str=$\"{a}{b}\";if text.size()==600;{return 42;}return 0;}",
             42);
         std::filesystem::remove_all(directory);
         std::cout << "string interpolation regressions passed\n";

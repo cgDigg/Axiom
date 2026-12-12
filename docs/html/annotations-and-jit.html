@@ -39,7 +39,9 @@
 <p>注解写在紧随其后的函数、<code class="docutils literal notranslate"><span class="pre">if</span></code>、<code class="docutils literal notranslate"><span class="pre">while</span></code> 或语句块之前。
 同一位置可组合多种注解；未知名称、重复名称、<code class="docutils literal notranslate"><span class="pre">&#64;like</span> <span class="pre">&#64;unlike</span></code> 和
 <code class="docutils literal notranslate"><span class="pre">&#64;hot</span> <span class="pre">&#64;unhot</span></code> 冲突会报告带行列位置的编译错误。
-不支持注解参数或将注解放在变量、表达式、类声明之前。</p>
+唯一的带参数变量注解是 <code class="docutils literal notranslate"><span class="pre">&#64;agree(func)</span></code>：写在本地 handle 变量声明前，
+多个授权叠加，重复同一目标合并处理。具体权限规则见 <a class="reference internal" href="handles.html"><span class="doc">受控引用 handle</span></a>。
+其他注解仍不支持参数，也不能放在变量、表达式或类声明前。</p>
 <section id="id1">
 <h2>显式对象调用<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">&#64;withobj</span></code> 标记可实例化类中的普通实例方法。调用时使用
@@ -247,7 +249,7 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

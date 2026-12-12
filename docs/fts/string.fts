@@ -1,119 +1,76 @@
-虚拟标准库 string
-------------
+内置动态字符串 str
+-----------
 
 :: config{
 backcolor: 248,250,252
 }
 
 
-本章介绍原生 string 对象的构造、文本操作与转换。先与有容量限制的 str 区分，再用实验 R05 理解文本长度按字节校验的边界。
+从 1.29.2 起，` str ` 是统一的动态字符串类型，` string ` 是它的等价别名。
+两种名称不区分重载、泛型实参或列表元素类型；编译器统一生成 ` str ` 类型及编码 ` s `。
+` str `、` string ` 和 ` List<T> ` 都无需导入；输入输出和文件操作仍需 ` import std `。
 
-本章介绍 ` import std ` 提供的原生字符串对象 ` string `，不是
-` src/std/string.ax ` 中的实体包装。虚拟标准库无需查找该源码文件；
-VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomStd 动态库。
-
-创建与初始化
-++++++
+创建、长度与赋值
+++++++++
 
 
 :: codebox{
-import std;
 func main:int() {
-    value text:string = "hello"S;
-    value number:string = string(-37);
-    value empty:string = null;
+    value text:str = "hello";
+    value number:string = str(-37);
+    value empty:str = null;
     text.init(42);
-    return text.size();
-}
-}
-
-` string(str) ` 创建文本对象，` string(int) ` 将整数转换为十进制文本。
-` init(value:str):int ` 和 ` init(value:int):int ` 修改已有对象的内容，
-成功返回 0。整数范围为 ` -4294967296..4294967296 `；不会添加正号、
-补零或使用科学计数法。` bool ` 和 ` float ` 不会隐式匹配整数初始化。
-
-` "text"S ` 是 ` string `，` "text"s ` 和无后缀字面量是内置 ` str `。
-后缀区分大小写且紧跟引号。` null ` 在 ` string ` 上下文生成空字符串，
-不是空指针；也可明确写 ` null:string `。两种字符串类型不隐式互换。
-
-字面量中的换行写作 ` \n `，制表写作 ` \t `，内嵌零写作 ` \0 `；
-` /n ` 不是换行转义。
-
-成员接口
-++++
-
-
-:: list{
-` size():int `：返回 UTF-8 字节数，不是 Unicode 字符数。
-` index(index:int):str `：返回指定位置的单个字节，结果是内置 ` str `。
-` text[index] `：只读下标，返回单字节 ` string `，与 ` index() ` 的返回类型不同。
-` upper():string `、` lower():string `：返回 ASCII 字母大写或小写后的新对象；不修改原对象，也不做 Unicode 大小写转换。
-` cut(separator:string):List<string> `：按单个 Unicode 字符切分，返回新列表。
-` bytes():List<byte> `：复制原始 UTF-8 字节，返回独立列表。
-}
-
-
-下标从 0 开始，要求非负 ` int `；越界报告
-` string index out of bounds `。中文等多字节字符会占多个下标，
-截取单个字节不保证形成有效的 Unicode 字符。不能使用下标赋值。
-
-` cut ` 保留开头、结尾和连续分隔符形成的空片段。分隔符可以是中文，
-但必须恰好一个 Unicode 字符；空分隔符或多个字符会报告
-` string.cut separator must contain exactly one character `。
-` import std ` 同时提供 ` List `，无需额外导入 ` cpp `。
-
-:: codebox{
-import std;
-func main:int() {
-    value text:string = "a\nb\n"S;
-    value parts:List<string> = text.cut("\n"S);
-    value first:string = parts[0].upper();
-    value ch:string = first[0];
-    return parts.size();
-}
-}
-
-这个程序返回 3，三个片段依次为 ` "a" `、` "b" `、` "" `。
-
-拼接、比较与静态方法
-++++++++++
-
-
-两个 ` string ` 可以用 ` + ` 拼接，结果仍是 ` string `；也可以调用
-` string::paste(left:string,right:string):string `。
-` == ` 和 ` != ` 按内容比较，不按对象身份比较，不做 Unicode 归一化。
-与其他类型比较时，在没有匹配重载的情况下，` == ` 为 false，` != ` 为 true。
-拼接 ` string ` 和 ` str ` 时应先显式转换为同一类型。
-
-` string::int_str(value:int):string ` 与 ` string(value) ` 的整数文本结果一致。
-
-:: codebox{
-import std;
-func main:int() {
-    value text:string = "answer="S + string::int_str(42);
-    if (text == "answer=42"S) { return 0; }
+    value parts:List<str> = "a,b,".cut(",");
+    if text == "42" and parts.size() == 3; { return 0; }
     return 1;
 }
 }
 
-转换和输入输出
-+++++++
+` str() ` 返回空字符串；` str(text) ` 复制文本；` str(int) ` 使用十进制表示。
+` string(...) ` 的含义完全相同。` init(str):int `、` init(int):int ` 更新可写变量、
+成员、列表元素或获得写权限的 handle 目标，成功返回 0；不能修改只读存储。
+` bool ` 和 ` float ` 不会隐式匹配整数构造，但可以通过显式转换 ` (str)value ` 转成文本。
+
+无后缀、` s ` 和 ` S ` 后缀字面量现在都产生 ` str `。内插字符串也遵守同一规则。
+取消原来的 512 字节上限，文本可以动态增长；实际长度仍受可用内存、后端分配预算和
+目标接口约束。长度和下标按字节计算，允许内嵌 NUL，不保证一个下标对应一个 Unicode 字符。
+
+字符串采用值语义。` value b:str=a; b.init("new"); ` 不会修改 a。
+` List<str> ` 仍是共享的可变列表：修改列表元素会影响该列表的其他引用。
+
+成员和操作符
+++++++
 
 
-显式转换使用 ` (string)42 `、` (string)raw `、` (str)text ` 或 ` (int)text `。
-SDK 1.28.0 移除了 object 转换空间；数值解析失败或超出目标范围仍报告运行时错误。
-转换为 ` str ` 时还需满足内置字符串容量限制。
+:: list{
+` size():int `：字节数，空文本为 0。
+` index(i:int):str ` 或 ` text[i] `：复制指定字节为长度 1 的字符串；负下标和越界报错。
+` upper():str `、` lower():str `：返回 ASCII 大小写转换后的新值，不修改接收者，不做 Unicode 大小写折叠。
+` cut(separator:str):List<str> `：按一个完整 UTF-8 字符切分，保留首尾及连续分隔符产生的空项；空分隔符或多个字符报错。
+` bytes():List<byte> `：复制全部字节，不附加终止零，保留内嵌 NUL。列表容量仍为 65536。
+}
 
-` (List<byte>)(text) ` 与 ` text.bytes() ` 相同；
-` (string)data `（data 为 List<byte>） 反向构造字符串。
-字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。
-每次返回的字节列表独立，修改列表不会修改原字符串。列表最多 65536 个元素，
-超出容量会失败；空字符串转换为空列表。` byte ` 才是类型名，` bte ` 不是别名。
 
-` oiput::printf(text:string) ` 输出文本，
-` oiput::input(prompt:string):string ` 显示提示并读取一行。
-` oiput ` 是兼容别名。换行接口及其他类型转换参见 [ standard-library & standard-library.html ]。
+` + ` 拼接；` == `、` != ` 按内容比较，不进行 Unicode 归一化。
+` str::paste(left,right) ` 等价于拼接，` str::int_str(value) ` 等价于整数构造；
+` string::paste `、` string::int_str ` 是兼容写法。
+其他类型没有匹配重载时，相等比较返回 false，不等比较返回 true。
 
-这些原生接口使用运行时资源，不能在要求编译期求值的 ` const ` 函数中调用。
-字符串对象使用共享引用，赋值不是自动深拷贝；需要独立文本时可通过
-` string::paste(text, ""S) ` 创建新对象。
+` (List<byte>)text ` 与 ` text.bytes() ` 都得到独立字节列表；` (str)bytes ` 反向复制文本。
+列表长度超过容量会失败，这不等于字符串本身恢复了 512 字节限制。
+按位移位保留旧短字符串的补零行为：宽度为 ` max(512, text.size()) ` 字节，长字符串不会被截断到 512 字节。
+
+迁移与部署
++++++
+
+
+旧源码中的 ` string `、` List<string> ` 和 ` "text"S ` 可以保留；新增代码建议使用 ` str `。
+原来仅以 str/string 区分的两个重载现在是重复声明，必须合并。` string ` 不再是可继承的类。
+旧的共享对象别名写入应改为显式共享容器或 handle；普通字符串赋值是值拷贝。
+
+公开 string 接口的旧库需要重新编译，并重新生成符号表、AXI 对应产物及 C/汇编头文件。
+新的原生 AOT 接口使用 ` axiom_native_str ` 和原有 ` s ` 编码；不再使用旧对象字符串包装。
+旧字节码的原生编号与运行时对象处理仍保留，但不能把旧对象 ABI 与新值 ABI 混合传参。
+
+VM、混合 JIT 和原生 AOT 支持本章接口。混合 JIT 对不支持的字符串区域继续回退 VM；
+本次不承诺强制 JIT 模式能编译所有字符串代码。原生 AOT 部署需要同版本 AxiomStd 动态库。

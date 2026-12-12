@@ -65,46 +65,51 @@ int main() {
         axiom::VirtualMachine vm(program);
         check(std::get<std::int64_t>(vm.call("main")) == 42, "unsigned VM arithmetic failed");
     }
-    for (const auto *code : {
-             "value n:unsigned int=-1;",
-             "value n:unsigned float=-1.0;",
-             "value n:unsigned bool=true;",
-             "value n:unsigned int=1; value other:int=n;"}) {
+    for (const auto *code :
+         {"value n:unsigned int=-1;", "value n:unsigned float=-1.0;", "value n:unsigned bool=true;",
+          "value n:unsigned int=1; value other:int=n;"}) {
         try {
             (void)axiom::compile_source("func main:int(){" + std::string(code) + "return 0;}");
             check(false, std::string("expected unsigned type rejection: ") + code);
         } catch (const axiom::SourceError &) {
         }
     }
-    for (const auto *code : {
-             "value n:unsigned int=8589934591; n++;",
-             "value n:unsigned int=0; n--;",
-             "value f:unsigned float=1.0; f-=2.0;",
-             "value s:float=-1.0; value f:unsigned float=unsigned float(s);"}) {
-        expect_error([&] {
-            axiom::VirtualMachine vm(axiom::compile_source(
-                "func main:int(){" + std::string(code) + "return 0;}"));
-            (void)vm.call("main");
-        }, "out of range");
+    for (const auto *code : {"value n:unsigned int=8589934591; n++;",
+                             "value n:unsigned int=0; n--;", "value f:unsigned float=1.0; f-=2.0;",
+                             "value s:float=-1.0; value f:unsigned float=unsigned float(s);"}) {
+        expect_error(
+            [&] {
+                axiom::VirtualMachine vm(
+                    axiom::compile_source("func main:int(){" + std::string(code) + "return 0;}"));
+                (void)vm.call("main");
+            },
+            "out of range");
     }
-    expect_error([] {
-        (void)axiom::compile_source(
-            "import std;func main:int(){oiput::input(\"start:\");return 0;}");
-    }, "func nsp_oiput_input(arg0:string) -> string");
-    expect_error([] {
-        (void)axiom::compile_source(
-            "namespace test{func choose:int(n:int){return n;}"
-            "func wrong:int(){return namespace$choose(true);}}func main:int(){return 0;}");
-    }, "func nsp_test_choose(n:int) -> int");
-    expect_error([] {
-        (void)axiom::compile_source(
-            "namespace test{class Box{func init:void(){}"
-            "func pick:int(n:int){return n;}}}"
-            "func main:int(){value box:test::Box=test::Box();return box.pick(false);}");
-    }, "func nsp_test_Box_pick(n:int) -> int");
-    expect_error([] {
-        (void)axiom::compile_source("func main:int(){value n:gc int=42;return n;}");
-    }, "gc requires a class, array or List variable");
+    expect_error(
+        [] {
+            (void)axiom::compile_source("import std;func main:int(){oiput::input(42);return 0;}");
+        },
+        "func nsp_oiput_input(arg0:str) -> str");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "namespace test{func choose:int(n:int){return n;}"
+                "func wrong:int(){return namespace$choose(true);}}func main:int(){return 0;}");
+        },
+        "func nsp_test_choose(n:int) -> int");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "namespace test{class Box{func init:void(){}"
+                "func pick:int(n:int){return n;}}}"
+                "func main:int(){value box:test::Box=test::Box();return box.pick(false);}");
+        },
+        "func nsp_test_Box_pick(n:int) -> int");
+    expect_error(
+        [] {
+            (void)axiom::compile_source("func main:int(){value n:gc int=42;return n;}");
+        },
+        "gc requires a class, array or List variable");
     {
         axiom::VirtualMachine vm(axiom::compile_source(R"(
 class Box {
@@ -117,29 +122,39 @@ func main:int(){value box:Box=Box();return box.forward();}
 )"));
         check(std::get<std::int64_t>(vm.call("main")) == 42, "@withobj rejected a valid receiver");
     }
-    expect_error([] {
-        (void)axiom::compile_source("@withobj func main:int(){return 0;}");
-    }, "@withobj requires a class instance method");
-    expect_error([] {
-        (void)axiom::compile_source(
-            "class Box{func init:void(){} @withobj func read:static int(){return 42;}}"
-            "func main:int(){return 0;}");
-    }, "@withobj requires an ordinary instance method");
-    expect_error([] {
-        (void)axiom::compile_source(
-            "class Box{func init:void(){} @withobj func read:int(){return 42;}}"
-            "func main:int(){return Box::read();}");
-    }, "@withobj method requires an object");
-    expect_error([] {
-        (void)axiom::compile_source(
-            "class Box{func init:void(){} @withobj func read:int(){return 42;}"
-            "func wrong:int(){return member$read();}}func main:int(){return 0;}");
-    }, "@withobj method requires an object");
-    expect_error([] {
-        (void)axiom::compile_source(
-            "class Box{func init:void(){} @withobj func read:int(){return 42;}"
-            "func wrong:int(){return read();}}func main:int(){return 0;}");
-    }, "@withobj method requires an object");
+    expect_error(
+        [] {
+            (void)axiom::compile_source("@withobj func main:int(){return 0;}");
+        },
+        "@withobj requires a class instance method");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "class Box{func init:void(){} @withobj func read:static int(){return 42;}}"
+                "func main:int(){return 0;}");
+        },
+        "@withobj requires an ordinary instance method");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "class Box{func init:void(){} @withobj func read:int(){return 42;}}"
+                "func main:int(){return Box::read();}");
+        },
+        "@withobj method requires an object");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "class Box{func init:void(){} @withobj func read:int(){return 42;}"
+                "func wrong:int(){return member$read();}}func main:int(){return 0;}");
+        },
+        "@withobj method requires an object");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "class Box{func init:void(){} @withobj func read:int(){return 42;}"
+                "func wrong:int(){return read();}}func main:int(){return 0;}");
+        },
+        "@withobj method requires an object");
     {
         axiom::VirtualMachine vm(axiom::compile_source(R"(
 const base:int = 20;
@@ -157,7 +172,8 @@ func main:int() {
     }
     expect_error(
         [] {
-            (void)axiom::compile_source("func main:int(){const result:int=42;result=0;return result;}");
+            (void)axiom::compile_source(
+                "func main:int(){const result:int=42;result=0;return result;}");
         },
         "cannot assign const: result");
     expect_error(
@@ -183,19 +199,28 @@ func main:int() {
         check(std::get<std::int64_t>(vm.call("main")) == 42, "integer literal radix mismatch");
     }
     for (const auto *literal : {"0x", "0xG", "0x1g", "0x1_2", "0Xz"}) {
-        expect_error([&] {
-            (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal + ";\n}");
-        }, 2, 12, std::string("invalid hexadecimal integer literal: ") + literal);
+        expect_error(
+            [&] {
+                (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal +
+                                            ";\n}");
+            },
+            2, 12, std::string("invalid hexadecimal integer literal: ") + literal);
     }
     for (const auto *literal : {"08", "019", "0009"}) {
-        expect_error([&] {
-            (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal + ";\n}");
-        }, 2, 12, std::string("invalid octal integer literal: ") + literal);
+        expect_error(
+            [&] {
+                (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal +
+                                            ";\n}");
+            },
+            2, 12, std::string("invalid octal integer literal: ") + literal);
     }
     for (const auto *literal : {"0x100000001", "040000000001", "0xFFFFFFFFFFFFFFFFFFF"}) {
-        expect_error([&] {
-            (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal + ";\n}");
-        }, 2, 12, std::string("int literal out of range: ") + literal);
+        expect_error(
+            [&] {
+                (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal +
+                                            ";\n}");
+            },
+            2, 12, std::string("int literal out of range: ") + literal);
     }
     expect_error(
         [] {
@@ -490,12 +515,8 @@ func main:int() {
                 "enum Color{Red}class Child{extends Color;}func main:int(){return 0;}");
         },
         "enum cannot be inherited");
-    expect_error(
-        [] {
-            (void)axiom::compile_source(
-                "func main:int(){value items:List<int>=List<int>();return 0;}");
-        },
-        "unknown variable type: List<int>");
+    (void)axiom::compile_source(
+        "func main:int(){value items:List<int>=List<int>();return items.size();}");
     expect_error(
         [] {
             (void)axiom::compile_source(
@@ -604,9 +625,44 @@ func main:int() {
     expect_error(
         [] {
             (void)axiom::compile_source(
-                "func release:void(handle<int> target){target.free();}func main:int(){value target:handle<int>=handle<int>(1);target.agree(release);release(target);return 0;}");
+                "func release:void(handle<int> target){target.free();}func main:int(){@agree(release) value target:handle<int>=handle<int>(1);release(target);return 0;}");
         },
         "free is restricted to the handle operator");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "func main:int(){@agree(missing) value h:handle<int>=handle<int>(1);return 0;}");
+        },
+        "@agree target");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "func f:void(x:int){}func main:int(){@agree(f) value h:handle<int>=handle<int>(1);return 0;}");
+        },
+        "@agree target");
+    expect_error(
+        [] {
+            (void)axiom::compile_source("func main:int(){@agree(f) value x:int=0;return 0;}");
+        },
+        "owned local handle");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "func f:void(h:handle<int>){}func main:int(){value h:handle<int>=handle<int>(1);h.agree(f);return 0;}");
+        },
+        "handle.agree was removed");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "func write:void(h:handle<str>){(*h).init(42);}func main:int(){value h:handle<str>=handle<str>(\"old\");write(h);return 0;}");
+        },
+        "function is not allowed to write through handle");
+    expect_error(
+        [] {
+            (void)axiom::compile_source(
+                "func write:void(h:handle<int>){*h=1;}class Other{func init:void(){}func write:void(h:handle<int>){*h=2;}}func main:int(){@agree(write) value h:handle<int>=handle<int>(0);return 0;}");
+        },
+        "function is not allowed to write through handle");
     expect_error(
         [] {
             (void)axiom::compile_source(

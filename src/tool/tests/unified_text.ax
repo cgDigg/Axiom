@@ -1,0 +1,17 @@
+namespace auth {
+    func write:void(h:handle<string>){(*h).init(42);}
+    func reset:void(h:handle<str>){*h="43";}
+}
+class Box {value text:public str="one";func init:void(){}}
+@debug func main:int(){
+    @agree(auth::write) @agree(auth::reset) @agree(auth::write)
+    value h:handle<str>=handle<string>("old");
+    auth::write(h);
+    value b:Box=Box(); b.text.init(*h);
+    value pieces:List<string>=List<str>(); pieces.new("start");pieces[0].init(42);
+    if b.text=="42" and pieces[0]=="42";{
+        auth::reset(h);
+        if *h=="43" and string::paste("a","b")=="ab";{return 0;}
+    }
+    return 1;
+}

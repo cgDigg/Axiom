@@ -223,12 +223,12 @@ AXBIN 1.11 的 <code>unsigned int</code> 和 <code>unsigned float</code> 分别�
 无符号运算使用 <code>checked_unsigned</code>。它的 <code>operation</code> 操作数指定基本运算的<br>
 操作码，0 表示转换并检查栈顶；其他操作码从栈取两个数。<code>floating=1</code><br>
 表示浮点结果，省略则表示整数结果。通过检查后，结果压回求值栈。<br>
-例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，<br>
+例如 Box 和枚举都属于自定义类型，return_type 都可能是 5，<br>
 不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。<br>
 编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。<br>
 null 是操作符，不是类型，因此没有单独的类型编号或类型编码。</p>
-<p>尤其要区别 str 与 string：前者是内置 str，编号为 3、编码为 s；<br>
-后者是虚拟标准库的类，编号为 5、编码为 string。<br>
+<p>从 1.29.2 起，源码中的 str 与 string 均为类型编号 3、编码 s。<br>
+旧字节码中的对象字符串仍可能为编号 5、编码 string，不能当作新值 ABI 使用。<br>
 std::String 等用户封装类还会带命名空间的内部名称，不自动变成编码 s。</p>
 <p>自由函数符号按这个顺序拼接：</p>
 <pre><code>_F + 函数名 + 各显式参数的类型编码 + 返回类型编码</code></pre>
@@ -240,7 +240,7 @@ add 后面的前两个 i 是两个参数，最后一个 i 是返回类型。<br>
 不能把所有类方法都当作自由函数来拆解。</p>
 <p>复合类型编码的例子：</p>
 <ul>
-<li>List&lt;int&gt; 为 il；List&lt;str&gt; 为 sl；List&lt;string&gt; 为 stringl。</li>
+<li>List&lt;int&gt; 为 il；List&lt;str&gt; 与 List&lt;string&gt; 均为 sl。旧对象字符串列表的编码 stringl 仅用于旧字节码兼容。</li>
 <li>int[4] 为 ia，int[] 也为 ia；数组符号编码本身不保存固定长度，不能从 ia 还原 4。</li>
 <li>handle&lt;int&gt; 为 ih。</li>
 <li>无限制 container 为 cz；container&lt;int,bool&gt; 为 c3_int4_boolz。</li>

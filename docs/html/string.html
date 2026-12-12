@@ -5,7 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>虚拟标准库 string &#8212; Axiom  documentation</title>
+    <title>内置动态字符串 str &#8212; Axiom  documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
@@ -33,96 +33,61 @@
 
           <div class="body" role="main">
 
-  <section id="string">
-<h1>虚拟标准库 string<a class="headerlink" href="#string" title="Link to this heading">¶</a></h1>
-<p>本章介绍原生 string 对象的构造、文本操作与转换。先与有容量限制的 str 区分，再用实验 R05 理解文本长度按字节校验的边界。</p>
-<p>本章介绍 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code> 提供的原生字符串对象 <code class="docutils literal notranslate"><span class="pre">string</span></code>，不是
-<code class="docutils literal notranslate"><span class="pre">src/std/string.ax</span></code> 中的实体包装。虚拟标准库无需查找该源码文件；
-VM 和汇编 AOT 均支持这些接口，AOT 部署需要配套的 AxiomStd 动态库。</p>
+  <section id="str">
+<h1>内置动态字符串 str<a class="headerlink" href="#str" title="Link to this heading">¶</a></h1>
+<p>从 1.29.2 起，<code class="docutils literal notranslate"><span class="pre">str</span></code> 是统一的动态字符串类型，<code class="docutils literal notranslate"><span class="pre">string</span></code> 是它的等价别名。
+两种名称不区分重载、泛型实参或列表元素类型；编译器统一生成 <code class="docutils literal notranslate"><span class="pre">str</span></code> 类型及编码 <code class="docutils literal notranslate"><span class="pre">s</span></code>。
+<code class="docutils literal notranslate"><span class="pre">str</span></code>、<code class="docutils literal notranslate"><span class="pre">string</span></code> 和 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code> 都无需导入；输入输出和文件操作仍需 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code>。</p>
 <section id="id1">
-<h2>创建与初始化<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
-func main:int() {
-    value text:string = "hello"S;
-    value number:string = string(-37);
-    value empty:string = null;
+<h2>创建、长度与赋值<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
+    value text:str = "hello";
+    value number:string = str(-37);
+    value empty:str = null;
     text.init(42);
-    return text.size();
-}
-</pre></div>
-</div>
-<p><code class="docutils literal notranslate"><span class="pre">string(str)</span></code> 创建文本对象，<code class="docutils literal notranslate"><span class="pre">string(int)</span></code> 将整数转换为十进制文本。
-<code class="docutils literal notranslate"><span class="pre">init(value:str):int</span></code> 和 <code class="docutils literal notranslate"><span class="pre">init(value:int):int</span></code> 修改已有对象的内容，
-成功返回 0。整数范围为 <code class="docutils literal notranslate"><span class="pre">-4294967296..4294967296</span></code>；不会添加正号、
-补零或使用科学计数法。<code class="docutils literal notranslate"><span class="pre">bool</span></code> 和 <code class="docutils literal notranslate"><span class="pre">float</span></code> 不会隐式匹配整数初始化。</p>
-<p><code class="docutils literal notranslate"><span class="pre">&quot;text&quot;S</span></code> 是 <code class="docutils literal notranslate"><span class="pre">string</span></code>，<code class="docutils literal notranslate"><span class="pre">&quot;text&quot;s</span></code> 和无后缀字面量是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>。
-后缀区分大小写且紧跟引号。<code class="docutils literal notranslate"><span class="pre">null</span></code> 在 <code class="docutils literal notranslate"><span class="pre">string</span></code> 上下文生成空字符串，
-不是空指针；也可明确写 <code class="docutils literal notranslate"><span class="pre">null:string</span></code>。两种字符串类型不隐式互换。</p>
-<p>字面量中的换行写作 <code class="docutils literal notranslate"><span class="pre">\n</span></code>，制表写作 <code class="docutils literal notranslate"><span class="pre">\t</span></code>，内嵌零写作 <code class="docutils literal notranslate"><span class="pre">\0</span></code>；
-<code class="docutils literal notranslate"><span class="pre">/n</span></code> 不是换行转义。</p>
-</section>
-<section id="id2">
-<h2>成员接口<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">size():int</span></code>：返回 UTF-8 字节数，不是 Unicode 字符数。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">index(index:int):str</span></code>：返回指定位置的单个字节，结果是内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">text[index]</span></code>：只读下标，返回单字节 <code class="docutils literal notranslate"><span class="pre">string</span></code>，与 <code class="docutils literal notranslate"><span class="pre">index()</span></code> 的返回类型不同。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">upper():string</span></code>、<code class="docutils literal notranslate"><span class="pre">lower():string</span></code>：返回 ASCII 字母大写或小写后的新对象；不修改原对象，也不做 Unicode 大小写转换。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">cut(separator:string):List&lt;string&gt;</span></code>：按单个 Unicode 字符切分，返回新列表。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">bytes():List&lt;byte&gt;</span></code>：复制原始 UTF-8 字节，返回独立列表。</p></li>
-</ul>
-<p>下标从 0 开始，要求非负 <code class="docutils literal notranslate"><span class="pre">int</span></code>；越界报告
-<code class="docutils literal notranslate"><span class="pre">string</span> <span class="pre">index</span> <span class="pre">out</span> <span class="pre">of</span> <span class="pre">bounds</span></code>。中文等多字节字符会占多个下标，
-截取单个字节不保证形成有效的 Unicode 字符。不能使用下标赋值。</p>
-<p><code class="docutils literal notranslate"><span class="pre">cut</span></code> 保留开头、结尾和连续分隔符形成的空片段。分隔符可以是中文，
-但必须恰好一个 Unicode 字符；空分隔符或多个字符会报告
-<code class="docutils literal notranslate"><span class="pre">string.cut</span> <span class="pre">separator</span> <span class="pre">must</span> <span class="pre">contain</span> <span class="pre">exactly</span> <span class="pre">one</span> <span class="pre">character</span></code>。
-<code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code> 同时提供 <code class="docutils literal notranslate"><span class="pre">List</span></code>，无需额外导入 <code class="docutils literal notranslate"><span class="pre">cpp</span></code>。</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
-func main:int() {
-    value text:string = "a\nb\n"S;
-    value parts:List&lt;string&gt; = text.cut("\n"S);
-    value first:string = parts[0].upper();
-    value ch:string = first[0];
-    return parts.size();
-}
-</pre></div>
-</div>
-<p>这个程序返回 3，三个片段依次为 <code class="docutils literal notranslate"><span class="pre">&quot;a&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;b&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>。</p>
-</section>
-<section id="id3">
-<h2>拼接、比较与静态方法<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
-<p>两个 <code class="docutils literal notranslate"><span class="pre">string</span></code> 可以用 <code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接，结果仍是 <code class="docutils literal notranslate"><span class="pre">string</span></code>；也可以调用
-<code class="docutils literal notranslate"><span class="pre">string::paste(left:string,right:string):string</span></code>。
-<code class="docutils literal notranslate"><span class="pre">==</span></code> 和 <code class="docutils literal notranslate"><span class="pre">!=</span></code> 按内容比较，不按对象身份比较，不做 Unicode 归一化。
-与其他类型比较时，在没有匹配重载的情况下，<code class="docutils literal notranslate"><span class="pre">==</span></code> 为 false，<code class="docutils literal notranslate"><span class="pre">!=</span></code> 为 true。
-拼接 <code class="docutils literal notranslate"><span class="pre">string</span></code> 和 <code class="docutils literal notranslate"><span class="pre">str</span></code> 时应先显式转换为同一类型。</p>
-<p><code class="docutils literal notranslate"><span class="pre">string::int_str(value:int):string</span></code> 与 <code class="docutils literal notranslate"><span class="pre">string(value)</span></code> 的整数文本结果一致。</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>import std;
-func main:int() {
-    value text:string = "answer="S + string::int_str(42);
-    if (text == "answer=42"S) { return 0; }
+    value parts:List&lt;str&gt; = "a,b,".cut(",");
+    if text == "42" and parts.size() == 3; { return 0; }
     return 1;
 }
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">str()</span></code> 返回空字符串；<code class="docutils literal notranslate"><span class="pre">str(text)</span></code> 复制文本；<code class="docutils literal notranslate"><span class="pre">str(int)</span></code> 使用十进制表示。
+<code class="docutils literal notranslate"><span class="pre">string(...)</span></code> 的含义完全相同。<code class="docutils literal notranslate"><span class="pre">init(str):int</span></code>、<code class="docutils literal notranslate"><span class="pre">init(int):int</span></code> 更新可写变量、
+成员、列表元素或获得写权限的 handle 目标，成功返回 0；不能修改只读存储。
+<code class="docutils literal notranslate"><span class="pre">bool</span></code> 和 <code class="docutils literal notranslate"><span class="pre">float</span></code> 不会隐式匹配整数构造，但可以通过显式转换 <code class="docutils literal notranslate"><span class="pre">(str)value</span></code> 转成文本。</p>
+<p>无后缀、<code class="docutils literal notranslate"><span class="pre">s</span></code> 和 <code class="docutils literal notranslate"><span class="pre">S</span></code> 后缀字面量现在都产生 <code class="docutils literal notranslate"><span class="pre">str</span></code>。内插字符串也遵守同一规则。
+取消原来的 512 字节上限，文本可以动态增长；实际长度仍受可用内存、后端分配预算和
+目标接口约束。长度和下标按字节计算，允许内嵌 NUL，不保证一个下标对应一个 Unicode 字符。</p>
+<p>字符串采用值语义。<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">b:str=a;</span> <span class="pre">b.init(&quot;new&quot;);</span></code> 不会修改 a。
+<code class="docutils literal notranslate"><span class="pre">List&lt;str&gt;</span></code> 仍是共享的可变列表：修改列表元素会影响该列表的其他引用。</p>
 </section>
-<section id="id4">
-<h2>转换和输入输出<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
-<p>显式转换使用 <code class="docutils literal notranslate"><span class="pre">(string)42</span></code>、<code class="docutils literal notranslate"><span class="pre">(string)raw</span></code>、<code class="docutils literal notranslate"><span class="pre">(str)text</span></code> 或 <code class="docutils literal notranslate"><span class="pre">(int)text</span></code>。
-SDK 1.28.0 移除了 object 转换空间；数值解析失败或超出目标范围仍报告运行时错误。
-转换为 <code class="docutils literal notranslate"><span class="pre">str</span></code> 时还需满足内置字符串容量限制。</p>
-<p><code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)(text)</span></code> 与 <code class="docutils literal notranslate"><span class="pre">text.bytes()</span></code> 相同；
-<code class="docutils literal notranslate"><span class="pre">(string)data``（data</span> <span class="pre">为</span> <span class="pre">List&lt;byte&gt;）</span> <span class="pre">反向构造字符串。</span>
-<span class="pre">字节转换不添加终止零，保留内嵌零，不进行字符集转换或归一化。</span>
-<span class="pre">每次返回的字节列表独立，修改列表不会修改原字符串。列表最多</span> <span class="pre">65536</span> <span class="pre">个元素，</span>
-<span class="pre">超出容量会失败；空字符串转换为空列表。``byte</span></code> 才是类型名，<code class="docutils literal notranslate"><span class="pre">bte</span></code> 不是别名。</p>
-<p><code class="docutils literal notranslate"><span class="pre">oiput::printf(text:string)</span></code> 输出文本，
-<code class="docutils literal notranslate"><span class="pre">oiput::input(prompt:string):string</span></code> 显示提示并读取一行。
-<code class="docutils literal notranslate"><span class="pre">oiput</span></code> 是兼容别名。换行接口及其他类型转换参见 <a class="reference internal" href="standard-library.html"><span class="doc">标准库与 C++ 包装</span></a>。</p>
-<p>这些原生接口使用运行时资源，不能在要求编译期求值的 <code class="docutils literal notranslate"><span class="pre">const</span></code> 函数中调用。
-字符串对象使用共享引用，赋值不是自动深拷贝；需要独立文本时可通过
-<code class="docutils literal notranslate"><span class="pre">string::paste(text,</span> <span class="pre">&quot;&quot;S)</span></code> 创建新对象。</p>
+<section id="id2">
+<h2>成员和操作符<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">size():int</span></code>：字节数，空文本为 0。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">index(i:int):str</span></code> 或 <code class="docutils literal notranslate"><span class="pre">text[i]</span></code>：复制指定字节为长度 1 的字符串；负下标和越界报错。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">upper():str</span></code>、<code class="docutils literal notranslate"><span class="pre">lower():str</span></code>：返回 ASCII 大小写转换后的新值，不修改接收者，不做 Unicode 大小写折叠。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cut(separator:str):List&lt;str&gt;</span></code>：按一个完整 UTF-8 字符切分，保留首尾及连续分隔符产生的空项；空分隔符或多个字符报错。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bytes():List&lt;byte&gt;</span></code>：复制全部字节，不附加终止零，保留内嵌 NUL。列表容量仍为 65536。</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">+</span></code> 拼接；<code class="docutils literal notranslate"><span class="pre">==</span></code>、<code class="docutils literal notranslate"><span class="pre">!=</span></code> 按内容比较，不进行 Unicode 归一化。
+<code class="docutils literal notranslate"><span class="pre">str::paste(left,right)</span></code> 等价于拼接，<code class="docutils literal notranslate"><span class="pre">str::int_str(value)</span></code> 等价于整数构造；
+<code class="docutils literal notranslate"><span class="pre">string::paste</span></code>、<code class="docutils literal notranslate"><span class="pre">string::int_str</span></code> 是兼容写法。
+其他类型没有匹配重载时，相等比较返回 false，不等比较返回 true。</p>
+<p><code class="docutils literal notranslate"><span class="pre">(List&lt;byte&gt;)text</span></code> 与 <code class="docutils literal notranslate"><span class="pre">text.bytes()</span></code> 都得到独立字节列表；<code class="docutils literal notranslate"><span class="pre">(str)bytes</span></code> 反向复制文本。
+列表长度超过容量会失败，这不等于字符串本身恢复了 512 字节限制。
+按位移位保留旧短字符串的补零行为：宽度为 <code class="docutils literal notranslate"><span class="pre">max(512,</span> <span class="pre">text.size())</span></code> 字节，长字符串不会被截断到 512 字节。</p>
+</section>
+<section id="id3">
+<h2>迁移与部署<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>旧源码中的 <code class="docutils literal notranslate"><span class="pre">string</span></code>、<code class="docutils literal notranslate"><span class="pre">List&lt;string&gt;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">&quot;text&quot;S</span></code> 可以保留；新增代码建议使用 <code class="docutils literal notranslate"><span class="pre">str</span></code>。
+原来仅以 str/string 区分的两个重载现在是重复声明，必须合并。<code class="docutils literal notranslate"><span class="pre">string</span></code> 不再是可继承的类。
+旧的共享对象别名写入应改为显式共享容器或 handle；普通字符串赋值是值拷贝。</p>
+<p>公开 string 接口的旧库需要重新编译，并重新生成符号表、AXI 对应产物及 C/汇编头文件。
+新的原生 AOT 接口使用 <code class="docutils literal notranslate"><span class="pre">axiom_native_str</span></code> 和原有 <code class="docutils literal notranslate"><span class="pre">s</span></code> 编码；不再使用旧对象字符串包装。
+旧字节码的原生编号与运行时对象处理仍保留，但不能把旧对象 ABI 与新值 ABI 混合传参。</p>
+<p>VM、混合 JIT 和原生 AOT 支持本章接口。混合 JIT 对不支持的字符串区域继续回退 VM；
+本次不承诺强制 JIT 模式能编译所有字符串代码。原生 AOT 部署需要同版本 AxiomStd 动态库。</p>
 </section>
 </section>
 
@@ -184,11 +149,10 @@ SDK 1.28.0 移除了 object 转换空间；数值解析失败或超出目标范�
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1 current"><a class="current reference internal" href="#">虚拟标准库 string</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id1">创建与初始化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id2">成员接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">拼接、比较与静态方法</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id4">转换和输入输出</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">内置动态字符串 str</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">创建、长度与赋值</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">成员和操作符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">迁移与部署</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>

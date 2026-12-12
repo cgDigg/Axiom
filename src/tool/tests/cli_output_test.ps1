@@ -90,6 +90,25 @@ try {
         $native = Invoke-Tool $nativeOutput @()
         Require ($native.Code -eq 42) 'Silent changed real native AOT execution'
     }
+    # Exercise canonical text, stacked grants and writable text storage together.
+    foreach ($extra in @('', '--lto', '--nosymbol')) {
+        $unified = Join-Path $directory 'unified.axbin'
+        $options = @('--silent', (Join-Path $PSScriptRoot 'unified_text.ax'), '-o', $unified)
+        if ($extra) { $options += $extra }
+        Quiet $Compiler $options
+        foreach ($mode in @('--vm', '')) {
+            $options = @('--silent')
+            if ($mode) { $options += $mode }
+            $result = Invoke-Tool $Runtime ($options + @($unified))
+            Require ($result.Code -eq 0 -and $result.Out -eq '' -and $result.Err -eq '') 'Unified text/handle execution failed'
+        }
+        if ($SystemAssembler -and $SystemLinker) {
+            $nativeOutput = Join-Path $directory $(if ($IsWindows) { 'unified.exe' } else { 'unified' })
+            Quiet $Aot @('--silent', $unified, '--system-tools', '--assembler', $SystemAssembler, '--linker', $SystemLinker, '-o', $nativeOutput)
+            $result = Invoke-Tool $nativeOutput @()
+            Require ($result.Code -eq 0) 'Unified text/handle native execution failed'
+        }
+    }
     $commands = Invoke-Tool $Aot @('--silent','--cmd',$binary,'--placeholder-tools','--assembler',$NativeAssembler,'--linker',$Linker,'-o',$linked)
     Require ($commands.Code -eq 0 -and ([regex]::Matches($commands.Out,'AOT command:')).Count -eq 2 -and
              -not $commands.Out.Contains('placeholder assembled') -and -not $commands.Out.Contains('generated')) 'Silent did not preserve explicit --cmd output'

@@ -86,6 +86,7 @@ struct Token {
 struct Annotation {
     std::string name;
     std::uint32_t line{}, column{};
+    std::string argument{};
 };
 
 class Lexer {

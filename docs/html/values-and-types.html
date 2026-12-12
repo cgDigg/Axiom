@@ -47,6 +47,8 @@ value flag:byte = 255;
 </pre></div>
 </div>
 <p>内置基础类型包括 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code> 和 <code class="docutils literal notranslate"><span class="pre">byte</span></code>。
+从 1.29.2 起，<code class="docutils literal notranslate"><span class="pre">string</span></code> 是 <code class="docutils literal notranslate"><span class="pre">str</span></code> 的等价别名，两者为同一动态文本类型，
+不再有 512 字节上限；<code class="docutils literal notranslate"><span class="pre">str</span></code> 与 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code> 无需导入。详见 <a class="reference internal" href="string.html"><span class="doc">内置动态字符串 str</span></a>。
 <code class="docutils literal notranslate"><span class="pre">void</span></code> 只能作为函数返回类型。<code class="docutils literal notranslate"><span class="pre">byte</span></code> 的范围是 0 到 255。
 需要显式验证类型类别时，可以使用 <code class="docutils literal notranslate"><span class="pre">type$</span></code>、<code class="docutils literal notranslate"><span class="pre">class$</span></code> 和 <code class="docutils literal notranslate"><span class="pre">enum$</span></code>；完整规则参见
 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
@@ -284,7 +286,7 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

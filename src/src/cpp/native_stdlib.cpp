@@ -153,9 +153,9 @@ double number(const Argument &argument) {
     return static_cast<double>(integer(argument));
 }
 
-std::string raw_text(const axiom_native_str *value, bool bounded = true) {
+std::string raw_text(const axiom_native_str *value, bool = true) {
     require(value != nullptr, "native str is null");
-    require(value->size <= (bounded ? 512u : allocation_limit), "native string length is invalid");
+    require(value->size <= allocation_limit, "native string length is invalid");
     return {reinterpret_cast<const char *>(value + 1), static_cast<std::size_t>(value->size)};
 }
 
@@ -175,14 +175,15 @@ axiom_native_member *members(axiom_native_object *value) {
 }
 
 std::string text(const Argument &argument) {
+    if (argument.tag == AXIOM_NATIVE_STR)
+        return str(argument);
     auto *value = object(argument);
     require(value->member_count >= 1 && members(value)[0].tag == AXIOM_NATIVE_STR,
             "native string/file object is uninitialized");
     return raw_text(reinterpret_cast<const axiom_native_str *>(members(value)[0].value), false);
 }
 
-axiom_native_str *make_str(const std::string &value, bool bounded = true) {
-    require(!bounded || value.size() <= 512, "str value exceeds 512 bytes");
+axiom_native_str *make_str(const std::string &value, bool = true) {
     require(value.size() <= allocation_limit - sizeof(axiom_native_str),
             "native string is too large");
     auto *result =
@@ -480,9 +481,9 @@ std::uint64_t invoke_dynamic(void *function, const Argument *arguments,
         if constexpr (std::is_same_v<R, const char *>) {
             require(value != nullptr, "dynamic function returned a null str pointer");
             std::size_t size{};
-            while (size <= 512 && value[size] != '\0')
+            while (size <= allocation_limit && value[size] != '\0')
                 ++size;
-            require(size <= 512, "dynamic str result exceeds 512 bytes");
+            require(size <= allocation_limit, "dynamic str result exceeds allocation limit");
             return pointer(make_str(std::string(value, size)));
         } else if constexpr (std::is_same_v<R, double>)
             return std::bit_cast<std::uint64_t>(value);
@@ -1051,7 +1052,7 @@ template <unsigned Id> std::uint64_t binary_conversion(const Argument *args) noe
                 bytes = {static_cast<std::uint64_t>(value)};
             }
             if constexpr (Id == 73)
-                bytes = encode_text(str(args[0]), 512);
+                bytes = encode_text(str(args[0]));
             return pointer(make_list(bytes));
         } else {
             const auto *input = list(args[0]);
@@ -1068,7 +1069,7 @@ template <unsigned Id> std::uint64_t binary_conversion(const Argument *args) noe
             if constexpr (Id == 77)
                 return integer_result(static_cast<std::int64_t>(decode_single(bytes)));
             if constexpr (Id == 78)
-                return pointer(make_str(decode_text(bytes, 512)));
+                return pointer(make_str(decode_text(bytes)));
             if constexpr (Id == 79)
                 return make_string(decode_text(bytes));
         }
@@ -1339,5 +1340,125 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_shl(const Argument *args) noe
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_str_shr(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
         return pointer(make_str(axiom::detail::shifted_str(str(args[0]), integer(args[1]), false)));
+    });
+}
+
+// Canonical scalar text API. IDs are appended; legacy object-string IDs are unchanged.
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_103(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        auto value = str(args[0]);
+        for (auto &item : value)
+            item = static_cast<char>(std::toupper(static_cast<unsigned char>(item)));
+        return pointer(make_str(value));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_104(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        auto value = str(args[0]);
+        for (auto &item : value)
+            item = static_cast<char>(std::tolower(static_cast<unsigned char>(item)));
+        return pointer(make_str(value));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_105(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        const auto value = str(args[0]);
+        const auto separator = str(args[1]);
+        require(one_utf8_character(separator),
+                "str.cut separator must contain exactly one character");
+        std::vector<std::uint64_t> pieces;
+        std::size_t begin{};
+        for (;;) {
+            const auto end = value.find(separator, begin);
+            pieces.push_back(pointer(
+                make_str(value.substr(begin, end == std::string::npos ? end : end - begin))));
+            if (end == std::string::npos)
+                break;
+            begin = end + separator.size();
+        }
+        return pointer(make_list(pieces));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_106(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        const auto value = str(args[0]);
+        std::vector<std::uint64_t> bytes(value.begin(), value.end());
+        for (auto &item : bytes)
+            item &= 255;
+        return pointer(make_list(bytes));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_107(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return integer_result(static_cast<std::int64_t>(str(args[0]).size()));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_108(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        const auto value = str(args[0]);
+        const auto index = integer(args[1]);
+        require(index >= 0 && static_cast<std::size_t>(index) < value.size(),
+                "str index out of bounds");
+        return pointer(make_str(value.substr(static_cast<std::size_t>(index), 1)));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_109(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(std::to_string(integer(args[0]))));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_110(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(str(args[0]) + str(args[1])));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_111(const Argument *args) noexcept {
+    return axiom_native_builtin_16(args);
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_112(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        std::cout << str(args[0]) << std::flush;
+        std::string value;
+        std::getline(std::cin, value);
+        return pointer(make_str(value));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_113(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(read_file(args[0])));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_114(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return write_file(args, true, false);
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_115(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return write_file(args, false, false);
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_116(const Argument *args) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(str(args[0])));
+    });
+}
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_117(const Argument *) noexcept {
+    return guarded([&]() -> std::uint64_t {
+        return pointer(make_str(""));
     });
 }

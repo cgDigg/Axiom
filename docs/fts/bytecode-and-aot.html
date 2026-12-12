@@ -250,7 +250,7 @@ handle 等尚未支持操作的封装不会因此自动获得支持。</p>
 <code>AOT runtime error: ...</code>，随后以状态 1 终止，不让 C++ 异常穿过生成的汇编栈帧。<br>
 这不是 Axiom <code>catch</code> 异常处理；原生 <code>try/catch</code> 仍未实现。<br>
 实体库累计分配上限为 64 MiB，存储直到实体库卸载或进程退出，不单独回收。<br>
-<code>str</code> 保持 512 字节限制；<code>string</code> 不受该限制，仍受分配上限约束。<br>
+从 1.29.2 起，<code>str</code> 与 <code>string</code> 统一为动态值类型，仍受分配预算约束。<br>
 生成模块自身的对象/列表 arena 仍为 1 MiB。</p>
 <p>新编译器为 <code>make_array</code> 写入元素类型：<code>flags</code> 位 0 表示 <code>b</code> 是字符串表中<br>
 元素简记类型的索引，<code>a</code> 仍表示元素数量；VM 忽略这个类型提示。<br>
@@ -267,7 +267,7 @@ System V x86-64 调用约定。整数值使用 64 位寄存器，浮点值使用
 不需要 <code>dlvsym</code> 与版本脚本；Windows 仍用 <code>GetProcAddress</code> 查找完整简记符号。</p>
 <h4>对象与 str 的宿主 ABI</h4>
 <p>公开布局见 <code>include/axiom/native_abi.h</code>。<code>str</code> 是指向长度头的指针：头部为<br>
-<code>uint64_t size</code>，后面紧接 <code>size</code> 字节，最多 512 字节，不依赖 NUL 结束。<br>
+<code>uint64_t size</code>，后面紧接 <code>size</code> 字节，长度动态，不依赖 NUL 结束。<br>
 对象是指向 <code>uint64_t member_count</code> 头的指针，后面紧接对应数量的成员槽；每槽<br>
 包含 <code>uint64_t value</code> 和 <code>uint64_t tag</code>。标签 0 表示未初始化，1<em>2</em>3 表示<br>
 int<em>float</em>bool，5 表示 str 指针，6 表示对象指针。浮点槽保存 double 的原始位。</p>

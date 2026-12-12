@@ -396,34 +396,20 @@ func next:int(value:int) {
 func main:int() {
     return next(41);
 }</code></pre>
-<h3>R05：运行时文本超过容量</h3>
-<p>两个合法的 300 字节片段拼接成了超长 str。</p>
-<p>处理：分块处理文本，检查拼接后的总字节数。</p>
-<p>错误版：<code>docs/labs/R05_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>str value exceeds 512</code>。</p>
-<pre><code>// R05 运行时文本超过容量 — 错误版：预期失败。
-func repeat:str(count:int) {
-    value result:str = "";
-    while count &gt; 0; {
-        result = result + "x";
-        count--;
-    }
-    return result;
-}
-func join:str(a:str, b:str) {
-    return a + b;
-}
+<h3>R05：非法字符串分隔符</h3>
+<p>cut 的分隔符必须是一个完整 UTF-8 字符，空文本不是有效分隔符。</p>
+<p>处理：传入一个字符，并检查首尾或连续分隔符产生的空项。</p>
+<p>错误版：<code>docs/labs/R05_bad.ax</code>。预期运行失败，退出码 1；诊断片段：<code>separator must contain exactly one character</code>。</p>
+<pre><code>// R05 非法字符串分隔符 — 错误版：预期失败。
 func main:int() {
-    value part:str = repeat(300);
-    value result:str = join(part, part);
+    value parts:List&lt;str&gt; = "a,b".cut("");
     return 0;
 }</code></pre>
 <p>修复版：<code>docs/labs/R05_fixed.ax</code>。预期正常运行，退出码 42。</p>
-<pre><code>// R05 运行时文本超过容量 — 修复版：按 manifest.json 核对退出码。
-func join:str(a:str,b:str) {
-    return a+b;
-}
+<pre><code>// R05 非法字符串分隔符 — 修复版：保留末尾空项。
 func main:int() {
-    if join("Ax","iom")=="Axiom"; {
+    value parts:List&lt;str&gt; = "a,b,".cut(",");
+    if parts.size()==3 and parts[1]=="b" and parts[2]==""; {
         return 42;
     }
     return 0;

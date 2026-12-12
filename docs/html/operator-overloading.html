@@ -380,12 +380,12 @@ AOT 的 int 版本使用真实 <code class="docutils literal notranslate"><span 
 <td><p>结果保留 8 位，范围 0～255</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">str</span></code></p></td>
-<td><p>4096 位（512 字节）</p></td>
-<td><p>固定 512 字节，尾部补零；首字节是高位</p></td>
+<td><p>max(512, 文本字节数) × 8 位</p></td>
+<td><p>宽度为 max(512, 文本字节数)，尾部补零；首字节是高位</p></td>
 </tr>
 </tbody>
 </table>
-<p>计数大于等于位宽时，结果全部为零；<code class="docutils literal notranslate"><span class="pre">str</span></code> 仍保留 512 个零字节。
+<p>计数大于等于位宽时，结果全部为零；<code class="docutils literal notranslate"><span class="pre">str</span></code> 保留当前移位宽度的零字节。
 例如 <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;&lt;</span> <span class="pre">64</span></code> 为 0，<code class="docutils literal notranslate"><span class="pre">true</span> <span class="pre">&lt;&lt;</span> <span class="pre">1</span></code> 为 true，<code class="docutils literal notranslate"><span class="pre">true</span> <span class="pre">&gt;&gt;</span> <span class="pre">1</span></code> 为 false。
 布尔结果每次都会归一化，连续移位不是保留一个隐藏的原始字节。
 整数采用无符号位模式移动后解释回有符号整数，<code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">&gt;&gt;</span> <span class="pre">1</span></code> 会超出当前 int 范围并报错；
@@ -513,7 +513,7 @@ str 使用实体标准库 <code class="docutils literal notranslate"><span class
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

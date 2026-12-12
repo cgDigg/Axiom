@@ -15,7 +15,7 @@ backcolor: 248,250,252
 ` int `、` byte ` 为 ` 0 `；
 ` float ` 为 ` 0.0 `；
 ` bool ` 为 ` false `；
-` str ` 和标准库 ` string ` 为空字符串；
+` str `（别名 ` string `）为空字符串；
 ` List<T> ` 为空列表；
 标准库 ` file ` 为空文件对象，必须重新赋予有效对象后才能进行文件操作。
 }

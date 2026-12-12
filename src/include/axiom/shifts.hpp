@@ -1,5 +1,6 @@
 #pragma once
 #include <bit>
+#include <algorithm>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
@@ -19,23 +20,22 @@ constexpr std::uint64_t shifted_bits(std::uint64_t value, std::int64_t count, bo
 inline std::string shifted_str(const std::string &value, std::int64_t count, bool left) {
     if (count < 0)
         throw std::invalid_argument("shift count cannot be negative");
-    if (value.size() > 512)
-        throw std::out_of_range("str exceeds 512 bytes");
-    std::string result(512, '\0');
-    if (count >= 4096)
+    const auto width = std::max<std::size_t>(512, value.size());
+    std::string result(width, '\0');
+    if (static_cast<std::uint64_t>(count) >= width * 8)
         return result;
     const auto bytes = static_cast<std::size_t>(count / 8);
     const auto bits = static_cast<unsigned>(count % 8);
     const auto get = [&](std::size_t index) -> unsigned {
         return index < value.size() ? static_cast<unsigned char>(value[index]) : 0;
     };
-    for (std::size_t index = 0; index < 512; ++index) {
+    for (std::size_t index = 0; index < width; ++index) {
         unsigned byte{};
         if (left) {
             const auto source = index + bytes;
-            if (source < 512)
+            if (source < width)
                 byte = get(source) << bits;
-            if (bits && source + 1 < 512)
+            if (bits && source + 1 < width)
                 byte |= get(source + 1) >> (8 - bits);
         } else if (index >= bytes) {
             const auto source = index - bytes;

@@ -20,10 +20,8 @@ func main:int() {
     oiput::printf($"{text}\n"S);
     return 0;
 }</code></pre>
-<p><code>$"..."</code> 和 <code>$"..."s</code> 返回内置 <code>str</code>，不需要导入标准库。<br>
-<code>$"..."S</code> 将构建好的文本转换为 <code>string</code>，与普通 <code>string</code> 用法一样需要 <code>import std</code>。<br>
-内插文本先按 <code>str</code> 规则构建，因此即使用 <code>S</code> 后缀，构建结果也最多为 512 字节。<br>
-文字片段超过限制在编译期报错，运行时构建超长文本会报错。</p>
+<p><code>$"..."</code>、<code>$"..."s</code> 和 <code>$"..."S</code> 都返回内置动态 <code>str</code>，不需要导入标准库。<br>
+<code>string</code> 是同一类型的别名。取消 512 字节上限，构建结果仍受可用内存和后端预算约束。</p>
 <h3>支持的值与顺序</h3>
 <p>插入值支持 <code>int</code>、<code>float</code>、<code>bool</code>、<code>byte</code>、<code>str</code> 和虚拟标准库的 <code>string</code>：</p>
 <ul>

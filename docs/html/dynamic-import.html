@@ -92,7 +92,7 @@ dimport native = "math.dll" {
 </pre></div>
 </div>
 <p>别名必须是标识符。等号后的路径必须是编译期字符串字面量，不能为空或包含 NUL、竖线。
-路径最多 512 字节，随字节码保存；相对路径在运行时解析，不是相对于编译器工作目录固定下来。
+路径随字节码保存，不再有旧的 512 字节上限；相对路径在运行时解析，不是相对于编译器工作目录固定下来。
 无接口成员的 <code class="docutils literal notranslate"><span class="pre">dimport</span> <span class="pre">plugin;</span></code> 也合法，但不会自动得知任何函数签名。</p>
 <p>接口只允许以分号结束的函数声明，不能写函数体、泛型、inline、const、self、init 或操作符。
 参数支持 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>，最多四个；返回值还允许 <code class="docutils literal notranslate"><span class="pre">void</span></code>。
@@ -150,7 +150,7 @@ AXBIN 库内部的普通依赖在加载时解析；动态依赖仍保持延迟�
 <p>原生动态库必须导出 Axiom 简记符号，例如 <code class="docutils literal notranslate"><span class="pre">add(int,int):int</span></code> 对应 <code class="docutils literal notranslate"><span class="pre">_Faddiii</span></code>。
 <code class="docutils literal notranslate"><span class="pre">int</span></code> 对应有符号 64 位整数，float 对应 double，byte 对应 8 位无符号整数，
 bool 对应 C++ bool，str 对应以 NUL 结束的 const char*，void 无返回值。
-str 返回值会复制到 Axiom 值中，最多 512 字节；原生库需保证该指针在返回时有效。
+str 返回值会复制到 Axiom 值中，长度受内存预算约束；原生库需保证该指针在返回时有效。
 原生导出符号必须与真实 C ABI 一致；动态加载器无法从机器码证明 C 函数签名正确。
 原生扩展是受信任的宿主代码，不能当作字节码沙盒使用。</p>
 </section>
@@ -235,7 +235,7 @@ import() 是运行时外部操作，不能出现在必须编译期求值的 cons
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

@@ -17,6 +17,8 @@ value message:str = "hello";
 value ready:bool = true;
 value flag:byte = 255;</code></pre>
 <p>内置基础类型包括 <code>int</code>、<code>float</code>、<code>str</code>、<code>bool</code> 和 <code>byte</code>。<br>
+从 1.29.2 起，<code>string</code> 是 <code>str</code> 的等价别名，两者为同一动态文本类型，<br>
+不再有 512 字节上限；<code>str</code> 与 <code>List&lt;T&gt;</code> 无需导入。详见 <a href="string.html">string</a>。<br>
 <code>void</code> 只能作为函数返回类型。<code>byte</code> 的范围是 0 到 255。<br>
 需要显式验证类型类别时，可以使用 <code>type$</code>、<code>class$</code> 和 <code>enum$</code>；完整规则参见<br>
 <a href="type-qualifiers.html">type-qualifiers</a>。</p>

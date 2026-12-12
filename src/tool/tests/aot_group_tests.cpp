@@ -2,6 +2,8 @@
 #include "axiom/language.hpp"
 #include "axiom/native_abi.h"
 
+static_assert(sizeof(axiom_native_str_list) == sizeof(axiom_native_list));
+
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -191,8 +193,8 @@ struct GroupObject {
     axiom_native_member members[2]{};
 };
 
-const char *init_symbol = "_Cnsp_std_Group_____Finitstringlstringlv";
-const char *find_symbol = "_Cnsp_std_Group_____Ffindstringstring";
+const char *init_symbol = "_Cnsp_std_Group_____Finitslslv";
+const char *find_symbol = "_Cnsp_std_Group_____Ffindss";
 
 void verify_host_abi(Library &library, const std::string &fault = {}) {
     StringBuffer key_text;
@@ -203,38 +205,34 @@ void verify_host_abi(Library &library, const std::string &fault = {}) {
     StringBuffer value_text;
     value_text.header.size = 6;
     std::memcpy(value_text.bytes, "answer", 6);
-    axiom_native_string key{{1}, {reinterpret_cast<std::uint64_t>(&key_text), AXIOM_NATIVE_STR}};
-    axiom_native_string value{{1},
-                              {reinterpret_cast<std::uint64_t>(&value_text), AXIOM_NATIVE_STR}};
-    axiom_native_string *key_data[]{&key};
-    axiom_native_string *value_data[]{&value};
-    axiom_native_string_list keys{1, 1, key_data};
-    axiom_native_string_list values{fault == "mismatch" ? 0u : 1u, 1, value_data};
+    std::uint64_t key_data[]{reinterpret_cast<std::uint64_t>(&key_text.header)};
+    std::uint64_t value_data[]{reinterpret_cast<std::uint64_t>(&value_text.header)};
+    axiom_native_list keys{1, 1, key_data};
+    axiom_native_list values{fault == "mismatch" ? 0u : 1u, 1, value_data};
     if (fault == "capacity") {
         keys.capacity = 0;
     }
     GroupObject group;
     library.call<void>(init_symbol, &group.header, &keys, &values);
-    auto *copied = library.call<axiom_native_string_list *>("_Cnsp_std_Group_____Fgetkeystringl",
-                                                            &group.header);
-    require(copied != &keys && copied->size == 1 && copied->data[0] == &key,
+    auto *copied =
+        library.call<axiom_native_list *>("_Cnsp_std_Group_____Fgetkeysl", &group.header);
+    require(copied != &keys && copied->size == 1 &&
+                text(reinterpret_cast<const axiom_native_str *>(copied->data[0])) ==
+                    std::string("a\0b", 3),
             "Group must copy the list while sharing string elements");
     keys.size = 0;
     require(copied->size == 1, "Group list must be independent of input list mutations");
     StringBuffer query_text = key_text;
-    axiom_native_string query{{1},
-                              {reinterpret_cast<std::uint64_t>(&query_text), AXIOM_NATIVE_STR}};
     if (fault == "empty") {
         query_text.header.size = 0;
     } else if (fault == "missing") {
         query_text.bytes[2] = 'c';
     } else if (fault == "uninitialized") {
-        query.text.tag = AXIOM_NATIVE_UNINITIALIZED;
+        query_text.header.size = UINT64_C(1073741825);
     }
-    auto *result = library.call<axiom_native_string *>(find_symbol, &group.header, &query);
-    require(result == &value, "Group.find must compare contents, including embedded NUL");
-    require(text(reinterpret_cast<const axiom_native_str *>(result->text.value)) == "answer",
-            "unexpected Group.find result");
+    auto *result =
+        library.call<const axiom_native_str *>(find_symbol, &group.header, &query_text.header);
+    require(text(result) == "answer", "Group.find must compare contents, including embedded NUL");
 }
 
 } // namespace
@@ -285,7 +283,7 @@ int main(int argc, char **argv) {
         // A DLL function with a builtin-looking signature must still be rejected.
         auto external = compiled.program;
         for (auto &function : external.functions) {
-            if (function.symbol == "_Cstring_____Fsizei") {
+            if (function.symbol == "_F$str_sizesi") {
                 function.flags = 0x20000000u;
             }
         }

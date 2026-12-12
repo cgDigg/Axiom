@@ -86,7 +86,7 @@
 <li class="toctree-l2"><a class="reference internal" href="source-labs.html#r02">R02：数组越界</a></li>
 <li class="toctree-l2"><a class="reference internal" href="source-labs.html#r03-none">R03：读取 None</a></li>
 <li class="toctree-l2"><a class="reference internal" href="source-labs.html#r04">R04：整数结果越界</a></li>
-<li class="toctree-l2"><a class="reference internal" href="source-labs.html#r05">R05：运行时文本超过容量</a></li>
+<li class="toctree-l2"><a class="reference internal" href="source-labs.html#r05">R05：非法字符串分隔符</a></li>
 <li class="toctree-l2"><a class="reference internal" href="source-labs.html#r06">R06：错误沿调用链传播</a></li>
 </ul>
 </li>
@@ -233,7 +233,7 @@
 </li>
 <li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a><ul>
 <li class="toctree-l2"><a class="reference internal" href="handles.html#id1">创建与读取</a></li>
-<li class="toctree-l2"><a class="reference internal" href="handles.html#agree">写权限与 <code class="docutils literal notranslate"><span class="pre">agree</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="handles.html#agree">写权限与 <code class="docutils literal notranslate"><span class="pre">&#64;agree</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="handles.html#free-point"><code class="docutils literal notranslate"><span class="pre">free</span></code> 与 <code class="docutils literal notranslate"><span class="pre">point</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="handles.html#id2">实现说明</a></li>
 </ul>
@@ -279,38 +279,38 @@
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id10">数值范围</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id11">二进制与布尔转换</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id12">位运算</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id13">文本容量</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id14">工具链路径</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id15">工具链</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id16">资源与预算</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id17">下标与边界</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id18">重载与泛型</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id19">指令与代码块</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id20">操作符</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id21">栈与控制流</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id22">变量与生命周期</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id23">函数句柄</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id24">语法与约定</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id25">集合与存储</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id26">异常处理</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id27">调用签名</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id28">校验与状态</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id29">传播与动态消息</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id30">字节码汇编</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id31">重复声明</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id32">访问范围</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id33">类型检查</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id34">文本与编码</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id35">可空值</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id36">编译期计算</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id37">数值运算</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id38">递归</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id39">全局常量</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id13">工具链路径</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id14">工具链</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id15">资源与预算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id16">下标与边界</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id17">重载与泛型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id18">指令与代码块</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id19">操作符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id20">栈与控制流</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id21">变量与生命周期</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id22">函数句柄</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id23">语法与约定</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id24">集合与存储</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id25">异常处理</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id26">调用签名</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id27">校验与状态</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id28">传播与动态消息</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id29">字节码汇编</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id30">重复声明</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id31">访问范围</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id32">类型检查</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id33">文本与编码</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id34">可空值</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id35">编译期计算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id36">数值运算</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id37">递归</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id38">全局常量</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#jit">JIT 后端</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id40">类型类别</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id41">受控引用</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id42">运算类型</a></li>
-<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id43">字符串内插</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id39">类型类别</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id40">受控引用</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id41">运算类型</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id42">字符串内插</a></li>
+<li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id43">文本容量</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id44">类与继承</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id45">枚举</a></li>
 <li class="toctree-l2"><a class="reference internal" href="diagnostic-reference.html#id46">注解</a></li>
@@ -352,22 +352,19 @@
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id1">独立实体库</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id1">原生运行库</a></li>
 <li class="toctree-l2"><a class="reference internal" href="standard-library.html#id2">字符串对象</a></li>
-<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id3">字符串字面量后缀</a></li>
-<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id4">输入输出</a></li>
-<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id5">文件</a></li>
-<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id6">C++ 数学包装</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id3">文件</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id4">C++ 数学包装</a></li>
 <li class="toctree-l2"><a class="reference internal" href="standard-library.html#object">object 与字节列表的双向转换</a></li>
 <li class="toctree-l2"><a class="reference internal" href="standard-library.html#crc32">CRC32 与字符串字节转换</a></li>
-<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id7">动态列表</a></li>
+<li class="toctree-l2"><a class="reference internal" href="standard-library.html#id5">动态列表</a></li>
 </ul>
 </li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="string.html#id1">创建与初始化</a></li>
-<li class="toctree-l2"><a class="reference internal" href="string.html#id2">成员接口</a></li>
-<li class="toctree-l2"><a class="reference internal" href="string.html#id3">拼接、比较与静态方法</a></li>
-<li class="toctree-l2"><a class="reference internal" href="string.html#id4">转换和输入输出</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="string.html#id1">创建、长度与赋值</a></li>
+<li class="toctree-l2"><a class="reference internal" href="string.html#id2">成员和操作符</a></li>
+<li class="toctree-l2"><a class="reference internal" href="string.html#id3">迁移与部署</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a><ul>
@@ -692,7 +689,7 @@
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

@@ -50,10 +50,8 @@ func main:int() {
 }
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;</span></code> 和 <code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;s</span></code> 返回内置 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不需要导入标准库。
-<code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;S</span></code> 将构建好的文本转换为 <code class="docutils literal notranslate"><span class="pre">string</span></code>，与普通 <code class="docutils literal notranslate"><span class="pre">string</span></code> 用法一样需要 <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">std</span></code>。
-内插文本先按 <code class="docutils literal notranslate"><span class="pre">str</span></code> 规则构建，因此即使用 <code class="docutils literal notranslate"><span class="pre">S</span></code> 后缀，构建结果也最多为 512 字节。
-文字片段超过限制在编译期报错，运行时构建超长文本会报错。</p>
+<p><code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;</span></code>、<code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;s</span></code> 和 <code class="docutils literal notranslate"><span class="pre">$&quot;...&quot;S</span></code> 都返回内置动态 <code class="docutils literal notranslate"><span class="pre">str</span></code>，不需要导入标准库。
+<code class="docutils literal notranslate"><span class="pre">string</span></code> 是同一类型的别名。取消 512 字节上限，构建结果仍受可用内存和后端预算约束。</p>
 </section>
 <section id="id3">
 <h2>支持的值与顺序<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
@@ -164,7 +162,7 @@ value text:str = $"{{{number}}}"; // 结果为 {42}
 <li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
-<li class="toctree-l1"><a class="reference internal" href="string.html">虚拟标准库 string</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>

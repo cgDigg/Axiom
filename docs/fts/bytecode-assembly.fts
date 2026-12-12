@@ -277,13 +277,13 @@ AXBIN 1.11 的 ` unsigned int ` 和 ` unsigned float ` 分别使用编号 0 和 
 无符号运算使用 ` checked_unsigned `。它的 ` operation ` 操作数指定基本运算的
 操作码，0 表示转换并检查栈顶；其他操作码从栈取两个数。` floating=1 `
 表示浮点结果，省略则表示整数结果。通过检查后，结果压回求值栈。
-例如 string、Box 和枚举都属于自定义类型，return_type 都可能是 5，
+例如 Box 和枚举都属于自定义类型，return_type 都可能是 5，
 不能只凭这个数字恢复完整签名；还要结合函数符号、类型名称和其他元数据。
 编号 9 是编译器的泛型类型类别，不意味着未实例化的 auto 可以直接作为运行时类型使用。
 null 是操作符，不是类型，因此没有单独的类型编号或类型编码。
 
-尤其要区别 str 与 string：前者是内置 str，编号为 3、编码为 s；
-后者是虚拟标准库的类，编号为 5、编码为 string。
+从 1.29.2 起，源码中的 str 与 string 均为类型编号 3、编码 s。
+旧字节码中的对象字符串仍可能为编号 5、编码 string，不能当作新值 ABI 使用。
 std::String 等用户封装类还会带命名空间的内部名称，不自动变成编码 s。
 
 自由函数符号按这个顺序拼接：
@@ -302,7 +302,7 @@ add 后面的前两个 i 是两个参数，最后一个 i 是返回类型。
 复合类型编码的例子：
 
 :: list{
-List<int> 为 il；List<str> 为 sl；List<string> 为 stringl。
+List<int> 为 il；List<str> 与 List<string> 均为 sl。旧对象字符串列表的编码 stringl 仅用于旧字节码兼容。
 int[4] 为 ia，int[] 也为 ia；数组符号编码本身不保存固定长度，不能从 ia 还原 4。
 handle<int> 为 ih。
 无限制 container 为 cz；container<int,bool> 为 c3_int4_boolz。

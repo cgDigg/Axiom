@@ -124,6 +124,8 @@ std::optional<unsigned> system_builtin(const bytecode::Function &function) {
 unsigned runtime_builtin_id(const bytecode::Function &function) {
     if (function.flags == (0x80000000u | 81u) && function.name == "import")
         return function.parameter_count == 1 ? 101u : 102u;
+    if ((function.flags & 0xe0000000u) == 0x80000000u && (function.flags & 0x7fffffffu) >= 82u)
+        return (function.flags & 0x7fffffffu) + 21u;
     return system_builtin(function).value_or(function.flags & 0x7fffffffu);
 }
 
@@ -185,7 +187,8 @@ bool supported_builtin(const bytecode::Function &function) {
                 const auto source = types[source_index];
                 const auto target = types[target_index];
                 if (source != target && code++ == id) {
-                    if (function.symbol == "_F()" + std::string(codes[source_index]) + std::string(codes[target_index]))
+                    if (function.symbol == "_F()" + std::string(codes[source_index]) +
+                                               std::string(codes[target_index]))
                         return true;
                     if (target == "str" && function.parameter_count == 1 &&
                         function.return_type == static_cast<unsigned>(TypeKind::string) &&
@@ -231,6 +234,25 @@ bool supported_builtin(const bytecode::Function &function) {
         {"_NI_Cobject_____Fbytes_stryls", "_F()yls"},
         {"_NI_Cobject_____Fbytes_stringylstring", "_F()ylstring"},
         {"_Cstring_____Finitii"}};
+    static const std::vector<std::vector<std::string>> scalar{
+        {"_F$str_upperss"},
+        {"_F$str_lowerss"},
+        {"_F$str_cutsssl"},
+        {"_F$str_bytessyl"},
+        {"_F$str_sizesi"},
+        {"_F$str_indexsis", "_F[]sis"},
+        {"_Fstris", "_F$str_int_stris"},
+        {"_F$str_pastesss"},
+        {"_NI_Cioput_____Fprintfsi", "_NI_Coiput_____Fprintfsi"},
+        {"_NI_Cioput_____Finputss", "_NI_Coiput_____Finputss"},
+        {"_Cfile_____Freads"},
+        {"_Cfile_____Fwritesi"},
+        {"_Cfile_____Foverwritesi"},
+        {"_Fstrss"},
+        {"_Fstrs"}};
+    if (id >= 82 && id - 82 < scalar.size())
+        return std::find(scalar[id - 82].begin(), scalar[id - 82].end(), function.symbol) !=
+               scalar[id - 82].end();
     return id >= 56 && id - 56 < last.size() &&
            std::find(last[id - 56].begin(), last[id - 56].end(), function.symbol) !=
                last[id - 56].end();
@@ -281,7 +303,8 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
           ((function.flags & 0x7fffffffu) >= 7 && (function.flags & 0x7fffffffu) <= 15) ||
           ((function.flags & 0x7fffffffu) >= 58 && (function.flags & 0x7fffffffu) <= 61) ||
           ((function.flags & 0x7fffffffu) == 68 && function.symbol == "_Cstring_____Fbytesyl") ||
-          (function.flags & 0x7fffffffu) == 80));
+          (function.flags & 0x7fffffffu) == 80 ||
+          ((function.flags & 0x7fffffffu) >= 92 && (function.flags & 0x7fffffffu) <= 94)));
     if (receives_self) {
         const auto owner_begin = function.symbol.find("_C");
         const auto owner_end = function.symbol.find(symbol_separator, owner_begin);
@@ -295,11 +318,13 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
         result.unsigned_scalars.push_back(false);
     }
     const auto count = function.parameter_count - (receives_self ? 1u : 0u) + 1u;
+
     struct Code {
         Kind kind;
         bool byte;
         bool unsigned_scalar{};
     };
+
     std::vector<std::vector<Code>> matches;
     std::vector<Code> current;
     auto parse = [&](auto &&recurse, std::size_t position) -> void {
@@ -336,7 +361,8 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
                 valid = true;
             }
             if (valid && end < codes.size() && codes[end] == 'z') {
-                if (end + 1 < codes.size() && (codes[end + 1] == 'l' || codes[end + 1] == 'a')) {
+                if (end + 1 < codes.size() &&
+                    (codes[end + 1] == 'l' || codes[end + 1] == 'a' || codes[end + 1] == 'h')) {
                     current.push_back({typed_list(Kind::function_pointer), false});
                     recurse(recurse, end + 2);
                     current.pop_back();
@@ -346,12 +372,14 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
                 current.pop_back();
             }
         }
-        for (const auto &[code, scalar] : {std::pair{std::string_view{"__axiom_unsigned_i"}, Kind::integer},
-                                          std::pair{std::string_view{"__axiom_unsigned_f"}, Kind::floating}}) {
+        for (const auto &[code, scalar] :
+             {std::pair{std::string_view{"__axiom_unsigned_i"}, Kind::integer},
+              std::pair{std::string_view{"__axiom_unsigned_f"}, Kind::floating}}) {
             if (codes.compare(position, code.size(), code) != 0)
                 continue;
             const auto end = position + code.size();
-            if (end < codes.size() && (codes[end] == 'l' || codes[end] == 'a')) {
+            if (end < codes.size() &&
+                (codes[end] == 'l' || codes[end] == 'a' || codes[end] == 'h')) {
                 current.push_back({typed_list(scalar), false});
                 recurse(recurse, end + 1);
                 current.pop_back();
@@ -363,7 +391,8 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
         const auto kind = code_kind(codes[position]);
         if (kind != Kind::unset && (kind != Kind::empty || current.size() + 1 == count)) {
             if (kind != Kind::empty && position + 1 < codes.size() &&
-                (codes[position + 1] == 'l' || codes[position + 1] == 'a')) {
+                (codes[position + 1] == 'l' || codes[position + 1] == 'a' ||
+                 codes[position + 1] == 'h')) {
                 current.push_back({typed_list(kind, codes[position] == 'y'), false});
                 recurse(recurse, position + 2);
                 current.pop_back();
@@ -375,7 +404,8 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
         for (const auto &[name, object] : objects) {
             if (codes.compare(position, name.size(), name) == 0) {
                 if (codes.compare(position + name.size(), 1, "l") == 0 ||
-                    codes.compare(position + name.size(), 1, "a") == 0) {
+                    codes.compare(position + name.size(), 1, "a") == 0 ||
+                    codes.compare(position + name.size(), 1, "h") == 0) {
                     current.push_back({typed_list(object), false});
                     recurse(recurse, position + name.size() + 1);
                     current.pop_back();
@@ -589,8 +619,7 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
                 continue;
             // During member inference, unset is unresolved type information.
             // Keep it conservative until member types converge, then require an exact match.
-            if (!inferred ||
-                (combined.stack[index] != Kind::unset && incoming != Kind::unset))
+            if (!inferred || (combined.stack[index] != Kind::unset && incoming != Kind::unset))
                 fail(function, target, "incompatible operand slots at control-flow merge");
             combined.stack[index] = Kind::unset;
         }
@@ -664,10 +693,7 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
                 state.stack.push_back(Kind::floating);
             } else if (std::holds_alternative<bool>(constant)) {
                 state.stack.push_back(Kind::boolean);
-            } else if (const auto *string = std::get_if<std::string>(&constant)) {
-                if (string->size() > 512) {
-                    fail(function, pc, "str constant exceeds 512 bytes");
-                }
+            } else if (std::holds_alternative<std::string>(constant)) {
                 state.stack.push_back(Kind::string);
             } else {
                 fail(function, pc,
@@ -700,7 +726,7 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
             bool byte = false;
             if ((instruction.flags & bytecode::array_element_type_flag) != 0) {
                 const auto &code = program.strings.at(instruction.b);
-                element = code.size() == 1          ? code_kind(code[0])
+                element = code.size() == 1               ? code_kind(code[0])
                           : code == "__axiom_unsigned_i" ? Kind::integer
                           : code == "__axiom_unsigned_f" ? Kind::floating
                                                          : Kind::unset;
@@ -990,7 +1016,14 @@ class Emitter {
     void comment(const std::string &value) {
         text << (masm ? "; " : "# ");
         constexpr char digits[] = "0123456789abcdef";
+        std::size_t column{};
         for (const unsigned char byte : value) {
+            const auto width = byte >= 32 && byte < 127 ? 1u : 4u;
+            if (column + width > 160) {
+                text << '\n' << (masm ? "; " : "# ");
+                column = 0;
+            }
+            column += width;
             if (byte >= 32 && byte < 127) {
                 text << static_cast<char>(byte);
             } else {
@@ -1363,7 +1396,7 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             output.line("mov rax, " + output.memory(argument));
             output.line("test rax, rax");
             output.line("jz axiom_native_trap");
-            output.line("cmp " + output.pointer("[rax]") + ", 512");
+            output.line("cmp " + output.pointer("[rax]") + ", 1073741824");
             output.line("ja axiom_native_trap");
         } else if (object_kind(type.arguments[argument])) {
             output.line("cmp " + output.memory(argument) + ", 0");
@@ -1437,9 +1470,8 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             op == OpCode::constant &&
             (std::holds_alternative<std::int64_t>(program.constants[instruction.a]) ||
              std::holds_alternative<bool>(program.constants[instruction.a]));
-        const bool scalar_load = op == OpCode::LLCL &&
-                                 (known_locals[instruction.a] ||
-                                  output.local_registers[instruction.a] >= 0);
+        const bool scalar_load = op == OpCode::LLCL && (known_locals[instruction.a] ||
+                                                        output.local_registers[instruction.a] >= 0);
         const bool scalar_store = op == OpCode::SLCL && (state.stack.back() == Kind::integer ||
                                                          state.stack.back() == Kind::boolean);
         const bool register_arithmetic =
@@ -1454,19 +1486,20 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
              (state.stack.back() == Kind::boolean &&
               (op == OpCode::equal || op == OpCode::not_equal)));
         const bool local_pair = local_binary(op);
-        const bool stack_pair = scalar_comparison || op == OpCode::ADD ||
-                                op == OpCode::multiply || op == OpCode::modulo ||
-                                op == OpCode::floor_divide;
+        const bool stack_pair = scalar_comparison || op == OpCode::ADD || op == OpCode::multiply ||
+                                op == OpCode::modulo || op == OpCode::floor_divide;
         std::optional<std::int64_t> folded;
         if (local_pair || (stack_pair && size >= 2)) {
             const auto left_kind = local_pair ? state.locals[instruction.a] : state.stack[size - 2];
             const auto right_kind = local_pair ? state.locals[instruction.b] : state.stack.back();
             const auto base = base_operation(op);
-            const bool bool_equality = left_kind == Kind::boolean &&
-                                       (base == OpCode::equal || base == OpCode::not_equal);
+            const bool bool_equality =
+                left_kind == Kind::boolean && (base == OpCode::equal || base == OpCode::not_equal);
             if (left_kind == right_kind && (left_kind == Kind::integer || bool_equality)) {
-                const auto left = local_pair ? known_locals[instruction.a] : known_operand(size - 2);
-                const auto right = local_pair ? known_locals[instruction.b] : known_operand(size - 1);
+                const auto left =
+                    local_pair ? known_locals[instruction.a] : known_operand(size - 2);
+                const auto right =
+                    local_pair ? known_locals[instruction.b] : known_operand(size - 1);
                 if (left && right)
                     folded = fold_scalar(op, *left, *right);
             }
@@ -1534,8 +1567,8 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 const auto &constant = program.constants[instruction.a];
                 if (auto integer = std::get_if<std::int64_t>(&constant)) {
                     if (*integer < -4294967296ll ||
-                        *integer > (program.minor >= 11 ? bytecode::unsigned_integer_max
-                                                       : 4294967296ll)) {
+                        *integer >
+                            (program.minor >= 11 ? bytecode::unsigned_integer_max : 4294967296ll)) {
                         throw SourceError("int constant is outside Axiom range");
                     }
                     forwarded[size] = std::to_string(*integer);
@@ -1790,8 +1823,8 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     fused_condition.reset();
                     break;
                 }
-                if (const auto condition = op == OpCode::BR ? known_operand(size - 1)
-                                                              : known_locals[instruction.a]) {
+                if (const auto condition =
+                        op == OpCode::BR ? known_operand(size - 1) : known_locals[instruction.a]) {
                     if (op == OpCode::BR)
                         forwarded.erase(size - 1);
                     materialize();
@@ -2062,8 +2095,8 @@ void emit_object_helpers(Emitter &output) {
     if (output.managed_heap) {
         output.line("mov r11, rsp");
         output.line("sub rsp, " + std::to_string(shadow_space() + 40));
-        native_call(output, "axiom_native_gc_allocate", {{"rax", Kind::integer},
-                                                        {"r11", Kind::integer}});
+        native_call(output, "axiom_native_gc_allocate",
+                    {{"rax", Kind::integer}, {"r11", Kind::integer}});
         output.line("add rsp, " + std::to_string(shadow_space() + 40));
         output.line("test rax, rax");
         output.line("jz axiom_native_trap");
@@ -2087,7 +2120,7 @@ void emit_object_helpers(Emitter &output) {
     output.line("test rax, rax");
     output.line("jz axiom_native_trap");
     output.line("mov rcx, " + output.pointer("[rax]"));
-    output.line("cmp rcx, 512");
+    output.line("cmp rcx, 1073741824");
     output.line("ja axiom_native_trap");
     // Preserve Windows nonvolatile registers and align the helper call on both ABIs.
     output.line("push rsi");
@@ -2743,9 +2776,11 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
             output.line(cpp_entry ? "sub rsp, 56" : "sub rsp, 48");
 #endif
             output.line("mov r11, rsp");
-            output.line("lea r10, [" + std::string(output.masm ? "" : "rip+") + "axiom_gc_statics]");
+            output.line("lea r10, [" + std::string(output.masm ? "" : "rip+") +
+                        "axiom_gc_statics]");
             native_call(output, "axiom_native_gc_begin",
-                        {{"r11", Kind::integer}, {"r10", Kind::integer},
+                        {{"r11", Kind::integer},
+                         {"r10", Kind::integer},
                          {std::to_string(static_count), Kind::integer}});
             output.line("test rax, rax");
             output.line("jz axiom_native_trap");

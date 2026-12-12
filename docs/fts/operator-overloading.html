@@ -262,9 +262,9 @@ AOT 的 int 版本使用真实 <code>not rax</code>，byte 版本检查输入后
 <li><code>float</code> | 64 位（8 字节） | IEEE-754 原始位模式，不是数值乘除</li>
 <li><code>bool</code> | 8 位（1 字节） | 零归为 false，非零归为 true</li>
 <li><code>byte</code> | 8 位（1 字节） | 结果保留 8 位，范围 0～255</li>
-<li><code>str</code> | 4096 位（512 字节） | 固定 512 字节，尾部补零；首字节是高位</li>
+<li><code>str</code> | max(512, 文本字节数) × 8 位 | 宽度为 max(512, 文本字节数)，尾部补零；首字节是高位</li>
 </ul>
-<p>计数大于等于位宽时，结果全部为零；<code>str</code> 仍保留 512 个零字节。<br>
+<p>计数大于等于位宽时，结果全部为零；<code>str</code> 保留当前移位宽度的零字节。<br>
 例如 <code>1 &lt;&lt; 64</code> 为 0，<code>true &lt;&lt; 1</code> 为 true，<code>true &gt;&gt; 1</code> 为 false。<br>
 布尔结果每次都会归一化，连续移位不是保留一个隐藏的原始字节。<br>
 整数采用无符号位模式移动后解释回有符号整数，<code>-1 &gt;&gt; 1</code> 会超出当前 int 范围并报错；<br>
