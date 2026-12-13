@@ -2,8 +2,12 @@
 param([string]$Root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..')),
       [string]$NoTestBuild)
 $ErrorActionPreference = 'Stop'
-$cache = Join-Path $Root "src/build-nmake/options-$([guid]::NewGuid().ToString('N'))"
+$cache = Join-Path $Root "src/build-nmake/windows/options-$([guid]::NewGuid().ToString('N'))"
 try {
+    $foreignRejected = $false
+    try { & (Join-Path $Root 'tools/make/windows.ps1') -Action Clean -Build 'build-nmake/linux/foreign' }
+    catch { $foreignRejected = $_.Exception.Message.Contains('src/build-nmake/windows') }
+    if (-not $foreignRejected) { throw 'NMake accepted another platform cache' }
     if ($NoTestBuild) {
         $images = @(Get-ChildItem (Join-Path $NoTestBuild 'Release') -Recurse -File |
             Where-Object Extension -In @('.exe','.dll'))

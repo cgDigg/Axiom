@@ -38,8 +38,15 @@ exit 0
             if (-not $log.Contains($text)) { throw "Missing stage: $text" }
         }
         if ($mode -eq 'Release' -and -not $log.Contains('--target axiom_runtime_object')) { throw 'Release bootstrap missing' }
-        if (Test-Path "$work/src/build-cmake/$mode") { throw 'Successful cache was not cleaned' }
+        if (Test-Path "$work/src/build-cmake/windows/$mode") { throw 'Successful cache was not cleaned' }
     }
+    $foreign = Join-Path $work 'src/build-cmake/linux/Release'
+    $legacy = Join-Path $work 'src/build-cmake/Release'
+    foreach ($path in @($foreign,$legacy)) { [void][IO.Directory]::CreateDirectory($path); Set-Content (Join-Path $path 'keep') 'sentinel' }
+    & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Configuration Release -ModeArguments @('--save-cache')
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$work/src/build-cmake/windows/Release/bootstrap")) { throw 'Platform cache was not saved' }
+    & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Configuration Release
+    if ($LASTEXITCODE -ne 0 -or (Test-Path "$work/src/build-cmake/windows/Release") -or -not (Test-Path "$foreign/keep") -or -not (Test-Path "$legacy/keep")) { throw 'Cross-platform cache cleanup was not isolated' }
     Remove-Item $env:AXIOM_SELECTION_LOG
     & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Jobs 3 -Configuration Release -ModeArguments @('--notest','--lto')
     $log = Get-Content $env:AXIOM_SELECTION_LOG -Raw

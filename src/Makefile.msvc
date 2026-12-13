@@ -3,7 +3,7 @@
 MODE=Release
 !ENDIF
 !IFNDEF BUILD
-BUILD=build-nmake\$(MODE)
+BUILD=build-nmake\windows\$(MODE)
 !ENDIF
 !IFNDEF PREFIX
 PREFIX=dist

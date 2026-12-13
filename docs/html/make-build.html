@@ -188,7 +188,7 @@ PowerShell 入口。Linux 和 macOS 构建会拒绝该选项。</p>
 没有 cmake 时回退 GNU Make/NMake。设为 cmake 或 make 可以显式指定后端。
 配置、编译或测试失败时，脚本会停止。启用测试时需要 CTest。
 CMake 编译使用 --parallel 传递并行数；Make 后端保留 -j 和 MSVC /MP。
-CMake 缓存单独存放在 src/build-cmake/Debug 或 Release，成功后清理，
+CMake 缓存单独存放在 src/build-cmake/平台/Debug 或 Release，成功后清理，
 并与 Bash/PowerShell 共用目录锁；拒绝把符号链接或目录联接当作缓存。
 若进程被强制终止而遗留 src/.build-cmake.lockdir，确认没有构建运行后再移除该锁目录。</p>
 <p>Debug 直接使用 C++ 运行时。Release 先构建独立 C++ 引导编译器和 AOT，
@@ -216,12 +216,19 @@ nmake /f Makefile.msvc MODE=Release clean
 </div>
 <p>all 编译 SDK 和标准库；test 在 all 完成后执行回归；install 先测试再复制。
 native 只构建原生目标，stdlib 等待 native 完成；runtime-object 构建引导工具及 Axiom object。
-GNU 缓存位于 src/build-make/模式，NMake 位于 src/build-nmake/模式。
+GNU 缓存位于 src/build-make/平台/模式，NMake 位于 src/build-nmake/windows/模式。
+平台目录固定使用 windows、linux、macos，按运行构建工具的系统自动选择；
+PowerShell 和 Bash 的 CMake 入口在同一平台共用相同目录。
+自举工具和运行时 object 也放在对应的平台目录内，--save-cache 只保留当前平台缓存；
+默认清理只删除当前平台的本次构建目录，不删除其他平台或旧布局缓存。
+旧布局不自动迁移，首次切换后会重新构建；同一后端的构建锁仍然保留，
+避免其构建入口并发写入共享的安装输出。
+非 SDK 的 PowerShell 构建同样使用 build-pwsh/平台/模式。
 GNU Make 有对象级头文件依赖；NMake 核心与 AsmJit 按批次编译，并跟踪头文件和配置。
 不要同时在同一缓存中运行多个构建。调整编译器或自定义编译参数后先 clean。</p>
 <p>直接 all 默认编译所选优化级别的 C++ 运行时；要完整执行 Release 自举流程，
 推荐使用一键 --release。手工流水线可以先用 RUNTIME_REWRITE=0 和
-BUILD=build-make/bootstrap 或 build-nmake/bootstrap 执行 runtime-object，
+BUILD=build-make/平台/bootstrap 或 build-nmake/windows/bootstrap 执行 runtime-object，
 再以 RUNTIME_REWRITE=1、RUNTIME_OBJECT=生成的绝对路径构建最终目标。
 Make 变量不是 CMake 的 -D 选项，不能混用。</p>
 </section>

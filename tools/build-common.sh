@@ -66,8 +66,9 @@ done
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || exit 2
 if [[ "$no_test" == 0 ]]; then command -v ctest >/dev/null; fi
 if [[ "$check" == 1 ]]; then printf 'CMake build environment ready; configuration=%s; parallel jobs=%s\n' "$mode" "$jobs"; exit 0; fi
-build="$source_dir/build-cmake/$mode"
-[[ ! -L "$source_dir/build-cmake" && ! -L "$build" && ! -L "$build/bootstrap" ]] || { printf 'Build cache must not be a symbolic link\n' >&2; exit 2; }
+case "$(uname -s)" in Linux) platform=linux ;; Darwin) platform=macos ;; *) printf 'Unsupported build platform\n' >&2; exit 2 ;; esac
+build="$source_dir/build-cmake/$platform/$mode"
+[[ ! -L "$source_dir/build-cmake" && ! -L "$source_dir/build-cmake/$platform" && ! -L "$build" && ! -L "$build/bootstrap" ]] || { printf 'Build cache must not be a symbolic link\n' >&2; exit 2; }
 lock="$source_dir/.build-cmake.lockdir"
 mkdir -- "$lock" || { printf 'Another CMake build is active\n' >&2; exit 1; }
 trap 'rmdir -- "$lock"' EXIT
@@ -96,7 +97,7 @@ cmake --install "$build" --config "$mode" --prefix "$prefix"
 if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
 if [[ "$save_cache" == 0 ]]; then
     target="$(cd -- "$build" && pwd -P)"
-    [[ "$target" == "$source_dir/build-cmake/$mode" ]] || { printf 'Unsafe CMake cache cleanup\n' >&2; exit 1; }
+    [[ "$target" == "$source_dir/build-cmake/$platform/$mode" ]] || { printf 'Unsafe CMake cache cleanup\n' >&2; exit 1; }
     rm -r -- "$target"
 fi
 printf 'CMake build and installation completed\n'

@@ -45,3 +45,4 @@ bash "$fixture/tools/build-common.sh" --notest
 bash "$fixture/tools/build-common.sh"
 [[ "$(cat "$AXIOM_TEST_STAGES")" == $'build\ntest\ninstall' ]]
 printf 'Bash build scripts passed\n'
+bash "$root/tools/tests/build-selection-test.sh"

@@ -2,7 +2,12 @@
 .DEFAULT_GOAL := all
 SHELL := /bin/bash
 MODE ?= Release
-BUILD ?= build-make/$(MODE)
+HOST_SYSTEM := $(shell uname -s)
+HOST_PLATFORM := $(if $(filter Darwin,$(HOST_SYSTEM)),macos,$(if $(filter Linux,$(HOST_SYSTEM)),linux,unsupported))
+ifeq ($(HOST_PLATFORM),unsupported)
+$(error GNU Make build requires Linux or macOS; use NMake on Windows)
+endif
+BUILD ?= build-make/$(HOST_PLATFORM)/$(MODE)
 PREFIX ?= $(CURDIR)/dist
 RUNTIME_REWRITE ?= 0
 RUNTIME_OBJECT ?=

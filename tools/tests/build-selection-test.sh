@@ -29,7 +29,7 @@ for mode in Debug Release; do
     grep -q -- '--parallel 3' "$AXIOM_SELECTION_LOG"
     grep -q 'ctest --test-dir' "$AXIOM_SELECTION_LOG"
     grep -q 'cmake --install' "$AXIOM_SELECTION_LOG"
-    [[ ! -d "$work/src/build-cmake/$mode" ]]
+    [[ ! -d "$work/src/build-cmake/linux/$mode" ]]
     if [[ "$mode" == Release ]]; then grep -q -- '--target axiom_runtime_object' "$AXIOM_SELECTION_LOG"; fi
 done
 : > "$AXIOM_SELECTION_LOG"
@@ -47,13 +47,57 @@ for stage in cmake ctest; do
     if grep -q -- '--install' "$AXIOM_SELECTION_LOG"; then exit 1; fi
 done
 unset AXIOM_SELECTION_FAIL
+cat > "$work/bin/uname" <<'EOF'
+#!/bin/bash
+printf '%s\n' "${AXIOM_FAKE_OS:-Linux}"
+EOF
+chmod +x "$work/bin/uname"
+for pair in Linux:linux Darwin:macos; do
+    export AXIOM_FAKE_OS="${pair%:*}"
+    platform="${pair#*:}"
+    : > "$AXIOM_SELECTION_LOG"
+    bash "$work/tools/build-common.sh" --release --save-cache -j3
+    [[ -d "$work/src/build-cmake/$platform/Release/bootstrap" ]]
+    grep -q "build-cmake/$platform/Release" "$AXIOM_SELECTION_LOG"
+done
+mkdir -p "$work/src/build-cmake/Release"
+touch "$work/src/build-cmake/Release/legacy"
+AXIOM_FAKE_OS=Linux bash "$work/tools/build-common.sh" --release -j3
+[[ ! -d "$work/src/build-cmake/linux/Release" && -d "$work/src/build-cmake/macos/Release" && -f "$work/src/build-cmake/Release/legacy" ]]
+unset AXIOM_FAKE_OS
 output="$(AXIOM_BUILD_SYSTEM=make bash "$work/tools/build-common.sh" -j3 --check)"
 [[ "$output" == 'MAKE -j3 --check' ]]
 rm "$work/bin/cmake"
 ln -s /bin/bash "$work/bin/bash"
 ln -s /usr/bin/dirname "$work/bin/dirname"
-ln -s /usr/bin/uname "$work/bin/uname"
 output="$(PATH="$work/bin" /bin/bash "$work/tools/build-common.sh" -j3 --check)"
 [[ "$output" == 'MAKE -j3 --check' ]]
 if AXIOM_BUILD_SYSTEM=cmake PATH="$work/bin" /bin/bash "$work/tools/build-common.sh" --check; then exit 1; fi
+cp "$root/tools/make/build.sh" "$root/tools/make/clean.sh" "$work/tools/make/"
+cat > "$work/bin/fake-make" <<'EOF'
+#!/bin/bash
+if [[ "$1" == --version ]]; then printf 'GNU Make 4.3\n'; exit 0; fi
+printf 'make %s\n' "$*" >> "$AXIOM_SELECTION_LOG"
+for arg in "$@"; do
+    if [[ "$arg" == BUILD=* ]]; then mkdir -p "${arg#BUILD=}"; fi
+done
+EOF
+chmod +x "$work/bin/fake-make"
+for pair in Linux:linux Darwin:macos; do
+    export AXIOM_FAKE_OS="${pair%:*}"
+    platform="${pair#*:}"
+    MAKE="$work/bin/fake-make" bash "$work/tools/make/build.sh" --release --save-cache
+    [[ -d "$work/src/build-make/$platform/Release" && -d "$work/src/build-make/$platform/bootstrap" ]]
+done
+mkdir -p "$work/src/build-make/Release"
+touch "$work/src/build-make/Release/legacy"
+AXIOM_FAKE_OS=Linux MAKE="$work/bin/fake-make" bash "$work/tools/make/build.sh" --release
+[[ ! -d "$work/src/build-make/linux/Release" && ! -d "$work/src/build-make/linux/bootstrap" && -d "$work/src/build-make/macos/Release" && -f "$work/src/build-make/Release/legacy" ]]
+if AXIOM_FAKE_OS=Linux bash "$work/tools/make/clean.sh" "$work/src/build-make/macos/Release"; then exit 1; fi
+[[ -d "$work/src/build-make/macos/Release" ]]
+unset AXIOM_FAKE_OS
+for pair in Linux:linux Darwin:macos; do
+    reported="$(AXIOM_FAKE_OS="${pair%:*}" make -s -C "$root/src" --eval='cache-probe:;@echo $(BUILD)' cache-probe)"
+    [[ "$reported" == "build-make/${pair#*:}/Release" ]]
+done
 printf '%s\n' 'CMake priority, parallelism, bootstrap, fallback and failure checks passed'

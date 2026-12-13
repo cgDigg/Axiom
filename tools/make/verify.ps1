@@ -5,9 +5,9 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $source = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../src'))
 & (Join-Path $PSScriptRoot 'build.ps1') -SourceDirectory $source -Configuration $Mode -Check -Jobs $Jobs
-$poison = Join-Path $source ('build-nmake/no-cmake-' + [guid]::NewGuid().ToString('N'))
+$poison = Join-Path $source ('build-nmake/windows/no-cmake-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($poison)
-$prefix = Join-Path $source "build-nmake/package-$Mode"
+$prefix = Join-Path $source "build-nmake/windows/package-$Mode"
 $previousPath = $env:PATH
 try {
     foreach ($tool in @('cmake','ctest')) { [IO.File]::WriteAllText("$poison/$tool.cmd","@echo Forbidden build-framework invocation 1>&2`r`n@exit /b 99`r`n") }
@@ -15,7 +15,7 @@ try {
     if ((Get-Command cmake).Source -ne (Join-Path $poison 'cmake.cmd')) { throw 'Forbidden-tool fixture is not active' }
     & (Join-Path $PSScriptRoot 'build.ps1') -SourceDirectory $source -Configuration $Mode -Jobs $Jobs -InstallDirectory $prefix
     if ($LASTEXITCODE -ne 0) { throw 'Independent total build failed' }
-    if (Test-Path -LiteralPath (Join-Path $source "build-nmake/$Mode")) { throw 'Successful build cache was not cleaned' }
+    if (Test-Path -LiteralPath (Join-Path $source "build-nmake/windows/$Mode")) { throw 'Successful build cache was not cleaned' }
     $env:PATH = "$prefix/bin;$env:PATH"
     [IO.File]::WriteAllText("$poison/proof.ax",'import os;func main:int(){os::sleep(0);return 42;}')
     & "$prefix/bin/axiomc.exe" "$poison/proof.ax" -o "$poison/proof.axbin"

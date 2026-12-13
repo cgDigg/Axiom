@@ -63,7 +63,8 @@ try {
     }
     $stages.Clear()
     & (Join-Path $Root 'tools/build-common.ps1') -SourceDirectory $fixture -ModeArguments @('--notest','--save-cache')
-    $cache = Join-Path $fixture 'build-cmake/Debug'
+    $platform = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'macos' } else { 'linux' }
+    $cache = Join-Path $fixture "build-cmake/$platform/Debug"
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $cache)) {
         throw '--save-cache removed the CMake cache'
     }
@@ -87,3 +88,7 @@ try {
 Write-Host 'PowerShell build scripts passed syntax and non-destructive checks'
 & (Join-Path $PSScriptRoot 'build_packaging_test.ps1') -Root $Root
 & (Join-Path $PSScriptRoot 'stdlib_entry_test.ps1') -Root $Root
+if ($IsWindows) {
+    & pwsh -NoProfile -File (Join-Path $Root 'tools/tests/build-selection-test.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'Platform cache isolation regression failed' }
+}

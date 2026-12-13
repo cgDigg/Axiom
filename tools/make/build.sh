@@ -8,7 +8,7 @@ source "$script_dir/../build-options.sh"
 for option in "$@"; do
     if [[ "$option" == --help ]]; then axiom_build_help; exit 0; fi
 done
-case "$(uname -s)" in Linux|Darwin) ;; *) printf 'Use NMake/MSVC on Windows\n' >&2; exit 1 ;; esac
+case "$(uname -s)" in Linux) platform=linux ;; Darwin) platform=macos ;; *) printf 'Use NMake/MSVC on Windows\n' >&2; exit 1 ;; esac
 source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../src" && pwd -P)"
 jobs="${AXIOM_BUILD_JOBS:-2}"
 mode=Debug
@@ -48,6 +48,9 @@ command -v "${CC:-cc}" >/dev/null
 command -v as >/dev/null
 command -v ld >/dev/null
 if [[ "$check" == 1 ]]; then printf 'GNU Make environment ready; configuration=%s; parallel jobs=%s\n' "$mode" "$jobs"; exit 0; fi
+for cache in "$source_dir/build-make" "$source_dir/build-make/$platform" "$source_dir/build-make/$platform/$mode" "$source_dir/build-make/$platform/bootstrap"; do
+    [[ ! -L "$cache" ]] || { printf 'Build cache must not be a symbolic link\n' >&2; exit 2; }
+done
 lock="$source_dir/.build-make.lock"
 mkdir -- "$lock" || { printf 'Another make build is active\n' >&2; exit 1; }
 trap 'rmdir -- "$lock"' EXIT
@@ -55,15 +58,15 @@ cd -- "$source_dir"
 rewrite=0
 runtime=
 if [[ "$mode" == Release ]]; then
-    "$make_command" -f Makefile -j"$jobs" BUILD=build-make/bootstrap MODE=Release RUNTIME_REWRITE=0 NOTEST=1 "WITH_LTO=$lto" runtime-object
+    "$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/bootstrap" MODE=Release RUNTIME_REWRITE=0 NOTEST=1 "WITH_LTO=$lto" runtime-object
     rewrite=1
-    runtime="$source_dir/build-make/bootstrap/runtime/primitives.o"
+    runtime="$source_dir/build-make/$platform/bootstrap/runtime/primitives.o"
 fi
-"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "NOTEST=$no_test" "WITH_LTO=$lto" all
+"$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/$mode" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "NOTEST=$no_test" "WITH_LTO=$lto" all
 prefix="${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
-"$make_command" -f Makefile -j"$jobs" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" "WITH_LTO=$lto" install
+"$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/$mode" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" "WITH_LTO=$lto" install
 if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
 if [[ "$save_cache" == 0 ]]; then
-    bash "$script_dir/clean.sh" "$source_dir/build-make/$mode"
-    if [[ "$mode" == Release ]]; then bash "$script_dir/clean.sh" "$source_dir/build-make/bootstrap"; fi
+    bash "$script_dir/clean.sh" "$source_dir/build-make/$platform/$mode"
+    if [[ "$mode" == Release ]]; then bash "$script_dir/clean.sh" "$source_dir/build-make/$platform/bootstrap"; fi
 fi

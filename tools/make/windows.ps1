@@ -1,6 +1,6 @@
 #requires -Version 7.0
 param([ValidateSet('Configure','Test','Install','Clean','Headers')][string]$Action,
-      [string]$Build = 'build-nmake/Release', [ValidateSet('Debug','Release')][string]$Mode = 'Release',
+      [string]$Build = 'build-nmake/windows/Release', [ValidateSet('Debug','Release')][string]$Mode = 'Release',
       [int]$Jobs = 2, [ValidateRange(0,1)][int]$Rewrite = 0,
       [string]$RuntimeObject = '', [string]$Prefix = 'dist', [ValidateRange(0,1)][int]$Pdb = 0,
       [ValidateRange(0,1)][int]$Lto = 0, [ValidateRange(0,1)][int]$NoTest = 0)
@@ -10,11 +10,11 @@ $PSNativeCommandUseErrorActionPreference = $false
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $source = Join-Path $root 'src'
 $buildPath = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($Build)) { $Build } else { Join-Path $source $Build }))
-$cacheRoot = Join-Path $source 'build-nmake'
+$cacheRoot = Join-Path $source 'build-nmake/windows'
 if (-not $buildPath.StartsWith($cacheRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'NMake cache must be a child of src/build-nmake'
+    throw 'NMake cache must be a child of src/build-nmake/windows'
 }
-foreach ($path in @($cacheRoot, $buildPath)) {
+foreach ($path in @((Split-Path $cacheRoot -Parent), $cacheRoot, $buildPath)) {
     if ((Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
         throw 'Build cache must not be a junction or symbolic link'
     }

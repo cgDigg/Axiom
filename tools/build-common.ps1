@@ -70,8 +70,9 @@ try {
     $backend = if ($env:AXIOM_BUILD_SYSTEM) { $env:AXIOM_BUILD_SYSTEM.ToLowerInvariant() } else { 'auto' }
     if ($backend -notin @('auto','cmake','make')) { throw 'AXIOM_BUILD_SYSTEM must be auto, cmake or make' }
     $useMake = $backend -eq 'make' -or ($backend -eq 'auto' -and -not (Get-Command cmake -ErrorAction SilentlyContinue))
+    $platform = if ($IsWindows) { 'windows' } elseif ($IsLinux) { 'linux' } elseif ($IsMacOS) { 'macos' } else { throw 'Unsupported build platform' }
     if (-not $BuildDirectory) {
-        $BuildDirectory = if ($sdk) { Join-Path $source "build-cmake/$Configuration" } else { Join-Path $source 'build-pwsh' }
+        $BuildDirectory = if ($sdk) { Join-Path $source "build-cmake/$platform/$Configuration" } else { Join-Path $source "build-pwsh/$platform/$Configuration" }
     }
     if (-not $InstallDirectory) { $InstallDirectory = Join-Path $source 'dist' }
     if ($Jobs -eq 0) {
@@ -88,11 +89,11 @@ try {
     if (-not $noTest) { Get-Command ctest -ErrorAction Stop | Out-Null }
     if ($Check) { Write-Host "CMake build environment ready; configuration=$Configuration; parallel jobs=$Jobs"; exit 0 }
     $buildPath = [IO.Path]::GetFullPath($BuildDirectory)
-    $expected = if ($sdk) { Join-Path $source "build-cmake/$Configuration" } else { Join-Path $source 'build-pwsh' }
+    $expected = if ($sdk) { Join-Path $source "build-cmake/$platform/$Configuration" } else { Join-Path $source "build-pwsh/$platform/$Configuration" }
     if ($buildPath.TrimEnd('\','/') -ne ([IO.Path]::GetFullPath($expected)).TrimEnd('\','/')) {
         throw "Build cache must be $expected"
     }
-    foreach ($cache in @((Split-Path $buildPath -Parent),$buildPath,(Join-Path $buildPath 'bootstrap'))) {
+    foreach ($cache in @((Join-Path $source $(if ($sdk) { 'build-cmake' } else { 'build-pwsh' })),(Split-Path $buildPath -Parent),$buildPath,(Join-Path $buildPath 'bootstrap'))) {
         if ((Test-Path -LiteralPath $cache) -and ((Get-Item -LiteralPath $cache -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw "Build cache must not be a symbolic link or junction: $cache"
         }
@@ -151,7 +152,7 @@ try {
             & (Join-Path $PSScriptRoot 'package-sdk.ps1') -SourceDirectory $source -InstallDirectory $InstallDirectory `
                 -AddDocs:$addDocs -BuildWix:$buildWix -WixUpdate:$wixUpdate
         }
-        foreach ($cache in @((Split-Path $buildPath -Parent),$buildPath)) {
+        foreach ($cache in @((Join-Path $source $(if ($sdk) { 'build-cmake' } else { 'build-pwsh' })),(Split-Path $buildPath -Parent),$buildPath)) {
             if ((Get-Item -LiteralPath $cache -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
                 throw "Refusing to clean a symbolic-link or junction cache: $cache"
             }
