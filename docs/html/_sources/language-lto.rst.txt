@@ -107,3 +107,19 @@ Axiom 库合并与 LTO
 ``axiom-aot -O`` 控制原生代码生成检查，三者各自独立。
 体积和速度收益取决于程序：少量函数的程序可能没有明显变化，
 构建时还需承担跨库读取和分析的成本。
+
+显式链接 AXBIN
+------------------------------------------------------------
+
+.. code-block:: text
+
+   axiomc main.ax provider.axbin -o main.axbin
+   axiomc --lto main.ax provider.axbin -o main.axbin
+   axiomc --nosymbol main.ax provider.axbin -o main.axbin
+
+编译命令中可以直接加入 `.axbin`。provider.axbin 所在目录会加入导入搜索路径，
+编译器自动链接它，并用其中同签名的已定义函数替换主程序里的外部空声明（导入的库函数），
+输出不再依赖该文件。未开启 `--lto` 时保留所有已链接函数；开启后以入口为根再次剔除不可达函数。
+`--nosymbol` 会在链接后同时抹去 AXBIN 的函数符号。若输入的 AXBIN 已没有符号而未指定
+`--nosymbol`，编译报错；已匿名的 AXBIN 无法按符号替换声明，仅随程序合并。
+库模式（`--library`）不接受 `.axbin` 输入。

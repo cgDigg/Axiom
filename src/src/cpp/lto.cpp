@@ -38,12 +38,24 @@ class Linker {
         modules_[0]->program = std::move(program);
         modules_[0]->directory = std::filesystem::absolute(directory);
         modules_[0]->exports.insert(options.public_symbols.begin(), options.public_symbols.end());
+        for (const auto &path : options.linked_modules)
+            explicit_.push_back(load(path, options.allow_anonymous_modules));
     }
 
     Program run() {
         if (!options_.library_mode)
             result_.entry_function = retain({0, modules_[0]->program.entry_function});
         activate(0);
+        if (!options_.prune && !options_.library_mode) {
+            std::vector<std::size_t> roots{0};
+            roots.insert(roots.end(), explicit_.begin(), explicit_.end());
+            for (const auto module : roots)
+                for (std::uint32_t index = 0; index < modules_[module]->program.functions.size();
+                     ++index)
+                    if (!(modules_[module]->program.functions[index].flags &
+                          (external | c_external)))
+                        retain({module, index});
+        }
         for (std::size_t index = 0; index < live_.size(); ++index) {
             const auto [module, function] = live_[index];
             const auto &program = modules_[module]->program;
@@ -79,7 +91,7 @@ class Linker {
         return detail::resolve_library_dependency(directory, dependency);
     }
 
-    std::size_t load(const std::filesystem::path &file) {
+    std::size_t load(const std::filesystem::path &file, bool anonymous_ok = false) {
         const auto canonical = std::filesystem::weakly_canonical(file);
         if (auto found = loaded_.find(canonical); found != loaded_.end())
             return found->second;
@@ -87,7 +99,7 @@ class Linker {
             throw SourceError("missing LTO library dependency: " + canonical.string());
         auto module = std::make_unique<Module>();
         module->program = read_file(canonical);
-        if (module->program.flags & stripped_symbols_flag)
+        if ((module->program.flags & stripped_symbols_flag) && !anonymous_ok)
             throw SourceError("LTO library requires named function symbols: " + canonical.string());
         verify(module->program);
         module->directory = canonical.parent_path();
@@ -125,9 +137,28 @@ class Linker {
             if (options_.library_mode || !(function.flags & external) ||
                 dynamic(key.first, function))
                 return key;
-            const auto &dependency = program.dependencies.at(function.flags & dependency_mask);
-            if (std::filesystem::path(dependency).extension() != ".axbin")
-                return key;
+            for (const auto id : explicit_) {
+                if (id == key.first)
+                    continue;
+                const auto &functions = modules_[id]->program.functions;
+                for (std::uint32_t index = 0; index < functions.size(); ++index) {
+                    const auto &target = functions[index];
+                    if (target.symbol != function.symbol || (target.flags & external))
+                        continue;
+                    if (target.parameter_count != function.parameter_count ||
+                        target.return_type != function.return_type)
+                        throw SourceError("LTO library signature mismatch: " + function.symbol);
+                    key = {id, index};
+                    goto resolved;
+                }
+            }
+            {
+                const auto &dependency = program.dependencies.at(function.flags & dependency_mask);
+                if (std::filesystem::path(dependency).extension() != ".axbin")
+                    return key;
+            }
+            {
+                const auto &dependency = program.dependencies.at(function.flags & dependency_mask);
             const auto module = load(locate(key.first, dependency));
             const auto &functions = modules_[module]->program.functions;
             std::vector<std::uint32_t> candidates;
@@ -148,6 +179,8 @@ class Linker {
                 target.return_type != function.return_type)
                 throw SourceError("LTO library signature mismatch: " + function.symbol);
             key = {module, candidates.front()};
+            }
+        resolved:;
         }
     }
 
@@ -325,6 +358,7 @@ class Linker {
     std::vector<std::unique_ptr<Module>> modules_;
     std::map<std::filesystem::path, std::size_t> loaded_;
     std::unordered_map<std::string, std::filesystem::path> native_origins_;
+    std::vector<std::size_t> explicit_;
     std::vector<Key> live_;
     std::map<Key, std::uint32_t> mapping_;
     std::unordered_map<std::string, std::uint32_t> strings_;

@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="字节码汇编与内联 asm" href="bytecode-assembly.html" />
     <link rel="prev" title="字节码、反汇编与 AOT" href="bytecode-and-aot.html" />
-
+   
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
 
-
-
-
+  
+  
 
   </head><body>
-
+  
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-
+          
 
           <div class="body" role="main">
-
+            
   <section id="axiom-lto">
 <h1>Axiom 库合并与 LTO<a class="headerlink" href="#axiom-lto" title="Link to this heading">¶</a></h1>
 <section id="id1">
@@ -122,11 +122,25 @@ axiom-aot main.axbin -O -o main.exe
 体积和速度收益取决于程序：少量函数的程序可能没有明显变化，
 构建时还需承担跨库读取和分析的成本。</p>
 </section>
+<section id="axbin">
+<h2>显式链接 AXBIN<a class="headerlink" href="#axbin" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc main.ax provider.axbin -o main.axbin
+axiomc --lto main.ax provider.axbin -o main.axbin
+axiomc --nosymbol main.ax provider.axbin -o main.axbin
+</pre></div>
+</div>
+<p>编译命令中可以直接加入 <cite>.axbin</cite>。provider.axbin 所在目录会加入导入搜索路径，
+编译器自动链接它，并用其中同签名的已定义函数替换主程序里的外部空声明（导入的库函数），
+输出不再依赖该文件。未开启 <cite>--lto</cite> 时保留所有已链接函数；开启后以入口为根再次剔除不可达函数。
+<cite>--nosymbol</cite> 会在链接后同时抹去 AXBIN 的函数符号。若输入的 AXBIN 已没有符号而未指定
+<cite>--nosymbol</cite>，编译报错；已匿名的 AXBIN 无法按符号替换声明，仅随程序合并。
+库模式（<cite>--library</cite>）不接受 <cite>.axbin</cite> 输入。</p>
+</section>
 </section>
 
 
           </div>
-
+          
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -161,7 +175,7 @@ axiom-aot main.axbin -O -o main.exe
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期声明实现搬移</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期复用声明实现</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
@@ -202,6 +216,7 @@ axiom-aot main.axbin -O -o main.exe
 <li class="toctree-l2"><a class="reference internal" href="#public">库模式与 public</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id4">动态导入与原生库</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">组合使用与限制</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#axbin">显式链接 AXBIN</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
@@ -254,18 +269,18 @@ axiom-aot main.axbin -O -o main.exe
     </div>
     <div class="footer">
       &#169;2026, LEM.
-
+      
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-
+      
       |
       <a href="_sources/language-lto.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
+    
 
-
-
+    
   </body>
 </html>
