@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124;background-color:rgb(248,250,252)}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<h2>编译期复用声明实现</h2>
+<p>@database 标记可共享实现的基础函数或类。@datamove(::完整名称) 将基础实现复制到无执行体的新声明。多个声明可以复用同一个基础实现，各自保留名称，基础声明也可以照常使用。</p>
+<h3>函数示例</h3>
+<pre><code>@database func increment:int(input:int) {
+    return input + 1;
+}
+
+@datamove(::increment) func first:int(n:int);
+@datamove(::increment) func second:int(n:int);
+
+func main:int() {
+    return first(20) + second(20);
+}</code></pre>
+<p>复制声明可以使用分号或空的 {}。函数的参数类型、返回类型、public<em>private</em>static 属性与模板参数必须匹配。形参名可以不同。递归调用会绑定到各自的新函数。</p>
+<p>类示例<br>
+++++</p>
+<pre><code>@database class Counter {
+    value count:int = 0;
+    func init:void(n:int) { self.count = n; }
+    func get:int() { return self.count; }
+}
+
+@datamove(::Counter) class Left;
+@datamove(::Counter) class Right {}
+
+func main:int() {
+    value left:Left = Left(20);
+    value right:Right = Right(22);
+    return left.get() + right.get();
+}</code></pre>
+<p>复制类拥有独立的类名和类型标识，并复制字段、方法、构造函数、继承与友元。基础类中指向自身的引用改为指向新类。访问属性、unsigned 和 model&lt;T&gt; 参数必须匹配。</p>
+<h3>作用域、库与诊断</h3>
+<p>引用基础声明时使用从根开始的完整名称，也可以指定类的方法。复制后的代码在新声明的作用域检查，跨命名空间复用时可以使用完整名称引用外部声明。变换发生在模板实例化之前，VM、JIT 和 AOT 共用结果。基础声明必须有源码。类别或签名不匹配、复制声明包含实现，或者同时使用两个注解时会报错。</p>
+</body>
+</html>

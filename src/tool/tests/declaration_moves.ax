@@ -1,0 +1,16 @@
+@database func base:int(value:int){return value+1;}
+@datamove(::base) func first:int(value:int);
+@datamove(::base) func second:int(value:int);
+@database class Box{
+    value item:int=0;
+    func init:void(n:int){self.item=n;}
+    func get:int(){return self.item;}
+}
+@datamove(::Box) class Left;
+@datamove(::Box) class Right;
+func main:int(){
+    value left:Left=Left(first(20));
+    value right:Right=Right(second(20));
+    if left.get()+right.get()==42;{return 0;}
+    return 1;
+}

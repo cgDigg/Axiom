@@ -107,6 +107,10 @@ try {
     }
     try {
         $visualStudio = $IsWindows -and (-not $env:CMAKE_GENERATOR -or $env:CMAKE_GENERATOR -like 'Visual Studio*')
+        if ($visualStudio -and $sdk) {
+            . (Join-Path $PSScriptRoot 'msbuild-cache.ps1')
+            Clear-RelocatedMsbuildState $buildPath $Configuration
+        }
         $multiConfig = $visualStudio -or $env:CMAKE_GENERATOR -in @('Ninja Multi-Config','Xcode')
         $pdbOption = if ($withPdb) { 'ON' } else { 'OFF' }
         $testingOption = if ($noTest) { 'OFF' } else { 'ON' }
@@ -122,6 +126,7 @@ try {
         if (Test-Path -LiteralPath (Join-Path $source 'src/axiom/crc32.ax')) {
             if ($Configuration -eq 'Release') {
                 $bootstrap = Join-Path $buildPath 'bootstrap'
+                if ($visualStudio -and $sdk) { Clear-RelocatedMsbuildState $bootstrap Release }
                 $bootstrapArguments = @('-S',$source,'-B',$bootstrap,
                     '-DAXIOM_RUNTIME_REWRITE=OFF','-DAXIOM_BUILD_RUNTIME_OBJECT=ON','-DBUILD_TESTING=OFF',
                     "-DAXIOM_WITH_LTO=$ltoOption")

@@ -1,0 +1,9 @@
+export
+@database public class StdLibError{
+    extends Error;
+    func init:void(message:str){
+        self.message=message;
+    }
+}
+@datamove(::StdLibError) public class DayImportError{}
+//@datamove(::StdLibError) public class CountingError{}

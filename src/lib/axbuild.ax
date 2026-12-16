@@ -1,0 +1,945 @@
+import std;
+import os;
+import AxiomStd;
+
+// AXFILE parsing belongs to the bootstrap tool and needs no packaged libraries.
+class IniLine {
+    value kind:public int;
+    value key:public str;
+    value val:public str;
+    func init:void(kind:int,key:str,val:str) {
+        self.kind = kind;
+        self.key = key;
+        self.val = val;
+    }
+}
+func part:str(text:str,start:int,end:int) {
+    value result:str = "";
+    while start < end; {
+        result += text[start];
+        start++;
+    }
+    return result;
+}
+func whitespace:bool(ch:str) {
+    return ch == " " or ch == "\t" or ch == "\r";
+}
+func trim:str(text:str) {
+    value start:int = 0;
+    value end:int = text.size();
+    while start < end and whitespace(text[start]); { start++; }
+    while end > start and whitespace(text[end-1]); { end--; }
+    return part(text,start,end);
+}
+func ini_line:IniLine(raw:str) {
+    value line:str = trim(raw);
+    if line == ""; { return IniLine(0,"",""); }
+    if line[0] == "#" or line[0] == ";"; { return IniLine(0,"",""); }
+    if line[0] == "["; {
+        if line.size() < 3 or line[line.size()-1] != "]"; { return IniLine(3,"",""); }
+        return IniLine(1,trim(part(line,1,line.size()-1)),"");
+    }
+    value i:int = 0;
+    while i < line.size(); {
+        if line[i] == "="; { return IniLine(2,trim(part(line,0,i)),trim(part(line,i+1,line.size()))); }
+        i++;
+    }
+    return IniLine(3,"","");
+}
+
+func fail:int(message:string) {
+    ioput::printf("axbuild: "S + message + "\n"S);
+    return 2;
+}
+class Target {
+    value name:public string;
+    value project:public string;
+    value sources:public List<string>;
+    value output:public string;
+    value deps:public List<string>;
+    value commands:public List<string>;
+    value artifacts:public List<string>;
+    value deps_seen:public bool;
+    value library:public bool;
+    func init:public void(name:string) {
+        self.name = name;
+        self.project = ""S;
+        self.output = ""S;
+        self.sources = List<string>();
+        self.deps = List<string>();
+        self.commands = List<string>();
+        self.artifacts = List<string>();
+        self.deps_seen = false;
+        self.library = false;
+    }
+}
+// Every value is one literal argument, never a fragment of shell code.
+func safe:bool(text:string) {
+    value i:int = 0;
+    while i < text.size(); {
+        value ch:string = text[i];
+        if ch == "\0"S or ch == "\n"S or ch == "\r"S or ch == "\""S; { return false; }
+        if os::platform() == "windows"; {
+            if ch == "%"S or ch == "!"S; { return false; }
+        }
+        i++;
+    }
+    return text.size() > 0 and text.size() <= 512;
+}
+func quote:string(text:string) {
+    if os::platform() == "windows"; {
+        // Double trailing backslashes for the Windows argv parser.
+        value suffix:string = ""S;
+        value end:int = text.size();
+        while end > 0; {
+            if text[end-1] != "\\"S; { break; }
+            suffix += "\\"S;
+            end--;
+        }
+        return "\""S + text + suffix + "\""S;
+    }
+    value result:string = "'"S;
+    value i:int = 0;
+    while i < text.size(); {
+        if text[i] == "'"S; { result += "'\\''"S; }
+        else { result += text[i]; }
+        i++;
+    }
+    return result + "'"S;
+}
+func resolve:string(base:string, path:string) {
+    if not safe(path); { return ""S; }
+    value joined:str = AxiomStd::path_join((str)base, (str)path);
+    if AxiomStd::system_error() != ""; { return ""S; }
+    value absolute:str = AxiomStd::path_absolute(joined);
+    if AxiomStd::system_error() != ""; { return ""S; }
+    value result:string = string(absolute);
+    if not safe(result); { return ""S; }
+    return result;
+}
+func path_key:string(path:string) {
+    if os::platform() == "windows"; { return path.lower(); }
+    return path;
+}
+func same:bool(left:string, right:string) { return path_key(left) == path_key(right); }
+func extension:string(path:string, suffix:string) {
+    return part(path, 0, path.size()-6) + suffix;
+}
+class Toolchain {
+    value path:public string;
+    value compiler:public string;
+    value aot:public string;
+    value assembler:public string;
+    value linker:public string;
+    value debugger:public string;
+    value output_dir:public str = "";
+    value keys:public List<string>;
+    func init:public void() {
+        self.path = ""S;
+        self.compiler = ""S;
+        self.aot = ""S;
+        self.assembler = ""S;
+        self.linker = ""S;
+        self.debugger = ""S;
+        self.keys = List<string>();
+    }
+}
+func set_tool:int(chain:Toolchain, key:string, val:string, base:string) {
+    if key != "path"S and key != "compiler"S and key != "aot"S and key != "assembler"S and key != "linker"S and key != "debugger"S; {
+        return fail("unknown toolchain key: "S + key);
+    }
+    value i:int = 0;
+    while i < chain.keys.size(); {
+        if chain.keys[i] == key; { return fail("duplicate toolchain key: "S + key); }
+        i++;
+    }
+    value path:string = resolve(base, val);
+    if path == ""S; { return fail("invalid toolchain path: "S + key); }
+    chain.keys.new(key);
+    if key == "path"S; { chain.path = path; }
+    elif key == "compiler"S; { chain.compiler = path; }
+    elif key == "aot"S; { chain.aot = path; }
+    elif key == "assembler"S; { chain.assembler = path; }
+    elif key == "debugger"S; { chain.debugger = path; }
+    else { chain.linker = path; }
+    return 0;
+}
+func finish_tools:int(chain:Toolchain) {
+    if chain.path == ""S; { return 0; }
+    value suffix:string = ""S;
+    if os::platform() == "windows"; { suffix = ".exe"S; }
+    if chain.compiler == ""S; { chain.compiler = resolve(chain.path, "axiomc"S + suffix); }
+    if chain.aot == ""S; { chain.aot = resolve(chain.path, "axiom-aot"S + suffix); }
+    if chain.debugger == ""S; { chain.debugger = resolve(chain.path, "axiom-debug"S + suffix); }
+    if os::platform() == "windows"; {
+        if chain.assembler == ""S; { chain.assembler = resolve(chain.path, "tools/axiom-as.exe"S); }
+        if chain.linker == ""S; { chain.linker = resolve(chain.path, "tools/axiom-ld.exe"S); }
+    }
+    if chain.compiler == ""S or chain.aot == ""S or chain.debugger == ""S; { return fail("toolchain path too long"S); }
+    if os::platform() == "windows"; {
+        if chain.assembler == ""S or chain.linker == ""S; { return fail("toolchain path too long"S); }
+    }
+    return 0;
+}
+func tool_command:string(name:string, configured:string) {
+    if configured != ""S; {
+        if os::platform() == "windows"; { return "call "S + quote(configured); }
+        return quote(configured);
+    }
+    if os::platform() == "windows"; { return "for %I in ("S + name + ".exe) do \"%~$PATH:I\""S; }
+    return "\"$(command -v "S + name + ")\""S;
+}
+func output_directory:int(target:Target, output:string) {
+    value folder:string = string(AxiomStd::path_parent((str)output));
+    if not AxiomStd::path_is_dir((str)folder); {
+        value mkdir:string = "mkdir -p "S + quote(folder);
+        if os::platform() == "windows"; { mkdir = "if not exist "S + quote(folder) + " mkdir "S + quote(folder); }
+        if mkdir.size() > 512; { return fail(target.project + ": directory command exceeds 512 bytes"S); }
+        target.commands.new(mkdir);
+    }
+    return 0;
+}
+func project_command:int(target:Target, chain:Toolchain) {
+    value config:str = (str)target.project;
+    if not AxiomStd::path_is_file(config); { return fail("project file not found: "S + target.project); }
+    value input:file = file(config);
+    return project_content(target, chain, input.read());
+}
+func project_content:int(target:Target, chain:Toolchain, content:string) {
+    value base:string = string(AxiomStd::path_parent((str)target.project));
+    value lines:List<string> = content.cut("\n"S);
+    value libraries:List<string> = List<string>();
+    value arguments:List<string> = List<string>();
+    value priority:string = ""S;
+    value library:bool = false;
+    value nosymbol:bool = false;
+    value aot:bool = false;
+    value asm_only:bool = false;
+    value obj_only:bool = false;
+    value optimize:bool = false;
+    value assembler:string = ""S;
+    value linker:string = ""S;
+    value native_output:string = ""S;
+    value aot_options:List<string> = List<string>();
+    value i:int = 0;
+    while i < lines.size(); {
+        value record:IniLine = ini_line(lines[i]);
+        i++;
+        value location:string = target.project + ":"S + string(i) + ": "S;
+        if record.kind == 0; { continue; }
+        if record.kind != 2; { return fail(location + "expected key=value"S); }
+        value key:string = record.key;
+        value val:string = record.val;
+        if not safe(val); { return fail(location + "empty, oversized or unsafe value"S); }
+        if key == "source"S or key == "library_path"S or key == "output"S; {
+            value path:string = resolve(base, val);
+            if path == ""S; { return fail(location + "invalid path"S); }
+            if key == "source"S; {
+                if AxiomStd::path_extension((str)path) != ".ax"; { return fail(location + "source must use .ax"S); }
+                if not AxiomStd::path_is_file((str)path); { return fail(location + "source file not found: "S + val); }
+                value s:int = 0;
+                while s < target.sources.size(); {
+                    if same(path, target.sources[s]); { return fail(location + "duplicate source"S); }
+                    s++;
+                }
+                target.sources.new(path);
+            } elif key == "library_path"S; { libraries.new(path);
+            } else {
+                if target.output != ""S; { return fail(location + "duplicate output"S); }
+                if AxiomStd::path_extension((str)path) != ".axbin"; { return fail(location + "output must use .axbin"S); }
+                target.output = path;
+            }
+        } elif key == "arg"S; {
+            if val == "--library"S; { library = true;
+            } elif val == "--nosymbol"S; { nosymbol = true;
+            } elif val == "--source-first"S or val == "--header-first"S or val == "--cheader-first"S or val == "--symbol-first"S; {
+                if priority != ""S and priority != val; { return fail(location + "conflicting import priorities"S); }
+                priority = val;
+            } elif val != "--asm"S and val != "/asm"S; {
+                return fail(location + "unsupported arg; use source, library_path and output for paths"S);
+            }
+            arguments.new(val);
+        } elif key == "aot"S or key == "asm"S or key == "obj"S or key == "optimize"S or key == "assembler"S or key == "linker"S or key == "aot_output"S; {
+            value option:int = 0;
+            while option < aot_options.size(); {
+                if aot_options[option] == key; { return fail(location + "duplicate AOT setting: "S + key); }
+                option++;
+            }
+            aot_options.new(key);
+            if key == "aot"S or key == "asm"S or key == "obj"S or key == "optimize"S; {
+                if val != "true"S and val != "false"S; { return fail(location + "expected true or false: "S + key); }
+                if key == "aot"S; { aot = val == "true"S; }
+                elif key == "asm"S; { asm_only = val == "true"S; }
+                elif key == "obj"S; { obj_only = val == "true"S; }
+                else { optimize = val == "true"S; }
+            } else {
+                value native_path:string = resolve(base, val);
+                if native_path == ""S; { return fail(location + "invalid AOT path"S); }
+                if key == "assembler"S; { assembler = native_path; }
+                elif key == "linker"S; { linker = native_path; }
+                else { native_output = native_path; }
+            }
+        } else { return fail(location + "unknown project key: "S + key); }
+    }
+    if target.sources.size() == 0; { return fail(target.project + ": no source files"S); }
+    if target.output == ""S; { return fail(target.project + ": missing output"S); }
+    if library and nosymbol; { return fail(target.project + ": --library conflicts with --nosymbol"S); }
+    if chain.output_dir != ""; {
+        target.output = resolve(chain.output_dir, AxiomStd::path_filename(target.output));
+        if target.output == ""; { return fail("invalid output path"); }
+        libraries.new(chain.output_dir);
+    }
+    target.library = library;
+    if not aot; {
+        value setting:int = 0;
+        while setting < aot_options.size(); {
+            if aot_options[setting] != "aot"S; { return fail(target.project + ": AOT settings require aot=true"S); }
+            setting++;
+        }
+    }
+    if asm_only and obj_only; { return fail(target.project + ": asm and obj are mutually exclusive"S); }
+    target.artifacts.new(target.output);
+    target.artifacts.new(extension(target.output, ".ax"S));
+    target.artifacts.new(extension(target.output, ".symbol"S));
+    target.artifacts.new(extension(target.output, ".axdb"S));
+    target.artifacts.new(extension(target.output, ".axasm"S));
+    // axiomc locates std relative to argv[0]; resolve PATH to a full executable path.
+    value command:string = tool_command("axiomc"S, chain.compiler);
+    i = 0;
+    while i < target.sources.size(); { command += " "S + quote(target.sources[i]); i++; }
+    i = 0;
+    while i < libraries.size(); { command += " -I "S + quote(libraries[i]); i++; }
+    i = 0;
+    while i < arguments.size(); { command += " "S + quote(arguments[i]); i++; }
+    command += " -o "S + quote(target.output);
+    if command.size() > 512; { return fail(target.project + ": generated command exceeds 512 bytes"S); }
+    value directory_status:int = output_directory(target, target.output);
+    if directory_status != 0; { return directory_status; }
+    target.commands.new(command);
+    if aot; {
+        value asm_suffix:string = ".s"S;
+        value obj_suffix:string = ".o"S;
+        value suffix:string = ""S;
+        if library; {
+            suffix = ".so"S;
+            if os::platform() == "macos"; { suffix = ".dylib"S; }
+        }
+        if os::platform() == "windows"; {
+            asm_suffix = ".asm"S;
+            obj_suffix = ".obj"S;
+            suffix = ".exe"S;
+            if library; { suffix = ".dll"S; }
+        }
+        if asm_only; { suffix = asm_suffix; }
+        elif obj_only; { suffix = obj_suffix; }
+        if native_output == ""S; { native_output = extension(target.output, suffix); }
+        if string(AxiomStd::path_extension((str)native_output)) != suffix; {
+            return fail(target.project + ": invalid aot_output extension for selected stage"S);
+        }
+        target.artifacts.new(native_output);
+        if not asm_only and not obj_only; {
+            target.artifacts.new(extension(target.output, asm_suffix));
+            target.artifacts.new(extension(target.output, obj_suffix));
+        }
+        value native_command:string = tool_command("axiom-aot"S, chain.aot) + " "S + quote(target.output);
+        if asm_only; { native_command += " --asm"S; }
+        elif obj_only; { native_command += " --object"S; }
+        if optimize; { native_command += " -O"S; }
+        if library; { native_command += " --library"S; }
+        if assembler == ""S; { assembler = chain.assembler; }
+        if linker == ""S; { linker = chain.linker; }
+        if assembler != ""S; { native_command += " --assembler "S + quote(assembler); }
+        if linker != ""S; { native_command += " --linker "S + quote(linker); }
+        native_command += " -o "S + quote(native_output);
+        if native_command.size() > 512; { return fail(target.project + ": AOT command exceeds 512 bytes"S); }
+        directory_status = output_directory(target, native_output);
+        if directory_status != 0; { return directory_status; }
+        target.commands.new(native_command);
+    }
+    return 0;
+}
+func find:int(targets:List<Target>, name:string) {
+    value i:int = 0;
+    while i < targets.size(); {
+        if targets[i].name == name; { return i; }
+        i++;
+    }
+    return -1;
+}
+func valid_name:bool(name:string) {
+    if name.size() == 0; { return false; }
+    if name[0] == "-"S; { return false; }
+    value chars:string = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"S;
+    value i:int = 0;
+    while i < name.size(); {
+        value j:int = 0;
+        value found:bool = false;
+        while j < chars.size(); {
+            if name[i] == chars[j]; { found = true; }
+            j++;
+        }
+        if not found; { return false; }
+        i++;
+    }
+    return true;
+}
+func usage:void() {
+    ioput::printf("axbuild - Axiom project builder\n\n"S);
+    ioput::printf("Usage: axiom axbuild.axbin build [PROJECT|*] [-f AXFILE] [--dry-run]\n"S);
+    ioput::printf("       axiom axbuild.axbin --list [-f AXFILE]\n\n"S);
+    ioput::printf("       axiom axbuild.axbin add NAME [exe|lib] [aot] [-f AXFILE]\n"S);
+    ioput::printf("       axiom axbuild.axbin --remove NAME [-f AXFILE]\n"S);
+    ioput::printf("       axiom axbuild.axbin init [DIRECTORY]\n\n"S);
+    ioput::printf("       axiom axbuild.axbin debug PROJECT [-f AXFILE] [--symbols FILE] [--dry-run]\n\n"S);
+    ioput::printf("       axiom axbuild.axbin set PROJECT [KEY [VALUE]] [--append|--unset] [-f AXFILE]\n\n"S);
+    ioput::printf("  build       Build all projects with * or no name; PROJECT builds its dependencies\n"S);
+    ioput::printf("  add NAME    Create NAME.axproj and a starter source; optional lib/aot\n"S);
+    ioput::printf("  --remove    Remove a project registration and its generated .axproj\n"S);
+    ioput::printf("  init [DIR]  Create AXFILE without overwriting an existing file\n"S);
+    ioput::printf("  debug NAME  Build project dependencies, then start the VM debugger\n"S);
+    ioput::printf("  --symbols   Attach a matching .axdb file to debug (relative to current directory)\n"S);
+    ioput::printf("  set NAME    View project, view KEY, or replace KEY with VALUE\n"S);
+    ioput::printf("  --append    Append a source, library_path or arg; --unset removes a key\n"S);
+    ioput::printf("  -f PATH     Main project file (default: AXFILE)\n"S);
+    ioput::printf("  --compiler PATH, --output-dir DIR  Override build compiler and bytecode location\n"S);
+    ioput::printf("  --dry-run   Show generated commands without executing them\n"S);
+    ioput::printf("  --list      List projects in dependency order\n"S);
+    ioput::printf("  --help, -h  Show this help; no arguments also shows help\n"S);
+}
+func slash:string(path:string) {
+    value result:string = ""S;
+    value i:int = 0;
+    while i < path.size(); {
+        if os::platform() == "windows" and path[i] == "\\"S; { result += "/"S; }
+        else { result += path[i]; }
+        i++;
+    }
+    return result;
+}
+func relative:string(base:string, path:string) {
+    value left:List<string> = slash(base).cut("/"S);
+    value right:List<string> = slash(path).cut("/"S);
+    value common:int = 0;
+    while common < left.size() and common < right.size(); {
+        if not same(left[common], right[common]); { break; }
+        common++;
+    }
+    if common == 0; { return path; }
+    value result:string = ""S;
+    value i:int = common;
+    while i < left.size(); {
+        if left[i] != ""S; { result += "../"S; }
+        i++;
+    }
+    i = common;
+    while i < right.size(); {
+        if i > common; { result += "/"S; }
+        result += right[i];
+        i++;
+    }
+    return result;
+}
+func init_workspace:int(directory:string) {
+    value folder:string = resolve(""S, directory);
+    if folder == ""S; { return fail("invalid init directory"S); }
+    value master:string = resolve(folder, "AXFILE"S);
+    if master == ""S; { return fail("invalid AXFILE path"S); }
+    if AxiomStd::path_exists((str)master); { return fail("AXFILE already exists; init will not overwrite it"S); }
+    if AxiomStd::path_exists((str)folder) and not AxiomStd::path_is_dir((str)folder); {
+        return fail("init destination is not a directory"S);
+    }
+    value target:Target = Target("init"S);
+    value prepared:int = output_directory(target, master);
+    if prepared != 0; { return prepared; }
+    value i:int = 0;
+    while i < target.commands.size(); {
+        value status:int = os::command((str)target.commands[i]);
+        if status != 0; { return fail("cannot create init directory"S); }
+        i++;
+    }
+    value config:file = file((str)master);
+    config.overwrite("# Axiom workspace. Add projects with: add NAME exe|lib [aot]\n[toolchain]\n# path=path/to/SDK\n# compiler=path/to/axiomc.exe\n# aot=path/to/axiom-aot.exe\n# debugger=path/to/axiom-debug.exe\n# assembler=path/to/axiom-as.exe\n# linker=path/to/axiom-ld.exe\n"S);
+    ioput::printf("Initialized "S + master + "\n"S);
+    return 0;
+}
+func add_project:int(name:string, master_arg:str, kind:string, native:bool, explicit_mode:bool) {
+    if not valid_name(name) or name == "toolchain"S; { return fail("invalid or reserved project name"S); }
+    value master:string = resolve(""S, string(master_arg));
+    if master == ""S; { return fail("invalid AXFILE path"S); }
+    value base:string = string(AxiomStd::path_parent((str)master));
+    if not AxiomStd::path_is_dir((str)base); { return fail("AXFILE parent directory not found"S); }
+    if AxiomStd::path_exists((str)master) and not AxiomStd::path_is_file((str)master); { return fail("AXFILE is not a file"S); }
+    value project:string = resolve(base, name + ".axproj"S);
+    value source:string = resolve(base, name + ".ax"S);
+    if project == ""S or source == ""S; { return fail("project path too long"S); }
+    value chain:Toolchain = Toolchain();
+    value registered:string = ""S;
+    value already:bool = false;
+    if AxiomStd::path_is_file((str)master); {
+        value main_file:file = file((str)master);
+        value lines:List<string> = main_file.read().cut("\n"S);
+        value i:int = 0;
+        while i < lines.size(); {
+            value record:IniLine = ini_line(lines[i]);
+            if record.kind == 1; {
+                registered = record.key;
+                if registered == name; { already = true; }
+            } elif record.kind == 2; {
+                if registered == "toolchain"S; {
+                    value configured:int = set_tool(chain, record.key, record.val, base);
+                    if configured != 0; { return configured; }
+                } elif record.key == "project"S; {
+                    value ref:string = resolve(base, record.val);
+                    if same(ref, project) and registered != name; { return fail("project file already registered under another name"S); }
+                }
+            } elif record.kind != 0; { return fail("invalid AXFILE record"S); }
+            i++;
+        }
+    }
+    value finished:int = finish_tools(chain);
+    if finished != 0; { return finished; }
+    if already; {
+        if not AxiomStd::path_is_file((str)project); { return fail("registered project file is missing"S); }
+        ioput::printf("Already registered: "S + name + "\n"S);
+        return 0;
+    }
+    if AxiomStd::path_exists((str)project); { return fail("project file already exists: "S + project); }
+    if AxiomStd::path_exists((str)source) and not AxiomStd::path_is_file((str)source); { return fail("source path is not a file"S); }
+    value config:string = "# Generated by axbuild add. Adjust source, output and options as needed.\nsource="S + name + ".ax\noutput=build/"S + name + ".axbin\n"S;
+    if kind == "lib"S; { config += "arg=--library\n"S; }
+    if native; { config += "aot=true\n"S; }
+    if not AxiomStd::path_is_file((str)source); {
+        value starter:string = "func main:int() { return 0; }\n"S;
+        if kind == "lib"S; { starter = "export\nfunc "S + name + "_ready:public int() { return 0; }\n"S; }
+        value source_file:file = file((str)source);
+        source_file.overwrite(starter);
+        ioput::printf("Created "S + source + "\n"S);
+    }
+    value project_file:file = file((str)project);
+    project_file.overwrite(config);
+    value registry:file = file((str)master);
+    registry.write("\n["S + name + "]\nproject="S + name + ".axproj\n"S);
+    ioput::printf("Added "S + name + " to "S + master + "\n"S);
+    return 0;
+}
+func remove_project:int(name:string, master_arg:str) {
+    if not valid_name(name) or name == "toolchain"S; { return fail("invalid project name"S); }
+    value master:string = resolve(""S, string(master_arg));
+    if master == ""S or not AxiomStd::path_is_file((str)master); { return fail("AXFILE not found"S); }
+    value base:string = string(AxiomStd::path_parent((str)master));
+    value input:file = file((str)master);
+    value lines:List<string> = input.read().cut("\n"S);
+    value updated:string = ""S;
+    value current:string = ""S;
+    value found:bool = false;
+    value project:string = ""S;
+    value i:int = 0;
+    while i < lines.size(); {
+        value line:string = lines[i];
+        value record:IniLine = ini_line(line);
+        if record.kind == 1; {
+            current = record.key;
+            if current == name; { found = true; }
+        } elif record.kind == 2; {
+            if current == name and record.key == "project"S; { project = resolve(base, record.val); }
+            if current != name and record.key == "deps"S; {
+                value deps:List<string> = record.val.cut(","S);
+                value d:int = 0;
+                while d < deps.size(); {
+                    if trim(deps[d]) == name; { return fail("project is required by "S + current); }
+                    d++;
+                }
+            }
+        } elif record.kind != 0; { return fail("invalid AXFILE record"S); }
+        if current != name; {
+            updated += line;
+            if i < lines.size()-1; { updated += "\n"S; }
+        }
+        i++;
+    }
+    if not found; { return fail("unknown project: "S + name); }
+    if project == ""S; { return fail("project path missing"S); }
+    value generated:string = resolve(base, name + ".axproj"S);
+    if not same(project, generated); { return fail("project file is custom; remove its AXFILE entry manually"S); }
+    if not AxiomStd::path_is_file((str)project); { return fail("project file not found"S); }
+    value deletion:string = "rm -- "S + quote(project);
+    if os::platform() == "windows"; { deletion = "del /q "S + quote(project); }
+    if deletion.size() > 512; { return fail("remove command exceeds 512 bytes"S); }
+    value status:int = os::command((str)deletion);
+    if status != 0; { return fail("could not remove project file"S); }
+    input.overwrite(updated);
+    ioput::printf("Removed "S + name + "\n"S);
+    return 0;
+}func set_project:int(target:Target, chain:Toolchain, key:string, val:string, has_value:bool, append:bool, unset:bool) {
+    if not AxiomStd::path_is_file((str)target.project); { return fail("project file not found: "S + target.project); }
+    value input:file = file((str)target.project);
+    value original:string = input.read();
+    if key == ""S; { ioput::printf(original + "\n"S); return 0; }
+    if key != "source"S and key != "library_path"S and key != "arg"S and key != "output"S and key != "aot"S and key != "asm"S and key != "obj"S and key != "optimize"S and key != "assembler"S and key != "linker"S and key != "aot_output"S; {
+        return fail("unknown project key: "S + key);
+    }
+    value lines:List<string> = original.cut("\n"S);
+    value i:int = 0;
+    value found:bool = false;
+    value updated:string = ""S;
+    while i < lines.size(); {
+        value line:string = lines[i];
+        value record:IniLine = ini_line(line);
+        value match:bool = record.kind == 2 and record.key == key;
+        if match; {
+            if not has_value and not unset; { ioput::printf(key + "="S + record.val + "\n"S); }
+            if has_value and not append and not found; { updated += key + "="S + val + "\n"S; }
+            found = true;
+        }
+        if not match or append; {
+            updated += line;
+            if i < lines.size()-1; { updated += "\n"S; }
+        }
+        i++;
+    }
+    if not has_value and not unset; {
+        if not found; { ioput::printf(key + "=<unset>\n"S); }
+        return 0;
+    }
+    if has_value; {
+        if not safe(val) or trim(val) != val; { return fail("invalid setting value"S); }
+        if append or not found; { updated += "\n"S + key + "="S + val + "\n"S; }
+    }
+    value candidate:Target = Target(target.name);
+    candidate.project = target.project;
+    value checked:int = project_content(candidate, chain, updated);
+    if checked != 0; { return checked; }
+    value artifact:int = 0;
+    while artifact < candidate.artifacts.size(); {
+        value source:int = 0;
+        while source < candidate.sources.size(); {
+            if same(candidate.artifacts[artifact], candidate.sources[source]); { return fail("output would overwrite source"S); }
+            source++;
+        }
+        artifact++;
+    }
+    input.overwrite(updated);
+    ioput::printf("Updated "S + target.project + ": "S + key + "\n"S);
+    return 0;
+}
+func main:int() {
+    value args:List<str> = os::argv();
+    if args.size() == 0; { usage(); return 0; }
+    value path:str = "AXFILE";
+    value requested:string = ""S;
+    value compiler:str = "";
+    value output_dir:str = "";
+    value dry:bool = false;
+    value listing:bool = false;
+    value build:bool = false;
+    value adding:bool = false;
+    value removing:bool = false;
+    value initializing:bool = false;
+    value add_kind:string = "exe"S;
+    value add_native:bool = false;
+    value kind_seen:bool = false;
+    value file_seen:bool = false;
+    value debugging:bool = false;
+    value symbols:string = ""S;
+    value setting:bool = false;
+    value setting_key:string = ""S;
+    value setting_value:string = ""S;
+    value has_value:bool = false;
+    value append:bool = false;
+    value unset:bool = false;
+    value a:int = 0;
+    while a < args.size(); {
+        value arg:string = string(args[a]);
+        if arg == "--help"S or arg == "-h"S; {
+            usage();
+            return 0;
+        } elif arg == "build"S and a == 0; {
+            build = true;
+        } elif arg == "add"S and a == 0; {
+            adding = true;
+        } elif arg == "--remove"S and a == 0; {
+            removing = true;
+        } elif arg == "init"S and a == 0; {
+            initializing = true;
+        } elif arg == "debug"S and a == 0; {
+            debugging = true;
+            build = true;
+        } elif arg == "set"S and a == 0; {
+            setting = true;
+        } elif arg == "--append"S; { append = true;
+        } elif arg == "--unset"S; { unset = true;
+        } elif arg == "--symbols"S; {
+            if symbols != ""S; { return fail("duplicate --symbols"S); }
+            a++;
+            if a >= args.size(); { return fail("--symbols requires a file"S); }
+            symbols = resolve(""S, string(args[a]));
+            if symbols == ""S; { return fail("invalid symbols path"S); }
+        } elif arg == "-f"S; {
+            a++;
+            if a >= args.size(); { return fail("-f requires a path"S); }
+            path = args[a];
+            file_seen = true;
+        } elif arg == "--compiler" or arg == "--output-dir"; {
+            if not build or debugging; { return fail("compiler and output overrides require build"); }
+            a++;
+            if a >= args.size(); { return fail(arg + " requires a path"); }
+            value override_path:str = resolve("",args[a]);
+            if override_path == ""; { return fail("invalid path for " + arg); }
+            if arg == "--compiler"; { compiler = override_path; }
+            else { output_dir = override_path; }
+        } elif arg == "--dry-run"S; { dry = true;
+        } elif arg == "--list"S; { listing = true;
+        } else {
+            if setting and requested != ""S; {
+                if setting_key == ""S; { setting_key = arg; }
+                elif not has_value; { setting_value = arg; has_value = true; }
+                else { return fail("set accepts one value; use --append for repeated fields"S); }
+            } elif adding and requested != ""S; {
+                if arg == "exe"S or arg == "lib"S; {
+                    if kind_seen or add_native; { return fail("expected add NAME [exe|lib] [aot]"S); }
+                    add_kind = arg;
+                    kind_seen = true;
+                } elif arg == "aot"S; {
+                    if add_native; { return fail("duplicate aot option"S); }
+                    add_native = true;
+                } else { return fail("unknown add type: "S + arg); }
+            } else {
+                if not adding and not initializing and not (build and not debugging and arg == "*"S) and not valid_name(arg); { return fail("invalid option or target: "S + arg); }
+                if requested != ""S; { return fail("only one target may be selected"S); }
+                requested = arg;
+            }
+        }
+        a++;
+    }
+    if append or unset; {
+        if not setting; { return fail("--append and --unset require set"S); }
+    }
+    if setting; {
+        if requested == ""S; { return fail("set requires a project name"S); }
+        if listing or dry; { return fail("set does not accept --list or --dry-run"S); }
+        if append; {
+            if unset or not has_value; { return fail("--append requires a value and cannot combine with --unset"S); }
+            if setting_key != "source"S and setting_key != "library_path"S and setting_key != "arg"S; { return fail("--append requires a repeated field"S); }
+        }
+        if unset and (setting_key == ""S or has_value); { return fail("--unset requires a key without a value"S); }
+    }
+    if symbols != ""S and not debugging; { return fail("--symbols requires debug"S); }
+    if debugging; {
+        if requested == ""S; { return fail("debug requires a project name"S); }
+        if listing; { return fail("debug does not accept --list"S); }
+    }
+    if initializing; {
+        if file_seen or listing or dry; { return fail("init accepts only an optional directory"S); }
+        if requested == ""S; { requested = "."S; }
+        return init_workspace(requested);
+    }
+    if adding; {
+        if requested == ""S; { return fail("add requires a project name"S); }
+        if listing or dry; { return fail("add does not accept --list or --dry-run"S); }
+        return add_project(requested, path, add_kind, add_native, kind_seen or add_native);
+    }
+    if removing; {
+        if requested == ""S; { return fail("--remove requires a project name"S); }
+        if listing or dry; { return fail("--remove does not accept --list or --dry-run"S); }
+        return remove_project(requested, path);
+    }
+    if not build and not listing and not setting; { usage(); return fail("expected build or --list"S); }
+    if listing and dry; { return fail("--list and --dry-run are mutually exclusive"S); }
+    if not AxiomStd::path_is_file(path); { return fail("configuration file not found: "S + string(path)); }
+    value master:string = resolve(""S, string(path));
+    if master == ""S; { return fail("invalid AXFILE path"S); }
+    value master_base:string = string(AxiomStd::path_parent((str)master));
+    value input:file = file(path);
+    value lines:List<string> = input.read().cut("\n"S);
+    value targets:List<Target> = List<Target>();
+    value chain:Toolchain = Toolchain();
+    value in_toolchain:bool = false;
+    value chain_seen:bool = false;
+    value current:int = -1;
+    value line_no:int = 0;
+    while line_no < lines.size(); {
+        value record:IniLine = ini_line(lines[line_no]);
+        line_no++;
+        value location:string = "line "S + string(line_no) + ": "S;
+        if record.kind == 0; { continue; }
+        if record.kind == 1 or record.kind == 3; {
+            if record.kind == 3; { return fail(location + "invalid section"S); }
+            value name:string = record.key;
+            in_toolchain = name == "toolchain"S;
+            if in_toolchain; {
+                if chain_seen; { return fail(location + "duplicate toolchain section"S); }
+                chain_seen = true;
+                continue;
+            }
+            if not valid_name(name); { return fail(location + "invalid target name"S); }
+            if find(targets, name) >= 0; { return fail(location + "duplicate target: "S + name); }
+            targets.new(Target(name));
+            current = targets.size()-1;
+            continue;
+        }
+        if current < 0 and not in_toolchain; { return fail(location + "expected [project]"S); }
+        if record.kind != 2; { return fail(location + "expected key=value"S); }
+        value key:string = record.key;
+        value val:string = record.val;
+        if in_toolchain; {
+            value configured:int = set_tool(chain, key, val, master_base);
+            if configured != 0; { return configured; }
+            continue;
+        }
+        if key == "project"S; {
+            if targets[current].project != ""S; { return fail(location + "duplicate project"S); }
+            value project_path:string = resolve(master_base, val);
+            if project_path == ""S; { return fail(location + "invalid project path"S); }
+            if AxiomStd::path_extension((str)project_path) != ".axproj"; { return fail(location + "project must use .axproj"S); }
+            targets[current].project = project_path;
+        } elif key == "deps"S; {
+            if targets[current].deps_seen; { return fail(location + "duplicate deps"S); }
+            targets[current].deps_seen = true;
+            if val != ""S; {
+                value names:List<string> = val.cut(","S);
+                value d:int = 0;
+                while d < names.size(); {
+                    value dep:string = trim(names[d]);
+                    if not valid_name(dep); { return fail(location + "invalid dependency"S); }
+                    targets[current].deps.new(dep);
+                    d++;
+                }
+            }
+        } else { return fail(location + "unknown key: "S + key); }
+    }
+    chain.output_dir = output_dir;
+    value finalized:int = finish_tools(chain);
+    if compiler != ""; { chain.compiler = compiler; }
+    if finalized != 0; { return finalized; }
+    if targets.size() == 0; { return fail("configuration has no targets"S); }
+
+    if build and not debugging and requested == "*"S; { requested = ""S; }
+    value root:int = find(targets, requested);
+    if root < 0 and requested != ""S; { return fail("unknown target: "S + requested); }
+    if setting; { return set_project(targets[root], chain, setting_key, setting_value, has_value, append, unset); }
+    value idx:int = 0;
+    value dep_index:int = 0;
+    // Validate and sort the entire graph before executing any command.
+    value done:List<bool> = List<bool>();
+    value needed:List<bool> = List<bool>();
+    value order:List<int> = List<int>();
+    value i:int = 0;
+    while i < targets.size(); {
+        done.new(false);
+        needed.new(i == root or requested == ""S);
+        dep_index = 0;
+        while dep_index < targets[i].deps.size(); {
+            if find(targets, targets[i].deps[dep_index]) < 0; { return fail("unknown dependency: "S + targets[i].deps[dep_index]); }
+            dep_index++;
+        }
+        i++;
+    }
+    while order.size() < targets.size(); {
+        value progress:bool = false;
+        i = 0;
+        while i < targets.size(); {
+            if not done[i]; {
+                value ready:bool = true;
+                dep_index = 0;
+                while dep_index < targets[i].deps.size(); {
+                    if not done[find(targets, targets[i].deps[dep_index])]; { ready = false; }
+                    dep_index++;
+                }
+                if ready; { order.new(i); done[i] = true; progress = true; }
+            }
+            i++;
+        }
+        if not progress; { return fail("dependency cycle"S); }
+    }
+    // Prepare all projects before making directories or invoking the compiler.
+    i = 0;
+    while i < targets.size(); {
+        if targets[i].project == ""S; { return fail("missing project for "S + targets[i].name); }
+        value prepared:int = project_command(targets[i], chain);
+        if prepared != 0; { return prepared; }
+        i++;
+    }
+    // Reserve all compiler sidecars too, especially the multi-source .ax file.
+    value debug_command:string = ""S;
+    if debugging; {
+        if targets[root].library; { return fail("debug requires an exe project, not lib"S); }
+        debug_command = tool_command("axiom-debug"S, chain.debugger) + " --run "S + quote(targets[root].output);
+        if symbols != ""S; { debug_command += " --symbols "S + quote(symbols); }
+        if debug_command.size() > 512; { return fail("debug command exceeds 512 bytes"S); }
+    }
+    i = 0;
+    while i < targets.size(); {
+        value generated:List<string> = targets[i].artifacts;
+        value g:int = 0;
+        while g < generated.size(); {
+            if same(generated[g], master); { return fail("output overwrites AXFILE"S); }
+            value other:int = 0;
+            while other < targets.size(); {
+                if same(generated[g], targets[other].project); { return fail("output overwrites project"S); }
+                if other != i; {
+                    value artifact:int = 0;
+                    while artifact < targets[other].artifacts.size(); {
+                        if same(generated[g], targets[other].artifacts[artifact]); { return fail("duplicate output path"S); }
+                        artifact++;
+                    }
+                }
+                if other != i and same(targets[i].project, targets[other].project); { return fail("duplicate project path"S); }
+                value src:int = 0;
+                while src < targets[other].sources.size(); {
+                    if same(generated[g], targets[other].sources[src]); { return fail("output would overwrite source: "S + targets[other].sources[src]); }
+                    src++;
+                }
+                other++;
+            }
+            g++;
+        }
+        i++;
+    }
+    i = order.size();
+    while i > 0; {
+        i--;
+        idx = order[i];
+        if needed[idx]; {
+            dep_index = 0;
+            while dep_index < targets[idx].deps.size(); {
+                needed[find(targets, targets[idx].deps[dep_index])] = true;
+                dep_index++;
+            }
+        }
+    }
+    i = 0;
+    while i < order.size(); {
+        idx = order[i];
+        if listing; { ioput::printf(targets[idx].name + "\n"S);
+        } elif needed[idx]; {
+            ioput::printf("["S + targets[idx].name + "]\n"S);
+            value c:int = 0;
+            while c < targets[idx].commands.size(); {
+                value command:string = targets[idx].commands[c];
+                ioput::printf("> "S + command + "\n"S);
+                if not dry; {
+                    value status:int = os::command((str)command);
+                    if status != 0; {
+                        ioput::printf("axbuild: command failed ("S + string(status) + ")\n"S);
+                        if status < 0; { return 1; }
+                        return status;
+                    }
+                }
+                c++;
+            }
+        }
+        i++;
+    }
+    if debugging; {
+        ioput::printf("[debug "S + requested + "]\n> "S + debug_command + "\n"S);
+        if not dry; {
+            if symbols != ""S; {
+                if not AxiomStd::path_is_file((str)symbols); { return fail("symbols file not found: "S + symbols); }
+            }
+            value debug_status:int = os::command((str)debug_command);
+            if debug_status < 0; { return 1; }
+            return debug_status;
+        }
+    }
+    return 0;
+}

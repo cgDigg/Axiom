@@ -36,6 +36,14 @@
   <section id="id1">
 <h1>创建和使用库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>需要把库文件检查延迟到运行时，或从程序参数取得库路径时，见 <a class="reference internal" href="dynamic-import.html"><span class="doc">动态导入与显式签名</span></a>。</p>
+<p>从 1.30.0 起，普通库的自由函数按直接导入关系可见。
+例如 A 导入 B，应用只导入 A 时，可以调用 A 的公开函数，但不能直接调用 B 的函数，
+也不能通过 <code class="docutils literal notranslate"><span class="pre">lib_B$</span></code> 或函数地址绕过这一边界。要直接使用 B，应再写一条 import B。
+A 内部调用 B 仍正常执行；编译器保留必要依赖，剔除未引用的依赖函数，
+包括保留函数指针、操作符和 null 生成器引用的实现。
+库的符号表只列出该库自己的公开接口，不转导出导入库的接口。
+<code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">file</span> <span class="pre">import</span></code> 是同一编译单元的源码拼接，仍按原有方式共享声明。
+旧版本已经生成的符号表不会自动修正，需要重新编译库。</p>
 <section id="id2">
 <h2>源码库<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
 <p>可导入的库必须以 <code class="docutils literal notranslate"><span class="pre">export</span></code> 开头。创建 <code class="docutils literal notranslate"><span class="pre">math.ax</span></code>：</p>
@@ -220,6 +228,7 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期声明实现搬移</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>

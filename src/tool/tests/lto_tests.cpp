@@ -115,9 +115,9 @@ void libraries(const std::filesystem::path &directory) {
     const auto optimized = axiom::compile_library_file(wrapper, {directory}, nullptr,
                                                        axiom::ImportPriority::symbol, true);
     require(before.symbols == optimized.symbols, "LTO changed the library export contract");
-    require(contains(optimized.program, "api") && contains(optimized.program, "unused_public") &&
+    require(contains(optimized.program, "api") && !contains(optimized.program, "unused_public") &&
                 !contains(optimized.program, "private_dead"),
-            "LTO library public visibility mismatch");
+            "LTO library retained a foreign unused export or lost its own public API");
     require(!optimized.program.dependencies.empty(),
             "library LTO internalized its shared dependency");
     result(optimized.program, "api", directory);

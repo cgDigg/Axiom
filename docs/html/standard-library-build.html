@@ -35,50 +35,29 @@
 
   <section id="id1">
 <h1>独立编译标准库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
-<p>本章说明如何在 SDK 已可用的前提下独立更新标准库。默认模块以 tools/stdlib-modules.txt 为准，构建和分发应核对同一份清单。</p>
-<p>标准库编译脚本统一放在仓库根目录的 <code class="docutils literal notranslate"><span class="pre">tools</span></code>，<code class="docutils literal notranslate"><span class="pre">src/std</span></code> 只存放库源码。
-PowerShell 和 Bash 共用 <code class="docutils literal notranslate"><span class="pre">stdlib-modules.txt</span></code> 清单，直接调用编译器，不依赖 CMake。
-独立编译需要已经构建好的 SDK，以及对应平台的 AxiomStd 动态库。
-脚本不会重新构建编译器或原生动态库。</p>
-<p>PowerShell 7 入口:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">ps1</span>
-<span class="o">./</span><span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">ps1</span> <span class="o">-</span><span class="n">Compiler</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">axiomc</span><span class="o">.</span><span class="n">exe</span> <span class="o">-</span><span class="n">LibraryDirectory</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span> <span class="o">-</span><span class="n">OutputDirectory</span> <span class="o">./</span><span class="n">out</span><span class="o">/</span><span class="n">std</span>
+<p>SDK 先构建原生工具与 AxiomStd 动态库，再把 <code class="docutils literal notranslate"><span class="pre">src/lib/axbuild.ax</span></code> 编译为
+字节码，并在 <code class="docutils literal notranslate"><span class="pre">src/std</span></code> 执行 <code class="docutils literal notranslate"><span class="pre">axbuild</span> <span class="pre">build</span></code>。构建工具使用内置 I/O
+和 AxiomStd 的路径接口，可在标准库字节码尚未生成时启动。</p>
+<p><code class="docutils literal notranslate"><span class="pre">src/std/AXFILE</span></code> 登记库项目，<code class="docutils literal notranslate"><span class="pre">.axproj</span></code> 声明源文件、输出和选项。
+库之间的依赖由 AXFILE 的 <code class="docutils literal notranslate"><span class="pre">deps</span></code> 字段指定，axbuild 按依赖顺序构建。</p>
+<p>SDK 已可用时，可单独构建标准库。PowerShell 7 与 Bash 入口分别为:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">./</span><span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">ps1</span> <span class="o">-</span><span class="n">OutputDirectory</span> <span class="o">./</span><span class="n">out</span><span class="o">/</span><span class="n">std</span>
+<span class="n">bash</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">sh</span> <span class="o">--</span><span class="n">output</span> <span class="o">./</span><span class="n">out</span><span class="o">/</span><span class="n">std</span>
 </pre></div>
 </div>
-<p>Bash 入口（不依赖 PowerShell）:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">bash</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">sh</span>
-<span class="n">bash</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">sh</span> <span class="o">--</span><span class="n">compiler</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">axiomc</span> <span class="o">--</span><span class="n">library</span><span class="o">-</span><span class="n">directory</span> <span class="o">./</span><span class="n">src</span><span class="o">/</span><span class="n">dist</span><span class="o">/</span><span class="nb">bin</span> <span class="o">--</span><span class="n">output</span> <span class="o">./</span><span class="n">out</span><span class="o">/</span><span class="n">std</span>
-</pre></div>
-</div>
-<p>默认使用 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code> 内的编译器和库搜索目录，产物放在其中的 <code class="docutils literal notranslate"><span class="pre">std</span></code>。
-脚本自身的位置不依赖当前工作目录；显式传入的相对路径以调用目录为准。
-带空格的路径需要使用引号。</p>
+<p>默认使用 <code class="docutils literal notranslate"><span class="pre">src/dist/bin</span></code> 中的工具，产物写入其 <code class="docutils literal notranslate"><span class="pre">std</span></code> 子目录。
+PowerShell 的 <code class="docutils literal notranslate"><span class="pre">-Compiler</span></code>、<code class="docutils literal notranslate"><span class="pre">-Runtime</span></code>、<code class="docutils literal notranslate"><span class="pre">-SourceDirectory</span></code> 分别对应 Bash 的
+<code class="docutils literal notranslate"><span class="pre">--compiler</span></code>、<code class="docutils literal notranslate"><span class="pre">--runtime</span></code>、<code class="docutils literal notranslate"><span class="pre">--source</span></code>。路径含空格时需要加引号。</p>
 <section id="id2">
-<h2>模块与安全检查<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">tools/stdlib-modules.txt</span></code> 每行一个模块名，按依赖顺序编译，默认包含
-<code class="docutils literal notranslate"><span class="pre">pathlib</span></code>、<code class="docutils literal notranslate"><span class="pre">text</span></code>、<code class="docutils literal notranslate"><span class="pre">numbers</span></code>、<code class="docutils literal notranslate"><span class="pre">encoding</span></code>、<code class="docutils literal notranslate"><span class="pre">hash</span></code>。
-空行和以 <code class="docutils literal notranslate"><span class="pre">#</span></code> 开头的行会被忽略。重复、非法名称、缺少源码和空清单会报错。
-PowerShell 可使用 <code class="docutils literal notranslate"><span class="pre">-Manifest</span></code>、<code class="docutils literal notranslate"><span class="pre">-SourceDirectory</span></code>；Bash 对应
-<code class="docutils literal notranslate"><span class="pre">--manifest</span></code>、<code class="docutils literal notranslate"><span class="pre">--source</span></code> 来指定其他清单和源码目录。</p>
-<p>CMake 默认构建使用以下工程入口；独立 Make 后端继续直接调用脚本:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cmake</span> <span class="o">-</span><span class="n">DCOMPILER</span><span class="o">=/</span><span class="n">sdk</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">axiomc</span> <span class="o">-</span><span class="n">DSOURCE_DIRECTORY</span><span class="o">=/</span><span class="n">repo</span><span class="o">/</span><span class="n">src</span><span class="o">/</span><span class="n">std</span> <span class="o">-</span><span class="n">DLIBRARY_DIRECTORY</span><span class="o">=/</span><span class="n">sdk</span><span class="o">/</span><span class="nb">bin</span> <span class="o">-</span><span class="n">DOUTPUT_DIRECTORY</span><span class="o">=/</span><span class="n">out</span><span class="o">/</span><span class="n">std</span> <span class="o">-</span><span class="n">P</span> <span class="n">tools</span><span class="o">/</span><span class="nb">compile</span><span class="o">-</span><span class="n">stdlib</span><span class="o">.</span><span class="n">cmake</span>
-</pre></div>
-</div>
-<p>输出包括 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code>、<code class="docutils literal notranslate"><span class="pre">.symbol</span></code>，以及编译器生成的可选 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code>。
-同一输出目录有进程锁，不允许同时编译。输出目录不能是源码目录。
-新脚本使用原子创建的 <code class="docutils literal notranslate"><span class="pre">.compile-stdlib.lockdir</span></code>；异常终止后，
-确认无编译进程再手动移除遗留锁目录。兼容 CMake 构建应使用独立的输出目录。
-所有模块先在临时目录编译，全部成功后才发布；编译失败不替换旧库，保留临时目录用于诊断。
-发布时的多文件复制不是原子事务，因此不要同时运行依赖这些正在更新的库的程序。
-成功后只清理本次临时目录，以及相应模块已过期的调试文件，不删除其他模块。</p>
-</section>
-<section id="id3">
-<h2>总构建与打包<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
-<p>总构建在全部原生 SDK、工具和测试程序完成后调用对应平台的独立脚本，
-不再调用 <code class="docutils literal notranslate"><span class="pre">src/std/compile.ps1</span></code>，也不要求 Linux 安装 PowerShell。
-Make 使用 <code class="docutils literal notranslate"><span class="pre">stdlib</span></code> 目标；CMake 的 <code class="docutils literal notranslate"><span class="pre">axiom_system_library</span></code> 和
-<code class="docutils literal notranslate"><span class="pre">axiom_pathlib_library</span></code> 目标仅为旧工程兼容保留。
-标准库仍属于默认构建和安装包，包含原有源码、字节码、符号表及原生动态库。</p>
+<h2>总构建与打包<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>CMake、GNU Make 和 NMake 在原生工具构建之后执行标准库项目。
+脚本使用 <code class="docutils literal notranslate"><span class="pre">--compiler</span></code> 选择本次生成的编译器，并用 <code class="docutils literal notranslate"><span class="pre">--output-dir</span></code>
+让所有库先写入临时目录。全部成功后才发布字节码、符号表和可选的调试文件。
+同一输出目录的构建由进程锁保护。失败时保留旧产物和临时目录。
+标准库继续随 SDK 安装。Windows 使用 <code class="docutils literal notranslate"><span class="pre">--add-docs</span> <span class="pre">--build-wix</span></code> 时，
+WiX 将已复制到 <code class="docutils literal notranslate"><span class="pre">dist/docs</span></code> 的文档纳入安装包。</p>
+<p>Visual Studio 构建会清理 SDK 自定义目标中指向旧构建位置的 MSBuild
+状态标记，避免迁移 Release 缓存后触发 MSB8028。</p>
 </section>
 <section id="windows">
 <h2>Windows 软件图标<a class="headerlink" href="#windows" title="Link to this heading">¶</a></h2>
@@ -128,6 +107,7 @@ Windows 回归检查每个工具的图标组及全部图像数据与原 ICO 一�
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期声明实现搬移</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
@@ -174,8 +154,7 @@ Windows 回归检查每个工具的图标组及全部图像数据与原 ICO 一�
 <li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">独立编译标准库</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="#id2">模块与安全检查</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#id3">总构建与打包</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">总构建与打包</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#windows">Windows 软件图标</a></li>
 </ul>
 </li>

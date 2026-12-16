@@ -34,6 +34,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
    values-and-types
    control-flow
    functions
+   declaration-moves
    inline-and-const
    classes
    global-constants

@@ -1,6 +1,0 @@
-# One module name per line; compiled in dependency order.
-pathlib
-text
-numbers
-encoding
-hash

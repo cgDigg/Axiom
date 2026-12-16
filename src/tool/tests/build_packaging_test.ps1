@@ -27,6 +27,11 @@ try {
         exit 0
     }
 
+    $python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($python) {
+        & $python.Source -B (Join-Path $PSScriptRoot 'wix_docs_test.py')
+        if ($LASTEXITCODE -ne 0) { throw 'WiX documentation payload regression failed' }
+    }
     Set-Content -LiteralPath $config -Value 'original'
     $calls = [Collections.Generic.List[string]]::new()
     $failLink = $false

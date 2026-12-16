@@ -68,7 +68,7 @@ func hidden:private int(){return 67890;}
     $scalar = Join-Path $directory 'scalar.axbin'
     [void](Run $Compiler @('--silent','--lto',$source,'-o',$scalar))
     [void](Run $Runtime @('--just-jit',$scalar) 42)
-    [IO.File]::WriteAllText($source,'from std import pathlib;func main:int(){if std::pathlib::exists(".");{return 42;}return 1;}')
+    [IO.File]::WriteAllText($source,'import AxiomStd;func main:int(){if AxiomStd::path_exists(".");{return 42;}return 1;}')
     $nativeBinary = Join-Path $directory 'native-library.axbin'
     [void](Run $Compiler @('--silent','--lto',$source,'-I',$StdDirectory,'-o',$nativeBinary))
     if ((Run $Dump @($nativeBinary)) -match 'dependency [A-Za-z]:') { throw 'LTO embedded a machine-specific native DLL path' }

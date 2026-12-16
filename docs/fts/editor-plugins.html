@@ -50,6 +50,8 @@ MSBuild 优先从 PATH 查找，否则通过 vswhere 定位，也可使用 <code
 auto 只识别直接构造函数形式的对象类型。复杂代码以编译结果为准。<br>
 VS Code 自身单词建议和其他提供者仍可另外贡献列表项。</p>
 <h3>VS Code</h3>
+<p>0.1.14 新增 @database、@datamove(::目标)、@agree(函数) 高亮与当前文档参数建议。签名与权限由 SDK 检查。内置 str<em>string 和字符串字面量提供 size</em>index<em>upper</em>lower<em>cut</em>bytes，可写变量还提供 init；List 支持 size<em>new</em>delete，数组支持 size，本地直接创建的 handle 支持 free/point。成员建议带签名，支持简单别名与接收者，复杂调用链及跨文件声明由编译器解析。<br>
+新增 ax-datamove、ax-agree、ax-handle-reset 片段，ax-input 采用恢复的 ioput 和内置 str。输入输出需要导入 std，str<em>string</em>List 从 1.29.2 起无需导入。语法回归需要 SDK 1.30+，dir 仅用于源码 REPL。</p>
 <p>0.1.13 同步 SDK 1.22～1.27 的 unsigned 类型、rmtype 别名、@withobj 注解、<br>
 <code>func ()</code> 转换和 <code>func =</code> 赋值操作符声明。当前文档中的简单别名链可用于类型与成员补全。<br>
 <code>gc</code> 按局部声明限定符显示，只在函数体的声明起始类型位置建议，随后填写实际对象类型。<br>

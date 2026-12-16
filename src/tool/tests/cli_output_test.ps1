@@ -203,6 +203,15 @@ h[0];
             Require ($result.Code -eq 0) 'Unified text/handle native execution failed'
         }
     }
+    $moveBinary = Join-Path $directory 'moved.axbin'
+    Quiet $Compiler @('--silent',(Join-Path $PSScriptRoot 'declaration_moves.ax'),'-o',$moveBinary)
+    Quiet $Runtime @('--silent','--vm',$moveBinary)
+    Quiet $Runtime @('--silent',$moveBinary)
+    if ($SystemAssembler -and $SystemLinker) {
+        $moveNative = Join-Path $directory $(if ($IsWindows) { 'moved.exe' } else { 'moved' })
+        Quiet $Aot @('--silent',$moveBinary,'--system-tools','--assembler',$SystemAssembler,'--linker',$SystemLinker,'-o',$moveNative)
+        Quiet $moveNative @()
+    }
     $commands = Invoke-Tool $Aot @('--silent','--cmd',$binary,'--placeholder-tools','--assembler',$NativeAssembler,'--linker',$Linker,'-o',$linked)
     Require ($commands.Code -eq 0 -and ([regex]::Matches($commands.Out,'AOT command:')).Count -eq 2 -and
              -not $commands.Out.Contains('placeholder assembled') -and -not $commands.Out.Contains('generated')) 'Silent did not preserve explicit --cmd output'

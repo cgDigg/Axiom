@@ -13,7 +13,9 @@ backcolor: 248,250,252
 ` @hot @unhot ` 冲突会报告带行列位置的编译错误。
 唯一的带参数变量注解是 ` @agree(func) `：写在本地 handle 变量声明前，
 多个授权叠加，重复同一目标合并处理。具体权限规则见 [ handles & handles.html ]。
-其他注解仍不支持参数，也不能放在变量、表达式或类声明前。
+编译期声明注解 ` @database ` 与 ` @datamove(::目标) ` 支持函数和类，
+用于为无执行体的声明复制基础实现，规则见 [ declaration-moves & declaration-moves.html ]。
+其他优化注解不支持参数，也不能放在变量、表达式或类声明前。
 
 显式对象调用
 ++++++

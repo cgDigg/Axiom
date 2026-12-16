@@ -9,6 +9,7 @@ classes.fts
 containers.fts
 control-flow.fts
 cpp-style.fts
+declaration-moves.fts
 diagnostic-reference.fts
 dynamic-import.fts
 dynamic-library.fts

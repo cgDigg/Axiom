@@ -83,19 +83,12 @@ Run "$bin/axiom-aot.exe" @("$work/scalar.axbin",'--system-tools','--assembler',(
 Run "$work/scalar.exe" @("$work/bundle.dll") 42
 $stdlibOutput = Join-Path $work 'stdlib output'
 & (Join-Path $PSScriptRoot '../compile-stdlib.ps1') -Compiler "$bin/axiomc.exe" -LibraryDirectory $bin -OutputDirectory $stdlibOutput
-$hash = (Get-FileHash -LiteralPath "$stdlibOutput/pathlib.axbin").Hash
-foreach ($manifestText in @("pathlib`npathlib",'../pathlib','missing_module','# empty')) {
-    [IO.File]::WriteAllText("$work/invalid.txt",$manifestText)
-    $rejected = $false
-    try {
-        & (Join-Path $PSScriptRoot '../compile-stdlib.ps1') -Compiler "$bin/axiomc.exe" -LibraryDirectory $bin -OutputDirectory $stdlibOutput -Manifest "$work/invalid.txt"
-    } catch { $rejected = $true }
-    if (-not $rejected) { throw 'Invalid module manifest accepted' }
-    if ((Get-FileHash -LiteralPath "$stdlibOutput/pathlib.axbin").Hash -ne $hash) { throw 'Failed compile changed the published library' }
+if (-not (Test-Path -LiteralPath "$stdlibOutput/counter.symbol" -PathType Leaf)) {
+    throw 'axbuild did not publish the counter symbols'
 }
 $package = Join-Path $work 'package with spaces'
 & (Join-Path $PSScriptRoot 'windows.ps1') -Action Install -Build $Build -Prefix $package
-foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/LICENSE','bin/include/AxiomStd.hpp','bin/std/pathlib.axbin','bin/std/pathlib.symbol')) {
+foreach ($file in @('include/Axiom_Core.h','include/axiom/runtime.h','bin/LICENSE','bin/include/AxiomStd.hpp','bin/std/counter.axbin','bin/std/counter.symbol')) {
     if (-not (Test-Path -LiteralPath (Join-Path $package $file) -PathType Leaf)) { throw "Installed file missing: $file" }
 }
 Run "$package/bin/axiomc.exe" @("$source/tool/tests/dump_program.ax",'-o',"$work/package-test.axbin")

@@ -1,0 +1,19 @@
+# Axiom workspace. Add projects with: add NAME exe|lib [aot]
+[toolchain]
+# path=path/to/SDK
+# compiler=path/to/axiomc.exe
+# aot=path/to/axiom-aot.exe
+# debugger=path/to/axiom-debug.exe
+# assembler=path/to/axiom-as.exe
+# linker=path/to/axiom-ld.exe
+
+[stdlib]
+project=stdlib.axproj
+
+[counter]
+project=counter.axproj
+
+
+
+[Error]
+project=Error.axproj
