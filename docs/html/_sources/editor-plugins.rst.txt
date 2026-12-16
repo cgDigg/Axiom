@@ -60,6 +60,15 @@ VS Code 自身单词建议和其他提供者仍可另外贡献列表项。
 VS Code
 -------
 
+0.1.14 增加 ``@database``、``@datamove(::目标)``、``@agree(函数)`` 高亮和补全。
+参数建议来自当前文档标记的 database 声明或带 handle 参数的自由函数，签名和权限由 SDK 检查。
+内置 str/string 与字符串字面量支持 size/index/upper/lower/cut/bytes 成员建议，可写变量还建议 init。
+List 支持 size/new/delete，数组支持 size，本地直接创建的 handle 支持 free/point。
+成员说明包含签名，支持简单类型别名和简单接收者，复杂调用链与跨文件声明由编译器解析。
+新增 ``ax-datamove``、``ax-agree``、``ax-handle-reset`` 片段，``ax-input`` 使用恢复的 ioput 与内置 str。
+输入输出仍需要导入 std；str/string 和 List 从 1.29.2 起可直接使用。
+本次语法及诊断回归需要 SDK 1.30+；REPL 专用 dir 查询仅用于交互模式。
+
 0.1.13 同步 SDK 1.22～1.27 的 unsigned 类型、rmtype 别名、@withobj 注解、
 ``func ()`` 转换和 ``func =`` 赋值操作符声明。当前文档中的简单别名链可用于类型与成员补全。
 ``gc`` 按局部声明限定符显示，只在函数体的声明起始类型位置建议，随后填写实际对象类型。
