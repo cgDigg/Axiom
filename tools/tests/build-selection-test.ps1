@@ -9,7 +9,7 @@ $previousGenerator = $env:CMAKE_GENERATOR
 $pwsh = (Get-Command pwsh).Source
 try {
     foreach ($path in @('tools/make','src/src/axiom','bin')) { [void][IO.Directory]::CreateDirectory((Join-Path $work $path)) }
-    Copy-Item -LiteralPath "$root/tools/build-common.ps1" -Destination "$work/tools/build-common.ps1"
+    Copy-Item -LiteralPath @("$root/tools/build-common.ps1","$root/tools/msbuild-cache.ps1") -Destination "$work/tools"
     [IO.File]::WriteAllText("$work/src/Makefile.msvc",'fixture')
     [IO.File]::WriteAllText("$work/src/src/axiom/crc32.ax",'fixture')
     [IO.File]::WriteAllText("$work/tools/make/build.ps1",'param($SourceDirectory,$Check,$Jobs,$Configuration,$InstallDirectory) Write-Host "MAKE jobs=$Jobs"; exit 0')

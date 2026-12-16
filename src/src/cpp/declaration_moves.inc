@@ -1,4 +1,4 @@
-// Applied before type checking: declarations keep their target identity, bodies move once.
+// Copy an implementation before type checking so every recipient is checked independently.
 namespace {
 const Annotation *data_annotation(const std::vector<Annotation> &attributes,
                                   std::string_view name) {
@@ -141,13 +141,60 @@ struct MovedBodyNames {
     }
 };
 
+void consume_datamove(std::vector<Annotation> &annotations) {
+    std::erase_if(annotations, [](const Annotation &annotation) {
+        return annotation.name == "datamove";
+    });
+}
+
+std::string move_short_name(const std::string &name, const std::string &namespace_name) {
+    if (namespace_name.empty())
+        return name;
+    const auto prefix = lower_namespace_name(namespace_name + "::");
+    return name.starts_with(prefix) ? name.substr(prefix.size()) : name;
+}
+
+std::string move_full_name(const FunctionAst &function) {
+    if (function.owner.empty())
+        return function.name;
+    if (function.namespace_name.empty())
+        return lower_namespace_name(function.owner + "::" + function.name);
+    return lower_namespace_name(function.namespace_name + "::" +
+                                move_short_name(function.owner, function.namespace_name) + "::" +
+                                function.name);
+}
+
+FunctionAst clone_unchecked_method(const FunctionAst &source) {
+    FunctionAst copy;
+    copy.annotations = source.annotations;
+    copy.name = source.name;
+    copy.result = source.result;
+    copy.parameters = source.parameters;
+    copy.body = clone_statements(source.body);
+    copy.native_name = source.native_name;
+    copy.external_library = source.external_library;
+    copy.external_symbol = source.external_symbol;
+    copy.source_path = source.source_path;
+    copy.self_parameter_index = source.self_parameter_index;
+    copy.non_type_owner = source.non_type_owner;
+    copy.c_external = source.c_external;
+    copy.generic_template = source.generic_template;
+    copy.operator_result = source.operator_result;
+    copy.inline_function = source.inline_function;
+    copy.const_function = source.const_function;
+    copy.model_parameter = source.model_parameter;
+    copy.visibility = source.visibility;
+    copy.line = source.line;
+    copy.column = source.column;
+    return copy;
+}
+
 void apply_declaration_moves(ModuleAst &module) {
     std::vector<SpaceAst *> classes;
     for (auto &space : module.spaces)
         classes.push_back(&space);
     for (auto &space : module.models)
         classes.push_back(&space);
-    std::unordered_set<const void *> removed, written;
     auto validate = [](const auto &declaration) {
         if (data_annotation(declaration.annotations, "database") &&
             data_annotation(declaration.annotations, "datamove"))
@@ -156,119 +203,93 @@ void apply_declaration_moves(ModuleAst &module) {
     };
     for (const auto *space : classes)
         validate(*space);
-    for (const auto &function : module.functions)
-        validate(function);
-    for (const auto *space : classes)
-        for (const auto &method : space->methods)
-            validate(method);
-    for (auto *source : classes) {
-        const auto *move = data_annotation(source->annotations, "datamove");
+    for (auto *destination : classes) {
+        const auto *move = data_annotation(destination->annotations, "datamove");
         if (!move)
             continue;
-        std::vector<SpaceAst *> matches;
-        for (auto *candidate : classes)
+        if (!destination->members.empty() || !destination->methods.empty() ||
+            !destination->friends.empty() || !destination->base_name.empty() ||
+            destination->model_base)
+            throw SourceError("@datamove class must have no implementation", move->line,
+                              move->column);
+        std::vector<const SpaceAst *> matches;
+        for (const auto *candidate : classes)
             if (candidate->name == move->argument &&
                 data_annotation(candidate->annotations, "database"))
                 matches.push_back(candidate);
         if (matches.size() != 1)
             throw SourceError("@datamove requires one matching @database class: " + move->argument,
                               move->line, move->column);
-        auto &target = *matches.front();
-        if (&target == source || source->visibility != target.visibility ||
-            source->model_parameter != target.model_parameter ||
-            source->unsigned_class != target.unsigned_class)
-            throw SourceError("@datamove class attributes must match the target", move->line,
+        const auto &base = *matches.front();
+        if (base.visibility != destination->visibility ||
+            base.model_parameter != destination->model_parameter ||
+            base.unsigned_class != destination->unsigned_class)
+            throw SourceError("@datamove class attributes must match the base", move->line,
                               move->column);
-        if (!written.insert(&target).second)
-            throw SourceError("multiple @datamove sources for one target", move->line,
-                              move->column);
-        auto short_name = source->name;
-        const auto prefix = source->namespace_name.empty()
-                                ? std::string{}
-                                : lower_namespace_name(source->namespace_name + "::");
-        if (!prefix.empty() && short_name.starts_with(prefix))
-            short_name.erase(0, prefix.size());
-        MovedBodyNames names{source->name, target.name, short_name, true};
-        target.members = std::move(source->members);
-        target.methods = std::move(source->methods);
-        target.friends = std::move(source->friends);
-        for (auto &friend_item : target.friends)
+        MovedBodyNames names{base.name, destination->name,
+                             move_short_name(base.name, base.namespace_name), true};
+        destination->non_type = base.non_type;
+        destination->friends = base.friends;
+        for (auto &friend_item : destination->friends)
             names.name(friend_item.target);
-        target.base_name = source->base_name;
-        target.model_base = std::move(source->model_base);
-        if (target.model_base)
-            names.type(*target.model_base);
-        target.non_type = source->non_type;
-        for (auto &member : target.members) {
-            names.type(member.type);
-            if (member.initializer)
-                names.expression(*member.initializer);
+        destination->base_name = base.base_name;
+        destination->model_base = base.model_base;
+        if (destination->model_base)
+            names.type(*destination->model_base);
+        for (const auto &member : base.members) {
+            SpaceMember copy{member.name, member.type, member.visibility, member.constant,
+                             clone_expression(member.initializer.get()), member.line, member.column};
+            names.type(copy.type);
+            if (copy.initializer)
+                names.expression(*copy.initializer);
+            destination->members.push_back(std::move(copy));
         }
-        for (auto &method : target.methods) {
-            method.owner = target.name;
-            method.namespace_name = target.namespace_name;
-            method.origin = target.origin;
-            names.type(method.result);
-            for (auto &parameter : method.parameters)
+        for (const auto &method : base.methods) {
+            auto copy = clone_unchecked_method(method);
+            copy.owner = destination->name;
+            copy.namespace_name = destination->namespace_name;
+            copy.origin = destination->origin;
+            names.type(copy.result);
+            for (auto &parameter : copy.parameters)
                 names.type(parameter.type);
-            names.statements(method.body);
+            names.statements(copy.body);
+            destination->methods.push_back(std::move(copy));
         }
-        removed.insert(source);
+        consume_datamove(destination->annotations);
     }
-    auto erase_classes = [&](auto &spaces) {
-        std::erase_if(spaces, [&](const auto &space) {
-            return removed.contains(&space);
-        });
-    };
-    // Addresses are valid until all moves have been planned/applied.
-    erase_classes(module.spaces);
-    erase_classes(module.models);
-    removed.clear();
-    written.clear();
+
     std::vector<FunctionAst *> functions;
     for (auto &function : module.functions)
         functions.push_back(&function);
-    for (auto &space : module.spaces)
-        for (auto &method : space.methods)
+    for (auto *space : classes)
+        for (auto &method : space->methods)
             functions.push_back(&method);
-    for (auto &space : module.models)
-        for (auto &method : space.methods)
-            functions.push_back(&method);
-    for (auto *source : functions) {
-        const auto *move = data_annotation(source->annotations, "datamove");
+    for (const auto *function : functions)
+        validate(*function);
+    for (auto *destination : functions) {
+        const auto *move = data_annotation(destination->annotations, "datamove");
         if (!move)
             continue;
-        auto full_name = [](const FunctionAst &function) {
-            if (function.owner.empty())
-                return function.name;
-            if (function.namespace_name.empty())
-                return lower_namespace_name(function.owner + "::" + function.name);
-            const auto prefix = lower_namespace_name(function.namespace_name + "::");
-            const auto owner = function.owner.starts_with(prefix)
-                                   ? function.owner.substr(prefix.size())
-                                   : function.owner;
-            return lower_namespace_name(function.namespace_name + "::" + owner +
-                                        "::" + function.name);
-        };
-        std::vector<FunctionAst *> matches;
-        for (auto *candidate : functions) {
-            if (full_name(*candidate) != move->argument &&
-                lower_namespace_name(full_name(*candidate)) != move->argument)
+        if (!destination->body.empty())
+            throw SourceError("@datamove function must have no implementation", move->line,
+                              move->column);
+        std::vector<const FunctionAst *> matches;
+        for (const auto *candidate : functions) {
+            if (move_full_name(*candidate) != move->argument ||
+                !data_annotation(candidate->annotations, "database") ||
+                candidate->visibility != destination->visibility ||
+                candidate->result != destination->result ||
+                candidate->owner.empty() != destination->owner.empty() ||
+                candidate->non_type_owner != destination->non_type_owner ||
+                candidate->model_parameter != destination->model_parameter ||
+                candidate->self_parameter_index != destination->self_parameter_index ||
+                candidate->operator_result != destination->operator_result)
                 continue;
-            if (!data_annotation(candidate->annotations, "database") ||
-                candidate->visibility != source->visibility ||
-                candidate->result != source->result ||
-                candidate->parameters.size() != source->parameters.size() ||
-                candidate->owner.empty() != source->owner.empty() ||
-                candidate->non_type_owner != source->non_type_owner ||
-                candidate->model_parameter != source->model_parameter ||
-                candidate->self_parameter_index != source->self_parameter_index ||
-                candidate->operator_result != source->operator_result)
-                continue;
-            bool same = true;
-            for (std::size_t n = 0; n < source->parameters.size(); ++n)
-                same = same && source->parameters[n].type == candidate->parameters[n].type;
-            if (same)
+            if (std::equal(candidate->parameters.begin(), candidate->parameters.end(),
+                           destination->parameters.begin(), destination->parameters.end(),
+                           [](const Parameter &left, const Parameter &right) {
+                               return left.type == right.type;
+                           }))
                 matches.push_back(candidate);
         }
         if (matches.size() != 1)
@@ -276,47 +297,28 @@ void apply_declaration_moves(ModuleAst &module) {
                 "@datamove requires one @database function with identical signature and attributes: " +
                     move->argument,
                 move->line, move->column);
-        auto &target = *matches.front();
-        if (&target == source || !written.insert(&target).second)
-            throw SourceError("invalid or duplicate @datamove target", move->line, move->column);
-        if (!source->native_name.empty() || !source->external_library.empty() ||
-            !target.native_name.empty() || !target.external_library.empty())
+        const auto &base = *matches.front();
+        if (!base.native_name.empty() || !base.external_library.empty() ||
+            !destination->native_name.empty() || !destination->external_library.empty())
             throw SourceError("@datamove requires source-defined function bodies", move->line,
                               move->column);
-        auto short_name = source->name;
-        const auto prefix = source->namespace_name.empty()
-                                ? std::string{}
-                                : lower_namespace_name(source->namespace_name + "::");
-        if (!prefix.empty() && short_name.starts_with(prefix))
-            short_name.erase(0, prefix.size());
-        MovedBodyNames names{source->name, target.name, short_name, false};
-        names.source_owner = source->owner;
-        names.source_owner_short = source->owner;
-        if (!prefix.empty() && names.source_owner_short.starts_with(prefix))
-            names.source_owner_short.erase(0, prefix.size());
-        names.source_key = full_name(*source);
-        names.target_owner = target.owner;
-        names.target_address =
-            target.owner.empty() ? target.name : target.owner + "::" + target.name;
-        target.body = std::move(source->body);
-        for (std::size_t n = 0; n < target.parameters.size(); ++n)
-            target.parameters[n].name = source->parameters[n].name;
-        target.source_path = source->source_path;
-        target.line = source->line;
-        target.column = source->column;
-        names.statements(target.body);
-        removed.insert(source);
+        MovedBodyNames names{base.name, destination->name,
+                             move_short_name(base.name, base.namespace_name), false};
+        names.source_owner = base.owner;
+        names.source_owner_short = move_short_name(base.owner, base.namespace_name);
+        names.source_key = move_full_name(base);
+        names.target_owner = destination->owner;
+        names.target_address = destination->owner.empty()
+                                   ? destination->name
+                                   : destination->owner + "::" + destination->name;
+        destination->body = clone_statements(base.body);
+        for (std::size_t n = 0; n < destination->parameters.size(); ++n)
+            destination->parameters[n].name = base.parameters[n].name;
+        destination->source_path = base.source_path;
+        destination->line = base.line;
+        destination->column = base.column;
+        names.statements(destination->body);
+        consume_datamove(destination->annotations);
     }
-    std::erase_if(module.functions, [&](const auto &function) {
-        return removed.contains(&function);
-    });
-    for (auto &space : module.spaces)
-        std::erase_if(space.methods, [&](const auto &method) {
-            return removed.contains(&method);
-        });
-    for (auto &space : module.models)
-        std::erase_if(space.methods, [&](const auto &method) {
-            return removed.contains(&method);
-        });
 }
 } // namespace

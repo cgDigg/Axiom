@@ -5,7 +5,7 @@ param(
     [string]$OutputDirectory,
     [string]$LibraryDirectory,
     [string]$SourceDirectory = (Join-Path $PSScriptRoot '../src/std'),
-    [string]$Manifest = (Join-Path $PSScriptRoot 'stdlib-modules.txt')
+    [string]$Runtime
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -14,15 +14,10 @@ if (-not $LibraryDirectory) { $LibraryDirectory = Join-Path $PSScriptRoot '../sr
 if (-not $Compiler) { $Compiler = Join-Path $LibraryDirectory $(if ($IsWindows) { 'axiomc.exe' } else { 'axiomc' }) }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $LibraryDirectory 'std' }
 if (-not (Test-Path -LiteralPath $Compiler -PathType Leaf)) { throw 'Compiler does not exist' }
-$modules = @()
-foreach ($line in Get-Content -LiteralPath $Manifest) {
-    $module = $line.Trim()
-    if (-not $module -or $module.StartsWith('#')) { continue }
-    if ($module -cnotmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or $module -cin $modules) { throw "Invalid or duplicate module: $module" }
-    if (-not (Test-Path -LiteralPath (Join-Path $SourceDirectory "$module.ax") -PathType Leaf)) { throw "Missing standard-library source: $module.ax" }
-    $modules += $module
-}
-if (-not $modules.Count) { throw 'Module manifest is empty' }
+$Compiler = (Resolve-Path -LiteralPath $Compiler).Path
+$LibraryDirectory = (Resolve-Path -LiteralPath $LibraryDirectory).Path
+if (-not $Runtime) { $Runtime = Join-Path (Split-Path $Compiler) $(if ($IsWindows) { 'axiom.exe' } else { 'axiom' }) }
+$Runtime = (Resolve-Path -LiteralPath $Runtime).Path
 function RealDirectory([string]$Path) {
     $item = Get-Item -LiteralPath $Path -Force
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return (RealDirectory $item.ResolveLinkTarget($true).FullName) }
@@ -38,16 +33,25 @@ New-Item -ItemType Directory -Path $lock -ErrorAction Stop | Out-Null
 try {
     $stage = Join-Path $output ('.stdlib-stage-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
+    $builder = Join-Path $stage 'axbuild.axbin'
+    $artifacts = Join-Path $stage 'modules'
+    & $Compiler (Join-Path $PSScriptRoot '../src/lib/axbuild.ax') -I $LibraryDirectory -o $builder
+    if ($LASTEXITCODE -ne 0) { throw "axbuild compilation failed; staging kept at $stage" }
+    Push-Location -LiteralPath $source
+    try {
+        & $Runtime --vm $builder build --compiler $Compiler --output-dir $artifacts
+        if ($LASTEXITCODE -ne 0) { throw "axbuild build failed; staging kept at $stage" }
+    } finally { Pop-Location }
+    $modules = @(Get-ChildItem -LiteralPath $artifacts -Filter '*.axbin' -File | ForEach-Object BaseName)
+    if (-not $modules.Count) { throw 'axbuild did not produce standard-library bytecode' }
     foreach ($module in $modules) {
-        & $Compiler (Join-Path $source "$module.ax") --library -I $LibraryDirectory -I $stage -o (Join-Path $stage "$module.axbin")
-        if ($LASTEXITCODE -ne 0) { throw "Standard-library compilation failed: $module; staging kept at $stage" }
-        foreach ($suffix in @('axbin','symbol')) {
-            if (-not (Test-Path -LiteralPath (Join-Path $stage "$module.$suffix") -PathType Leaf)) { throw "Compiler did not produce $module.$suffix" }
+        if (-not (Test-Path -LiteralPath (Join-Path $artifacts "$module.symbol") -PathType Leaf)) {
+            throw "Missing symbol table: $module.symbol"
         }
     }
     foreach ($module in $modules) {
-        foreach ($suffix in @('axbin','symbol')) { Copy-Item -LiteralPath (Join-Path $stage "$module.$suffix") -Destination $output -Force }
-        $debugFile = Join-Path $stage "$module.axdb"
+        foreach ($suffix in @('axbin','symbol')) { Copy-Item -LiteralPath (Join-Path $artifacts "$module.$suffix") -Destination $output -Force }
+        $debugFile = Join-Path $artifacts "$module.axdb"
         $oldDebug = Join-Path $output "$module.axdb"
         if (Test-Path -LiteralPath $debugFile) { Copy-Item -LiteralPath $debugFile -Destination $oldDebug -Force }
         elseif (Test-Path -LiteralPath $oldDebug -PathType Leaf) { Remove-Item -LiteralPath $oldDebug }

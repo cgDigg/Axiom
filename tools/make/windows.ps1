@@ -96,12 +96,10 @@ if ($Action -eq 'Test') {
         Run "$bin/dynamic_import_tests.exe" @("$bin/dynamic_import_probe.dll")
         Run "$bin/run_list_c_test.exe"
         Run "$bin/native_system_tests.exe"
-        Run "$bin/pathlib_tests.exe" @("$bin/AxiomStd.dll", "$bin/std/pathlib.axbin")
         $assembler = (Get-Command ml64.exe -ErrorAction Stop).Source
         $linker = (Get-Command link.exe -ErrorAction Stop).Source
         Run "$bin/aot_native_tests.exe" @($assembler,$linker,'--executables')
         foreach ($name in Words 'AOT_TESTS') { Run "$bin/$name.exe" @($assembler,$linker) }
-        Run "$bin/pathlib_tests.exe" @("$bin/AxiomStd.dll", "$bin/std/pathlib.axbin",$assembler,$linker)
         foreach ($name in @(Words 'TOOLS') + @(Words 'FAKE_TOOLS')) {
             $exe = if ($name -in (Words 'FAKE_TOOLS')) { "$bin/tools/$name.exe" } else { "$bin/$name.exe" }
             Run "$bin/windows_icon_tests.exe" @($exe,"$source/resource/SICON.ico")

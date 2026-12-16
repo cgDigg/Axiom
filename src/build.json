@@ -8,7 +8,8 @@
             "*",
             "include/*",
             "std/*",
-            "^tools/*"
+            "^tools/*",
+            "?^dist/docs/**/*"
         ],
         "//1": "相对 rootpath 的通配符或具体文件名"
     },

@@ -22,8 +22,6 @@ void run(const std::string &source, std::int64_t expected = 42) {
             "VM move result mismatch: " + source);
     axiom::ExecutionEngine engine(program, std::filesystem::current_path());
     require(std::get<std::int64_t>(engine.call("main")) == expected, "mixed move result mismatch");
-    for (const auto &function : program.functions)
-        require(function.name != "implementation", "source declaration was retained");
 }
 
 void rejects(const std::string &source, const std::string &text) {
@@ -48,60 +46,80 @@ int main() {
         ("axiom-move-" +
          std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     try {
-        run(R"ax(@database func answer:int(a:int){}
-            @datamove(::answer) func implementation:int(value:int){return value+1;}
-            func main:int(){return answer(41);})ax");
-        run(R"ax(@database func answer:int(n:int){return 0;}
-            @datamove(::answer) func implementation:int(n:int){if n==0;{return 40;}return implementation(n-1)+1;}
-            func main:int(){return answer(2);})ax");
-        run(R"ax(namespace N{@database func answer:int(n:int){}
-            @datamove(::N::answer) func implementation:int(n:int){if n==0;{return 40;}return implementation(n-1)+1;}}
-            func main:int(){return N::answer(2);})ax");
-        run(R"ax(@database class Box{}
-            @datamove(::Box) class Code{value item:int=0;func init:void(n:int){self.item=n;}
-                func copy:Code(){return Code(self.item);}func get:int(){return self.item;}}
-            func main:int(){value box:Box=Box(42);return box.copy().get();})ax");
-        run(R"ax(@database static class Tools{}
-            @datamove(::Tools) static class Code{func get:int(){return 42;}}
-            func main:int(){return Tools::get();})ax");
-        run(R"ax(class Box{func init:void(){} @database func get:int(n:int){}
-            @datamove(::Box::get) func implementation:int(n:int){return n+1;}}
+        run(R"ax(@datamove(::base) func first:int(input:int);
+            @database func base:int(n:int){if n==0;{return 12;}return base(n-1)+1;}
+            @datamove(::base) func second:int(value:int){}
+            func main:int(){return base(1)+first(2)+second(3);})ax");
+        run(R"ax(namespace N{
+                @database func base:int(n:int){return n+1;}
+                @datamove(::N::base) func answer:int(n:int);
+            }
+            func main:int(){return N::answer(41);})ax");
+        run(R"ax(@database class Box{
+                value item:int=0;func init:void(n:int){self.item=n;}
+                func copy:Box(){return Box(self.item);}
+                func get:int(){return self.item;}
+            }
+            @datamove(::Box) class Left;
+            @datamove(::Box) class Right{}
+            func main:int(){
+                value x:Left=Left(15).copy();
+                value y:Right=Right(14).copy();
+                return x.get()+y.get()+Box(13).get();
+            })ax");
+        run(R"ax(@database static class Tools{func get:int(){return 42;}}
+            @datamove(::Tools) static class Copy;
+            func main:int(){return Copy::get();})ax");
+        run(R"ax(class Box{func init:void(){}
+            @database func base:int(n:int){return n+1;}
+            @datamove(::Box::base) func get:int(a:int);}
             func main:int(){value b:Box=Box();return b.get(41);})ax");
-        run(R"ax(static class Tools{@database func get:static int(n:int){}
-            @datamove(::Tools::get) func implementation:static int(n:int){if n==0;{return 40;}return Tools::implementation(n-1)+1;}}
+        run(R"ax(static class Tools{
+            @database func base:static int(n:int){if n==0;{return 40;}return Tools::base(n-1)+1;}
+            @datamove(::Tools::base) func get:static int(n:int);}
             func main:int(){return Tools::get(2);})ax");
-        run(R"ax(@database func answer<T>:T(n:T){}
-            @datamove(::answer) func implementation<T>:T(n:T){return n;}
+        run(R"ax(@database func base<T>:T(n:T){value out:T=n;return out;}
+            @datamove(::base) func answer<T>:T(n:T);
             func main:int(){return answer<int>(42);})ax");
-        run(R"ax(@database model<T> class Box{}
-            @datamove(::Box) model<T> class Code{value item:T;func init:void(n:T){self.item=n;}func get:T(){return self.item;}}
-            func main:int(){value b:Box<int>=Box<int>(42);return b.get();})ax");
-        rejects("@datamove(answer) func x:int(){return 0;}func main:int(){return 0;}", "absolute");
+        run(R"ax(@database model<T> class Box{
+                value item:T;func init:void(n:T){self.item=n;}func get:T(){return self.item;}
+            }
+            @datamove(::Box) model<T> class Copy;
+            func main:int(){value b:Copy<int>=Copy<int>(42);return b.get();})ax");
+        rejects("@datamove(answer) func x:int();func main:int(){return 0;}", "absolute");
         rejects(
-            "@database func answer:int(a:int){} @datamove(::answer) func x:str(a:int){return \"x\";}func main:int(){return 0;}",
+            "@database func answer:int(a:int){return a;} @datamove(::answer) func x:str(a:int);func main:int(){return 0;}",
             "identical signature");
         rejects(
-            "@database func answer:public int(){} @datamove(::answer) func x:static int(){return 0;}func main:int(){return 0;}",
+            "@database func answer:public int(){return 0;} @datamove(::answer) func x:static int();func main:int(){return 0;}",
             "identical signature");
         rejects(
-            "@database class Box{} @datamove(::Box) func x:int(){return 0;}func main:int(){return 0;}",
+            "@database class Box{} @datamove(::Box) func x:int();func main:int(){return 0;}",
             "@database function");
         rejects(
-            "@database class Box{} @datamove(::Box) static class Code{}func main:int(){return 0;}",
+            "@database class Box{} @datamove(::Box) static class Copy;func main:int(){return 0;}",
             "attributes");
-        rejects("@database @datamove(::x) func x:int(){return 0;}func main:int(){return 0;}",
-                "both");
+        rejects("@database @datamove(::x) func x:int();func main:int(){return 0;}", "both");
         rejects(
-            "@database func a:int(){} @datamove(::a) func b:int(){return 1;} @datamove(::a) func c:int(){return 2;}func main:int(){return 0;}",
-            "duplicate");
-        rejects(
-            "func a:int(){return 1;} @datamove(::a) func b:int(){return 2;}func main:int(){return 0;}",
+            "func a:int(){return 1;} @datamove(::a) func b:int();func main:int(){return 0;}",
             "@database");
         rejects("func main:int(){@database value a:int=0;return a;}", "declaration");
         rejects(
-            "@database func a:int(){} @datamove(::a) func implementation:int(){return 2;}func main:int(){return implementation();}",
-            "undefined function");
+            "@database func a:int(){return 1;} @datamove(::a) func b:int(){return 2;}func main:int(){return 0;}",
+            "no implementation");
+        rejects(
+            "@database class Box{} @datamove(::Box) class Copy{value item:int=0;}func main:int(){return 0;}",
+            "no implementation");
         std::filesystem::create_directories(directory);
+        write(directory / "base_impl.ax",
+              "export;namespace N{@database func calculate:public int(n:int){return n+1;}}");
+        write(directory / "copy_user.ax",
+              "from local import base_impl;@datamove(::N::calculate) func get:int(n:int);"
+              "func main:int(){return get(41);}");
+        require(std::get<std::int64_t>(
+                    axiom::VirtualMachine(axiom::compile_file(directory / "copy_user.ax"), directory)
+                        .call("main")) == 42,
+                "implementation from a direct source dependency was lost");
         write(directory / "leaf.ax", "export;func leaf:public int(){return 40;}");
         write(
             directory / "dependency.ax",
@@ -175,11 +193,12 @@ int main() {
                 "binary interface lost its internal dependency");
         write(
             directory / "moved.ax",
-            "export;@database func answer:public int(){} @datamove(::answer) func implementation:public int(){return 42;}");
+            "export;@database func answer:public int(){return 42;} @datamove(::answer) func first:public int(); @datamove(::answer) func second:public int();");
         const auto moved = axiom::compile_library_file(directory / "moved.ax");
         require(moved.symbols.find("answer|function|") != std::string::npos &&
-                    moved.symbols.find("implementation|function|") == std::string::npos,
-                "move did not update exported interface");
+                    moved.symbols.find("first|function|") != std::string::npos &&
+                    moved.symbols.find("second|function|") != std::string::npos,
+                "copied declarations did not keep their exported names");
         std::filesystem::remove_all(directory);
         std::cout << "Declaration moves and import ownership passed\n";
         return 0;

@@ -1,0 +1,47 @@
+export
+func classicfunc:int(input:int){
+    return input+1;
+}
+public class counter{
+    value count: public int=0;
+    value func_runner:fhandle<int,int>;
+    value runresult:public int=0;
+    func init:void public(func_runner:fhandle<int,int>,starter:int){
+        self.func_runner=func_runner;
+        self.count=starter;
+    }
+    func init:void public(func_runner:fhandle<int,int>){
+        self.func_runner=func_runner;
+    }
+    func init:void public(starter:int){
+        self.func_runner= ::classicfunc;
+        self.count=starter;
+    }
+    func update:void(){
+        self.runresult=self.func_runner.call(self.runresult);
+        self.count++;
+    }
+    func ==:operator bool(self,other:counter){
+        if self.count==other.count and self.runresult==other.runresult;{
+            return true;
+        }else{
+            return false;
+        }
+    }
+    func !=:operator bool(self,other:counter){
+        return not self==other;
+    }
+}
+public class UpdateError{
+    extends Error;
+    func init:void(message:str){
+        self.message=message;
+    }
+}
+
+public class RunningError{
+    extends Error;
+    func init:void(message:str){
+        self.message=message;
+    }
+}

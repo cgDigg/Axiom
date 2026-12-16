@@ -525,6 +525,8 @@ def collect_files(
     pattern with ``^`` anchors it at ``base`` (the build.json directory) instead,
     which also places the file at its build.json-relative path in the installer.
 
+    Use ``?^`` for a base-relative pattern that may match no files.
+
     Returns (sorted install-relative paths, mapping of each path to its source).
     """
     excluded = {config_path.resolve(), output.resolve()}
@@ -533,6 +535,9 @@ def collect_files(
     for pattern in patterns:
         if not isinstance(pattern, str) or not pattern.strip():
             continue
+        optional = pattern.startswith("?^")
+        if optional:
+            pattern = pattern[1:]
         anchor = root
         if pattern.startswith("^"):
             pattern = pattern[1:]
@@ -542,7 +547,7 @@ def collect_files(
         candidate = Path(pattern)
         absolute_pattern = str(candidate.resolve()) if candidate.is_absolute() else str((anchor / pattern).resolve())
         matches = glob.glob(absolute_pattern, recursive=True)
-        if not matches:
+        if not matches and not optional:
             print(f"警告: 未匹配文件: {pattern}", file=sys.stderr)
         for item in matches:
             path = Path(item).resolve()

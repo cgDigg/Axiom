@@ -17,11 +17,12 @@ try {
     Get-ChildItem -LiteralPath (Split-Path $Compiler) -File |
         Where-Object { $_.Extension -in '.dll', '.so', '.dylib' } |
         Copy-Item -Destination $bin
-    Copy-Item -Path (Join-Path $SourceDirectory 'std/*') -Destination (Join-Path $bin 'std') -Recurse
+    [IO.File]::WriteAllText((Join-Path $bin 'std/path_probe.ax'),
+        'export; func answer:public int(){return 42;}')
     Copy-Item -LiteralPath (Join-Path (Split-Path $Compiler) 'include') -Destination $bin -Recurse
     $source = Join-Path $work 'main.ax'
     [IO.File]::WriteAllText($source,
-        'from std import pathlib;func main:int(){if std::pathlib::exists(".");{return 42;}return 1;}')
+        'from std import path_probe;func main:int(){return answer();}')
     $env:PATH = $bin + [IO.Path]::PathSeparator + $oldPath
     Set-Location -LiteralPath $work
     # A shell PATH lookup preserves the bare command name in argv[0].

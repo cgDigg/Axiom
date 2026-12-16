@@ -544,7 +544,7 @@ class Parser {
     std::vector<StmtPtr> block();
     StmtPtr statement();
     SpaceAst space(Visibility visibility = Visibility::public_access,
-                   std::string model_parameter = {});
+                   std::string model_parameter = {}, bool allow_bodyless = false);
     SpaceAst enumeration();
     Visibility visibility();
     ExprPtr expression(int minimum = 0);

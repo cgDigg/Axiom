@@ -33,10 +33,8 @@ run "$bin/dynamic_import_tests" "$bin/libdynamic_import_probe.$([[ $(uname -s) =
 run "$bin/native_system_tests"
 suffix=so
 [[ "$(uname -s)" != Darwin ]] || suffix=dylib
-run "$bin/pathlib_tests" "$bin/libAxiomStd.$suffix" "$bin/std/pathlib.axbin"
 run "$bin/aot_native_tests" "$(command -v as)" "$(command -v ld)" --executables
 for name in $(words AOT_TESTS); do run "$bin/$name" "$(command -v as)" "$(command -v ld)"; done
-run "$bin/pathlib_tests" "$bin/libAxiomStd.$suffix" "$bin/std/pathlib.axbin" "$(command -v as)" "$(command -v ld)"
 run bash "$script_dir/dynamic-cli-test.sh" "$bin"
 run bash "$source_dir/tool/tests/bash_build_test.sh" "$source_dir/.."
 
@@ -59,19 +57,13 @@ run "${CXX:-c++}" cpp/probe.cpp "${dl_flags[@]}" -o cpp/probe
 run cpp/probe "$work/cpp/bundle.$suffix"
 if "$bin/axiom-aot" cpp/main.axbin --cpp-allow --asm >/dev/null 2>&1; then printf 'Conflicting AOT modes accepted\n' >&2; exit 1; fi
 
-# Standalone standard-library failure must not replace published bytecode.
-mkdir -p 'stdlib output'
+# The standalone entry reads the workspace and honors an output path with spaces.
 run bash "$script_dir/../compile-stdlib.sh" --compiler "$bin/axiomc" --library-directory "$bin" --output "$work/stdlib output"
-cp 'stdlib output/pathlib.axbin' original.axbin
-printf '%s\n' pathlib pathlib > invalid-modules.txt
-if bash "$script_dir/../compile-stdlib.sh" --compiler "$bin/axiomc" --library-directory "$bin" --output "$work/stdlib output" --manifest "$work/invalid-modules.txt" >/dev/null 2>&1; then exit 1; fi
-cmp original.axbin 'stdlib output/pathlib.axbin'
-printf '%s\n' ../pathlib > invalid-modules.txt
-if bash "$script_dir/../compile-stdlib.sh" --compiler "$bin/axiomc" --library-directory "$bin" --output "$work/stdlib output" --manifest "$work/invalid-modules.txt" >/dev/null 2>&1; then exit 1; fi
+[[ -f "$work/stdlib output/counter.axbin" && -f "$work/stdlib output/counter.symbol" ]]
 
 # Exercise the same installer against an isolated prefix before publishing dist.
 run bash "$script_dir/install.sh" "$build_dir" "$work/package with spaces"
-for file in include/Axiom_Core.h include/axiom/runtime.h bin/LICENSE bin/include/AxiomStd.hpp bin/std/pathlib.axbin bin/std/pathlib.symbol; do
+for file in include/Axiom_Core.h include/axiom/runtime.h bin/LICENSE bin/include/AxiomStd.hpp bin/std/counter.axbin bin/std/counter.symbol; do
     [[ -f "$work/package with spaces/$file" ]] || { printf 'Missing installed file: %s\n' "$file" >&2; exit 1; }
 done
 run "$work/package with spaces/bin/axiomc" "$source_dir/tool/tests/dump_program.ax" -o "$work/package-test.axbin"

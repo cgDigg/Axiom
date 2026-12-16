@@ -1648,7 +1648,7 @@ std::string Parser::model_parameter() {
     return parameter;
 }
 
-SpaceAst Parser::space(Visibility access, std::string model) {
+SpaceAst Parser::space(Visibility access, std::string model, bool allow_bodyless) {
     const auto start = tokens_[current_];
     expect("class");
     SpaceAst result;
@@ -1671,6 +1671,10 @@ SpaceAst Parser::space(Visibility access, std::string model) {
         model_types_[result.model_parameter] = std::move(parameter);
     }
     result.visibility = access;
+    if (allow_bodyless && accept(";")) {
+        model_types_ = saved_types;
+        return result;
+    }
     expect("{");
     while (!accept("}")) {
         if (accept("extends")) {
@@ -1981,6 +1985,9 @@ ModuleAst Parser::parse() {
                 m.globals.push_back(std::move(global));
                 continue;
             }
+            const bool bodyless_class = std::any_of(
+                declaration_attributes.begin(), declaration_attributes.end(),
+                [](const Annotation &attribute) { return attribute.name == "datamove"; });
             if (tokens_[current_].text == "enum") {
                 auto item = enumeration();
                 item.name = lower_namespace_name(prefix + item.name);
@@ -1989,7 +1996,7 @@ ModuleAst Parser::parse() {
                     member.type = Type::custom(item.name);
                 m.spaces.push_back(std::move(item));
             } else if (tokens_[current_].text == "class") {
-                auto item = space(Visibility::public_access, class_model);
+                auto item = space(Visibility::public_access, class_model, bodyless_class);
                 item.annotations = declaration_attributes;
                 item.name = lower_namespace_name(prefix + item.name);
                 aliases_.try_emplace(item.name, Type::custom(item.name));
@@ -2006,7 +2013,7 @@ ModuleAst Parser::parse() {
                         tokens_[current_].text == "static") &&
                        tokens_[current_ + 1].text == "class") {
                 auto access = visibility();
-                auto item = space(access, class_model);
+                auto item = space(access, class_model, bodyless_class);
                 item.annotations = declaration_attributes;
                 item.name = lower_namespace_name(prefix + item.name);
                 for (auto &method : item.methods) {
@@ -2223,9 +2230,12 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
         } while (accept(","));
         expect(")");
     }
+    const bool allow_bodyless = std::any_of(
+        f.annotations.begin(), f.annotations.end(),
+        [](const Annotation &attribute) { return attribute.name == "datamove"; });
     if (declaration)
         expect(";");
-    else
+    else if (!allow_bodyless || !accept(";"))
         f.body = block();
     f.generic_template =
         !f.model_parameter.empty() || contains_generic(f.result) ||
@@ -3052,10 +3062,10 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr,
     return result;
 }
 
-StmtPtr clone_statement(const Statement &source, const Type &concrete,
+StmtPtr clone_statement(const Statement &source, const Type *concrete,
                         std::string_view generic_name);
 
-std::vector<StmtPtr> clone_statements(const std::vector<StmtPtr> &source, const Type &concrete,
+std::vector<StmtPtr> clone_statements(const std::vector<StmtPtr> &source, const Type *concrete = nullptr,
                                       std::string_view generic_name = {}) {
     std::vector<StmtPtr> result;
     for (const auto &statement : source)
@@ -3063,16 +3073,17 @@ std::vector<StmtPtr> clone_statements(const std::vector<StmtPtr> &source, const 
     return result;
 }
 
-StmtPtr clone_statement(const Statement &source, const Type &concrete,
+StmtPtr clone_statement(const Statement &source, const Type *concrete,
                         std::string_view generic_name = {}) {
     StmtPtr result;
     if (auto *variable = dynamic_cast<const VariableStmt *>(&source)) {
         auto node = std::make_unique<VariableStmt>();
         node->name = variable->name;
-        node->type = substitute_generic(variable->type, concrete, generic_name);
+        node->type = concrete ? substitute_generic(variable->type, *concrete, generic_name)
+                              : variable->type;
         node->constant = variable->constant;
         node->managed = variable->managed;
-        node->initializer = clone_expression(variable->initializer.get(), &concrete, generic_name);
+        node->initializer = clone_expression(variable->initializer.get(), concrete, generic_name);
         result = std::move(node);
     } else if (auto *assembly = dynamic_cast<const AsmStmt *>(&source)) {
         auto node = std::make_unique<AsmStmt>();
@@ -3087,34 +3098,34 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete,
         result = std::move(node);
     } else if (auto *assignment = dynamic_cast<const AssignStmt *>(&source)) {
         auto node = std::make_unique<AssignStmt>();
-        node->target = clone_expression(assignment->target.get(), &concrete, generic_name);
-        node->value = clone_expression(assignment->value.get(), &concrete, generic_name);
+        node->target = clone_expression(assignment->target.get(), concrete, generic_name);
+        node->value = clone_expression(assignment->value.get(), concrete, generic_name);
         result = std::move(node);
     } else if (auto *return_statement = dynamic_cast<const ReturnStmt *>(&source)) {
         auto node = std::make_unique<ReturnStmt>();
-        node->value = clone_expression(return_statement->value.get(), &concrete, generic_name);
+        node->value = clone_expression(return_statement->value.get(), concrete, generic_name);
         result = std::move(node);
     } else if (auto *expression = dynamic_cast<const ExprStmt *>(&source)) {
         auto node = std::make_unique<ExprStmt>();
-        node->value = clone_expression(expression->value.get(), &concrete, generic_name);
+        node->value = clone_expression(expression->value.get(), concrete, generic_name);
         result = std::move(node);
     } else if (auto *branch = dynamic_cast<const IfStmt *>(&source)) {
         auto node = std::make_unique<IfStmt>();
-        node->condition = clone_expression(branch->condition.get(), &concrete, generic_name);
+        node->condition = clone_expression(branch->condition.get(), concrete, generic_name);
         node->then_body = clone_statements(branch->then_body, concrete, generic_name);
         node->else_body = clone_statements(branch->else_body, concrete, generic_name);
         result = std::move(node);
     } else if (auto *compile_branch = dynamic_cast<const CompIfStmt *>(&source)) {
         auto node = std::make_unique<CompIfStmt>();
         node->condition =
-            clone_expression(compile_branch->condition.get(), &concrete, generic_name);
+            clone_expression(compile_branch->condition.get(), concrete, generic_name);
         node->then_body = clone_statements(compile_branch->then_body, concrete, generic_name);
         node->else_body = clone_statements(compile_branch->else_body, concrete, generic_name);
         result = std::move(node);
     } else if (auto *while_statement = dynamic_cast<const WhileStmt *>(&source)) {
         auto node = std::make_unique<WhileStmt>();
         node->condition =
-            clone_expression(while_statement->condition.get(), &concrete, generic_name);
+            clone_expression(while_statement->condition.get(), concrete, generic_name);
         node->body = clone_statements(while_statement->body, concrete, generic_name);
         result = std::move(node);
     } else if (auto *loop = dynamic_cast<const LoopStmt *>(&source)) {
@@ -3129,11 +3140,11 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete,
         result = std::make_unique<ContinueStmt>();
     else if (auto *switch_statement = dynamic_cast<const SwitchStmt *>(&source)) {
         auto node = std::make_unique<SwitchStmt>();
-        node->value = clone_expression(switch_statement->value.get(), &concrete, generic_name);
+        node->value = clone_expression(switch_statement->value.get(), concrete, generic_name);
         node->equality_symbol = switch_statement->equality_symbol;
         for (const auto &item : switch_statement->cases) {
             SwitchCase entry;
-            entry.value = clone_expression(item.value.get(), &concrete, generic_name);
+            entry.value = clone_expression(item.value.get(), concrete, generic_name);
             entry.body = clone_statements(item.body, concrete, generic_name);
             node->cases.push_back(std::move(entry));
         }
@@ -3154,7 +3165,7 @@ StmtPtr clone_statement(const Statement &source, const Type &concrete,
         result = std::move(node);
     } else if (auto *throw_statement = dynamic_cast<const ThrowStmt *>(&source)) {
         auto node = std::make_unique<ThrowStmt>();
-        node->value = clone_expression(throw_statement->value.get(), &concrete, generic_name);
+        node->value = clone_expression(throw_statement->value.get(), concrete, generic_name);
         result = std::move(node);
     } else
         throw SourceError("cannot clone generic statement");
@@ -3230,7 +3241,7 @@ FunctionAst specialize_function(const FunctionAst &source, const GenericBindings
     result.inline_function = source.inline_function;
     result.const_function = source.const_function;
     result.model_parameter = class_parameter.empty() ? std::string{} : source.model_parameter;
-    result.body = clone_statements(source.body, *bindings.primary, class_parameter);
+    result.body = clone_statements(source.body, &*bindings.primary, class_parameter);
     if (!class_parameter.empty()) {
         for (std::size_t index = 0; index < result.parameters.size(); ++index)
             result.parameters[index].type = substitute_generic(source.parameters[index].type,

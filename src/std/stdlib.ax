@@ -1,0 +1,14 @@
+export
+import std;
+func version:public inline int(){
+    return 0;
+}
+
+public class LibDir{
+    value LibVersion:int=0;
+    value LibFuncs:List<string>=List<string>();
+    func init:void(LibVersion:int,LibFuncs:List<string>){
+        self.LibVersion=LibVersion;
+        self.LibFuncs=LibFuncs;
+    }
+}
