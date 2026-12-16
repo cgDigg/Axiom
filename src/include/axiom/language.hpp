@@ -5,6 +5,7 @@
 #include <optional>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 #include <functional>
 #include <deque>
 #include <utility>
@@ -451,6 +452,8 @@ struct SpaceMember {
 };
 
 struct SpaceAst {
+    std::vector<Annotation> annotations;
+    std::string namespace_name, origin, source_path;
     std::string name;
     std::string base_name;
     Visibility visibility{Visibility::public_access};
@@ -496,9 +499,12 @@ struct TypeAlias {
     std::string name;
     Type type;
     std::uint32_t line{}, column{};
+    std::string origin{};
 };
 
 struct ModuleAst {
+    std::unordered_map<std::string, std::unordered_set<std::string>> direct_imports;
+    bool restrict_imports{};
     bool exported{};
     std::vector<ImportAst> imports;
     std::vector<GlobalAst> globals;

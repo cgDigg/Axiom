@@ -41,7 +41,9 @@
 <code class="docutils literal notranslate"><span class="pre">&#64;hot</span> <span class="pre">&#64;unhot</span></code> 冲突会报告带行列位置的编译错误。
 唯一的带参数变量注解是 <code class="docutils literal notranslate"><span class="pre">&#64;agree(func)</span></code>：写在本地 handle 变量声明前，
 多个授权叠加，重复同一目标合并处理。具体权限规则见 <a class="reference internal" href="handles.html"><span class="doc">受控引用 handle</span></a>。
-其他注解仍不支持参数，也不能放在变量、表达式或类声明前。</p>
+编译期声明注解 <code class="docutils literal notranslate"><span class="pre">&#64;database</span></code> 与 <code class="docutils literal notranslate"><span class="pre">&#64;datamove(::目标)</span></code> 支持函数和类，
+用于替换声明的实现，规则见 <a class="reference internal" href="declaration-moves.html"><span class="doc">编译期声明实现搬移</span></a>。
+其他优化注解不支持参数，也不能放在变量、表达式或类声明前。</p>
 <section id="id1">
 <h2>显式对象调用<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">&#64;withobj</span></code> 标记可实例化类中的普通实例方法。调用时使用
@@ -228,6 +230,7 @@ Windows x64 使用 RCX 传入结果地址，Linux x86-64 使用 RDI；
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期声明实现搬移</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>

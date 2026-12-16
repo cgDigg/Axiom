@@ -1652,6 +1652,9 @@ SpaceAst Parser::space(Visibility access, std::string model) {
     const auto start = tokens_[current_];
     expect("class");
     SpaceAst result;
+    result.namespace_name = namespace_prefix_.empty()
+                                ? std::string{}
+                                : namespace_prefix_.substr(0, namespace_prefix_.size() - 2);
     result.unsigned_class = accept("unsigned");
     result.line = start.line;
     result.column = start.column;
@@ -1881,16 +1884,36 @@ ModuleAst Parser::parse() {
     std::function<void(std::string)> declarations = [&](std::string prefix) {
         while (tokens_[current_].kind != TokenKind::end && tokens_[current_].text != "}") {
             namespace_prefix_ = prefix;
+            const auto declaration_start = current_;
+            auto declaration_attributes = annotations();
             std::string class_model;
             if (accept("model")) {
                 const auto declaration = current_ - 1;
                 class_model = model_parameter();
+                auto following_attributes = annotations();
+                declaration_attributes.insert(declaration_attributes.end(),
+                                              following_attributes.begin(),
+                                              following_attributes.end());
                 if (tokens_[current_].text != "class" && tokens_[current_].text != "public" &&
-                    tokens_[current_].text != "private") {
+                    tokens_[current_].text != "private" && tokens_[current_].text != "static") {
                     current_ = declaration;
                     class_model.clear();
                 }
             }
+            const bool class_declaration =
+                tokens_[current_].text == "class" ||
+                ((tokens_[current_].text == "public" || tokens_[current_].text == "private" ||
+                  tokens_[current_].text == "static") &&
+                 tokens_[current_ + 1].text == "class");
+            if (!declaration_attributes.empty() && !class_declaration &&
+                tokens_[current_].text != "func" && tokens_[current_].text != "function" &&
+                tokens_[current_].text != "model" && tokens_[current_].text != "@")
+                error("declaration annotations require a function or class");
+            if (class_declaration)
+                for (const auto &attribute : declaration_attributes)
+                    if (attribute.name != "database" && attribute.name != "datamove")
+                        throw SourceError("class annotation must be @database or @datamove",
+                                          attribute.line, attribute.column);
             if (accept("rmtype")) {
                 const auto start = tokens_[current_];
                 const auto name = identifier();
@@ -1967,6 +1990,7 @@ ModuleAst Parser::parse() {
                 m.spaces.push_back(std::move(item));
             } else if (tokens_[current_].text == "class") {
                 auto item = space(Visibility::public_access, class_model);
+                item.annotations = declaration_attributes;
                 item.name = lower_namespace_name(prefix + item.name);
                 aliases_.try_emplace(item.name, Type::custom(item.name));
                 for (auto &method : item.methods) {
@@ -1983,6 +2007,7 @@ ModuleAst Parser::parse() {
                        tokens_[current_ + 1].text == "class") {
                 auto access = visibility();
                 auto item = space(access, class_model);
+                item.annotations = declaration_attributes;
                 item.name = lower_namespace_name(prefix + item.name);
                 for (auto &method : item.methods) {
                     method.owner = item.name;
@@ -1994,6 +2019,7 @@ ModuleAst Parser::parse() {
                 else
                     m.models.push_back(std::move(item));
             } else {
+                current_ = declaration_start;
                 auto item = function();
                 item.namespace_name =
                     prefix.empty() ? std::string{} : prefix.substr(0, prefix.size() - 2);
@@ -2013,12 +2039,17 @@ std::vector<Annotation> Parser::annotations() {
         auto token = tokens_[current_];
         auto name = identifier();
         if (name != "like" && name != "unlike" && name != "debug" && name != "hot" &&
-            name != "unhot" && name != "withobj" && name != "agree")
+            name != "unhot" && name != "withobj" && name != "agree" && name != "database" &&
+            name != "datamove")
             throw SourceError("unknown annotation: @" + name, token.line, token.column);
         std::string argument;
-        if (name == "agree") {
+        if (name == "agree" || name == "datamove") {
             expect("(");
-            accept("::");
+            if (name == "datamove") {
+                if (!accept("::"))
+                    error("@datamove requires an absolute target beginning with '::'");
+            } else
+                accept("::");
             argument = identifier();
             while (accept("::"))
                 argument += "::" + identifier();
@@ -2220,7 +2251,10 @@ StmtPtr Parser::statement() {
     auto attributes = annotations();
     const auto start = tokens_[current_];
     for (const auto &a : attributes)
-        if (a.name == "withobj")
+        if (a.name == "database" || a.name == "datamove")
+            throw SourceError("data annotations require a function or class declaration", a.line,
+                              a.column);
+        else if (a.name == "withobj")
             throw SourceError("@withobj requires a class instance method", a.line, a.column);
     const bool agreements =
         !attributes.empty() && std::all_of(attributes.begin(), attributes.end(), [](const auto &a) {
@@ -3214,8 +3248,10 @@ FunctionAst specialize_function(const FunctionAst &source, const GenericBindings
 
 #include "compile_time.inc"
 #include "model_classes.inc"
+#include "declaration_moves.inc"
 
 void TypeChecker::check(ModuleAst &module, bool require_main) {
+    apply_declaration_moves(module);
     ModelClasses models(module);
     models.scan();
     for (const auto &space : module.spaces)
@@ -3694,12 +3730,16 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             throw SourceError("duplicate function overload: " + f.name, f.line, f.column);
         overloads.push_back(&f);
     }
-    if (require_main && !funcs.contains("main"))
+    std::vector<FunctionAst *> entries;
+    if (funcs.contains("main"))
+        for (auto *entry : funcs.at("main"))
+            if (!module.restrict_imports || entry->origin == "__root")
+                entries.push_back(entry);
+    if (require_main && entries.empty())
         throw SourceError("missing main function", 1, 1);
-    if (require_main &&
-        (funcs.at("main").size() != 1 || !funcs.at("main").front()->parameters.empty()))
+    if (require_main && (entries.size() != 1 || !entries.front()->parameters.empty()))
         throw SourceError("main must have exactly one zero-parameter overload",
-                          funcs.at("main").front()->line, funcs.at("main").front()->column);
+                          entries.front()->line, entries.front()->column);
     auto has_private_access = [](const SpaceAst &declaring, const FunctionAst &accessor) {
         if (accessor.owner == declaring.name) {
             return true;
@@ -3817,8 +3857,25 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         for (auto &method : space.methods)
             if (!method.generic_template)
                 checked_functions.push_back(&method);
+    std::unordered_map<std::string, decltype(funcs)> visible_function_tables;
     for (auto *function : checked_functions) {
         auto &f = *function;
+        auto function_visible = [&](const FunctionAst &candidate) {
+            const auto imports = module.direct_imports.find(f.origin);
+            return !module.restrict_imports || candidate.origin.empty() ||
+                   candidate.origin == f.origin ||
+                   (candidate.visibility == Visibility::public_access &&
+                    imports != module.direct_imports.end() &&
+                    imports->second.contains(candidate.origin));
+        };
+        auto [visible_entry, first_origin] = visible_function_tables.try_emplace(f.origin);
+        auto &visible_functions = visible_entry->second;
+        if (first_origin)
+            for (const auto &[name, overloads] : funcs)
+                for (auto *candidate : overloads)
+                    if (function_visible(*candidate))
+                        visible_functions[name].push_back(candidate);
+
         if (!f.native_name.empty() || !f.external_library.empty())
             continue;
         std::unordered_map<std::string, std::pair<Type, bool>> env;
@@ -3917,7 +3974,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         auto null_candidates = [&]() {
             std::vector<FunctionAst *> result;
             auto add = [&](const std::string &name) {
-                if (auto found = funcs.find(name); found != funcs.end())
+                if (auto found = visible_functions.find(name); found != visible_functions.end())
                     for (auto *candidate : found->second)
                         if (candidate->name.ends_with("null") &&
                             (candidate->operator_result || !candidate->external_library.empty()) &&
@@ -4003,7 +4060,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         auto resolve_address = [&](NameExpr &address, const Type *expected) -> Type {
             std::vector<FunctionAst *> candidates;
             const auto lowered = lower_namespace_name(address.name);
-            if (auto found = funcs.find(lowered); found != funcs.end())
+            if (auto found = visible_functions.find(lowered); found != visible_functions.end())
                 candidates = found->second;
             if (auto split = address.name.rfind("::"); split != std::string::npos) {
                 const auto owner = lower_namespace_name(address.name.substr(0, split));
@@ -4373,18 +4430,21 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     };
                     if (q == "namespace") {
                         auto wanted = namespace_name(source_name);
-                        if (auto found = funcs.find(wanted); found != funcs.end())
+                        if (auto found = visible_functions.find(wanted);
+                            found != visible_functions.end())
                             for (auto *candidate : found->second)
                                 consider(candidate);
                     } else if (q == "static") {
-                        if (auto found = funcs.find(lowered_name); found != funcs.end())
+                        if (auto found = visible_functions.find(lowered_name);
+                            found != visible_functions.end())
                             for (auto *candidate : found->second)
                                 if (candidate->origin == f.origin &&
                                     candidate->namespace_name.empty())
                                     consider(candidate);
                     } else {
                         auto origin = q.substr(4);
-                        if (auto found = funcs.find(lowered_name); found != funcs.end())
+                        if (auto found = visible_functions.find(lowered_name);
+                            found != visible_functions.end())
                             for (auto *candidate : found->second)
                                 if (candidate->origin == origin &&
                                     candidate->namespace_name.empty())
@@ -4461,7 +4521,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (x->qualifier.empty()) {
                     std::vector<FunctionAst *> named_candidates;
                     auto add_named = [&](const std::string &name) {
-                        if (auto found = funcs.find(name); found != funcs.end())
+                        if (auto found = visible_functions.find(name);
+                            found != visible_functions.end())
                             for (auto *candidate : found->second)
                                 if (std::find(named_candidates.begin(), named_candidates.end(),
                                               candidate) == named_candidates.end())
@@ -4629,8 +4690,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (space_access != x->scope_access || static_method != space_access)
                         throw SourceError("str method requires the correct instance or type access",
                                           e.line, e.column);
-                    const auto found = funcs.find("$str_" + x->name);
-                    if (found == funcs.end())
+                    const auto found = visible_functions.find("$str_" + x->name);
+                    if (found == visible_functions.end())
                         throw SourceError("unknown str member: " + x->name, e.line, e.column);
                     auto *method = found->second.front();
                     const auto offset = static_method ? 0u : 1u;
@@ -5189,7 +5250,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                 consider(method, owner);
                 }
                 for (auto &candidate : module.functions)
-                    if (binary_operator_spelling(candidate.name) == spelling)
+                    if (function_visible(candidate) &&
+                        binary_operator_spelling(candidate.name) == spelling)
                         consider(candidate, nullptr);
                 auto &matches = exact.empty() ? generic : exact;
                 if (matches.size() > 1)
@@ -5289,7 +5351,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             std::optional<GenericBindings> candidate_free_binding;
             bool free_generic_ambiguous{};
             for (auto &candidate : module.functions) {
-                if (binary_operator_spelling(candidate.name) != cast_20->op ||
+                if (!function_visible(candidate) ||
+                    binary_operator_spelling(candidate.name) != cast_20->op ||
                     candidate.self_parameter_index || candidate.parameters.size() != 2)
                     continue;
                 const std::array<Type, 2> actual{l, r};
@@ -6861,48 +6924,69 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 result.push_back(&member);
         return result;
     };
-    std::unordered_set<std::string> called_symbols, called_names;
+    std::unordered_set<std::string> called_symbols, called_names, called_origins;
+    std::string dependency_origin;
+    auto record_origin = [&](const std::string &symbol, const std::string &origin) {
+        called_symbols.insert(symbol);
+        called_origins.insert(symbol + '\x1f' + origin);
+    };
+    auto record_symbol = [&](const std::string &symbol) {
+        called_symbols.insert(symbol);
+        if (!module.restrict_imports || !symbol.starts_with("_F"))
+            return;
+        const auto imports = module.direct_imports.find(dependency_origin);
+        for (const auto &candidate : module.functions) {
+            if (candidate.generic_template || ast_function_symbol(candidate) != symbol)
+                continue;
+            if (candidate.origin.empty() || candidate.origin == dependency_origin ||
+                (candidate.visibility == Visibility::public_access &&
+                 imports != module.direct_imports.end() &&
+                 imports->second.contains(candidate.origin)))
+                called_origins.insert(symbol + '\x1f' + candidate.origin);
+        }
+    };
     std::function<void(const Expr *)> find_calls = [&](const Expr *expression) {
         if (!expression)
             return;
         if (auto *address = dynamic_cast<const NameExpr *>(expression);
             address && address->function_address) {
-            called_symbols.insert(address->resolved_symbol);
+            record_origin(address->resolved_symbol, address->resolved_origin);
             return;
         }
-        if (auto *read = dynamic_cast<const NullableReadExpr *>(expression)) {
+        if (auto *null_value = dynamic_cast<const NullExpr *>(expression)) {
+            if (!null_value->builtin_default && !null_value->resolved_symbol.empty())
+                record_origin(null_value->resolved_symbol, null_value->resolved_origin);
+        } else if (auto *read = dynamic_cast<const NullableReadExpr *>(expression)) {
             find_calls(read->value.get());
         } else if (auto *update = dynamic_cast<const UpdateExpr *>(expression)) {
             find_calls(update->target.get());
             find_calls(update->calculation.get());
         } else if (auto *cast_82 = dynamic_cast<const LiteralExpr *>(expression)) {
             if (cast_82->object_string)
-                called_symbols.insert(
-                    function_symbol("init", {Type::string}, Type::integer, "string"));
+                record_symbol(function_symbol("init", {Type::string}, Type::integer, "string"));
         } else if (auto *cast_83 = dynamic_cast<const CallExpr *>(expression)) {
             if (!cast_83->resolved_symbol.empty())
-                called_symbols.insert(cast_83->resolved_symbol);
+                record_origin(cast_83->resolved_symbol, cast_83->resolved_origin);
             else
                 called_names.insert(cast_83->name);
             for (const auto &argument : cast_83->arguments)
                 find_calls(argument.get());
         } else if (auto *cast_84 = dynamic_cast<const MethodCallExpr *>(expression)) {
             if (cast_84->resolved_symbol == "$str.init_int")
-                called_symbols.insert(
-                    function_symbol("$str_int_str", {Type::integer}, Type::string));
+                record_symbol(function_symbol("$str_int_str", {Type::integer}, Type::string));
             else if (!cast_84->resolved_symbol.starts_with("$") ||
                      cast_84->resolved_symbol.starts_with("_F$str_"))
-                called_symbols.insert(cast_84->resolved_symbol);
+                record_symbol(cast_84->resolved_symbol);
             find_calls(cast_84->receiver.get());
             for (const auto &argument : cast_84->arguments)
                 find_calls(argument.get());
         } else if (auto *cast_85 = dynamic_cast<const InitListExpr *>(expression)) {
-            called_symbols.insert(cast_85->resolved_symbol);
+            record_symbol(cast_85->resolved_symbol);
             for (const auto &argument : cast_85->arguments)
                 find_calls(argument.get());
         } else if (auto *cast_86 = dynamic_cast<const BinaryExpr *>(expression)) {
             if (cast_86->overloaded)
-                called_symbols.insert(cast_86->resolved_symbol);
+                record_symbol(cast_86->resolved_symbol);
             find_calls(cast_86->left.get());
             find_calls(cast_86->right.get());
         } else if (auto *cast_87 = dynamic_cast<const HandleExpr *>(expression))
@@ -6918,7 +7002,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             find_calls(slice->upper.get());
         } else if (auto *cast_90 = dynamic_cast<const IndexExpr *>(expression)) {
             if (cast_90->overloaded)
-                called_symbols.insert(cast_90->resolved_symbol);
+                record_symbol(cast_90->resolved_symbol);
             find_calls(cast_90->value.get());
             find_calls(cast_90->index.get());
         } else if (auto *cast_91 = dynamic_cast<const SizeExpr *>(expression))
@@ -6954,7 +7038,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     find_statement_calls(clause.body);
             } else if (auto *cast_102 = dynamic_cast<const SwitchStmt *>(statement.get())) {
                 if (!cast_102->equality_symbol.empty())
-                    called_symbols.insert(cast_102->equality_symbol);
+                    record_symbol(cast_102->equality_symbol);
                 find_calls(cast_102->value.get());
                 for (const auto &item : cast_102->cases) {
                     find_calls(item.value.get());
@@ -6964,21 +7048,54 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             }
         }
     };
-    for (const auto &global : module.globals)
+    for (const auto &global : module.globals) {
+        dependency_origin = global.origin;
         find_calls(global.initializer.get());
-    for (const auto &function : module.functions)
-        find_statement_calls(function.body);
-    for (const auto &space : module.spaces) {
-        for (const auto &member : space.members)
-            find_calls(member.initializer.get());
-        for (const auto &method : space.methods)
-            find_statement_calls(method.body);
+    }
+    std::unordered_set<const FunctionAst *> needed;
+    if (module.restrict_imports) {
+        bool changed = true;
+        while (changed) {
+            changed = false;
+            auto visit = [&](const FunctionAst &function) {
+                if (function.generic_template)
+                    return;
+                const bool root = function.origin == "__root" && function.native_name.empty();
+                const auto symbol = ast_function_symbol(function);
+                if ((root || called_origins.contains(symbol + '\x1f' + function.origin) ||
+                     (!function.owner.empty() && called_symbols.contains(symbol)) ||
+                     called_names.contains(function.name)) &&
+                    needed.insert(&function).second) {
+                    dependency_origin = function.origin;
+                    find_statement_calls(function.body);
+                    changed = true;
+                }
+            };
+            for (const auto &function : module.functions)
+                visit(function);
+            for (const auto &space : module.spaces) {
+                dependency_origin = space.origin;
+                for (const auto &member : space.members)
+                    find_calls(member.initializer.get());
+                for (const auto &method : space.methods)
+                    visit(method);
+            }
+        }
+    } else {
+        for (const auto &function : module.functions)
+            find_statement_calls(function.body);
+        for (const auto &space : module.spaces) {
+            for (const auto &member : space.members)
+                find_calls(member.initializer.get());
+            for (const auto &method : space.methods)
+                find_statement_calls(method.body);
+        }
     }
     auto retained = [&](FunctionAst &function) {
         if (function.const_function)
             return false;
         if (function.native_name.empty())
-            return true;
+            return !module.restrict_imports || needed.contains(&function);
         const auto symbol = ast_function_symbol(function);
         return called_symbols.contains(symbol) ||
                (function.owner.empty() && called_names.contains(function.name));
@@ -6991,6 +7108,13 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         for (auto &method : space.methods)
             if (!method.generic_template && retained(method))
                 units.push_back(&method);
+    if (executable && module.restrict_imports) {
+        const auto main = std::find_if(units.begin(), units.end(), [](const auto *function) {
+            return function->name == "main" && function->origin == "__root";
+        });
+        if (main != units.end())
+            std::rotate(units.begin(), main, main + 1);
+    }
     if (units.empty()) {
         if (executable)
             throw SourceError("module contains no functions");
@@ -7038,6 +7162,37 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         return symbol + '\x1f' + origin;
     };
     std::unordered_map<std::string, std::uint32_t> fn_index;
+    std::string emitting_origin;
+    auto lookup_function = [&](const std::string &key) {
+        if (module.restrict_imports && key.starts_with("_F") &&
+            key.find('\x1f') == std::string::npos) {
+            if (const auto own = fn_index.find(function_key(key, emitting_origin));
+                own != fn_index.end())
+                return own->second;
+            if (const auto builtin = fn_index.find(function_key(key, ""));
+                builtin != fn_index.end())
+                return builtin->second;
+            const auto imports = module.direct_imports.find(emitting_origin);
+            std::optional<std::uint32_t> selected;
+            if (imports != module.direct_imports.end())
+                for (const auto &origin : imports->second)
+                    if (const auto imported = fn_index.find(function_key(key, origin));
+                        imported != fn_index.end()) {
+                        if (selected)
+                            throw SourceError("ambiguous compiled function scope: " + key);
+                        selected = imported->second;
+                    }
+            if (selected)
+                return *selected;
+        }
+        const auto found = fn_index.find(key);
+        if (found == fn_index.end()) {
+            auto label = key;
+            std::replace(label.begin(), label.end(), '\x1f', '@');
+            throw SourceError("missing compiled function dependency: " + label);
+        }
+        return found->second;
+    };
     std::function<void(const Type &)> retain_nullable_type = [&](const Type &type) {
         if (type.is_nullable())
             out.strings.push_back(type_code(type));
@@ -7062,9 +7217,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         if (function.owner.empty())
             fn_index.emplace(function.name, index);
     }
-    out.entry_function = executable ? fn_index.at("main") : 0;
+    out.entry_function = executable ? lookup_function("main") : 0;
     for (auto *unit : units) {
         auto &f = *unit;
+        emitting_origin = f.origin;
         auto start = static_cast<std::uint32_t>(out.code.size());
         std::unordered_map<std::string, std::uint32_t> locals;
         const auto receives_self = !f.owner.empty() && f.visibility != Visibility::static_access &&
@@ -7191,7 +7347,9 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             active_tries = 0;
             inline_stack.push_back(&callee);
             inline_returns.push_back({callee.result, result, {}});
+            const auto outer_origin = std::exchange(emitting_origin, callee.origin);
             stmts(callee.body);
+            emitting_origin = outer_origin;
             const auto end = static_cast<std::uint32_t>(out.code.size());
             if (callee.result == Type::void_type) {
                 out.constants.emplace_back(std::monostate{});
@@ -7312,7 +7470,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 if (calculation.inferred.is_unsigned_numeric() && !calculation.overloaded) {
                     emit_unsigned_binary(calculation);
                 } else if (calculation.overloaded) {
-                    emit_call(fn_index.at(calculation.resolved_symbol), 2);
+                    emit_call(lookup_function(calculation.resolved_symbol), 2);
                 } else if (calculation.op == "-") {
                     out.code.push_back({bytecode::OpCode::negate});
                     out.code.push_back({bytecode::OpCode::ADD});
@@ -7362,7 +7520,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     out.code.push_back({bytecode::OpCode::constant, 0, 0,
                                         static_cast<std::uint32_t>(out.constants.size() - 1)});
                     auto symbol = function_symbol("init", {Type::string}, Type::integer, "string");
-                    out.code.push_back({bytecode::OpCode::call, 0, 0, fn_index.at(symbol), 2});
+                    out.code.push_back({bytecode::OpCode::call, 0, 0, lookup_function(symbol), 2});
                     out.code.push_back({bytecode::OpCode::pop});
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, temporary});
                     return;
@@ -7376,7 +7534,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 if (cast_104->function_address) {
                     out.minor = 4;
                     out.code.push_back({bytecode::OpCode::function_ref, 0, 0,
-                                        fn_index.at(cast_104->resolved_symbol)});
+                                        lookup_function(cast_104->resolved_symbol)});
                     return;
                 }
                 out.code.push_back(
@@ -7413,7 +7571,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     null_value->resolved_origin.empty()
                         ? null_value->resolved_symbol
                         : function_key(null_value->resolved_symbol, null_value->resolved_origin);
-                emit_call(fn_index.at(key), 0);
+                emit_call(lookup_function(key), 0);
                 return;
             }
             if (auto *list = dynamic_cast<ListExpr *>(&e)) {
@@ -7462,7 +7620,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         ++member_index;
                     }
                     out.code.push_back({bytecode::OpCode::LLCL, 0, 0, temporary});
-                    auto function_index = fn_index.at(x->resolved_symbol);
+                    auto function_index = lookup_function(x->resolved_symbol);
                     auto *target = units.at(function_index);
                     for (std::size_t n = 0; n < x->arguments.size(); ++n)
                         expr_for_target(*x->arguments[n], target->parameters[n].type);
@@ -7474,7 +7632,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 auto symbol = x->resolved_symbol.empty() ? x->name : x->resolved_symbol;
                 auto key =
                     x->resolved_origin.empty() ? symbol : function_key(symbol, x->resolved_origin);
-                auto function_index = fn_index.at(key);
+                auto function_index = lookup_function(key);
                 auto *target = units.at(function_index);
                 if (target->inline_function) {
                     inline_call(*target, x->arguments);
@@ -7502,7 +7660,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     ++member_index;
                 }
                 out.code.push_back({bytecode::OpCode::LLCL, 0, 0, temporary});
-                auto function_index = fn_index.at(cast_108->resolved_symbol);
+                auto function_index = lookup_function(cast_108->resolved_symbol);
                 auto *target = units.at(function_index);
                 for (std::size_t n = 0; n < cast_108->arguments.size(); ++n)
                     expr_for_target(*cast_108->arguments[n], target->parameters[n].type);
@@ -7638,8 +7796,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     }
                     expr(*cast_109->arguments.front());
                     if (cast_109->resolved_symbol == "$str.init_int")
-                        emit_call(fn_index.at(function_symbol("$str_int_str", {Type::integer},
-                                                              Type::string)),
+                        emit_call(lookup_function(function_symbol("$str_int_str", {Type::integer},
+                                                                  Type::string)),
                                   1);
                     if (local)
                         out.code.push_back({bytecode::OpCode::SLCL, 0,
@@ -7657,7 +7815,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                                         static_cast<std::uint32_t>(out.constants.size() - 1)});
                     return;
                 }
-                auto function_index = fn_index.at(cast_109->resolved_symbol);
+                auto function_index = lookup_function(cast_109->resolved_symbol);
                 auto *target = units.at(function_index);
                 if (target->inline_function) {
                     inline_call(*target, cast_109->arguments,
@@ -7748,7 +7906,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 expr(*cast_111->value);
                 expr(*cast_111->index);
                 if (cast_111->overloaded)
-                    emit_call(fn_index.at(cast_111->resolved_symbol), 2);
+                    emit_call(lookup_function(cast_111->resolved_symbol), 2);
                 else
                     out.code.push_back({bytecode::OpCode::load_index});
                 return;
@@ -7853,7 +8011,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             if (cast_114->overloaded) {
                 if (is_unary_expression(cast_114->op)) {
                     expr(*cast_114->left);
-                    emit_call(fn_index.at(cast_114->resolved_symbol), 1);
+                    emit_call(lookup_function(cast_114->resolved_symbol), 1);
                     return;
                 }
                 if (cast_114->receiver_right &&
@@ -7868,7 +8026,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     expr(cast_114->receiver_right ? *cast_114->right : *cast_114->left);
                     expr(cast_114->receiver_right ? *cast_114->left : *cast_114->right);
                 }
-                emit_call(fn_index.at(cast_114->resolved_symbol), 2);
+                emit_call(lookup_function(cast_114->resolved_symbol), 2);
                 return;
             }
             if (cast_114->op == "()") {
@@ -8029,12 +8187,12 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                                        ? null_value->resolved_symbol
                                        : function_key(null_value->resolved_symbol,
                                                       null_value->resolved_origin);
-                        if (units.at(fn_index.at(key))->inline_function) {
+                        if (units.at(lookup_function(key))->inline_function) {
                             expr(e);
                             out.code.push_back({bytecode::OpCode::SLCL, 0, 0, target});
                         } else {
                             out.code.push_back(
-                                {bytecode::OpCode::LCALL, 0, 0, fn_index.at(key), 0, target});
+                                {bytecode::OpCode::LCALL, 0, 0, lookup_function(key), 0, target});
                         }
                         return;
                     }
@@ -8045,7 +8203,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         auto key = cast_116->resolved_origin.empty()
                                        ? symbol
                                        : function_key(symbol, cast_116->resolved_origin);
-                        auto function_index = fn_index.at(key);
+                        auto function_index = lookup_function(key);
                         auto *callee = units.at(function_index);
                         if (!callee->inline_function &&
                             std::none_of(callee->parameters.begin(), callee->parameters.end(),
@@ -8062,7 +8220,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     }
                     if (auto *cast_117 = dynamic_cast<MethodCallExpr *>(&e);
                         cast_117 && !cast_117->resolved_symbol.starts_with("$")) {
-                        auto function_index = fn_index.at(cast_117->resolved_symbol);
+                        auto function_index = lookup_function(cast_117->resolved_symbol);
                         auto *callee = units.at(function_index);
                         if (!callee->inline_function &&
                             std::none_of(callee->parameters.begin(), callee->parameters.end(),
@@ -8083,7 +8241,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                     }
                     if (auto *x = dynamic_cast<BinaryExpr *>(&e)) {
                         if (x->overloaded) {
-                            if (units.at(fn_index.at(x->resolved_symbol))->inline_function ||
+                            if (units.at(lookup_function(x->resolved_symbol))->inline_function ||
                                 is_unary_expression(x->op) || x->op == "and" || x->op == "or" ||
                                 detail::is_bitwise(x->op) || is_shift(x->op)) {
                                 expr(e);
@@ -8093,7 +8251,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                             expr(x->receiver_right ? *x->right : *x->left);
                             expr(x->receiver_right ? *x->left : *x->right);
                             out.code.push_back({bytecode::OpCode::LCALL, 0, 0,
-                                                fn_index.at(x->resolved_symbol), 2, target});
+                                                lookup_function(x->resolved_symbol), 2, target});
                             return;
                         }
                         if (x->left->inferred.is_unsigned_numeric() ||
@@ -8475,7 +8633,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                         out.code.push_back({bytecode::OpCode::LLCL, 0, 0, slot});
                         expr(*item.value);
                         if (!cast_127->equality_symbol.empty())
-                            emit_call(fn_index.at(cast_127->equality_symbol), 2);
+                            emit_call(lookup_function(cast_127->equality_symbol), 2);
                         else
                             out.code.push_back({bytecode::OpCode::equal});
                         auto branch = out.code.size();
@@ -10572,7 +10730,7 @@ bytecode::Program compile_source(std::string_view source, std::vector<SourceWarn
 }
 
 namespace {
-std::string symbol_text(ModuleAst &module);
+std::string symbol_text(ModuleAst &module, std::string_view origin = {});
 
 struct LoadedModule {
     ModuleAst module;
@@ -10767,7 +10925,7 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         if (withobj)
             kind.remove_suffix(withobj_suffix.size());
         if (kind == "alias") {
-            module.aliases.push_back({fields[0], symbol_type(fields[3])});
+            module.aliases.push_back({fields[0], symbol_type(fields[3]), 0, 0, origin});
             continue;
         }
         if (kind == "global") {
@@ -11076,6 +11234,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
         if (!root && !file_link && !module.exported)
             throw SourceError("imported library does not begin with export: " + key);
         for (const auto &item : module.imports) {
+            if (item.source != ImportSource::file)
+                result.module.direct_imports[origin].insert(item.name);
             if (!item.dynamic_path.empty()) {
                 result.module.imports.push_back(item);
                 continue;
@@ -11253,26 +11413,24 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
             function.origin = origin;
             function.source_path = absolute.string();
         }
-        for (auto &space : module.spaces)
-            for (auto &method : space.methods) {
-                method.origin = origin;
-                method.source_path = absolute.string();
+        for (auto *collection : {&module.spaces, &module.models})
+            for (auto &space : *collection) {
+                space.origin = origin;
+                space.source_path = absolute.string();
+                for (auto &method : space.methods) {
+                    method.origin = origin;
+                    method.source_path = absolute.string();
+                }
             }
-        for (auto &space : module.models)
-            for (auto &method : space.methods) {
-                method.origin = origin;
-                method.source_path = absolute.string();
-            }
-        if (root && module.exported)
-            result.root_symbols = symbol_text(module);
-        for (auto &alias : module.aliases)
+        for (auto &alias : module.aliases) {
+            alias.origin = origin;
             result.module.aliases.push_back(std::move(alias));
+        }
         const bool include_all = root || file_link;
         for (auto &global : module.globals)
             result.module.globals.push_back(std::move(global));
         for (auto &function : module.functions)
-            if (include_all || function.visibility == Visibility::public_access)
-                result.module.functions.push_back(std::move(function));
+            result.module.functions.push_back(std::move(function));
         for (auto &space : module.spaces)
             if (include_all || space.visibility == Visibility::public_access)
                 result.module.spaces.push_back(std::move(space));
@@ -11282,34 +11440,51 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
         visits[key] = Visit::done;
     };
     load(source, true, "__root", false);
+    result.module.restrict_imports = true;
+    apply_declaration_moves(result.module);
+    if (result.root_exported)
+        result.root_symbols = symbol_text(result.module, "__root");
     install_core(result.module);
     return result;
 }
 
-std::string symbol_text(ModuleAst &module) {
+std::string symbol_text(ModuleAst &module, std::string_view origin) {
     prepare_compile_time_globals(module);
     std::ostringstream output;
     for (const auto &alias : module.aliases)
-        output << alias.name << "|alias||" << alias.type.display() << "|\n";
+        if (origin.empty() || alias.origin == origin)
+            output << alias.name << "|alias||" << alias.type.display() << "|\n";
     bool source_required = std::any_of(
-        module.functions.begin(), module.functions.end(), [](const FunctionAst &function) {
-            return function.inline_function || function.const_function ||
+        module.functions.begin(), module.functions.end(), [&](const FunctionAst &function) {
+            if (!origin.empty() && function.origin != origin)
+                return false;
+            return data_annotation(function.annotations, "database") ||
+                   data_annotation(function.annotations, "datamove") || function.generic_template ||
+                   function.inline_function || function.const_function ||
                    !function.model_parameter.empty();
         });
     for (const auto &space : module.spaces)
-        source_required = source_required || std::any_of(space.methods.begin(), space.methods.end(),
-                                                         [](const FunctionAst &function) {
-                                                             return function.inline_function ||
-                                                                    function.const_function;
-                                                         });
-    source_required = source_required || !module.models.empty();
+        if (origin.empty() || space.origin == origin)
+            source_required =
+                source_required || data_annotation(space.annotations, "database") ||
+                std::any_of(space.methods.begin(), space.methods.end(),
+                            [](const FunctionAst &function) {
+                                return function.inline_function || function.const_function;
+                            });
+    source_required =
+        source_required ||
+        std::any_of(module.models.begin(), module.models.end(), [&](const auto &model) {
+            return origin.empty() || model.origin == origin;
+        });
     if (source_required)
         output << "__compile_time__|source_required||void|\n";
     for (const auto &global : module.globals)
-        output << global.name << "|global|_G" << global.name << '|' << global.type.display() << '|'
-               << global.namespace_name << ',' << global_literal(global) << '\n';
+        if (origin.empty() || global.origin == origin)
+            output << global.name << "|global|_G" << global.name << '|' << global.type.display()
+                   << '|' << global.namespace_name << ',' << global_literal(global) << '\n';
     for (const auto &function : module.functions) {
-        if (function.visibility != Visibility::public_access || function.generic_template)
+        if ((!origin.empty() && function.origin != origin) ||
+            function.visibility != Visibility::public_access || function.generic_template)
             continue;
         std::vector<Type> types;
         for (const auto &parameter : function.parameters)
@@ -11328,7 +11503,8 @@ std::string symbol_text(ModuleAst &module) {
         output << '\n';
     }
     for (const auto &space : module.spaces) {
-        if (space.visibility != Visibility::public_access || space.dynamic_interface) {
+        if ((!origin.empty() && space.origin != origin) ||
+            space.visibility != Visibility::public_access || space.dynamic_interface) {
             continue;
         }
         output << space.name << '|' << (space.enumeration ? "enum" : "class") << '|'
@@ -11470,10 +11646,11 @@ LibraryArtifacts compile_library_file(const std::filesystem::path &source,
     if (lto) {
         std::vector<std::string> public_symbols;
         for (const auto &function : loaded.module.functions)
-            if (function.visibility == Visibility::public_access && !function.generic_template)
+            if (function.origin == "__root" && function.visibility == Visibility::public_access &&
+                !function.generic_template)
                 public_symbols.push_back(ast_function_symbol(function));
         for (const auto &space : loaded.module.spaces)
-            if (space.visibility == Visibility::public_access)
+            if (space.origin == "__root" && space.visibility == Visibility::public_access)
                 for (const auto &method : space.methods)
                     if (!method.generic_template &&
                         (method.visibility != Visibility::private_access || !space.friends.empty()))

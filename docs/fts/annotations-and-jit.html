@@ -14,7 +14,9 @@
 <code>@hot @unhot</code> 冲突会报告带行列位置的编译错误。<br>
 唯一的带参数变量注解是 <code>@agree(func)</code>：写在本地 handle 变量声明前，<br>
 多个授权叠加，重复同一目标合并处理。具体权限规则见 <a href="handles.html">handles</a>。<br>
-其他注解仍不支持参数，也不能放在变量、表达式或类声明前。</p>
+编译期声明注解 <code>@database</code> 与 <code>@datamove(::目标)</code> 支持函数和类，<br>
+用于替换声明的实现，规则见 <a href="declaration-moves.html">declaration-moves</a>。<br>
+其他优化注解不支持参数，也不能放在变量、表达式或类声明前。</p>
 <h3>显式对象调用</h3>
 <p><code>@withobj</code> 标记可实例化类中的普通实例方法。调用时使用<br>
 <code>对象.方法(参数)</code>，在类内部可以使用 <code>self.方法(参数)</code>。<br>

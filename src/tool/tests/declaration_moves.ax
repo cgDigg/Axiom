@@ -1,0 +1,9 @@
+@database func answer:int(value:int){}
+@datamove(::answer) func implementation:int(value:int){return value+1;}
+@database class Box{}
+@datamove(::Box) class Code{
+    value item:int=0;
+    func init:void(n:int){self.item=n;}
+    func get:int(){return self.item;}
+}
+func main:int(){value b:Box=Box(answer(41));if b.get()==42;{return 0;}return 1;}

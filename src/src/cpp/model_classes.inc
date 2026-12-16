@@ -143,6 +143,10 @@ class ModelClasses {
         module_.spaces.emplace_back();
         auto &result = module_.spaces.back();
         result.name = value.name;
+        result.annotations = source.annotations;
+        result.namespace_name = source.namespace_name;
+        result.origin = source.origin;
+        result.source_path = source.source_path;
         result.visibility = source.visibility;
         result.non_type = source.non_type;
         result.unsigned_class = source.unsigned_class;
