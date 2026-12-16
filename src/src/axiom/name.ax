@@ -6,7 +6,7 @@ import std;
 // compiler would emit for that declaration. See md/jjfh.md for the format.
 
 // Returns the characters of text from first (inclusive) to last (exclusive).
-func slice:string(text:string,first:int,last:int) {
+func slice:inline string(text:string,first:int,last:int) {
     value result:string=""S;
     value index:int=first;
     while index<last;{
