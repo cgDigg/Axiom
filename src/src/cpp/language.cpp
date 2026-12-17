@@ -7228,6 +7228,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         if (function.owner.empty())
             fn_index.emplace(function.name, index);
     }
+    std::vector<std::pair<std::size_t, bytecode::Program::DebugRecord>> local_debug;
     out.entry_function = executable ? lookup_function("main") : 0;
     for (auto *unit : units) {
         auto &f = *unit;
@@ -7268,6 +7269,20 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                  native_flag | native_id(f.native_name)});
             continue;
         }
+        auto describe_local = [&](const std::string &name, const std::string &type,
+                                  std::uint32_t line, std::uint32_t slot) {
+            if (f.source_path.empty())
+                return;
+            std::ostringstream description;
+            description << "@local " << std::quoted(name) << ' ' << std::quoted(type);
+            local_debug.emplace_back(out.functions.size(), bytecode::Program::DebugRecord{
+                f.source_path, ast_function_symbol(f), description.str(), line, slot, 0, 0});
+        };
+        if (receives_self)
+            describe_local("self", f.owner, f.line, locals.at("self"));
+        for (const auto &parameter : f.parameters)
+            describe_local(parameter.name, parameter.type.display(), parameter.line,
+                           locals.at(parameter.name));
         for (const auto &parameter : f.parameters) {
             if (!parameter.type.is_unsigned_numeric())
                 continue;
@@ -8389,6 +8404,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                                           ? static_cast<std::uint32_t>(locals.size())
                                           : found->second;
                     locals[variable->name] = slot;
+                    if (inline_stack.empty())
+                        describe_local(variable->name, variable->type.display(), variable->line, slot);
                     if (variable->initializer) {
                         expr_to_local(*variable->initializer, slot, variable->type);
                     } else if (variable->type.is_list()) {
@@ -8781,6 +8798,37 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     // Debug ranges refer to the final instruction stream; do not invalidate them by peephole rewrites.
     if (out.debug_records.empty())
         (void)bytecode::optimize(out);
+    for (auto &[index, record] : local_debug) {
+        const auto &function = out.functions.at(index);
+        record.begin = function.code_offset;
+        record.end = function.code_offset + function.code_count;
+        out.debug_records.push_back(std::move(record));
+    }
+    for (auto &space : module.spaces) {
+        if (space.source_path.empty())
+            continue;
+        auto record_type = [&](std::string text, std::uint32_t slot = 0) {
+            out.debug_records.push_back({space.source_path, space.name, std::move(text),
+                                         space.line, slot, 0, 0});
+        };
+        record_type("@type " + space.base_name);
+        std::uint32_t slot = 0;
+        for (const auto *member : physical_members(space)) {
+            std::ostringstream field;
+            field << "@field " << std::quoted(member->name) << ' '
+                  << std::quoted(member->type.display());
+            record_type(field.str(), slot++);
+        }
+        for (const auto &method : space.methods) {
+            std::string signature = "@method " + method.name + "(";
+            for (std::size_t n = 0; n < method.parameters.size(); ++n) {
+                if (n)
+                    signature += ", ";
+                signature += method.parameters[n].type.display();
+            }
+            record_type(signature + ") -> " + method.result.display());
+        }
+    }
     return out;
 }
 
@@ -9411,7 +9459,7 @@ Value VirtualMachine::execute_dynamic(std::uint32_t index, const std::vector<Val
     auto &library = *dynamic_imports_->aliases.at(spec.alias);
     const auto &declaration = program_.functions.at(index);
     if (library.native)
-        return execute_c(declaration, args, library.native);
+        return execute_c(declaration, args, library.native, library.path.string());
     const auto marker = declaration.symbol.rfind("_F" + declaration.name);
     if (marker == std::string::npos)
         throw SourceError("invalid dynamic function signature: " + declaration.symbol);
@@ -9436,16 +9484,22 @@ Value VirtualMachine::execute_dynamic(std::uint32_t index, const std::vector<Val
     library.machine->hooks_.instruction = hooks_.instruction;
     library.machine->hooks_.fault = hooks_.fault;
     library.machine->hooks_.instruction_result = hooks_.instruction_result;
+    library.machine->hooks_.external_call = hooks_.external_call;
     return library.machine->execute(*selected, args);
 }
 
 Value VirtualMachine::execute_c(const bytecode::Function &function, const std::vector<Value> &args,
-                                void *library) {
+                                void *library, std::string_view origin) {
     auto dependency = function.flags & 0x1fffffffu;
     if (!library) {
         if (dependency >= c_libraries_.size() || !c_libraries_[dependency])
             throw SourceError("C extension library is not loaded: " + function.name);
         library = c_libraries_[dependency];
+    }
+    if (hooks_.external_call) {
+        if (origin.empty() && dependency < program_.dependencies.size())
+            origin = program_.dependencies[dependency];
+        hooks_.external_call(program_, origin, function, args, nullptr);
     }
     auto marker = function.symbol.rfind("_F" + function.name);
     if (marker == std::string::npos)
@@ -9464,22 +9518,28 @@ Value VirtualMachine::execute_c(const bytecode::Function &function, const std::v
     if (codes.size() < args.size() + 1)
         throw SourceError("invalid C extension signature: " + function.symbol);
     codes.resize(args.size());
-    switch (static_cast<TypeKind>(function.return_type)) {
-    case TypeKind::integer:
-        return select_c_arguments<std::int64_t>(pointer, args, codes);
-    case TypeKind::byte:
-        return select_c_arguments<std::uint8_t>(pointer, args, codes);
-    case TypeKind::floating:
-        return select_c_arguments<double>(pointer, args, codes);
-    case TypeKind::boolean:
-        return select_c_arguments<bool>(pointer, args, codes);
-    case TypeKind::string:
-        return select_c_arguments<const char *>(pointer, args, codes);
-    case TypeKind::void_type:
-        return select_c_arguments<void>(pointer, args, codes);
-    default:
-        throw SourceError("unsupported C extension return type: " + function.name);
-    }
+    const auto invoke = [&]() -> Value {
+        switch (static_cast<TypeKind>(function.return_type)) {
+        case TypeKind::integer:
+            return select_c_arguments<std::int64_t>(pointer, args, codes);
+        case TypeKind::byte:
+            return select_c_arguments<std::uint8_t>(pointer, args, codes);
+        case TypeKind::floating:
+            return select_c_arguments<double>(pointer, args, codes);
+        case TypeKind::boolean:
+            return select_c_arguments<bool>(pointer, args, codes);
+        case TypeKind::string:
+            return select_c_arguments<const char *>(pointer, args, codes);
+        case TypeKind::void_type:
+            return select_c_arguments<void>(pointer, args, codes);
+        default:
+            throw SourceError("unsupported C extension return type: " + function.name);
+        }
+    };
+    auto result = invoke();
+    if (hooks_.external_call)
+        hooks_.external_call(program_, origin, function, args, &result);
+    return result;
 }
 
 Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> &args) {

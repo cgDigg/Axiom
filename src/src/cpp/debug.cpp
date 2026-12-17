@@ -2,6 +2,7 @@
 #include <fstream>
 #include <iomanip>
 #include <stdexcept>
+#include <unordered_map>
 
 namespace axiom {
 namespace {
@@ -39,10 +40,19 @@ void write_debug_file(const bytecode::Program &p, const std::filesystem::path &b
     if (!out)
         throw std::runtime_error("cannot write debug file: " + path.string());
     out << "AXDB 1 " << fingerprint(p) << '\n';
-    for (const auto &r : entries)
+    std::unordered_map<std::string, std::uint64_t> source_hashes;
+    for (const auto &r : entries) {
+        auto hash = r.source_hash;
+        if (!hash && !r.path.empty()) {
+            const auto [entry, inserted] = source_hashes.try_emplace(r.path);
+            if (inserted)
+                entry->second = source_fingerprint(r.path);
+            hash = entry->second;
+        }
         out << std::quoted(r.path) << ' ' << std::quoted(r.symbol) << ' ' << r.line << ' '
             << r.column << ' ' << r.begin << ' ' << r.end << ' ' << std::quoted(r.annotations)
-            << ' ' << (r.path.empty() ? 0 : source_fingerprint(r.path)) << '\n';
+            << ' ' << hash << '\n';
+    }
     if (!out)
         throw std::runtime_error("cannot finish debug file");
 }

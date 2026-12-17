@@ -7,6 +7,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include <tuple>
 #include <unordered_map>
 
 namespace axiom {
@@ -69,6 +70,17 @@ class Linker {
         }
         for (const auto &key : live_)
             emit(key);
+        std::set<std::tuple<std::string, std::string, std::uint32_t>> type_records;
+        for (const auto &module : modules_) {
+            if (!module->active)
+                continue;
+            for (const auto &record : module->program.debug_records)
+                if ((record.annotations.starts_with("@type ") ||
+                     record.annotations.starts_with("@field ") ||
+                     record.annotations.starts_with("@method ")) &&
+                    type_records.emplace(record.symbol, record.annotations, record.column).second)
+                    result_.debug_records.push_back(record);
+        }
         if (result_.functions.empty()) {
             result_.functions.push_back(
                 {"__axiom_lto_empty", "_F__axiom_lto_emptyv", 7, 0, 0, 0, 0, 1, 0});
@@ -109,7 +121,7 @@ class Linker {
             try {
                 auto records = read_debug_file(module->program, debug);
                 for (auto &record : records)
-                    if (record.path.empty() || std::filesystem::is_regular_file(record.path))
+                    if (record.source_hash || record.path.empty() || std::filesystem::is_regular_file(record.path))
                         module->program.debug_records.push_back(std::move(record));
             } catch (const std::exception &) {
                 // A stale optional debug sidecar must not prevent linking valid code.

@@ -168,7 +168,7 @@ h[0];
     Quiet $Assembler @('--silent',(Join-Path $directory 'main.axasm'),'-o',(Join-Path $directory 'roundtrip.axbin'))
     $listing = Invoke-Tool $Debugger @('--silent',$binary,'--source',$source)
     Require ($listing.Code -eq 0 -and $listing.Out.Contains('main') -and $listing.Out.Contains('RET')) 'Silent discarded debug mapping'
-    $debug = Invoke-Tool $Debugger @('--silent','--run',$binary) "run 999`n"
+    $debug = Invoke-Tool $Debugger @('--silent','-v','--run',$binary) "run 999`n"
     Require ($debug.Code -eq 0 -and $debug.Out.Contains('instruction') -and $debug.Out.Contains('result RET') -and
              -not $debug.Out.Contains('debug>') -and -not $debug.Out.Contains('finished')) 'Silent debugger lost results or kept prompts'
     $assembly = Join-Path $directory $(if ($IsWindows) { 'main.asm' } else { 'main.s' })

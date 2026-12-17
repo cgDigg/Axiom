@@ -616,6 +616,9 @@ class VirtualMachine {
         std::function<void(const bytecode::Instruction &, std::uint32_t, const std::vector<Value> &,
                            const std::vector<Value> &, const Value *, const std::exception *)>
             instruction_result;
+        std::function<void(const bytecode::Program &, std::string_view,
+                           const bytecode::Function &, const std::vector<Value> &,
+                           const Value *)> external_call{};
     };
 
     void set_execution_hooks(ExecutionHooks hooks) {
@@ -640,7 +643,8 @@ class VirtualMachine {
     [[nodiscard]] Value execute(std::uint32_t function, const std::vector<Value> &arguments);
     [[nodiscard]] Value execute_native(std::uint32_t id, const std::vector<Value> &arguments);
     [[nodiscard]] Value execute_c(const bytecode::Function &function,
-                                  const std::vector<Value> &arguments, void *library = nullptr);
+                                  const std::vector<Value> &arguments, void *library = nullptr,
+                                  std::string_view origin = {});
     void load_dynamic(const std::string &path, const std::string &alias);
     [[nodiscard]] Value execute_dynamic(std::uint32_t function,
                                         const std::vector<Value> &arguments);

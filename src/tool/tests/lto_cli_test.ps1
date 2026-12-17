@@ -73,6 +73,8 @@ func hidden:private int(){return 67890;}
     [void](Run $Compiler @('--silent','--lto',$source,'-I',$StdDirectory,'-o',$nativeBinary))
     if ((Run $Dump @($nativeBinary)) -match 'dependency [A-Za-z]:') { throw 'LTO embedded a machine-specific native DLL path' }
     [void](Run $Runtime @('--vm',$nativeBinary) 42)
+    $external = (@(1..40 | ForEach-Object { 'run 1' }) | & $Debugger --run $nativeBinary) -join "`n"
+    if (-not $external.Contains('external call path_exists via') -or -not $external.Contains('external return: bool true')) { throw "Debugger did not show the external call: $external" }
     if ($Assembler -and $Linker) {
         $exe = Join-Path $directory $(if ($IsWindows) {'pathlib.exe'} else {'pathlib'})
         [void](Run $Aot @('--silent',$nativeBinary,'--system-tools','--assembler',$Assembler,'--linker',$Linker,'-o',$exe))
@@ -85,7 +87,7 @@ func hidden:private int(){return 67890;}
     $linkLibrary = Join-Path $linkDir 'provider.axbin'
     Copy-Item -LiteralPath $provider -Destination $linkProvider
     [void](Run $Compiler @('--silent',$linkProvider,'--library','-o',$linkLibrary))
-    $linkMain = Join-Path $directory 'link_main.ax'
+    $linkMain = Join-Path $linkDir 'link_main.ax'
     [IO.File]::WriteAllText($linkMain,'import provider;func main:int(){return lib_provider$used(40);}')
     $plain = Join-Path $directory 'link_plain.axbin'
     [void](Run $Compiler @('--silent',$linkMain,$linkLibrary,'-o',$plain))

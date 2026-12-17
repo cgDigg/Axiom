@@ -86,8 +86,7 @@ axiom-debug --run example.axbin --symbols saved/example.axdb</code></pre>
 <ul>
 <li><code>run [counts]</code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。</li>
 </ul>
-<p>每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，<br>
-包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。</p>
+<p>使用 axiom-debug -v --run 才显示逐条指令与执行结果。调用 DLL、SO 或 dylib 时始终显示库名、参数和返回值。</p>
 <ul>
 <li><code>run uc</code> 在执行至少一条指令后，运行到下一条 <code>call</code>、<code>LCALL</code></li>
 </ul>
@@ -113,10 +112,8 @@ axiom-debug --run example.axbin --symbols saved/example.axdb</code></pre>
 成功的操作会改变当前帧。失败会恢复原槽和求值栈，由调试器报告错误。<br>
 跳转、调用、返回、抛出和异常处理指令不可手动执行。</p>
 <ul>
-<li><code>show track</code> 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，</li>
-</ul>
-<p>布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。</p>
-<ul>
+<li><code>show track</code> 按栈底到栈顶的顺序显示求值栈。标量分列可读值和十六进制，字符串显示转义文本和字节序列，浮点十六进制显示 IEEE 754 位模式。对象显示结构体字段、值和关联方法。</li>
+<li><code>value box</code> 查看局部变量类型、声明位置和值，<code>value Box</code> 查看类型声明、字段和方法签名。<code>value slot 0</code>、<code>value stack 0</code> 或 <code>value 0</code> 按索引查看。名称和来源依赖匹配的 .axdb，旧文件仍可按索引查看运行时值。</li>
 <li><code>show slot [slot]</code> 查看当前帧的局部变量槽。</li>
 <li><code>show const [const]</code> 查看当前字节码模块的常量池。</li>
 </ul>
@@ -124,7 +121,7 @@ axiom-debug --run example.axbin --symbols saved/example.axdb</code></pre>
 <ul>
 <li><code>quit</code> 退出。程序正常结束时，调试器打印 <code>finished</code> 和整数返回值。</li>
 </ul>
-<p>遇到 <code>throw</code> 或运行时错误时，调试器先打印故障指令和从当前帧到入口的调用链，<br>
+<p>遇到 <code>throw</code> 或运行时错误时，调试器先打印错误和从当前帧到入口的调用链，<br>
 再由 VM 匹配原有 <code>catch</code>。成功捕获后按剩余指令预算继续运行。<br>
 有匹配的同名 <code>.axdb</code> 时还会显示源码位置，否则显示函数符号和字节码地址。</p>
 <h3>AsmJit 运行后端</h3>

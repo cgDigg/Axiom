@@ -1,9 +1,9 @@
 #include "axiom/cli.hpp"
 #include "axiom/debug.hpp"
 #include "axiom/language.hpp"
+#include "axiom/value_display.hpp"
 #include <algorithm>
 #include <bit>
-#include <bitset>
 #include <cctype>
 #include <charconv>
 #include <cmath>
@@ -23,28 +23,16 @@ struct Frame {
     std::uint32_t pc;
 };
 
-template <class Variant> void show_binary(const Variant &value) {
-    std::visit(
-        [](const auto &item) {
-            using T = std::decay_t<decltype(item)>;
-            if constexpr (std::is_same_v<T, std::monostate>)
-                std::cout << "<empty>";
-            else if constexpr (std::is_same_v<T, bool>)
-                std::cout << std::bitset<8>(item);
-            else if constexpr (std::is_same_v<T, std::int64_t> || std::is_same_v<T, double>)
-                std::cout << std::bitset<64>(std::bit_cast<std::uint64_t>(item));
-            else if constexpr (std::is_same_v<T, std::string>) {
-                std::cout << "bytes(" << item.size() << ')';
-                for (unsigned char byte : item)
-                    std::cout << ' ' << std::bitset<8>(byte);
-            } else if constexpr (std::is_same_v<T, axiom::FunctionValue>)
-                std::cout << "function " << std::bitset<32>(item.index);
-            else if constexpr (std::is_same_v<T, std::shared_ptr<axiom::ArrayValue>>)
-                std::cout << "<array reference>";
-            else
-                std::cout << "<object reference>";
-        },
-        value);
+void show_value(const axiom::bytecode::Program &program, const axiom::Value &value) {
+    axiom::display::Options options;
+    options.include_debug_metadata = true;
+    axiom::display::write(std::cout, program, value, options);
+}
+
+// Constants and runtime values share their scalar alternatives.
+template <class Variant>
+void show_any(const axiom::bytecode::Program &program, const Variant &value) {
+    show_value(program, std::visit([](const auto &item) -> axiom::Value { return item; }, value));
 }
 
 bool parse_number(const std::string &text, std::size_t &value) {
@@ -128,8 +116,106 @@ std::optional<axiom::bytecode::Instruction> manual_instruction(std::string name,
     return std::nullopt;
 }
 
+std::string inferred_type(const axiom::Value &value) {
+    return std::visit([](const auto &item) -> std::string {
+        using T = std::decay_t<decltype(item)>;
+        if constexpr (std::is_same_v<T, std::monostate>)
+            return "<empty>";
+        else if constexpr (std::is_same_v<T, bool>)
+            return "bool";
+        else if constexpr (std::is_same_v<T, std::int64_t>)
+            return "int";
+        else if constexpr (std::is_same_v<T, double>)
+            return "float";
+        else if constexpr (std::is_same_v<T, std::string>)
+            return "str";
+        else if constexpr (std::is_same_v<T, axiom::FunctionValue>)
+            return "fhandle";
+        else if constexpr (std::is_same_v<T, std::shared_ptr<axiom::ObjectValue>>)
+            return item ? item->type_name : "<empty object>";
+        else
+            return "array/List";
+    }, value);
+}
+
+bool inspect_type(const axiom::bytecode::Program &program, const std::string &type) {
+    for (const auto &record : program.debug_records) {
+        if (record.symbol != type || !record.annotations.starts_with("@type "))
+            continue;
+        std::cout << "type " << type << " | origin " << record.path << ':' << record.line
+                  << "\nstruct " << type;
+        const auto base = record.annotations.substr(6);
+        if (!base.empty())
+            std::cout << " extends " << base;
+        std::cout << " {";
+        for (const auto &field : program.debug_records)
+            if (field.symbol == type && field.annotations.starts_with("@field "))
+                std::cout << ' ' << axiom::display::field_label(program, type, field.column) << ';';
+        std::cout << " }";
+        axiom::display::write_methods(std::cout, program, type);
+        std::cout << '\n';
+        return true;
+    }
+    return false;
+}
+
+void inspect_value(const axiom::bytecode::Program &program, const axiom::bytecode::Function &function,
+                   const std::vector<axiom::Value> &slots, const std::vector<axiom::Value> &stack,
+                   const std::string &subject, const std::string &argument) {
+    const auto stack_query = subject == "stack" && !argument.empty();
+    const auto &values = stack_query ? stack : slots;
+    std::size_t index{};
+    const auto numbered = parse_number(argument.empty() ? subject : argument, index);
+    const axiom::bytecode::Program::DebugRecord *local{};
+    std::string declared_type;
+    if (!stack_query)
+        for (const auto &record : program.debug_records) {
+            if (record.symbol != function.symbol || record.begin != function.code_offset ||
+                !record.annotations.starts_with("@local "))
+                continue;
+            std::istringstream input(record.annotations.substr(7));
+            std::string name, type;
+            if (!(input >> std::quoted(name) >> std::quoted(type)))
+                continue;
+            if (numbered ? record.column == index : name == subject) {
+                local = &record;
+                declared_type = std::move(type);
+                index = record.column;
+            }
+        }
+    if ((numbered || local) && index < values.size()) {
+        const auto &value = values[index];
+        std::cout << "type " << (local ? declared_type : inferred_type(value)) << " | origin ";
+        if (local)
+            std::cout << local->path << ':' << local->line << " (slot " << index << ')';
+        else
+            std::cout << (stack_query ? "stack[" : "slot[") << index << ']';
+        std::cout << '\n';
+        if (const auto *object = std::get_if<std::shared_ptr<axiom::ObjectValue>>(&value);
+            object && *object) {
+            const auto type = std::find_if(program.debug_records.begin(), program.debug_records.end(),
+                                           [&](const auto &record) {
+                                               return record.symbol == (*object)->type_name &&
+                                                      record.annotations.starts_with("@type ");
+                                           });
+            if (type != program.debug_records.end())
+                std::cout << "declared at " << type->path << ':' << type->line << '\n';
+        }
+        show_value(program, value);
+        std::cout << '\n';
+        if (local && std::holds_alternative<std::monostate>(value))
+            (void)inspect_type(program, declared_type);
+    } else if (numbered)
+        std::cout << "value index out of range\n";
+    else if (argument.empty() && !subject.empty() && inspect_type(program, subject))
+        return;
+    else
+        std::cout << "unknown value or type (named lookups require matching .axdb metadata)\n";
+}
+
 int run_debugger(const std::filesystem::path &path, std::vector<std::string> args,
-                 const std::filesystem::path &symbols = {}, bool silent = false) {
+                 const std::filesystem::path &symbols = {}, bool silent = false,
+                 bool verbose = false) {
     auto program = axiom::bytecode::read_file(path);
     std::vector<axiom::bytecode::Program::DebugRecord> records;
     auto debug_path = symbols.empty() ? path : symbols;
@@ -153,6 +239,7 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
             std::cout << "debug symbols: " << error.what() << '\n';
         }
     }
+    program.debug_records = records;
     axiom::VirtualMachine vm(std::move(program), std::filesystem::absolute(path).parent_path(),
                              std::move(args));
     std::vector<Frame> frames;
@@ -167,7 +254,8 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
         const axiom::bytecode::Program::DebugRecord *best{};
         if (frame.program == main_program) {
             for (const auto &record : records)
-                if (record.symbol == function.symbol && record.begin <= frame.pc &&
+                if (!record.annotations.starts_with("@local ") &&
+                    record.symbol == function.symbol && record.begin <= frame.pc &&
                     frame.pc < record.end &&
                     (!best || record.end - record.begin <= best->end - best->begin))
                     best = &record;
@@ -195,10 +283,34 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
         }
         std::cout << std::flush;
     };
-    hooks.instruction_result = [](const auto &instruction, auto next, const auto &slots,
-                                  const auto &stack, const axiom::Value *returned,
-                                  const std::exception *error) {
+    hooks.external_call = [](const auto &active, auto origin, const auto &function,
+                             const auto &arguments, const axiom::Value *result) {
+        if (result) {
+            std::cout << "external return: ";
+            show_value(active, *result);
+            std::cout << '\n';
+            return;
+        }
+        std::cout << "external call " << function.name << " via " << origin << '(';
+        for (std::size_t n = 0; n < arguments.size(); ++n) {
+            if (n)
+                std::cout << ", ";
+            show_value(active, arguments[n]);
+        }
+        std::cout << ")\n" << std::flush;
+    };
+    bool running_manual = false;
+    hooks.instruction_result = [&](const auto &instruction, auto next, const auto &slots,
+                                   const auto &stack, const axiom::Value *returned,
+                                   const std::exception *error) {
         using O = axiom::bytecode::OpCode;
+        const auto &shown = frames.empty() ? *main_program : *frames.back().program;
+        const bool manual = std::exchange(running_manual, false);
+        if (!verbose) {
+            if (manual && error)
+                std::cout << "manual instruction error: " << error->what() << '\n';
+            return;
+        }
         std::cout << "result " << axiom::bytecode::opcode_name(instruction.opcode) << ": ";
         if (error) {
             std::cout << "error: " << error->what() << '\n';
@@ -206,14 +318,14 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
         }
         if (returned) {
             std::cout << "return=";
-            show_binary(*returned);
+            show_value(shown, *returned);
             std::cout << '\n';
             return;
         }
         std::cout << "next=" << next << " stack=" << stack.size();
         if (!stack.empty()) {
             std::cout << " top=";
-            show_binary(stack.back());
+            show_value(shown, stack.back());
         }
         const auto opcode = instruction.opcode;
         std::optional<std::uint32_t> written;
@@ -227,7 +339,7 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
             written = instruction.b;
         if (written && *written < slots.size()) {
             std::cout << " slot[" << *written << "]=";
-            show_binary(slots[*written]);
+            show_value(shown, slots[*written]);
         }
         std::cout << '\n';
     };
@@ -279,7 +391,9 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                         const auto manual = manual_instruction(subject, input, slots.size(),
                                                                active.constants.size());
                         if (manual) {
-                            show_instruction(*manual, true);
+                            running_manual = true;
+                            if (verbose)
+                                show_instruction(*manual, true);
                             return manual;
                         }
                         std::cout << "unsupported opcode or invalid operands\n";
@@ -311,7 +425,7 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                     }
                     values[selected] = std::move(*value);
                     std::cout << subject << '[' << selected << "] = ";
-                    show_binary(values[selected]);
+                    show_any(active, values[selected]);
                     std::cout << '\n';
                     continue;
                 }
@@ -335,12 +449,21 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                     }
                     continue;
                 }
+                if (command == "value") {
+                    input >> index >> extra;
+                    if (extra.empty() && (index.empty() || subject == "slot" || subject == "stack"))
+                        inspect_value(active, active.functions.at(frames.back().function),
+                                      slots, stack, subject, index);
+                    else
+                        std::cout << "usage: value name|type|slot-index, value slot|stack index\n";
+                    continue;
+                }
                 input >> index >> extra;
                 if (command == "show" && subject == "track" && index.empty()) {
                     std::cout << "track size=" << stack.size() << '\n';
                     for (std::size_t n = 0; n < stack.size(); ++n) {
                         std::cout << "track[" << n << "] = ";
-                        show_binary(stack[n]);
+                        show_value(active, stack[n]);
                         std::cout << '\n';
                     }
                 } else if (command == "show" && (subject == "slot" || subject == "const") &&
@@ -355,7 +478,7 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                         const auto end = index.empty() ? values.size() : selected + 1;
                         for (; selected < end; ++selected) {
                             std::cout << subject << '[' << selected << "] = ";
-                            show_binary(values[selected]);
+                            show_any(active, values[selected]);
                             std::cout << '\n';
                         }
                     };
@@ -368,13 +491,15 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
                         << "commands: run [counts], run uc, run ur, run opcode [operands...], "
                            "set slot|stack index type value, push stack type value, pop stack, "
                            "show track, show slot [slot], "
-                           "show const [const], quit\n";
+                           "show const [const], value name|type|slot-index, value slot|stack index, quit\n";
                 }
             }
         }
         if (remaining > 0)
             --remaining;
-        show_instruction(active.code.at(pc), false);
+        const auto &current = active.code.at(pc);
+        if (verbose)
+            show_instruction(current, false);
         return std::nullopt;
     };
     vm.set_execution_hooks(std::move(hooks));
@@ -400,9 +525,10 @@ int run_debugger(const std::filesystem::path &path, std::vector<std::string> arg
 
 int main(int argc, char **argv) {
     try {
-        bool silent{};
-        while (argc > 1 && std::string_view(argv[1]) == "--silent") {
-            silent = true;
+        bool silent{}, verbose{};
+        while (argc > 1 && (std::string_view(argv[1]) == "--silent" ||
+                            std::string_view(argv[1]) == "-v")) {
+            (std::string_view(argv[1]) == "-v" ? verbose : silent) = true;
             --argc;
             ++argv;
         }
@@ -420,12 +546,12 @@ int main(int argc, char **argv) {
                     throw std::runtime_error("cannot open debug symbols: " + symbols.string());
             }
             return run_debugger(argv[2], std::vector<std::string>(argv + begin, argv + argc),
-                                symbols, silent);
+                                symbols, silent, verbose);
         }
         if ((argc != 4 && argc != 6) || std::string(argv[2]) != "--source") {
             std::cerr
-                << "usage: axiom-debug [--silent] [--version] input.axbin --source source.ax [--line N]\n"
-                   "       axiom-debug [--silent] [--version] --run input.axbin [--symbols file.axdb] [arguments...]\n";
+                << "usage: axiom-debug [--silent] [-v] [--version] input.axbin --source source.ax [--line N]\n"
+                   "       axiom-debug [--silent] [-v] [--version] --run input.axbin [--symbols file.axdb] [arguments...]\n";
             return 2;
         }
         unsigned long requested_line{};
@@ -450,6 +576,9 @@ int main(int argc, char **argv) {
             lines.push_back(line);
         bool matched = false;
         for (const auto &r : records) {
+            if (r.annotations.starts_with("@local ") || r.annotations.starts_with("@type ") ||
+                r.annotations.starts_with("@field ") || r.annotations.starts_with("@method "))
+                continue;
             if (!r.path.empty() && std::filesystem::weakly_canonical(r.path) != source)
                 continue;
             if (r.source_hash && r.source_hash != source_hash)
