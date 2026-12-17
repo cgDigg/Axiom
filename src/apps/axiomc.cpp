@@ -127,7 +127,7 @@ int main(int argc, char **argv) {
             }
             inputs = std::move(sources);
         }
-        if (inputs.empty())
+        if (inputs.empty() && binaries.empty())
             throw axiom::SourceError("missing input source file");
         if (!binaries.empty() && library_mode)
             throw axiom::SourceError("linking .axbin inputs requires an executable, not --library");
@@ -138,6 +138,66 @@ int main(int argc, char **argv) {
                                          "symbols or pass --nosymbol: " +
                                          binary.string());
             libraries.push_back(binary.parent_path());
+        }
+        if (inputs.empty()) {
+            // Pure AXBIN linking: the first binary is the program, the rest are linked into it.
+            auto linked = binaries.front();
+            auto program = axiom::bytecode::read_file(linked);
+            if ((program.flags & axiom::bytecode::stripped_symbols_flag) && binaries.size() > 1)
+                throw axiom::SourceError(
+                    "main AXBIN has no function symbols and cannot link other binaries: " +
+                    linked.string());
+            auto output = requested_output.empty() ? std::filesystem::path("linked.axbin")
+                                                   : requested_output;
+            if (output.extension() != ".axbin")
+                throw axiom::SourceError("Axiom bytecode output must use the .axbin extension");
+            std::error_code ignored;
+            for (const auto &binary : binaries)
+                if (std::filesystem::equivalent(binary, output, ignored))
+                    throw axiom::SourceError("output would overwrite an input AXBIN: " +
+                                             output.string());
+            auto debug = linked;
+            debug.replace_extension(".axdb");
+            if (std::filesystem::is_regular_file(debug)) {
+                try {
+                    for (auto &record : axiom::read_debug_file(program, debug))
+                        program.debug_records.push_back(std::move(record));
+                } catch (const std::exception &) {
+                }
+            }
+            if (binaries.size() > 1) {
+                axiom::LtoOptions options;
+                options.library_paths = libraries;
+                options.linked_modules.assign(binaries.begin() + 1, binaries.end());
+                options.prune = lto;
+                options.allow_anonymous_modules = no_symbol;
+                program = axiom::link_time_optimize(std::move(program), linked.parent_path(),
+                                                    options);
+            } else if (lto) {
+                axiom::LtoOptions options;
+                options.library_paths = libraries;
+                program = axiom::link_time_optimize(std::move(program), linked.parent_path(),
+                                                    options);
+            }
+            auto debug_records = program.debug_records;
+            if (no_symbol) {
+                for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
+                    const auto &function = program.functions[index];
+                    debug_records.push_back({"", function.symbol, "@function " + function.name,
+                                             index, 0, function.code_offset,
+                                             function.code_offset + function.code_count});
+                }
+                axiom::bytecode::strip_function_symbols(program);
+            }
+            axiom::bytecode::write_file(program, output);
+            axiom::write_debug_file(program, output, no_symbol ? &debug_records : nullptr);
+            if (emit_assembly) {
+                auto assembly = output;
+                assembly.replace_extension(".axasm");
+                write_source(assembly, axiom::bytecode::format_assembly(program));
+            }
+            status << "generated " << output.string() << '\n';
+            return 0;
         }
         std::filesystem::path source = inputs.front(), output = requested_output;
         if (inputs.size() > 1) {

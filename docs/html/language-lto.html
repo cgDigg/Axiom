@@ -136,6 +136,17 @@ axiomc --nosymbol main.ax provider.axbin -o main.axbin
 <cite>--nosymbol</cite>，编译报错；已匿名的 AXBIN 无法按符号替换声明，仅随程序合并。
 库模式（<cite>--library</cite>）不接受 <cite>.axbin</cite> 输入。</p>
 </section>
+<section id="id6">
+<h2>纯 AXBIN 链接<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>axiomc main.axbin provider.axbin -o linked.axbin
+axiomc --lto main.axbin provider.axbin -o linked.axbin
+</pre></div>
+</div>
+<p>不提供 <code class="docutils literal notranslate"><span class="pre">.ax</span></code> 时，第一个 <code class="docutils literal notranslate"><span class="pre">.axbin</span></code> 是主程序，其余文件链接进主程序，规则与显式链接相同：
+同签名的外部空声明被替换，<code class="docutils literal notranslate"><span class="pre">--lto</span></code> 再次剔除，<code class="docutils literal notranslate"><span class="pre">--nosymbol</span></code> 去除符号。
+主程序已匿名且还要链接其他文件时报错。未用 <code class="docutils literal notranslate"><span class="pre">-o</span></code> 时输出 <code class="docutils literal notranslate"><span class="pre">linked.axbin</span></code>；
+输出路径与任一输入相同时报错，避免覆盖输入。</p>
+</section>
 </section>
 
 
@@ -217,6 +228,7 @@ axiomc --nosymbol main.ax provider.axbin -o main.axbin
 <li class="toctree-l2"><a class="reference internal" href="#id4">动态导入与原生库</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">组合使用与限制</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#axbin">显式链接 AXBIN</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id6">纯 AXBIN 链接</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>

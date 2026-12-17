@@ -123,3 +123,17 @@ Axiom 库合并与 LTO
 `--nosymbol` 会在链接后同时抹去 AXBIN 的函数符号。若输入的 AXBIN 已没有符号而未指定
 `--nosymbol`，编译报错；已匿名的 AXBIN 无法按符号替换声明，仅随程序合并。
 库模式（`--library`）不接受 `.axbin` 输入。
+
+纯 AXBIN 链接
+------------------------------------------------------------
+
+.. code-block:: text
+
+   axiomc main.axbin provider.axbin -o linked.axbin
+   axiomc --lto main.axbin provider.axbin -o linked.axbin
+
+不提供 ``.ax`` 时，第一个 ``.axbin`` 是主程序，其余文件链接进主程序，规则与显式链接相同：
+同签名的外部空声明被替换，``--lto`` 再次剔除，``--nosymbol`` 去除符号。
+主程序已匿名且还要链接其他文件时报错。未用 ``-o`` 时输出 ``linked.axbin``；
+输出路径与任一输入相同时报错，避免覆盖输入。
+
