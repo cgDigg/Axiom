@@ -23,7 +23,7 @@ fi
 fixture="$(mktemp -d "${TMPDIR:-/tmp}/axiom-notest.XXXXXXXX")"
 trap 'rm -r -- "$fixture"' EXIT
 mkdir "$fixture/tools" "$fixture/src" "$fixture/bin"
-cp "$root/tools/build-common.sh" "$root/tools/build-options.sh" "$fixture/tools/"
+cp "$root/tools/build-common.sh" "$root/tools/build-options.sh" "$root/tools/build-cache.sh" "$root/tools/build-cache-version.txt" "$fixture/tools/"
 cat > "$fixture/bin/cmake" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in

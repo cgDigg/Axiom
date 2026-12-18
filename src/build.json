@@ -1,6 +1,6 @@
 {
     "software name": "Axiom",
-    "software version": "1.29.3",
+    "software version": "1.29.4",
     "software file": {
         "rootpath": "dist/bin/",
         "//0": "搜索根目录，相对 build.json；空表示 build.json 所在目录。安装包内的目录结构相对此目录",
@@ -13,7 +13,6 @@
         ],
         "//1": "相对 rootpath 的通配符或具体文件名"
     },
-
     "setting": {
         "language": "zh-CN",
         "//0": "安装包语言，例如 zh-CN、en-US、ja-JP",
@@ -44,19 +43,17 @@
         "dependents": [],
         "//8": "依赖（具体名称）",
         "GUID": {
-            "ProductCode": "47737CD9-B959-4025-802B-38045BE91A79",
+            "ProductCode": "7BC77130-F15B-47F0-B2A5-92D3C8782B6B",
             "//9": "软件的产品码，null会自动生成并填入此字段，并且更新此json",
             "GradeCode": "5A2E4F2D-AE66-4262-B84A-E38C0870B349",
             "//10": "版本号，空就会自动生成并填入此json",
-
-            "ProductCodeDigitalVersion": 17
+            "ProductCodeDigitalVersion": 18
         }
     },
     "CA": {
         "ChooseInstall": [],
         "//0": "可选安装组件；配置后重新运行安装包会多出“补充下载（More Install）”入口"
     },
-    "software digital version": 17,
-
+    "software digital version": 18,
     "//11": "软件数字版本，安装时如果发现有低于这个数字的版本则把它卸载，null就是0"
 }

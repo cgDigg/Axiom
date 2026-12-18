@@ -39,12 +39,15 @@ if (-not $InstallDirectory) { $InstallDirectory = Join-Path $source 'dist' }
 $lock = [IO.File]::Open((Join-Path $source '.build-nmake.lock'),'OpenOrCreate','ReadWrite','None')
 $previous = Get-Location
 try {
+    . (Join-Path $PSScriptRoot '../build-cache.ps1')
+    Initialize-AxiomBuildCache $source (Join-Path $source "build-nmake/windows/$Configuration")
     Set-Location $source
     $ltoFlag = if ($WithLto) { 1 } else { 0 }
     $noTestFlag = if ($NoTest) { 1 } else { 0 }
     $rewrite = 0
     $runtime = ''
     if ($Configuration -eq 'Release') {
+        Initialize-AxiomBuildCache $source (Join-Path $source 'build-nmake/windows/bootstrap')
         & nmake /nologo /f Makefile.msvc "BUILD=build-nmake/windows/bootstrap" MODE=Release RUNTIME_REWRITE=0 "JOBS=$Jobs" NOTEST=1 "WITH_LTO=$ltoFlag" runtime-object
         if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compiler/AOT or runtime object build failed' }
         $rewrite = 1

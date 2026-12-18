@@ -130,6 +130,14 @@ SDK 工具的 C++ 源码位于 ``src/tool/``，测试程序、脚本和语言实
 
 ``--help`` 显示构建用法并退出。构建成功后默认清理缓存；
 加上 ``--save-cache`` 可保留所选配置及 Release 的引导缓存。
+
+SDK 构建格式版本记录在 ``tools/build-cache-version.txt`` 中，当前为 2。
+每个配置和引导缓存保存自己的 ``.axiom-build-version`` 文件。
+PowerShell、Bash、GNU Make、NMake 和 CI 会在实际构建前检查版本。
+缺少有效标记或版本低于当前值时，仅重新创建相应的缓存目录；
+版本相同可复用缓存，版本更高则报错并保留缓存。
+当更改构建目录结构、对象文件清单或其他不兼容的构建格式时，需要递增该整数。
+它与 Axiom SDK 发布版本独立。
 ``--add-docs`` 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
 ``dist/docs``。PowerShell 和 Bash 均支持这三个选项。
 
