@@ -616,6 +616,17 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                         if (read(symbols).find("__compile_time__|source_required||void|") !=
                             std::string::npos) {
                             auto body = directory / (name + ".ax");
+                            // Build outputs may be staged separately from their source files.
+                            // Reuse the declared import search order when the adjacent body is absent.
+                            if (!std::filesystem::is_regular_file(body)) {
+                                for (const auto &source_directory : directories) {
+                                    const auto candidate = source_directory / (name + ".ax");
+                                    if (std::filesystem::is_regular_file(candidate)) {
+                                        body = candidate;
+                                        break;
+                                    }
+                                }
+                            }
                             if (!std::filesystem::is_regular_file(body))
                                 throw SourceError("inline/const library requires source body: " +
                                                   body.string());

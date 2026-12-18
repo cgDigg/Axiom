@@ -20,3 +20,17 @@ axiom_copy_docs() {
     mkdir -p -- "$destination"
     cp -R -- "$docs/html" "$docs/fts" "$docs/rst" "$docs/labs" "$docs/version" "$destination"
 }
+
+# Run directly so both native output streams retain every diagnostic line.
+axiom_build_step() {
+    local stage="$1" cache="$2" status
+    shift 2
+    if "$@"; then return 0; else status=$?; fi
+    {
+        printf 'Build failed: %s (exit code %s)\n' "$stage" "$status"
+        printf 'Working directory: %s\nCommand:' "$PWD"
+        printf ' %q' "$@"
+        printf '\nArtifacts retained at: %s\n' "$cache"
+    } >&2
+    return "$status"
+}

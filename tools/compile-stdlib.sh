@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$script_dir/build-options.sh"
 library_dir="$script_dir/../src/dist/bin"
 compiler=
 output_dir=
@@ -31,8 +32,8 @@ lock="$output_dir/.compile-stdlib.lockdir"
 mkdir -- "$lock" || { printf 'Standard-library output is already in use\n' >&2; exit 1; }
 trap 'rmdir -- "$lock"' EXIT
 stage="$(mktemp -d "$output_dir/.stdlib-stage-XXXXXXXXXX")"
-"$compiler" "$script_dir/../src/lib/axbuild.ax" -I "$library_dir" -o "$stage/axbuild.axbin"
-(cd -- "$source_dir" && "$runtime" --vm "$stage/axbuild.axbin" build --compiler "$compiler" --output-dir "$stage/modules")
+axiom_build_step "Standard library: compile axbuild" "$stage" "$compiler" "$script_dir/../src/lib/axbuild.ax" -I "$library_dir" -o "$stage/axbuild.axbin"
+(cd -- "$source_dir" && axiom_build_step "Standard library: build modules" "$stage" "$runtime" --vm "$stage/axbuild.axbin" build --compiler "$compiler" --output-dir "$stage/modules")
 artifacts="$stage/modules"
 shopt -s nullglob
 binaries=("$artifacts/"*.axbin)

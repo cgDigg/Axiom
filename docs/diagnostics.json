@@ -4426,7 +4426,7 @@
     {
       "id": "DX-8C29954F1B",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 620,
+      "line": 631,
       "emitter": "throw SourceError",
       "expression": "\"inline/const library requires source body: \" + body . string ( )",
       "pattern": "inline/const library requires source body:",
@@ -4437,7 +4437,7 @@
     {
       "id": "DX-C62EF2FCD4",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 625,
+      "line": 636,
       "emitter": "throw SourceError",
       "expression": "\"library binary missing beside symbol file: \" + binary . string ( )",
       "pattern": "library binary missing beside symbol file:",
@@ -4448,7 +4448,7 @@
     {
       "id": "DX-73FDEDCE30",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 658,
+      "line": 669,
       "emitter": "throw SourceError",
       "expression": "\"C extension dynamic library missing for import: \" + name",
       "pattern": "C extension dynamic library missing for import:",
@@ -4459,7 +4459,7 @@
     {
       "id": "DX-D8A0500CDA",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 661,
+      "line": 672,
       "emitter": "throw SourceError",
       "expression": "\"C extension header missing for import: \" + name",
       "pattern": "C extension header missing for import:",
@@ -4470,7 +4470,7 @@
     {
       "id": "DX-1C353D6207",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 702,
+      "line": 713,
       "emitter": "throw SourceError",
       "expression": "( item . source = = ImportSource :: standard ? \"standard library not found: \" : item . source = = ImportSource :: local ? \"local library not found: \" : \"library not found: \" ) + name",
       "pattern": "standard library not found:  … local library not found:  … library not found:",
@@ -4481,7 +4481,7 @@
     {
       "id": "DX-69CB3E5568",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 949,
+      "line": 960,
       "emitter": "throw SourceError",
       "expression": "\"library source must begin with export\"",
       "pattern": "library source must begin with export",
@@ -4492,7 +4492,7 @@
     {
       "id": "DX-AC21B0B2FA",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 985,
+      "line": 996,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature parameter count mismatch: \" + function . name",
       "pattern": "assembly signature parameter count mismatch:",
@@ -4503,7 +4503,7 @@
     {
       "id": "DX-D7F66468A9",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 997,
+      "line": 1008,
       "emitter": "throw SourceError",
       "expression": "\"invalid assembly function signature\"",
       "pattern": "invalid assembly function signature",
@@ -4514,7 +4514,7 @@
     {
       "id": "DX-06358573DC",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1002,
+      "line": 1013,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature does not match .function: \" + function . name",
       "pattern": "assembly signature does not match .function:",
@@ -4525,7 +4525,7 @@
     {
       "id": "DX-CFA2AB61CB",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1005,
+      "line": 1016,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires concrete non-void parameters\"",
       "pattern": "assembly export requires concrete non-void parameters",
@@ -4536,7 +4536,7 @@
     {
       "id": "DX-360BC7FA76",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1007,
+      "line": 1018,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires a concrete return type\"",
       "pattern": "assembly export requires a concrete return type",

@@ -10,6 +10,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+. (Join-Path $PSScriptRoot 'build-diagnostics.ps1')
 if (-not $LibraryDirectory) { $LibraryDirectory = Join-Path $PSScriptRoot '../src/dist/bin' }
 if (-not $Compiler) { $Compiler = Join-Path $LibraryDirectory $(if ($IsWindows) { 'axiomc.exe' } else { 'axiomc' }) }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $LibraryDirectory 'std' }
@@ -35,12 +36,10 @@ try {
     New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null
     $builder = Join-Path $stage 'axbuild.axbin'
     $artifacts = Join-Path $stage 'modules'
-    & $Compiler (Join-Path $PSScriptRoot '../src/lib/axbuild.ax') -I $LibraryDirectory -o $builder
-    if ($LASTEXITCODE -ne 0) { throw "axbuild compilation failed; staging kept at $stage" }
+    Invoke-AxiomBuildStep 'Standard library: compile axbuild' $Compiler @((Join-Path $PSScriptRoot '../src/lib/axbuild.ax'),'-I',$LibraryDirectory,'-o',$builder) $stage
     Push-Location -LiteralPath $source
     try {
-        & $Runtime --vm $builder build --compiler $Compiler --output-dir $artifacts
-        if ($LASTEXITCODE -ne 0) { throw "axbuild build failed; staging kept at $stage" }
+        Invoke-AxiomBuildStep 'Standard library: build modules' $Runtime @('--vm',$builder,'build','--compiler',$Compiler,'--output-dir',$artifacts) $stage
     } finally { Pop-Location }
     $modules = @(Get-ChildItem -LiteralPath $artifacts -Filter '*.axbin' -File | ForEach-Object BaseName)
     if (-not $modules.Count) { throw 'axbuild did not produce standard-library bytecode' }

@@ -901,7 +901,7 @@
 
    assembly export requires a concrete return type
 
-来源：``src/src/cpp/language/library.cpp:1007``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:1018``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -2929,7 +2929,7 @@
 
    inline/const library requires source body:
 
-来源：``src/src/cpp/language/library.cpp:620``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:631``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2941,7 +2941,7 @@
 
    library binary missing beside symbol file:
 
-来源：``src/src/cpp/language/library.cpp:625``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:636``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2953,7 +2953,7 @@
 
    standard library not found:  … local library not found:  … library not found:
 
-来源：``src/src/cpp/language/library.cpp:702``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:713``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2965,7 +2965,7 @@
 
    library source must begin with export
 
-来源：``src/src/cpp/language/library.cpp:949``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:960``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2977,7 +2977,7 @@
 
    assembly export requires concrete non-void parameters
 
-来源：``src/src/cpp/language/library.cpp:1005``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:1016``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -6697,7 +6697,7 @@
 
    invalid assembly function signature
 
-来源：``src/src/cpp/language/library.cpp:997``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:1008``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7858,7 +7858,7 @@
 
    assembly signature parameter count mismatch:
 
-来源：``src/src/cpp/language/library.cpp:985``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:996``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7870,7 +7870,7 @@
 
    assembly signature does not match .function:
 
-来源：``src/src/cpp/language/library.cpp:1002``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:1013``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -10834,7 +10834,7 @@ JIT 后端
 
    C extension dynamic library missing for import:
 
-来源：``src/src/cpp/language/library.cpp:658``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:669``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 
@@ -10846,7 +10846,7 @@ JIT 后端
 
    C extension header missing for import:
 
-来源：``src/src/cpp/language/library.cpp:661``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:672``（``throw SourceError``）。
 
 原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
 

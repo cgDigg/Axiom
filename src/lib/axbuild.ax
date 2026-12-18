@@ -920,7 +920,7 @@ func main:int() {
                 if not dry; {
                     value status:int = os::command((str)command);
                     if status != 0; {
-                        ioput::printf("axbuild: command failed ("S + string(status) + ")\n"S);
+                        ioput::printf("axbuild: command failed ("S + string(status) + ")\nTarget: "S + targets[idx].name + "\nProject: "S + targets[idx].project + "\nCommand: "S + command + "\n"S);
                         if status < 0; { return 1; }
                         return status;
                     }

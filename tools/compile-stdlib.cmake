@@ -22,15 +22,22 @@ if(EXISTS "${stage}")
 endif()
 file(MAKE_DIRECTORY "${stage}")
 execute_process(COMMAND "${COMPILER}" "${CMAKE_CURRENT_LIST_DIR}/../src/lib/axbuild.ax"
-    -I "${LIBRARY_DIRECTORY}" -o "${stage}/axbuild.axbin" RESULT_VARIABLE result)
+    -I "${LIBRARY_DIRECTORY}" -o "${stage}/axbuild.axbin" RESULT_VARIABLE result COMMAND_ECHO STDERR)
 if(NOT result STREQUAL "0")
-    message(FATAL_ERROR "axbuild compilation failed; staging kept at ${stage}")
+    message(FATAL_ERROR "Standard library: compile axbuild failed (exit code ${result})
+Compiler: ${COMPILER}
+Source: ${CMAKE_CURRENT_LIST_DIR}/../src/lib/axbuild.ax
+Artifacts retained at: ${stage}")
 endif()
 execute_process(COMMAND "${RUNTIME}" --vm "${stage}/axbuild.axbin" build
     --compiler "${COMPILER}" --output-dir "${stage}/modules"
-    WORKING_DIRECTORY "${source}" RESULT_VARIABLE result)
+    WORKING_DIRECTORY "${source}" RESULT_VARIABLE result COMMAND_ECHO STDERR)
 if(NOT result STREQUAL "0")
-    message(FATAL_ERROR "axbuild build failed; staging kept at ${stage}")
+    message(FATAL_ERROR "Standard library: build modules failed (exit code ${result})
+Working directory: ${source}
+Runtime: ${RUNTIME}
+Compiler: ${COMPILER}
+Artifacts retained at: ${stage}")
 endif()
 file(GLOB binaries RELATIVE "${stage}/modules" "${stage}/modules/*.axbin")
 if(NOT binaries)

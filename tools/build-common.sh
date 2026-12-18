@@ -84,19 +84,19 @@ if [[ "$mode" == Release ]]; then
     axiom_initialize_build_cache "$build" "$bootstrap"
     bootstrap_configure=(-S "$source_dir" -B "$bootstrap" -DAXIOM_RUNTIME_REWRITE=OFF -DAXIOM_BUILD_RUNTIME_OBJECT=ON -DBUILD_TESTING=OFF "-DAXIOM_WITH_LTO=$lto")
     if [[ "$multi_config" == 0 ]]; then bootstrap_configure+=(-DCMAKE_BUILD_TYPE=Release); fi
-    cmake "${bootstrap_configure[@]}"
-    cmake --build "$bootstrap" --config Release --target axiom_runtime_object --parallel "$jobs"
+    axiom_build_step "Bootstrap configure" "$bootstrap" cmake "${bootstrap_configure[@]}"
+    axiom_build_step "Bootstrap compiler/AOT/runtime object" "$bootstrap" cmake --build "$bootstrap" --config Release --target axiom_runtime_object --parallel "$jobs"
     configure=(-S "$source_dir" -B "$build" -DAXIOM_RUNTIME_REWRITE=ON "-DAXIOM_RUNTIME_REWRITE_OBJECT=$bootstrap/runtime/primitives.o")
 fi
 configure+=("-DBUILD_TESTING=$testing" "-DAXIOM_WITH_LTO=$lto")
 if [[ "$multi_config" == 0 ]]; then configure+=("-DCMAKE_BUILD_TYPE=$mode"); fi
-cmake "${configure[@]}"
-cmake --build "$build" --config "$mode" --parallel "$jobs"
+axiom_build_step "CMake configure" "$build" cmake "${configure[@]}"
+axiom_build_step "SDK and standard-library compilation" "$build" cmake --build "$build" --config "$mode" --parallel "$jobs"
 if [[ "$no_test" == 0 ]]; then
-    ctest --test-dir "$build" -C "$mode" --output-on-failure
+    axiom_build_step "Tests" "$build" ctest --test-dir "$build" -C "$mode" --output-on-failure
 fi
 prefix="${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
-cmake --install "$build" --config "$mode" --prefix "$prefix"
+axiom_build_step "Installation" "$build" cmake --install "$build" --config "$mode" --prefix "$prefix"
 if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
 if [[ "$save_cache" == 0 ]]; then
     target="$(cd -- "$build" && pwd -P)"
