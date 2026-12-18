@@ -1,3 +1,7 @@
+/*
+ * Module: Executable-relative resolution of SDK library paths.
+ */
+
 #pragma once
 #include <filesystem>
 

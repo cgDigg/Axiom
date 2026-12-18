@@ -1,3 +1,8 @@
+/*
+ * Module: Selects scalar runtime primitive implementations while preserving
+ * the public value and range contracts.
+ */
+
 #include "axiom/runtime_primitives.hpp"
 #include "axiom/crc32.hpp"
 #include <algorithm>

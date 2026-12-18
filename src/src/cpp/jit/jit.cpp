@@ -1,3 +1,8 @@
+/*
+ * Module: Implements the execution engine, whole-function native compilation
+ * and fallback to bytecode execution.
+ */
+
 #include "axiom/jit.hpp"
 #include "axiom/register_allocation.hpp"
 #include "jit_local_registers.hpp"
@@ -7,6 +12,10 @@
 #include <set>
 
 namespace axiom {
+/*
+ * Coordinates whole-function native code, adaptive profiling and interpreter
+ * fallback.
+ */
 struct ExecutionEngine::Impl {
     bytecode::Program program;
     VirtualMachine fallback;

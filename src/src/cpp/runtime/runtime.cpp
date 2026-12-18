@@ -1,3 +1,8 @@
+/*
+ * Module: Exposes the public C runtime API, converts exceptions to status
+ * codes and bounds error-message writes.
+ */
+
 #include "axiom/runtime.h"
 
 #include "axiom/aot.hpp"
@@ -21,6 +26,10 @@ void clear_error(char *output, size_t capacity) {
         output[0] = '\0';
 }
 
+/*
+ * Bound the error copy to caller-owned storage and preserve its terminating
+ * NUL.
+ */
 void write_error(char *output, size_t capacity, const char *message) {
     if (!output || !capacity)
         return;
@@ -29,6 +38,9 @@ void write_error(char *output, size_t capacity, const char *message) {
     output[length] = '\0';
 }
 
+/*
+ * Translate C++ exceptions into the C API error buffer and status result.
+ */
 template <class Operation>
 int guarded(Operation &&operation, char *error_message, size_t error_capacity) {
     clear_error(error_message, error_capacity);

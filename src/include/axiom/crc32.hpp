@@ -1,3 +1,7 @@
+/*
+ * Module: CRC32 helpers used for binary integrity and runtime checksums.
+ */
+
 #pragma once
 
 #include <array>

@@ -1,3 +1,8 @@
+/*
+ * Module: Initializes VM program state, manages owned values and garbage
+ * collection, and exposes named function calls.
+ */
+
 #include "../language/language_internal.hpp"
 #include "vm_imports.hpp"
 
@@ -284,6 +289,10 @@ VirtualMachine::VirtualMachine(bytecode::Program p, const std::filesystem::path 
     native_libraries.handles.clear();
 }
 
+/*
+ * Trace live VM-managed values and reclaim unreachable cycles while preserving
+ * reachable shared objects.
+ */
 void VirtualMachine::collect_cycles() {
     allocations_since_collection_ = 0;
     std::vector<Value> nodes;

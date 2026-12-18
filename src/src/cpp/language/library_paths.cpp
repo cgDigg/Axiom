@@ -1,3 +1,8 @@
+/*
+ * Module: Finds the actual running executable and derives installation-
+ * relative library search paths.
+ */
+
 #include "axiom/library_paths.hpp"
 #include <vector>
 #ifdef _WIN32

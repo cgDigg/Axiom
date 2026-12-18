@@ -1,3 +1,8 @@
+/*
+ * Module: Assigns scalar local slots to physical registers and defines the
+ * synchronization boundary with VM state.
+ */
+
 #pragma once
 
 #include <asmjit/x86.h>
@@ -8,6 +13,10 @@ namespace axiom {
 
 // Scalar JIT bodies are leaf routines. Keep the hottest slots in integer
 // registers and use the low 64 bits of one XMM register for each extra slot.
+/*
+ * Maps local scalar slots to native registers, including their transfer to and
+ * from VM storage.
+ */
 class JitLocalRegisters {
     inline static constexpr std::array gp{
         asmjit::x86::rbx, asmjit::x86::r12, asmjit::x86::r13, asmjit::x86::r14, asmjit::x86::r15};

@@ -1,3 +1,8 @@
+/*
+ * Module: Serializes debug metadata and associates source locations with the
+ * exact bytecode program using fingerprints.
+ */
+
 #include "axiom/debug.hpp"
 #include <fstream>
 #include <iomanip>
@@ -6,6 +11,10 @@
 
 namespace axiom {
 namespace {
+/*
+ * Compute a program identity so debug metadata cannot silently attach to a
+ * different instruction stream.
+ */
 std::uint64_t fingerprint(const bytecode::Program &p) {
     std::uint64_t hash = 14695981039346656037ull;
     for (auto byte : bytecode::encode(p)) {

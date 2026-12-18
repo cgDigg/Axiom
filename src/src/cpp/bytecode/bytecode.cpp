@@ -1,3 +1,8 @@
+/*
+ * Module: Implements the versioned AXBIN binary format, bounds checking,
+ * section encoding and human-readable instruction descriptions.
+ */
+
 #include "axiom/bytecode.hpp"
 #include "axiom/crc32.hpp"
 #if defined(AXIOM_RUNTIME_REWRITE) && defined(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
@@ -18,6 +23,9 @@ namespace {
 constexpr std::array<std::uint8_t, 8> magic{'A', 'X', 'I', 'O', 'M', 0, 1, 0};
 constexpr std::size_t header_size = 40, section_entry_size = 32, instruction_size = 16;
 
+/*
+ * Collects serialized bytes in a deterministic little-endian representation.
+ */
 struct Writer {
     std::vector<std::uint8_t> data;
 
@@ -35,6 +43,9 @@ struct Writer {
     }
 };
 
+/*
+ * Reads from a bounded byte sequence and rejects truncated input.
+ */
 struct Reader {
     const std::vector<std::uint8_t> &data;
     std::size_t position{}, end{};
@@ -84,6 +95,9 @@ std::uint32_t crc32(const std::vector<std::uint8_t> &value, std::size_t offset =
     return ~crc;
 }
 
+/*
+ * Describes an encoded table using byte offsets and counts in the AXBIN image.
+ */
 struct Section {
     SectionType type;
     std::uint32_t flags{};
@@ -98,6 +112,10 @@ std::uint32_t checked_u32(std::size_t value, const char *what) {
     return static_cast<std::uint32_t>(value);
 }
 
+/*
+ * Reject malformed indices, flags and ranges before any consumer interprets
+ * the program.
+ */
 void validate_program(const Program &p) {
     if (p.major != 1 || (p.minor < 2 || p.minor > 12)) {
         throw FormatError("unsupported AXBIN instruction-set version");
@@ -241,6 +259,10 @@ std::string function_label(const Program &program, const Function &function) {
     return function.name + " [" + function.symbol + "]";
 }
 
+/*
+ * Remove identifying function names while retaining executable metadata and
+ * required external contracts.
+ */
 void strip_function_symbols(Program &program) {
     if (program.flags & stripped_symbols_flag)
         return;
@@ -297,6 +319,10 @@ void strip_function_symbols(Program &program) {
     program.minor = std::max<std::uint16_t>(program.minor, 12);
 }
 
+/*
+ * Write fixed-format sections using checked sizes and offsets instead of host
+ * struct layout.
+ */
 std::vector<std::uint8_t> encode(const Program &p) {
     validate_program(p);
     std::vector<std::string> strings = p.strings;
@@ -402,6 +428,10 @@ std::vector<std::uint8_t> encode(const Program &p) {
     return out.data;
 }
 
+/*
+ * Validate the on-disk format and reconstruct owned program data from bounded
+ * sections.
+ */
 Program decode(const std::vector<std::uint8_t> &bytes) {
     if (bytes.size() < header_size)
         throw FormatError("file is smaller than AXBIN header");

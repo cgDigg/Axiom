@@ -1,3 +1,8 @@
+/*
+ * Module: Lowers verified bytecode to x86-64 machine assembly. Tracks native
+ * value kinds, control-flow state, register allocation and ABI calls.
+ */
+
 #include "aot_native.hpp"
 #include "axiom/language.hpp"
 #include "axiom/register_allocation.hpp"
@@ -85,9 +90,25 @@ unsigned member_tag(Kind kind) {
     return object_kind(kind) ? 6u : list_kind(kind) ? 7u : static_cast<unsigned>(kind);
 }
 
+/*
+ * Records the native parameter and return representations needed for ABI
+ * lowering.
+ */
 struct Signature {
+    /*
+     * Each entry describes the representation of one argument in the native
+     * ABI.
+     */
     std::vector<Kind> arguments;
+    /*
+     * Byte arguments require narrower value semantics than the corresponding
+     * machine word.
+     */
     std::vector<bool> bytes;
+    /*
+     * Keep unsigned arithmetic information independently of the native
+     * representation kind.
+     */
     std::vector<bool> unsigned_scalars;
     Kind result{Kind::empty};
 };
@@ -448,6 +469,10 @@ Signature signature(const bytecode::Function &function, const ObjectKinds &objec
     return result;
 }
 
+/*
+ * Represents the abstract operand and local kinds at a point in the native
+ * control-flow graph.
+ */
 struct State {
     std::vector<Kind> locals;
     std::vector<Kind> stack;
@@ -503,6 +528,10 @@ bool local_binary(OpCode op) {
            op == OpCode::LSHL || op == OpCode::LSHR;
 }
 
+/*
+ * Evaluate eligible scalar instructions at generation time using checked
+ * arithmetic.
+ */
 std::optional<std::int64_t> fold_scalar(OpCode op, std::int64_t left, std::int64_t right) {
     constexpr std::int64_t limit = 4294967296ll;
     if (left < -limit || left > limit || right < -limit || right > limit)
@@ -576,12 +605,19 @@ Kind operation_kind(OpCode op, Kind left, Kind right) {
     return left == Kind::unset || right == Kind::unset ? Kind::unset : Kind::integer;
 }
 
+/*
+ * Stores the converged type and stack information consumed by native emission.
+ */
 struct Analysis {
     std::vector<std::optional<State>> states;
     std::size_t stack_slots{};
     std::size_t protection_slots{};
 };
 
+/*
+ * Propagate abstract execution state through branch targets and merge incoming
+ * paths before optimization.
+ */
 Analysis analyze(const bytecode::Program &program, const bytecode::Function &function,
                  const std::vector<Signature> &signatures, std::size_t static_count,
                  const ObjectKinds &objects, const MemberKinds &members,
@@ -597,6 +633,10 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
     result.states[0] = initial;
     std::deque<std::uint32_t> pending{function.code_offset};
     const auto end = function.code_offset + function.code_count;
+    /*
+     * Merge incoming abstract state at each branch target. Changes must
+     * propagate through the successor graph before lowering begins.
+     */
     auto merge = [&](std::uint32_t target, const State &state) {
         if (target < function.code_offset || target >= end) {
             fail(function, target, "control flow escapes function");
@@ -992,6 +1032,10 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
 }
 
 // Both formats use Intel instruction operands. GAS explicitly enables Intel syntax.
+/*
+ * Centralizes syntax-dependent assembly output so instruction lowering can use
+ * common operations.
+ */
 class Emitter {
   public:
     std::ostringstream text;
@@ -1062,11 +1106,18 @@ class Emitter {
     }
 };
 
+/*
+ * Describes whether an ABI argument travels through a register or a stack
+ * location.
+ */
 struct ArgumentLocation {
     std::string reg;
     std::size_t stack_index{};
 };
 
+/*
+ * Assign parameters to the target ABI locations in declaration order.
+ */
 std::vector<ArgumentLocation> argument_locations(const Signature &signature) {
     std::vector<ArgumentLocation> result;
 #if defined(_WIN32)
@@ -1298,6 +1349,10 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsign
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((optimize("no-tree-vrp")))
 #endif
+/*
+ * Lower a function using its verified analysis, preserving the native calling
+ * convention and stack frame.
+ */
 void emit_function(Emitter &output, const bytecode::Program &program, std::size_t index,
                    const std::vector<Signature> &signatures, const Analysis &analysis,
                    const MemberKinds &members, const ObjectKinds &objects) {
@@ -1312,9 +1367,17 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                 if (state->locals[n] != Kind::unset && state->locals[n] != Kind::integer &&
                     state->locals[n] != Kind::boolean)
                     eligible[n] = false;
+    /*
+     * Allocate eligible live local values to physical registers, allowing non-
+     * overlapping live ranges to reuse registers.
+     */
     auto allocation = allocate_local_registers(program, function, eligible);
     constexpr const char *saved[] = {"rbx", "r12", "r13", "r14", "r15"};
     output.local_registers = allocation.slots;
+    /*
+     * Lay out reserved protection-stack storage separately from the expression
+     * stack and local spill slots.
+     */
     const auto protection_base =
         static_cast<std::size_t>(function.local_count) + analysis.stack_slots;
     const auto depth_slot = protection_base + analysis.protection_slots;
@@ -1345,6 +1408,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
         allocation.assigned = 0;
         output.local_registers = allocation.slots;
     }
+    /*
+     * Reserve aligned stack space for locals, temporaries and saved register
+     * state under the target calling convention.
+     */
     const auto frame_size =
         ((depth_slot + 1 + allocation.registers) * 8 + outgoing + 15) & ~std::size_t{15};
     if (frame_size > 4096) {
@@ -1415,11 +1482,19 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
     // Forward scalar expression operands within a basic block. Deferred values
     // are constants or callee-saved local registers, never scratch registers.
     // Materialize snapshots before register writes, calls and control-flow joins.
+    /*
+     * Refer to an expression-stack slot in the native frame when a value is
+     * not available directly in a register.
+     */
     auto temporary = [&](std::size_t slot) {
         return output.memory(function.local_count + slot);
     };
     std::map<std::size_t, std::string> forwarded;
     std::vector<std::optional<std::int64_t>> known_locals(function.local_count);
+    /*
+     * Recover an available compile-time value for a stack operand so safe
+     * scalar operations can be folded.
+     */
     auto known_operand = [&](std::size_t slot) -> std::optional<std::int64_t> {
         const auto found = forwarded.find(slot);
         if (found == forwarded.end())
@@ -1432,6 +1507,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             return number;
         return std::nullopt;
     };
+    /*
+     * Commit pending forwarded values before their registers or backing
+     * storage can be overwritten.
+     */
     auto materialize = [&](const std::string &overwritten = std::string{}) {
         for (auto it = forwarded.begin(); it != forwarded.end();) {
             if (!overwritten.empty() && it->second != overwritten) {

@@ -1,3 +1,8 @@
+/*
+ * Module: Defines the internal interface between AOT orchestration and native
+ * assembly generation.
+ */
+
 #pragma once
 
 #include "axiom/aot.hpp"

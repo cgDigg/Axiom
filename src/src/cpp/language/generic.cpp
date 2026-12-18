@@ -1,7 +1,16 @@
+/*
+ * Module: Clones syntax trees and substitutes concrete generic bindings before
+ * semantic checking and code generation.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom::language_detail {
 
+/*
+ * Recursively replace the specified template parameter, including inside
+ * compound types.
+ */
 Type substitute_generic(const Type &type, const Type &concrete, std::string_view parameter) {
     if (!type.model_name.empty())
         return Type::model(type.model_name,
@@ -20,6 +29,10 @@ Type substitute_generic(const Type &type, const Type &concrete, std::string_view
     return type;
 }
 
+/*
+ * Check the allowed type set before a candidate can participate in generic
+ * overload resolution.
+ */
 bool generic_accepts(const Type &generic, const Type &concrete) {
     if (concrete.name == "$None")
         return false;
@@ -39,6 +52,10 @@ bool generic_accepts(const Type &generic, const Type &concrete) {
     return generic_accepts(generic.element_type(), concrete.element_type());
 }
 
+/*
+ * Unify a pattern with a concrete argument without allowing an existing
+ * binding to change incompatibly.
+ */
 bool bind_generic(const Type &pattern, const Type &actual, std::optional<Type> &binding) {
     if (actual.name == "$None")
         return false;
@@ -61,6 +78,10 @@ bool bind_generic(const Type &pattern, const Type &actual, std::optional<Type> &
     return bind_generic(pattern.element_type(), actual.element_type(), binding);
 }
 
+/*
+ * Deep-copy syntax ownership and apply substitutions so separate instances can
+ * be checked independently.
+ */
 ExprPtr clone_expression(const Expr *source, const Type *concrete,
                          std::string_view generic_name) {
     if (!source)
@@ -196,6 +217,10 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete,
     return result;
 }
 
+/*
+ * Copy nested expressions and bodies while retaining the source location for
+ * diagnostics.
+ */
 StmtPtr clone_statement(const Statement &source, const Type *concrete,
                         std::string_view generic_name);
 
@@ -339,6 +364,10 @@ Type specialized_parameter(const FunctionAst &source, std::size_t index,
     return substitute_generic(pattern, *bindings.parameters[index]);
 }
 
+/*
+ * Construct a concrete function instance using its resolved type bindings and
+ * a separately owned body.
+ */
 FunctionAst specialize_function(const FunctionAst &source, const GenericBindings &bindings,
                                 std::string_view class_parameter) {
     if (!bindings.primary)

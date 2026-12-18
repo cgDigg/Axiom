@@ -1,3 +1,8 @@
+/*
+ * Module: Resolves bytecode dependencies into one native-linkable program,
+ * relocating program-level indices.
+ */
+
 #include "aot_link.hpp"
 #include "axiom/language.hpp"
 #include "axiom/library_paths.hpp"

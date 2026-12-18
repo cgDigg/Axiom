@@ -1,3 +1,8 @@
+/*
+ * Module: Registers language-visible built-in signatures and their stable
+ * runtime dispatch identifiers.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom::language_detail {

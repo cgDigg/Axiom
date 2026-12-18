@@ -1,3 +1,8 @@
+/*
+ * Module: Declares the shared private contracts of the language front end and
+ * compile-time evaluator.
+ */
+
 #pragma once
 #include "axiom/language.hpp"
 #include "axiom/library_paths.hpp"
@@ -46,6 +51,10 @@ struct GenericBindings {
 };
 
 
+/*
+ * Fold only operations with known scalar operands, preserving error behavior
+ * for invalid constant expressions.
+ */
 std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytecode::Constant &left,
                                               const bytecode::Constant &right,
                                               bool byte_operand = false);
@@ -79,9 +88,25 @@ void install_cpp(ModuleAst &module);
 void install_os(ModuleAst &module);
 std::string interpolation_text(const Value &value);
 void install_core(ModuleAst &module);
+/*
+ * Recursively replace the specified template parameter, including inside
+ * compound types.
+ */
 Type substitute_generic(const Type &type, const Type &concrete, std::string_view parameter = {});
+/*
+ * Check the allowed type set before a candidate can participate in generic
+ * overload resolution.
+ */
 bool generic_accepts(const Type &generic, const Type &concrete);
+/*
+ * Unify a pattern with a concrete argument without allowing an existing
+ * binding to change incompatibly.
+ */
 bool bind_generic(const Type &pattern, const Type &actual, std::optional<Type> &binding);
+/*
+ * Deep-copy syntax ownership and apply substitutions so separate instances can
+ * be checked independently.
+ */
 ExprPtr clone_expression(const Expr *source, const Type *concrete = nullptr,
                          std::string_view generic_name = {});
 std::vector<StmtPtr> clone_statements(const std::vector<StmtPtr> &source, const Type *concrete = nullptr,
@@ -90,9 +115,17 @@ bool contains_model_parameter(const Type &type, std::string_view name);
 GenericBindings uniform_bindings(const FunctionAst &source, const Type &concrete);
 Type specialized_parameter(const FunctionAst &source, std::size_t index,
                            const GenericBindings &bindings);
+/*
+ * Construct a concrete function instance using its resolved type bindings and
+ * a separately owned body.
+ */
 FunctionAst specialize_function(const FunctionAst &source, const GenericBindings &bindings,
                                 std::string_view class_parameter = {});
 Type symbol_type(std::string text);
+/*
+ * Validate copies against their base declarations before rebinding references
+ * and installing bodies.
+ */
 void apply_declaration_moves(ModuleAst &module);
 const Annotation *data_annotation(const std::vector<Annotation> &attributes, std::string_view name);
 }

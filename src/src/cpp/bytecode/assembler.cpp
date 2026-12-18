@@ -1,3 +1,8 @@
+/*
+ * Module: Parses standalone and inline bytecode instructions, resolves
+ * symbolic branch targets and validates operand shapes.
+ */
+
 #include "axiom/assembler.hpp"
 #include <algorithm>
 #include <charconv>
@@ -9,6 +14,10 @@
 
 namespace axiom::bytecode {
 namespace {
+/*
+ * Keeps one parsed instruction and its textual location until branch targets
+ * and operands are resolved.
+ */
 struct Row {
     std::string name;
     std::vector<std::string> operands;
@@ -33,6 +42,10 @@ bool identifier(const std::string &value) {
     });
 }
 
+/*
+ * Describes an opcode and the named operands accepted by the textual
+ * assembler.
+ */
 struct Spec {
     OpCode opcode;
     std::string roles; // r/w local, t label, v immediate; other instructions have no operands.
@@ -203,6 +216,10 @@ AssemblyBlock assemble_block(std::string_view source,
     // A sentinel is a valid block-local target for a label at the closing brace.
     result.code.push_back({OpCode::nop});
 
+    /*
+     * Represents the abstract operand and local kinds at a point in the native
+     * control-flow graph.
+     */
     struct State {
         std::vector<bool> stack;
         std::set<std::uint32_t> initialized;
@@ -353,6 +370,10 @@ AssemblyBlock assemble_block(std::string_view source,
     return result;
 }
 
+/*
+ * Build a verified program from text; symbolic branch destinations are
+ * resolved before returning it.
+ */
 Program assemble_program(std::string_view source, std::uint32_t local_count) {
     const auto first = source.find_first_not_of(" \t\r\n");
     if (first != std::string_view::npos && source.substr(first).starts_with(".axasm"))

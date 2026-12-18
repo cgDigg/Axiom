@@ -1,3 +1,8 @@
+/*
+ * Module: Declares the internal dependency-linking boundary shared by native
+ * emitters.
+ */
+
 #pragma once
 
 #include "axiom/bytecode.hpp"

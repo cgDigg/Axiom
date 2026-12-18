@@ -1,3 +1,8 @@
+/*
+ * Module: Coordinates native assembly emission, assembler invocation, linker
+ * invocation and output artifact selection.
+ */
+
 #include "axiom/aot.hpp"
 #include "axiom/symbol_fields.hpp"
 
@@ -72,6 +77,10 @@ void require_tool(const std::filesystem::path &path, std::string_view name) {
     }
 }
 
+/*
+ * Captures external tool output so silent mode can suppress successful output
+ * while retaining failure diagnostics.
+ */
 class ToolOutput {
   public:
     explicit ToolOutput(bool silent) {
@@ -187,6 +196,10 @@ struct NativeRuntime {
     std::filesystem::path link;
 };
 
+/*
+ * Resolve the native runtime next to the toolchain or configured build
+ * artifacts before linking.
+ */
 NativeRuntime find_native_runtime(const std::filesystem::path &assembly) {
     std::vector<std::filesystem::path> directories{
         std::filesystem::absolute(assembly).parent_path()};

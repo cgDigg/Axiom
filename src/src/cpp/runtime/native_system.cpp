@@ -1,3 +1,8 @@
+/*
+ * Module: Provides platform-specific dialogs and portable configuration
+ * parsing and atomic persistence.
+ */
+
 #include "native_system.hpp"
 #include <atomic>
 #include <charconv>
@@ -217,6 +222,9 @@ int messageBox(const std::string &title, const std::string &text, MessageKind ki
 #endif
 }
 
+/*
+ * Parse configuration records into the in-memory section/key representation.
+ */
 void Config::load(const std::filesystem::path &path) {
     std::error_code size_error;
     const auto size = std::filesystem::file_size(path, size_error);
@@ -266,6 +274,10 @@ void Config::load(const std::filesystem::path &path) {
     values_.swap(parsed.values_);
 }
 
+/*
+ * Persist the complete configuration through a temporary output before
+ * replacing the destination.
+ */
 void Config::save(const std::filesystem::path &path) const {
     std::string data;
     for (const auto &[section, entries] : values_) {

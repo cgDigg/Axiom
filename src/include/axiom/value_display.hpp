@@ -1,3 +1,7 @@
+/*
+ * Module: Value formatting helpers used by interactive inspection interfaces.
+ */
+
 #pragma once
 #include "bytecode.hpp"
 #include "language.hpp"

@@ -1,3 +1,8 @@
+/*
+ * Module: Recognizes local-slot instruction sequences that may execute as
+ * fused scalar operations.
+ */
+
 #pragma once
 
 #include "axiom/bytecode.hpp"
@@ -6,6 +11,10 @@
 
 namespace axiom {
 
+/*
+ * Records a recognized local arithmetic sequence, including the slots and
+ * consumed instruction range.
+ */
 struct LocalBinarySuperinstruction {
     bytecode::OpCode operation;
     unsigned left, right, destination;

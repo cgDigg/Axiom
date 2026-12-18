@@ -1,3 +1,8 @@
+/*
+ * Module: Renders source diagnostics and highlights the relevant range while
+ * retaining source and call information.
+ */
+
 #include "../language/language_internal.hpp"
 
 namespace axiom {
@@ -17,6 +22,10 @@ std::string format_source_warning(std::string_view source, const SourceWarning &
     return text;
 }
 
+/*
+ * Render a location-aware error and preserve diagnostic context from nested
+ * calls or instantiations.
+ */
 std::string format_source_diagnostic(std::string_view source, const SourceError &error,
                                      std::string_view path) {
     std::ostringstream out;

@@ -1,3 +1,8 @@
+/*
+ * Module: Loads dynamic modules and invokes external bytecode or C ABI
+ * functions with checked argument conversion.
+ */
+
 #include "../language/language_internal.hpp"
 #include "vm_imports.hpp"
 
@@ -5,6 +10,18 @@ namespace axiom {
 using namespace language_detail;
 
 namespace {
+/*
+ * Load an explicitly requested dependency and associate its identity with the
+ * requested alias.
+ */
+/*
+ * Resolve a deferred function using its declared signature and dispatch
+ * through the loaded library.
+ */
+/*
+ * Convert checked VM arguments to supported C ABI representations and invoke
+ * the resolved function.
+ */
 template <class T> T c_argument(const Value &value);
 
 template <> std::int64_t c_argument<std::int64_t>(const Value &value) {

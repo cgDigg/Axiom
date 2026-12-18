@@ -1,3 +1,8 @@
+/*
+ * Module: Links bytecode modules, resolves declarations and optionally retains
+ * only implementations reachable from public or executable roots.
+ */
+
 #include "axiom/lto.hpp"
 #include "axiom/debug.hpp"
 #include "axiom/dynamic_import.hpp"
@@ -18,6 +23,10 @@ constexpr std::uint32_t c_external = 0x20000000u;
 constexpr std::uint32_t dependency_mask = 0x1fffffffu;
 using Key = std::pair<std::size_t, std::uint32_t>;
 
+/*
+ * Owns the input-to-output index mappings and the reachability worklist for a
+ * linked program.
+ */
 class Linker {
     struct Module {
         Program program;
@@ -91,6 +100,10 @@ class Linker {
     }
 
   private:
+    /*
+     * Search dependency paths relative to the importing module, respecting its
+     * original identity.
+     */
     std::filesystem::path locate(std::size_t module, const std::string &dependency) const {
         const auto &directory = modules_[module]->directory;
         const auto direct = directory / dependency;
@@ -103,6 +116,10 @@ class Linker {
         return detail::resolve_library_dependency(directory, dependency);
     }
 
+    /*
+     * Read each unique input only once and retain its program-level metadata
+     * for relocation.
+     */
     std::size_t load(const std::filesystem::path &file, bool anonymous_ok = false) {
         const auto canonical = std::filesystem::weakly_canonical(file);
         if (auto found = loaded_.find(canonical); found != loaded_.end())
@@ -133,6 +150,10 @@ class Linker {
         return index;
     }
 
+    /*
+     * Identify deferred imports so they remain external and are excluded from
+     * eager dependency linking.
+     */
     bool dynamic(std::size_t module, const Function &function) const {
         return (function.flags & (external | c_external)) != 0 &&
                detail::is_dynamic_import(
@@ -196,6 +217,10 @@ class Linker {
         }
     }
 
+    /*
+     * Allocate a stable output function index before traversing its
+     * dependencies. Recursive references can therefore reuse the same index.
+     */
     std::uint32_t retain(Key key) {
         key = resolve(key);
         if (const auto found = mapping_.find(key); found != mapping_.end())
@@ -207,6 +232,10 @@ class Linker {
         return index;
     }
 
+    /*
+     * Mark a module as contributing to the output and preserve its required
+     * initialization state.
+     */
     void activate(std::size_t id) {
         auto &module = *modules_[id];
         if (module.active)
@@ -229,6 +258,10 @@ class Linker {
                 intern(text);
     }
 
+    /*
+     * Return a canonical output string-table index, reusing an existing entry
+     * when possible.
+     */
     std::uint32_t intern(const std::string &text) {
         const auto [found, inserted] =
             strings_.emplace(text, static_cast<std::uint32_t>(result_.strings.size()));
@@ -237,6 +270,10 @@ class Linker {
         return found->second;
     }
 
+    /*
+     * Translate a dependency reference from its input context into the output
+     * dependency table.
+     */
     std::uint32_t dependency_index(std::size_t module, std::string dependency) {
         if (detail::is_dynamic_import(dependency)) {
             if (module != 0) {
@@ -264,6 +301,10 @@ class Linker {
         return static_cast<std::uint32_t>(found - result_.dependencies.begin());
     }
 
+    /*
+     * Copy the selected function while relocating each operand that refers to
+     * input program tables.
+     */
     void emit(Key key) {
         auto &module = *modules_[key.first];
         const auto &program = module.program;

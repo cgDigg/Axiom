@@ -1,3 +1,8 @@
+/*
+ * Module: Validates and annotates the AST, resolves calls and operators, and
+ * expands generic declarations before lowering.
+ */
+
 #include "language_internal.hpp"
 #include "compile_time.hpp"
 #include "model_classes.hpp"
@@ -5,6 +10,10 @@
 namespace axiom {
 using namespace language_detail;
 
+/*
+ * Build declaration lookup tables, resolve concrete signatures and validate
+ * expressions and statements before bytecode emission.
+ */
 void TypeChecker::check(ModuleAst &module, bool require_main) {
     apply_declaration_moves(module);
     ModelClasses models(module);
@@ -77,6 +86,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                   space.column);
         }
     }
+    /*
+     * Walk the already validated inheritance chain to determine whether a
+     * custom type satisfies a base-type requirement.
+     */
     auto is_space_or_derived = [&](const Type &type, std::string_view base_name) {
         if (!type.is_custom())
             return false;
@@ -86,6 +99,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return true;
         return false;
     };
+    /*
+     * Construct inherited instance layout in base-to-derived order while
+     * excluding static storage.
+     */
     std::function<std::vector<std::pair<SpaceAst *, SpaceMember *>>(SpaceAst &)> physical_members =
         [&](SpaceAst &space) {
             std::vector<std::pair<SpaceAst *, SpaceMember *>> result;
@@ -96,6 +113,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     result.emplace_back(&space, &member);
             return result;
         };
+    /*
+     * Resolve a member against the declaring class first, then inspect
+     * inherited members under the access rules.
+     */
     auto visible_member =
         [&](SpaceAst &space,
             const std::string &name) -> std::optional<std::pair<SpaceAst *, SpaceMember *>> {
@@ -110,6 +131,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         return std::nullopt;
     };
     const auto list_enabled = spaces.contains("List") && spaces.at("List")->list_template;
+    /*
+     * Validate nested type components recursively before checking operations
+     * that use them.
+     */
     std::function<bool(const Type &)> known_type = [&](const Type &type) {
         if (!type.model_name.empty() && contains_generic(type))
             return true;
@@ -495,6 +520,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
     if (require_main && (entries.size() != 1 || !entries.front()->parameters.empty()))
         throw SourceError("main must have exactly one zero-parameter overload",
                           entries.front()->line, entries.front()->column);
+    /*
+     * Determine access from the declaring class and explicit friendship of the
+     * calling function.
+     */
     auto has_private_access = [](const SpaceAst &declaring, const FunctionAst &accessor) {
         if (accessor.owner == declaring.name) {
             return true;
@@ -511,6 +540,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                            });
     };
     std::unordered_set<std::string> handle_write_functions;
+    /*
+     * Use the function identity for matching a handle write authorization.
+     */
     auto agreement_key = [](const FunctionAst &function) {
         return ast_function_symbol(function) + '\x1f' + function.origin;
     };
@@ -589,6 +621,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             if (!method.generic_template)
                 concrete_symbols.insert(ast_function_symbol(method));
     std::vector<FunctionAst> generated;
+    /*
+     * Create or reuse a generic specialization from its resolved concrete
+     * binding.
+     */
     auto instantiate = [&](const FunctionAst &source, const auto &raw_binding) {
         GenericBindings bindings;
         if constexpr (std::is_same_v<std::remove_cvref_t<decltype(raw_binding)>, Type>)
@@ -612,6 +648,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         for (auto &method : space.methods)
             if (!method.generic_template)
                 checked_functions.push_back(&method);
+    /*
+     * Cache the visible overload sets by origin so transitive imports do not
+     * become implicit public declarations.
+     */
     std::unordered_map<std::string, decltype(funcs)> visible_function_tables;
     for (auto *function : checked_functions) {
         auto &f = *function;

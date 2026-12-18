@@ -1,3 +1,8 @@
+/*
+ * Module: Builds the AST from tokens, resolves syntactic type aliases and
+ * implements precedence-aware expression parsing.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom {
@@ -47,6 +52,10 @@ std::string Parser::alias_receiver(std::string name) const {
     }
 }
 
+/*
+ * Consume only an actual matching syntax token. Literal text must never stand
+ * in for punctuation.
+ */
 bool Parser::accept(std::string_view s) {
     // String literals never satisfy keyword or operator matches, even when
     // their content equals one, for example the a+"::"S expression.
@@ -84,6 +93,10 @@ std::string Parser::qualified_identifier() {
     return lower_namespace_name(std::move(result));
 }
 
+/*
+ * Handle closing angle brackets in nested types even when the lexer combined
+ * adjacent characters.
+ */
 void Parser::expect_list_close() {
     if (accept(">"))
         return;
@@ -109,6 +122,10 @@ void Parser::expect_list_close() {
     throw SourceError(std::string(msg), t.line, t.column);
 }
 
+/*
+ * Parse a complete structural type and its modifiers before checking semantic
+ * restrictions.
+ */
 Type Parser::type() {
     const bool unsigned_type = accept("unsigned");
     auto n = qualified_identifier();
@@ -254,6 +271,10 @@ std::string Parser::model_parameter() {
     return parameter;
 }
 
+/*
+ * Collect top-level declarations in source order; later compiler phases
+ * resolve their dependencies.
+ */
 ModuleAst Parser::parse() {
     ModuleAst m;
     auto import_declaration = [&]() {
@@ -467,6 +488,10 @@ ModuleAst Parser::parse() {
     return m;
 }
 
+/*
+ * Preserve annotation arguments and locations until the relevant semantic
+ * phase.
+ */
 std::vector<Annotation> Parser::annotations() {
     std::vector<Annotation> result;
     std::unordered_set<std::string> names;
@@ -512,6 +537,10 @@ std::vector<StmtPtr> Parser::block() {
     return b;
 }
 
+/*
+ * Select the statement grammar from its leading token and retain nested blocks
+ * as owned syntax.
+ */
 StmtPtr Parser::statement() {
     auto attributes = annotations();
     const auto start = tokens_[current_];
@@ -727,6 +756,10 @@ StmtPtr Parser::statement() {
     return located(std::move(s));
 }
 
+/*
+ * Parse atomic expressions and postfix operations, which bind before binary
+ * operators.
+ */
 ExprPtr Parser::primary() {
     const auto start = tokens_[current_];
     if (accept("::")) {
@@ -1087,6 +1120,10 @@ ExprPtr Parser::primary() {
     return result;
 }
 
+/*
+ * Consume binary operators according to their precedence and recursively parse
+ * the right operand.
+ */
 ExprPtr Parser::expression(int minimum) {
     auto left = primary();
     static const std::unordered_map<std::string, int> precedence{

@@ -1,6 +1,14 @@
+/*
+ * Module: Defines per-VM dynamic-import ownership and lookup state.
+ */
+
 #pragma once
 #include "vm_internal.hpp"
 namespace axiom {
+/*
+ * Owns loaded dependency state for the VM lifetime so resolved function
+ * pointers remain valid.
+ */
 struct VirtualMachine::DynamicImports {
     struct Library {
         std::filesystem::path path;

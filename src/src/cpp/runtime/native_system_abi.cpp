@@ -1,3 +1,8 @@
+/*
+ * Module: Translates the exported scalar C ABI into platform filesystem,
+ * configuration and dialog operations.
+ */
+
 #include "AxiomStd.hpp"
 #include "native_system.hpp"
 #include <mutex>

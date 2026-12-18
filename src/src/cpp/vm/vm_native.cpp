@@ -1,9 +1,18 @@
+/*
+ * Module: Dispatches stable native function identifiers to built-in
+ * implementations and checks runtime argument contracts.
+ */
+
 #include "../language/language_internal.hpp"
 #include "vm_internal.hpp"
 
 namespace axiom {
 using namespace language_detail;
 
+/*
+ * Dispatch built-in calls by stable numeric identifier; validate values before
+ * performing host operations.
+ */
 Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> &args) {
     auto name = native_names().at(id);
     const bool scalar_text =

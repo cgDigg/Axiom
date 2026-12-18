@@ -1,3 +1,7 @@
+/*
+ * Module: Platform-independent bounded random-number helper.
+ */
+
 #pragma once
 
 #include <cstdint>

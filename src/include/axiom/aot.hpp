@@ -1,3 +1,7 @@
+/*
+ * Module: Public native code generation and toolchain configuration interface.
+ */
+
 #pragma once
 
 #include "axiom/bytecode.hpp"

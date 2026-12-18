@@ -1,8 +1,17 @@
+/*
+ * Module: Evaluates source-level constants and const functions within the
+ * compiler, maintaining isolated evaluation environments.
+ */
+
 #pragma once
 #include "language_internal.hpp"
 // Private compile-time engine shares the language's
 // checked arithmetic and symbol resolution, without executing native resources.
 namespace axiom::language_detail {
+/*
+ * Tracks compile-time evaluation state and enforces the expression/function
+ * restrictions of const evaluation.
+ */
 class CompileTimeEngine {
 public:
     using Environment = std::unordered_map<std::string, Value>;
@@ -11,6 +20,10 @@ public:
     void additional_functions(std::vector<FunctionAst>& functions) { additional_ = &functions; }
     static bytecode::Constant constant(const Value& value) { return scalar(value); }
 
+    /*
+     * Evaluate an expression against the supplied environment, yielding a
+     * compiler-owned runtime-style value.
+     */
     Value evaluate(Expr& expression, Environment& environment) {
         steps_ = 0;
         depth_ = 0;
@@ -116,6 +129,10 @@ public:
         return nullptr;
     }
 
+    /*
+     * Detect whether an expression contains a const call requiring compile-
+     * time evaluation.
+     */
     bool contains_const_call(Expr& expression) {
         if (auto* function = target(expression); function && function->const_function) return true;
         bool found = false;
@@ -125,6 +142,10 @@ public:
         return found;
     }
 
+    /*
+     * Check the declared const-function bodies and their expression
+     * restrictions before evaluation.
+     */
     void validate() {
         auto check = [&](FunctionAst& function) {
             if (!function.const_function || function.generic_template) return;
@@ -137,6 +158,10 @@ public:
         for (auto& space : module_.spaces) for (auto& function : space.methods) check(function);
     }
 
+    /*
+     * Replace expressions that require constant evaluation with compile-time
+     * results in the AST.
+     */
     void lower() {
         validate();
         for (auto& function : module_.functions) {
@@ -170,6 +195,9 @@ private:
         Value value;
     };
 
+    /*
+     * Determine the type of an expression for compile-time overload selection.
+     */
     Type raw_type(Expr& expression) {
         if (expression.inferred != Type::void_type) return expression.inferred;
         if (auto* literal_expr = dynamic_cast<LiteralExpr*>(&expression)) {
@@ -196,6 +224,10 @@ private:
         throw SourceError(message, line, column);
     }
 
+    /*
+     * Charge evaluation work against the bounded compile-time execution
+     * budget.
+     */
     void tick() {
         if (++steps_ > 100000) throw SourceError("const evaluation exceeded 100000 steps");
     }
@@ -251,6 +283,10 @@ private:
         throw SourceError("unknown compile-time class: " + name);
     }
 
+    /*
+     * Collect inherited instance fields in the same layout order used during
+     * runtime object construction.
+     */
     std::vector<SpaceMember*> members(SpaceAst& owner) {
         auto result = owner.base_name.empty() ? std::vector<SpaceMember*>{} : members(space(owner.base_name));
         for (auto& member : owner.members)
@@ -258,11 +294,18 @@ private:
         return result;
     }
 
+    /*
+     * Reject writes through expressions that would modify state forbidden in
+     * const evaluation.
+     */
     void readonly(Expr& expression) {
         if (!dynamic_cast<NameExpr*>(&expression) || static_cast<NameExpr&>(expression).global)
             throw SourceError("const function cannot modify members, globals or referenced values");
     }
 
+    /*
+     * Recursively enforce the compile-time resource and call restrictions.
+     */
     void validate_expression(Expr& expression, FunctionAst& function) {
         try {
             if (auto* update = dynamic_cast<UpdateExpr*>(&expression)) readonly(*update->target);
@@ -292,6 +335,10 @@ private:
         }
     }
 
+    /*
+     * Validate nested statements and expressions inside a const function
+     * before it can execute.
+     */
     void validate_body(std::vector<StmtPtr>& body, FunctionAst& function) {
         for (auto& statement : body) {
             try {
@@ -390,6 +437,10 @@ private:
         return object;
     }
 
+    /*
+     * Interpret an expression with its caller context and construction
+     * permissions, retaining normal checked arithmetic semantics.
+     */
     Value eval(Expr& expression, Environment& environment, FunctionAst* caller, bool constructing) {
         tick();
         if (auto* literal_expr = dynamic_cast<LiteralExpr*>(&expression)) {
@@ -560,6 +611,9 @@ private:
         throw SourceError("expression is not compile-time computable");
     }
 
+    /*
+     * Apply a checked assignment to the compile-time evaluation environment.
+     */
     void assign(Expr& target_expression, const Value& input, Environment& environment, FunctionAst* caller, bool constructing) {
         if (auto* name = dynamic_cast<NameExpr*>(&target_expression); name && !name->global) {
             environment[name->name] = input;
@@ -641,6 +695,10 @@ private:
         });
     }
 
+    /*
+     * Walk the expression tree and materialize results where compile-time
+     * calls must be evaluated.
+     */
     void lower_expression(ExprPtr& expression, Environment& environment, FunctionAst* caller) {
         if (!expression) return;
         // Evaluation order matters: arguments are evaluated once, left to right.
@@ -667,6 +725,10 @@ private:
         }
     }
 
+    /*
+     * Process nested statements while maintaining the available compile-time
+     * environment.
+     */
     void lower_body(std::vector<StmtPtr>& body, Environment& environment, FunctionAst& function) {
         for (auto& statement : body) {
             if (auto* variable_stmt = dynamic_cast<VariableStmt*>(statement.get())) {

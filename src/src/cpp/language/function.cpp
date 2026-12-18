@@ -1,3 +1,8 @@
+/*
+ * Module: Parses function declarations and constructs canonical linker symbols
+ * from complete function signatures.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom {
@@ -9,6 +14,10 @@ std::string space_symbol(std::string_view name) {
     return "_C" + std::string(name);
 }
 
+/*
+ * Include parameter and result types in the mangled name to distinguish
+ * overloaded signatures.
+ */
 std::string function_symbol(std::string_view name, const std::vector<Type> &parameters,
                             const Type &result, std::string_view owner, bool non_type_owner) {
     if (name.empty())
@@ -41,6 +50,10 @@ std::string ast_function_symbol(const FunctionAst &function) {
     }
 }
 
+/*
+ * Read an explicit deferred-library signature; resolution of the target binary
+ * occurs during execution.
+ */
 FunctionAst Parser::dynamic_function(const std::string &owner, const std::string &dependency) {
     auto declaration = function(true);
     if (declaration.inline_function || declaration.const_function || declaration.generic_template ||
@@ -66,6 +79,10 @@ FunctionAst Parser::dynamic_function(const std::string &owner, const std::string
     return declaration;
 }
 
+/*
+ * Read declaration-only source without requiring bodies or touching the
+ * corresponding binary.
+ */
 ModuleAst Parser::parse_interface(const std::string &library_name) {
     ModuleAst result;
     ImportAst dependency;
@@ -79,6 +96,10 @@ ModuleAst Parser::parse_interface(const std::string &library_name) {
     return result;
 }
 
+/*
+ * Parse modifiers and the complete declaration before deciding whether a body
+ * is permitted.
+ */
 FunctionAst Parser::function(bool declaration, bool class_member) {
     const auto saved_types = model_types_;
     std::string model;

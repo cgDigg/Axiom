@@ -1,3 +1,8 @@
+/*
+ * Module: Converts source bytes into tokens while maintaining offsets and
+ * handling literals, comments and operators.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom {
@@ -6,6 +11,10 @@ using namespace language_detail;
 Lexer::Lexer(std::string_view source) : source_(source) {
 }
 
+/*
+ * Keep the original source positions even when literal contents require
+ * decoding.
+ */
 std::vector<Token> Lexer::scan() {
     std::vector<Token> out;
     auto add = [&](TokenKind k, std::string s, std::uint32_t l, std::uint32_t c) {

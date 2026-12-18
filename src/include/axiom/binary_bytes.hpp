@@ -1,3 +1,7 @@
+/*
+ * Module: Portable byte serialization and reconstruction helpers.
+ */
+
 #pragma once
 #include <bit>
 #include <cstdint>

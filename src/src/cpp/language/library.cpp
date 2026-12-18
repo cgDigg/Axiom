@@ -1,3 +1,8 @@
+/*
+ * Module: Loads source and interface dependencies, reconstructs imported
+ * declarations and emits library symbol tables.
+ */
+
 #include "language_internal.hpp"
 #include "compile_time.hpp"
 
@@ -5,6 +10,10 @@ namespace axiom {
 using namespace language_detail;
 
 namespace {
+/*
+ * Serialize visible declarations using canonical names and complete type
+ * signatures.
+ */
 std::string symbol_text(ModuleAst &module, std::string_view origin = {});
 
 struct LoadedModule {
@@ -181,6 +190,10 @@ std::string_view canonical_symbol_kind(std::string_view kind) {
     return kind;
 }
 
+/*
+ * Reconstruct the public dependency contract from its symbol file without
+ * evaluating implementation code.
+ */
 void import_symbols(const std::filesystem::path &path, const std::string &library,
                     const std::string &origin, ModuleAst &module) {
     std::ifstream input(path, std::ios::binary);
@@ -417,6 +430,10 @@ Type c_header_type(std::string value) {
     throw SourceError("unsupported C extension type in header: " + value);
 }
 
+/*
+ * Translate the supported subset of C declarations to checked foreign-function
+ * signatures.
+ */
 void import_c_header(const std::filesystem::path &header, const std::string &library_file,
                      const std::string &owner, ModuleAst &module) {
     std::ifstream input(header, std::ios::binary);
@@ -460,6 +477,10 @@ void import_c_header(const std::filesystem::path &header, const std::string &lib
     module.spaces.push_back(std::move(space));
 }
 
+/*
+ * Resolve imports recursively while retaining direct visibility boundaries and
+ * tracking dependencies.
+ */
 LoadedModule load_linked_module(const std::filesystem::path &source,
                                 const std::vector<std::filesystem::path> &library_paths,
                                 ImportPriority priority = ImportPriority::default_order,
@@ -866,6 +887,10 @@ std::string symbol_text(ModuleAst &module, std::string_view origin) {
 }
 } // namespace
 
+/*
+ * Compile an in-memory source unit through the same front-end stages as file
+ * compilation.
+ */
 bytecode::Program compile_source_at(std::string_view source,
                                     const std::filesystem::path &source_path,
                                     const std::vector<std::filesystem::path> &library_paths,
@@ -905,6 +930,9 @@ bytecode::Program compile_file(const std::filesystem::path &source,
     return program;
 }
 
+/*
+ * Compile the library and construct its matching symbol-table artifact.
+ */
 LibraryArtifacts compile_library_file(const std::filesystem::path &source,
                                       const std::vector<std::filesystem::path> &library_paths,
                                       std::vector<SourceWarning> *warnings,

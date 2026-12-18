@@ -1,3 +1,8 @@
+/*
+ * Module: Bytecode module linking and reachability-based code elimination
+ * interface.
+ */
+
 #pragma once
 #include "bytecode.hpp"
 

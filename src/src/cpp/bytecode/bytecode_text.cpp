@@ -1,3 +1,8 @@
+/*
+ * Module: Round-trips complete AXBIN metadata and instructions through
+ * readable text assembly with symbolic block labels.
+ */
+
 #include "axiom/assembler.hpp"
 #include <algorithm>
 #include <bit>
@@ -148,6 +153,10 @@ std::string readable_name(std::string_view name) {
 }
 } // namespace
 
+/*
+ * Emit all metadata needed for round-trip assembly, replacing numerical branch
+ * addresses with scoped labels.
+ */
 std::string format_assembly(const Program &program) {
     verify(program);
     std::ostringstream out;
@@ -251,6 +260,10 @@ std::string format_assembly(const Program &program) {
     return out.str();
 }
 
+/*
+ * Read metadata and instructions, then resolve symbolic targets after all
+ * blocks have been recorded.
+ */
 Program parse_assembly(std::string_view source) {
     Program program;
     std::istringstream input{std::string(source)};

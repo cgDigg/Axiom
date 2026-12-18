@@ -1,8 +1,17 @@
+/*
+ * Module: Provides the source-string compiler entry point and coordinates the
+ * front-end stages.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom {
 using namespace language_detail;
 
+/*
+ * Compile an in-memory source unit through the same front-end stages as file
+ * compilation.
+ */
 bytecode::Program compile_source(std::string_view source, std::vector<SourceWarning> *warnings) {
     Parser p(Lexer(source).scan());
     auto ast = p.parse();

@@ -1,3 +1,7 @@
+/*
+ * Module: Metadata for deferred dependency resolution.
+ */
+
 #pragma once
 #include <stdexcept>
 #include <string>

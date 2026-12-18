@@ -1,3 +1,7 @@
+/*
+ * Module: SDK-wide compile-time configuration and version constants.
+ */
+
 #define OPNOP 0
 #define OPCONSTANT 1
 #define OPLLCL 2

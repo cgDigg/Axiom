@@ -1,3 +1,8 @@
+/*
+ * Module: The versioned bytecode data model, opcode definitions and
+ * serialization contract.
+ */
+
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +19,10 @@ class FormatError final : public std::runtime_error {
     using runtime_error::runtime_error;
 };
 
+/*
+ * Numeric section identifiers are part of the serialized format and must
+ * remain stable.
+ */
 enum class SectionType : std::uint32_t {
     strings = 1,
     types = 2,
@@ -30,6 +39,10 @@ enum class ConstantTag : std::uint8_t {
     float64 = 3,
     string = 4
 };
+/*
+ * Instruction numbers are serialized in AXBIN. New operations must preserve
+ * existing numeric values and version compatibility.
+ */
 enum class OpCode : std::uint16_t {
     nop = OPNOP,
     constant = OPCONSTANT,
@@ -108,10 +121,26 @@ inline constexpr std::int64_t unsigned_integer_max = 8589934591LL;
 
 using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
 
+/*
+ * Fixed-width opcode record. Operand interpretation depends on the opcode, so
+ * validation is required before execution.
+ */
 struct Instruction {
     OpCode opcode{OpCode::nop};
+    /*
+     * Encoded operand layout selector; its interpretation belongs to the
+     * corresponding opcode.
+     */
     std::uint8_t format{};
+    /*
+     * Opcode-specific modifiers, including typed catches, checked stores and
+     * object ancestry.
+     */
     std::uint8_t flags{};
+    /*
+     * Operand words may encode indices, immediates or global instruction
+     * positions according to the opcode.
+     */
     std::uint32_t a{}, b{}, c{};
     auto operator==(const Instruction &) const -> bool = default;
 };
@@ -139,14 +168,37 @@ enum class ShiftKind : std::uint8_t {
     string
 };
 
+/*
+ * Callable metadata whose code offset and count identify its instruction
+ * range. Parameter and local counts describe its frame.
+ */
 struct Function {
     std::string name;
+    /*
+     * Canonical link identity including the complete signature; stripped
+     * programs may omit identifying symbols.
+     */
     std::string symbol;
     std::uint32_t return_type{};
+    /*
+     * Number of values accepted at entry, occupying the initial local slots.
+     */
     std::uint32_t parameter_count{};
+    /*
+     * Total size of the function-local slot array, including parameters.
+     */
     std::uint32_t local_count{};
+    /*
+     * Declared maximum operand-stack depth available to the function.
+     */
     std::uint32_t max_stack{};
+    /*
+     * First instruction in the shared program code vector.
+     */
     std::uint32_t code_offset{};
+    /*
+     * Number of instructions owned by this function, starting at code_offset.
+     */
     std::uint32_t code_count{};
     std::uint32_t flags{};
     auto operator==(const Function &) const -> bool = default;
@@ -155,7 +207,15 @@ struct Function {
 inline constexpr std::uint32_t managed_heap_flag = 1u << 8;
 inline constexpr std::uint32_t stripped_symbols_flag = 1u << 9;
 
+/*
+ * Owns the shared tables referenced by instructions, including functions,
+ * constants and dependency metadata.
+ */
 struct Program {
+    /*
+     * Maps a source range to a half-open instruction interval and records the
+     * associated file identity.
+     */
     struct DebugRecord {
         std::string path, symbol, annotations;
         std::uint32_t line{}, column{}, begin{}, end{};
@@ -163,8 +223,15 @@ struct Program {
     };
 
     std::vector<DebugRecord> debug_records;
+    /*
+     * Binary-format version; writer and reader must agree on the supported
+     * instruction and metadata representation.
+     */
     std::uint16_t major{1}, minor{3};
     std::uint32_t flags{};
+    /*
+     * Zero-based index of the entry function in the shared function table.
+     */
     std::uint32_t entry_function{};
     std::vector<std::string> strings;
     std::vector<std::string> dependencies;
@@ -186,6 +253,9 @@ inline constexpr std::size_t protection_stack_limit = 256;
 [[nodiscard]] std::vector<std::uint32_t> protection_depths(const Program &program,
                                                            const Function &function);
 
+/*
+ * Counts transformations applied by the bytecode optimizer.
+ */
 struct OptimizationStats {
     std::size_t instructions_before{}, instructions_after{}, rewrites{}, passes{};
 };

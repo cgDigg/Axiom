@@ -1,3 +1,7 @@
+/*
+ * Module: Shared interfaces to scalar primitive algorithms.
+ */
+
 #pragma once
 #include <cstdint>
 #include <string_view>

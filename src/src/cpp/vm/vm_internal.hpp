@@ -1,3 +1,8 @@
+/*
+ * Module: Shares internal allocation and runtime value helpers between VM
+ * translation units.
+ */
+
 #pragma once
 #include "../language/language_internal.hpp"
 #ifdef _WIN32

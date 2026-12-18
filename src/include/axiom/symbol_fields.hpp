@@ -1,3 +1,7 @@
+/*
+ * Module: Shared definitions of library symbol-table fields.
+ */
+
 #pragma once
 #include <string>
 

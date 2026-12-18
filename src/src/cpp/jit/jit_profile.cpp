@@ -1,3 +1,8 @@
+/*
+ * Module: Profiles hot loops and branches, schedules native compilation and
+ * manages execution and eviction of compiled regions.
+ */
+
 #include "axiom/jit_profile.hpp"
 #include "axiom/register_allocation.hpp"
 #include "jit_local_registers.hpp"
@@ -24,32 +29,65 @@ int scalar_type(const Value &value) {
     return 0;
 }
 
+/*
+ * The two vectors describe the scalar kinds expected at entry and at each
+ * recorded resume point.
+ */
 struct Shape {
     std::vector<int> locals, stack;
     bool operator==(const Shape &) const = default;
 };
 
+/*
+ * Stores the native code and execution shape associated with one compiled
+ * region.
+ */
 struct Region {
     using Native = std::uint32_t (*)(std::int64_t *, std::int64_t *, std::uint64_t *);
     std::uint32_t start{};
+    /*
+     * Compiled code assumes this exact shape of the VM locals and operand
+     * stack.
+     */
     Shape input;
     std::uint32_t exit_pc{};
+    /*
+     * Maps native exit PCs to the VM state shape needed for safe resumption.
+     */
     std::unordered_map<std::uint32_t, Shape> resumes;
     bool whole_loop{};
     std::size_t register_locals{};
     Native native{};
 };
 
+/*
+ * Tracks observations for a candidate JIT region independently of other branch
+ * or loop sites.
+ */
 struct Site {
     JitProfile stats;
     std::uint32_t entry{}, begin{}, end{};
     bool eligible{true};
+    /*
+     * An active site must retain executable memory until all users have left.
+     */
     unsigned active{};
+    /*
+     * Idle time is used to expire compiled code after execution has left the
+     * site.
+     */
     Time idle{};
     std::vector<Region> regions;
+    /*
+     * Invalidates pending compilation jobs when the site is retired or
+     * replaced.
+     */
     std::uint64_t generation{};
 };
 
+/*
+ * Tracks profiling state for one active interpreted invocation.
+ */
 struct Frame {
     std::uint32_t function{};
     std::set<std::size_t> loops;
@@ -57,6 +95,9 @@ struct Frame {
 };
 } // namespace
 
+/*
+ * Owns profiling counters and compiled regions for a single execution engine.
+ */
 struct AdaptiveJit::Impl {
     const bytecode::Program &program;
     asmjit::JitRuntime runtime;
@@ -68,6 +109,10 @@ struct AdaptiveJit::Impl {
     std::vector<std::thread> workers;
     std::mutex compiler_mutex;
 
+    /*
+     * The worker receives a snapshot of the site and input shape. Publication
+     * must check its generation.
+     */
     struct Job {
         std::size_t owner{};
         std::uint64_t generation{};
@@ -192,6 +237,10 @@ struct AdaptiveJit::Impl {
             release(site);
     }
 
+    /*
+     * Release compiled regions and invalidate jobs that still refer to the old
+     * generation.
+     */
     void release(Site &site) {
         std::lock_guard compiler_lock(compiler_mutex);
         ++site.generation;
@@ -207,6 +256,10 @@ struct AdaptiveJit::Impl {
             ++site.stats.evictions;
     }
 
+    /*
+     * Wait for queued compilation work and publish a completed region only
+     * while its owner is still valid.
+     */
     void work() {
         for (;;) {
             Job job;
@@ -256,6 +309,9 @@ struct AdaptiveJit::Impl {
         }
     }
 
+    /*
+     * Perform eviction with the shared profile state locked.
+     */
     void collect_locked() {
         const auto now = clock();
         for (auto &site : sites)
@@ -264,6 +320,10 @@ struct AdaptiveJit::Impl {
                 release(site);
     }
 
+    /*
+     * Maintain invocation-specific loop and branch observations across nested
+     * calls.
+     */
     void frame(std::uint32_t fi, bool enter) {
         std::lock_guard lock(mutex);
         if (enter) {
@@ -281,6 +341,10 @@ struct AdaptiveJit::Impl {
         collect_locked();
     }
 
+    /*
+     * Record each branch outcome for its own side of the prediction
+     * statistics.
+     */
     void branch(std::uint32_t fi, std::uint32_t pc, bool taken) {
         std::lock_guard lock(mutex);
         frames.back().branch.reset();
@@ -635,6 +699,10 @@ struct AdaptiveJit::Impl {
         return result;
     }
 
+    /*
+     * Check whether the current VM state can enter a compiled region; restore
+     * VM execution at the returned PC.
+     */
     void region(std::uint32_t fi, std::uint32_t &pc, std::vector<Value> &locals,
                 std::vector<Value> &stack) {
         if (!control.contains(fi))

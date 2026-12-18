@@ -1,3 +1,8 @@
+/*
+ * Module: Provides shared type predicates and checked scalar operations used
+ * by compiler and interpreter.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom::language_detail {

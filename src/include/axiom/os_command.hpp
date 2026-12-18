@@ -1,3 +1,7 @@
+/*
+ * Module: Host command execution support for the OS built-in library.
+ */
+
 #pragma once
 
 #include <cstdint>

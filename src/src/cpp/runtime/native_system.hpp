@@ -1,3 +1,8 @@
+/*
+ * Module: Defines the private configuration and platform service interfaces
+ * shared by native runtime modules.
+ */
+
 #pragma once
 #include <cstdint>
 #include <filesystem>

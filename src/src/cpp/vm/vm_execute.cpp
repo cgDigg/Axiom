@@ -1,9 +1,18 @@
+/*
+ * Module: Executes verified bytecode frames, maintains operand and protection
+ * stacks, dispatches calls and handles exceptions.
+ */
+
 #include "../language/language_internal.hpp"
 #include "vm_internal.hpp"
 
 namespace axiom {
 using namespace language_detail;
 
+/*
+ * Create a VM frame and dispatch instructions until return, exception transfer
+ * or termination.
+ */
 Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) {
     // Include calls crossing dynamically loaded VM instances in the depth limit.
     static thread_local std::size_t thread_depth{};
@@ -12,6 +21,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
         throw SourceError("maximum function call depth exceeded");
     }
 
+    /*
+     * Restore thread-wide depth accounting even when execution throws or
+     * returns early.
+     */
     struct DepthGuard {
         std::size_t &depth;
 
@@ -31,9 +44,17 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
         throw SourceError("unlinked external function: " + f.symbol);
     if ((f.flags & native_flag) != 0)
         return execute_native(f.flags & ~native_flag, args);
+    /*
+     * The parameter prefix of the local-slot array receives the arguments.
+     * Remaining slots begin with default values.
+     */
     std::vector<Value> locals(f.local_count);
     std::copy(args.begin(), args.end(), locals.begin());
     std::vector<Value> stack;
+    /*
+     * The protection stack is separate from the operand stack and is private
+     * to this invocation.
+     */
     std::vector<Value> protection;
     stack.reserve(f.max_stack);
     if (hooks_.frame)
@@ -41,6 +62,9 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
     if (hooks_.debug_frame)
         hooks_.debug_frame(program_, fi, true);
 
+    /*
+     * Balance execution and debugger frame notifications on every exit path.
+     */
     struct ExecutionFrameGuard {
         ExecutionHooks &hooks;
         const bytecode::Program &program;
@@ -54,6 +78,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
         }
     } execution_frame_guard{hooks_, program_, fi};
 
+    /*
+     * All operand consumers use this checked removal to detect invalid stack
+     * access.
+     */
     auto pop = [&]() {
         if (stack.empty())
             throw SourceError("stack underflow");
@@ -89,6 +117,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
     std::uint32_t pc = f.code_offset;
     const auto code_end = f.code_offset + f.code_count;
 
+    /*
+     * A protected region stores ordered catch clauses and the protection-stack
+     * state captured on entry.
+     */
     struct HandlerGroup {
         std::uint32_t begin{}, end{};
         std::vector<bytecode::Instruction> clauses;
@@ -97,6 +129,11 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
 
     std::vector<HandlerGroup> exception_handlers;
     exception_handlers.reserve(4);
+    /*
+     * Search outward through active handlers. The first matching filter
+     * receives the exception message, an empty operand stack and its saved
+     * protection stack.
+     */
     auto handle_error = [&](const SourceError &error) {
         const auto &object = error.object();
         while (!exception_handlers.empty()) {
@@ -169,6 +206,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             case bytecode::OpCode::function_ref:
                 stack.push_back(FunctionValue{i.a});
                 break;
+            /*
+             * The function value selects the actual target at runtime, with
+             * the argument sequence still supplied by the operand stack.
+             */
             case bytecode::OpCode::call_indirect: {
                 std::vector<Value> values(i.b);
                 for (std::size_t n = i.b; n-- > 0;)
@@ -191,6 +232,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     throw SourceError("use of uninitialized local variable");
                 stack.push_back(locals.at(i.a));
                 break;
+            /*
+             * Preserve the current local value in the frame-local protection
+             * stack.
+             */
             case bytecode::OpCode::push_local:
                 if (std::holds_alternative<std::monostate>(locals.at(i.a)))
                     throw SourceError("use of uninitialized local variable");
@@ -204,6 +249,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 locals.at(i.a) = std::move(protection.back());
                 protection.pop_back();
                 break;
+            /*
+             * Store the operand-stack top in a local slot. Flags control
+             * whether to keep the stack value and apply checks.
+             */
             case bytecode::OpCode::SLCL:
                 if ((i.flags & bytecode::local_store_keep_flag) != 0) {
                     if (stack.empty()) {
@@ -223,6 +272,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             case bytecode::OpCode::pop:
                 (void)pop();
                 break;
+            /*
+             * Create sequence storage and restore initializer order after
+             * consuming stack operands.
+             */
             case bytecode::OpCode::make_array: {
                 auto result = allocate_value<ArrayValue>();
                 result->elements.resize(i.a);
@@ -231,6 +284,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 stack.push_back(result);
                 break;
             }
+            /*
+             * Read by checked index, using distinct representations for
+             * sequences and text.
+             */
             case bytecode::OpCode::load_index: {
                 auto index = index_of(pop());
                 auto value = pop();
@@ -263,6 +320,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 stack.push_back(array->elements[index]);
                 break;
             }
+            /*
+             * Apply indexed assignment to shared sequence storage after range
+             * validation.
+             */
             case bytecode::OpCode::store_index: {
                 auto value = pop();
                 auto index = index_of(pop());
@@ -303,6 +364,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 stack.push_back(static_cast<std::int64_t>(array->elements.size()));
                 break;
             }
+            /*
+             * Allocate an object with the recorded member count and attach its
+             * type information.
+             */
             case bytecode::OpCode::new_object: {
                 auto object = allocate_value<ObjectValue>();
                 object->type_name = program_.strings.at(i.a);
@@ -332,6 +397,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 stack.push_back(object->native_state);
                 break;
             }
+            /*
+             * Access the member by its compiled index in the physical object
+             * layout.
+             */
             case bytecode::OpCode::load_member: {
                 auto object = object_of(pop());
                 if (i.a == 1 && object->type_name.starts_with("__axiom_nullable_") &&
@@ -379,6 +448,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 stack.push_back(execute(i.a, values));
                 break;
             }
+            /*
+             * Store the returned value directly in the destination local slot
+             * rather than leaving it on the operand stack.
+             */
             case bytecode::OpCode::LCALL: {
                 std::vector<Value> values(i.b);
                 for (std::size_t n = i.b; n-- > 0;)
@@ -386,6 +459,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 locals.at(i.c) = execute(i.a, values);
                 break;
             }
+            /*
+             * Register a group of catch clauses together with the current
+             * protection stack for exception restoration.
+             */
             case bytecode::OpCode::try_begin: {
                 const bool typed = (i.flags & bytecode::typed_catch_flag) != 0;
                 if (!typed || (i.flags & bytecode::catch_group_first_flag) != 0) {
@@ -423,6 +500,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     throw SourceError("invalid try handler stack");
                 exception_handlers.pop_back();
                 break;
+            /*
+             * Translate an Axiom Error value into the exception carried by the
+             * VM call chain.
+             */
             case bytecode::OpCode::throw_value: {
                 auto error = object_of(pop());
                 if (error->members.empty())
@@ -435,6 +516,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             case bytecode::OpCode::jump:
                 pc = i.a;
                 break;
+            /*
+             * Consume a conditional operand and select one of the two encoded
+             * control-flow destinations.
+             */
             case bytecode::OpCode::BR: {
                 auto value = pop();
                 const bool taken = std::get<bool>(value);
@@ -443,6 +528,9 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 pc = taken ? i.a : i.b;
                 break;
             }
+            /*
+             * Read the branch condition directly from a local slot.
+             */
             case bytecode::OpCode::LIFJUMP: {
                 const auto &value = locals.at(i.a);
                 if (std::holds_alternative<std::monostate>(value))
@@ -480,6 +568,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     throw SourceError("numeric value required");
                 break;
             }
+            /*
+             * Local binary operations share one checked dispatch path. Their
+             * three operands identify two source slots and a destination slot.
+             */
             case bytecode::OpCode::LBITAND:
             case bytecode::OpCode::LBITOR:
             case bytecode::OpCode::LBITXOR:
@@ -622,6 +714,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 locals.at(i.c) = std::move(result);
                 break;
             }
+            /*
+             * Check the unsigned operation contract separately from ordinary
+             * signed arithmetic.
+             */
             case bytecode::OpCode::checked_unsigned: {
                 const auto operation = static_cast<bytecode::OpCode>(i.a);
                 const auto right = pop();

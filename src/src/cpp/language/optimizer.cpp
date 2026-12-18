@@ -1,3 +1,8 @@
+/*
+ * Module: Rewrites checked syntax trees using constant propagation, control-
+ * flow simplification and unused-code elimination.
+ */
+
 #include "language_internal.hpp"
 #include "compile_time.hpp"
 
@@ -5,6 +10,10 @@ namespace axiom {
 using namespace language_detail;
 
 namespace language_detail {
+/*
+ * Fold only operations with known scalar operands, preserving error behavior
+ * for invalid constant expressions.
+ */
 std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytecode::Constant &left,
                                               const bytecode::Constant &right, bool byte_operand) {
     if (op == "u+" || op == "u-") {
@@ -186,6 +195,10 @@ std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytec
 namespace {
 using ConstantEnvironment = std::unordered_map<std::string, bytecode::Constant>;
 
+/*
+ * Propagate constants into expressions while retaining operations whose
+ * effects cannot be folded safely.
+ */
 void optimize_expression(ExprPtr &expression, ConstantEnvironment &constants) {
     if (!expression)
         return;
@@ -297,6 +310,10 @@ void optimize_target(ExprPtr &target, ConstantEnvironment &constants) {
     }
 }
 
+/*
+ * Track known constants across assignments and invalidate information when
+ * control flow may change a value.
+ */
 void optimize_statements(std::vector<StmtPtr> &body, ConstantEnvironment &constants) {
     for (auto &statement : body) {
         if (auto *cast_41 = dynamic_cast<VariableStmt *>(statement.get())) {
@@ -355,6 +372,9 @@ void optimize_statements(std::vector<StmtPtr> &body, ConstantEnvironment &consta
     }
 }
 
+/*
+ * Determine whether discarding an expression can remove observable behavior.
+ */
 bool expression_is_pure(const Expr &expression) {
     if (dynamic_cast<const LiteralExpr *>(&expression) ||
         dynamic_cast<const NameExpr *>(&expression))
@@ -389,6 +409,10 @@ bool body_terminates(const std::vector<StmtPtr> &body) {
     return false;
 }
 
+/*
+ * Simplify branches with known conditions and remove unreachable statements
+ * without changing surviving control flow.
+ */
 void simplify_control_flow(std::vector<StmtPtr> &body) {
     std::vector<StmtPtr> result;
     for (auto &statement : body) {
@@ -545,6 +569,10 @@ void collect_reads(const std::vector<StmtPtr> &body, std::unordered_set<std::str
     }
 }
 
+/*
+ * Remove unread declarations only when their initializer can also be discarded
+ * safely.
+ */
 void eliminate_unused_variables(std::vector<StmtPtr> &body,
                                 const std::unordered_set<std::string> &reads) {
     std::vector<StmtPtr> result;
@@ -590,6 +618,9 @@ void eliminate_unused_variables(std::vector<StmtPtr> &body,
     body = std::move(result);
 }
 
+/*
+ * Apply reachability and unused-value cleanup to the function body.
+ */
 void eliminate_dead_code(std::vector<StmtPtr> &body) {
     simplify_control_flow(body);
     const auto statement_count = [](const std::vector<StmtPtr> &root) {
@@ -625,6 +656,10 @@ void eliminate_dead_code(std::vector<StmtPtr> &body) {
 }
 } // namespace
 
+/*
+ * Run source-level simplification on function implementations after semantic
+ * analysis.
+ */
 void Optimizer::optimize(ModuleAst &module) {
     CompileTimeEngine(module).lower();
     ConstantEnvironment empty;

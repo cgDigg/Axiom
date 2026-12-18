@@ -40,4 +40,13 @@ if (@($native | Group-Object BaseName | Where-Object Count -gt 1).Count) {
 foreach ($name in @('class','function','type','library','lto','lexer','parser','compiler','type_checker','optimizer')) {
     if (-not (Test-Path (Join-Path $cpp "language/$name.cpp"))) { throw "Missing independent language unit: $name" }
 }
+# New first-party core modules and public interfaces must document their responsibility.
+$commented = @(Get-ChildItem $cpp -Recurse -File | Where-Object Extension -in '.cpp','.hpp')
+$commented += @(Get-ChildItem (Join-Path $source 'include/axiom') -File | Where-Object Extension -in '.h','.hpp')
+foreach ($unit in $commented) {
+    $content = Get-Content $unit.FullName -Raw
+    if ($content -notmatch '^/\*\r?\n \* Module: .+') {
+        throw "Missing module responsibility comment: $($unit.FullName)"
+    }
+}
 Write-Host 'SDK tool/ source, fixture and build-reference checks passed'

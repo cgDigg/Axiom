@@ -1,3 +1,8 @@
+/*
+ * Module: Implements native runtime ABI services, including dynamically
+ * allocated values and the managed heap.
+ */
+
 #include "axiom/native_abi.h"
 #include "axiom/dynamic_import.hpp"
 #include "AxiomStd.hpp"
@@ -23,6 +28,10 @@
 #include <unordered_map>
 
 namespace {
+/*
+ * Tracks managed native allocations and their reachability information for
+ * collection.
+ */
 struct ManagedHeap {
     struct Block {
         std::unique_ptr<std::uint64_t[]> words;
@@ -109,6 +118,9 @@ void require(bool condition, const char *message) {
     }
 }
 
+/*
+ * Allocate native storage through the runtime allocation boundary.
+ */
 void *allocate(std::size_t bytes) {
     require(bytes <= allocation_limit, "native allocation is too large");
     std::lock_guard lock(allocation_mutex);
@@ -183,6 +195,9 @@ std::string text(const Argument &argument) {
     return raw_text(reinterpret_cast<const axiom_native_str *>(members(value)[0].value), false);
 }
 
+/*
+ * Construct the ABI string representation with owned storage for its bytes.
+ */
 axiom_native_str *make_str(const std::string &value, bool = true) {
     require(value.size() <= allocation_limit - sizeof(axiom_native_str),
             "native string is too large");
@@ -210,6 +225,9 @@ axiom_native_list *list(const Argument &argument) {
     return result;
 }
 
+/*
+ * Build a native list representation from its ordered element values.
+ */
 axiom_native_list *make_list(const std::vector<std::uint64_t> &values) {
     require(values.size() <= 65536, "native List capacity exceeded");
     auto *result = static_cast<axiom_native_list *>(allocate(sizeof(axiom_native_list)));

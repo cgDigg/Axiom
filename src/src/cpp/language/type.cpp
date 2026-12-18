@@ -1,3 +1,8 @@
+/*
+ * Module: Implements structural type representation, canonical names and
+ * mangling codes used by symbol resolution.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom {
@@ -12,6 +17,9 @@ const Type Type::string{TypeKind::string, "str", std::nullopt};
 const Type Type::byte{TypeKind::byte, "byte", std::nullopt};
 const Type Type::void_type{TypeKind::void_type, "void", std::nullopt};
 
+/*
+ * Canonicalize a named type before using it in lookup or signature generation.
+ */
 Type Type::custom(std::string value) {
     if (value.empty())
         throw SourceError("custom type name is empty");
@@ -38,6 +46,10 @@ Type Type::custom(std::string value) {
     return {TypeKind::custom, std::move(value), std::nullopt};
 }
 
+/*
+ * Carry the concrete argument together with the template name so instantiated
+ * types have distinct identities.
+ */
 Type Type::model(std::string base, Type argument) {
     if (argument == Type::void_type)
         throw SourceError("model requires a non-void type argument");
@@ -55,6 +67,9 @@ Type Type::model(std::string base, Type argument) {
     return result;
 }
 
+/*
+ * Preserve optional fixed capacity separately from the element type.
+ */
 Type Type::array(Type element, std::optional<std::uint32_t> size) {
     if (element.kind == TypeKind::void_type)
         throw SourceError("void array is invalid");
@@ -64,6 +79,10 @@ Type Type::array(Type element, std::optional<std::uint32_t> size) {
     return result;
 }
 
+/*
+ * Create a homogeneous dynamic sequence type. Reject unsupported nested
+ * sequence combinations here.
+ */
 Type Type::list(Type element) {
     if (element.kind == TypeKind::void_type)
         throw SourceError("void list is invalid");
@@ -120,6 +139,10 @@ Type Type::function_handle(std::vector<Type> signature) {
     return result;
 }
 
+/*
+ * Represent the optional wrapper separately from its contained type so
+ * assignment checks remain directional.
+ */
 Type Type::nullable(Type element) {
     if (element == void_type || element.is_nullable() || element.is_handle())
         throw SourceError("nullable requires a non-void, non-handle, non-nullable type");
@@ -128,6 +151,10 @@ Type Type::nullable(Type element) {
     return result;
 }
 
+/*
+ * Unwrap the structural element type for operations that require a single
+ * contained type.
+ */
 Type Type::element_type() const {
     if (is_nullable() || ((is_array() || is_handle()) && !signature.empty()))
         return signature.at(0);
@@ -221,6 +248,10 @@ bool Type::operator==(const Type &other) const noexcept {
            allowed_types == other.allowed_types;
 }
 
+/*
+ * Encode the canonical type into the compact symbol representation used by
+ * libraries and the linker.
+ */
 std::string type_code(const Type &type) {
     if (type == Type::unsigned_integer)
         return "__axiom_unsigned_i";

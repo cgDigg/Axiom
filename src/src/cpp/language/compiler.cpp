@@ -1,3 +1,8 @@
+/*
+ * Module: Lowers checked AST nodes to bytecode, allocating slots and resolving
+ * instruction positions and function references.
+ */
+
 #include "language_internal.hpp"
 
 namespace axiom {
@@ -21,9 +26,17 @@ bytecode::Instruction typed_array(bytecode::Program &program, const Type &elemen
 }
 } // namespace
 
+/*
+ * Assign local slots and instruction positions from the checked module.
+ * Function and jump references must address the final program.
+ */
 bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     bytecode::Program out;
     std::unordered_map<std::string, SpaceAst *> spaces;
+    /*
+     * Global and static fields share the program-wide slot allocation;
+     * instance fields use their own layout.
+     */
     std::unordered_map<std::string, std::uint32_t> static_slots;
     std::uint32_t next_static_slot{};
     for (auto &space : module.spaces) {
@@ -34,6 +47,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     }
     for (auto &global : module.globals)
         global.slot = next_static_slot++;
+    /*
+     * Inherited fields occupy the prefix of an instance layout. Static fields
+     * do not consume instance slots.
+     */
     std::function<std::vector<SpaceMember *>(SpaceAst &)> physical_members = [&](SpaceAst &space) {
         std::vector<SpaceMember *> result;
         if (!space.base_name.empty())
@@ -45,6 +62,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     };
     std::unordered_set<std::string> called_symbols, called_names, called_origins;
     std::string dependency_origin;
+    /*
+     * Use both the canonical signature and origin when tracking dependencies
+     * across source imports.
+     */
     auto record_origin = [&](const std::string &symbol, const std::string &origin) {
         called_symbols.insert(symbol);
         called_origins.insert(symbol + '\x1f' + origin);
@@ -64,6 +85,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 called_origins.insert(symbol + '\x1f' + candidate.origin);
         }
     };
+    /*
+     * Traverse checked expressions to retain explicit and implicit function
+     * references, including operator overloads and callable addresses.
+     */
     std::function<void(const Expr *)> find_calls = [&](const Expr *expression) {
         if (!expression)
             return;
@@ -210,6 +235,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 find_statement_calls(method.body);
         }
     }
+    /*
+     * Decide which implementations survive the dependency scan before
+     * assigning final function indices.
+     */
     auto retained = [&](FunctionAst &function) {
         if (function.const_function)
             return false;
@@ -282,6 +311,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
     };
     std::unordered_map<std::string, std::uint32_t> fn_index;
     std::string emitting_origin;
+    /*
+     * Resolve each reference through the same function-index mapping used when
+     * emitting calls.
+     */
     auto lookup_function = [&](const std::string &key) {
         if (module.restrict_imports && key.starts_with("_F") &&
             key.find('\x1f') == std::string::npos) {
@@ -1879,6 +1912,10 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                                              unit->column, function.code_offset,
                                              function.code_offset + function.code_count});
     }
+    /*
+     * Retain declaration metadata for the debugger even when the emitted
+     * program has fewer callable implementations.
+     */
     auto retain_debug_declaration = [&](const FunctionAst &function) {
         if (!std::any_of(function.annotations.begin(), function.annotations.end(),
                          [](const Annotation &a) {

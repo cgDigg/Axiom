@@ -1,3 +1,8 @@
+/*
+ * Module: Produces the hybrid C++/assembly representation and renames internal
+ * entry points before embedding native code.
+ */
+
 #include "axiom/aot.hpp"
 #include "axiom/language.hpp"
 #include "aot_native.hpp"

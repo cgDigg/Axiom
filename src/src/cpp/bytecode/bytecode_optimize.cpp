@@ -1,3 +1,8 @@
+/*
+ * Module: Performs control-flow-aware bytecode verification and optimization,
+ * preserving stack and local-slot semantics.
+ */
+
 #include "axiom/bytecode.hpp"
 
 #include <algorithm>
@@ -52,6 +57,10 @@ struct Stack {
     bool operator==(const Stack &) const = default;
 };
 
+/*
+ * Represents the abstract operand and local kinds at a point in the native
+ * control-flow graph.
+ */
 struct State {
     std::vector<bool> locals;
     Stack stack;
@@ -59,6 +68,9 @@ struct State {
     bool operator==(const State &) const = default;
 };
 
+/*
+ * Stores the converged type and stack information consumed by native emission.
+ */
 struct Analysis {
     std::vector<std::optional<State>> states;
     std::vector<bool> leaders;
@@ -116,6 +128,10 @@ std::optional<OpCode> local_operation(OpCode op) {
     }
 }
 
+/*
+ * Propagate abstract execution state through branch targets and merge incoming
+ * paths before optimization.
+ */
 Analysis analyze(const Program &program, const Function &function) {
     Analysis result;
     if (function.code_count == 0) {
@@ -396,6 +412,10 @@ bool plain(const Instruction &instruction) {
     return instruction.format == 0 && instruction.flags == 0;
 }
 
+/*
+ * Rewrite eligible instruction sequences and repair control-flow mappings for
+ * removed instructions.
+ */
 bool optimize_pass(Program &program, OptimizationStats &stats) {
     std::vector<bool> removed(program.code.size());
     bool changed{};
@@ -593,6 +613,10 @@ bool optimize_pass(Program &program, OptimizationStats &stats) {
 }
 } // namespace
 
+/*
+ * Check the program and its per-function execution-state invariants before
+ * execution.
+ */
 void verify(const Program &program) {
     validate(program);
     std::vector<bool> owned(program.code.size());
@@ -617,6 +641,10 @@ std::vector<std::uint32_t> protection_depths(const Program &program, const Funct
     return result;
 }
 
+/*
+ * Repeat safe instruction rewrites until the optimizer reaches its stopping
+ * condition.
+ */
 OptimizationStats optimize(Program &program) {
     verify(program);
     OptimizationStats stats;

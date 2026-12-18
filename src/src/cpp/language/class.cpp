@@ -1,9 +1,18 @@
+/*
+ * Module: Parses class and enumeration declarations and applies validated
+ * compile-time implementation copying.
+ */
+
 #include "language_internal.hpp"
 #include "compile_time.hpp"
 
 namespace axiom {
 using namespace language_detail;
 
+/*
+ * Parse the class contract, retaining field and method visibility for later
+ * access checks.
+ */
 SpaceAst Parser::space(Visibility access, std::string model, bool allow_bodyless) {
     const auto start = tokens_[current_];
     expect("class");
@@ -132,6 +141,9 @@ SpaceAst Parser::space(Visibility access, std::string model, bool allow_bodyless
     return result;
 }
 
+/*
+ * Record enumerator names and values in their declared order.
+ */
 SpaceAst Parser::enumeration() {
     const auto start = tokens_[current_];
     expect("enum");
@@ -374,6 +386,10 @@ FunctionAst clone_unchecked_method(const FunctionAst &source) {
     return copy;
 }
 
+/*
+ * Validate copies against their base declarations before rebinding references
+ * and installing bodies.
+ */
 void apply_declaration_moves(ModuleAst &module) {
     std::vector<SpaceAst *> classes;
     for (auto &space : module.spaces)

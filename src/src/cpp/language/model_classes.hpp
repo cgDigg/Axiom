@@ -1,7 +1,15 @@
+/*
+ * Module: Instantiates class templates on demand and tracks concrete
+ * declarations for semantic analysis.
+ */
+
 #pragma once
 #include "compile_time.hpp"
 // Included after compile_time.inc to reuse AST traversal and generic substitution.
 namespace axiom::language_detail {
+/*
+ * Tracks pending concrete model instances and avoids duplicate instantiation.
+ */
 class ModelClasses {
   public:
     explicit ModelClasses(ModuleAst &module) : module_(module) {
@@ -10,6 +18,10 @@ class ModelClasses {
                 throw SourceError("duplicate model class: " + model.name, model.line, model.column);
     }
 
+    /*
+     * Resolve a concrete model reference and discover its nested type
+     * dependencies.
+     */
     void type(Type &value) {
         if (!value.model_name.empty()) {
             if (!models_.contains(value.model_name))
@@ -25,6 +37,9 @@ class ModelClasses {
         }
     }
 
+    /*
+     * Walk expression-owned types that may require a concrete class instance.
+     */
     void expression(Expr &value) {
         if (value.model_type) {
             auto &model = *value.model_type;
@@ -51,6 +66,10 @@ class ModelClasses {
         });
     }
 
+    /*
+     * Discover model references recursively throughout nested statement
+     * bodies.
+     */
     void statements(std::vector<StmtPtr> &body) {
         for (auto &statement : body) {
             if (auto *variable = dynamic_cast<VariableStmt *>(statement.get())) {
@@ -97,6 +116,10 @@ class ModelClasses {
         }
     }
 
+    /*
+     * Process the signature and owned body of a function for model
+     * dependencies.
+     */
     void function(FunctionAst &function) {
         type(function.result);
         for (auto &parameter : function.parameters)
@@ -104,6 +127,10 @@ class ModelClasses {
         statements(function.body);
     }
 
+    /*
+     * Visit the currently known declarations to discover the concrete model
+     * instances they request.
+     */
     void scan() {
         for (auto &alias : module_.aliases)
             type(alias.type);
@@ -132,6 +159,10 @@ class ModelClasses {
     ModuleAst &module_;
     std::unordered_map<std::string, const SpaceAst *> models_;
 
+    /*
+     * Create a concrete class declaration using the bound argument; recursive
+     * references are handled through the instance tracking state.
+     */
     void instantiate(const Type &value) {
         if (std::any_of(module_.spaces.begin(), module_.spaces.end(), [&](const auto &space) {
                 return space.name == value.name;
