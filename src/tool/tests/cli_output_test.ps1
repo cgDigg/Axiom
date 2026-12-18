@@ -94,7 +94,7 @@ ioput::printf((str)counter);
     foreach ($newline in @("`n", "`r`n")) {
         $inputScript = (@('value n:int=42;','while true;{',':cancel','n;',':reset',':quit','') -join $newline)
         $lineEndings = Invoke-Tool $Runtime @('--code','--silent') $inputScript
-        Require ($lineEndings.Code -eq 0 -and $lineEndings.Out.Trim() -eq '42' -and $lineEndings.Err -eq '') 'REPL line-ending commands failed'
+        Require ($lineEndings.Code -eq 0 -and $lineEndings.Out.Trim() -eq 'int 42 | hex 0x000000000000002a' -and $lineEndings.Err -eq '') 'REPL line-ending commands failed'
     }
     $incomplete = Invoke-Tool $Runtime @('--code','--silent') "func open:int(){`n"
     Require ($incomplete.Code -eq 1 -and $incomplete.Err.Contains('incomplete')) 'REPL accepted incomplete EOF'
@@ -102,7 +102,7 @@ ioput::printf((str)counter);
     Require ($conflict.Code -ne 0) 'REPL accepted incompatible strict JIT'
     [IO.File]::WriteAllText((Join-Path $directory 'repl_dependency.ax'), 'export;func answer:public int(){return 47;}')
     $imported = Invoke-Tool $Runtime @('--code','--silent') "from local import repl_dependency;`nanswer();`n:quit`n" $directory
-    Require ($imported.Code -eq 0 -and $imported.Out.Trim() -eq '47' -and $imported.Err -eq '') "REPL import failed: $($imported.Err)"
+    Require ($imported.Code -eq 0 -and $imported.Out.Trim() -eq 'int 47 | hex 0x000000000000002f' -and $imported.Err -eq '') "REPL import failed: $($imported.Err)"
     $expressions = Invoke-Tool $Runtime @('--code','--silent') @'
 value a:int=40;
 a+2;
@@ -127,7 +127,7 @@ dir(object);
 :quit
 '@
     $expressionOutput = $expressions.Out.Replace("`r`n","`n")
-    Require ($expressions.Code -eq 0 -and $expressions.Err -eq '' -and $expressionOutput.StartsWith("42`n41`n42`ntrue`n`"a\nb`"`n") -and $expressionOutput.Contains('[7]') -and $expressionOutput.Contains('a: int') -and $expressionOutput.Contains('type: List<int>') -and $expressionOutput.Contains('value: []') -and $expressionOutput.Contains('upper()') -and $expressionOutput.Contains('shown: int') -and $expressionOutput.Contains('inherited: int') -and -not $expressionOutput.Contains('hidden:')) "REPL expression/dir failed: $expressionOutput $($expressions.Err)"
+    Require ($expressions.Code -eq 0 -and $expressions.Err -eq '' -and $expressionOutput.StartsWith("int 42 | hex 0x000000000000002a`nint 41 | hex 0x0000000000000029`nint 42 | hex 0x000000000000002a`nbool true | hex 0x01`nstr `"a\nb`" | hex(3) 61 0a 62`n") -and $expressionOutput.Contains('int 7 | hex 0x0000000000000007') -and $expressionOutput.Contains('a: int') -and $expressionOutput.Contains('type: List<int>') -and $expressionOutput.Contains('value: array[0] []') -and $expressionOutput.Contains('upper()') -and $expressionOutput.Contains('shown: int') -and $expressionOutput.Contains('inherited: int') -and $expressionOutput.Contains('struct Inspect {') -and $expressionOutput.Contains('methods: init()') -and -not $expressionOutput.Contains('hidden:')) "REPL expression/dir failed: $expressionOutput $($expressions.Err)"
     $once = Invoke-Tool $Runtime @('--code','--silent') @'
 func bump:int(h:List<int>){h[0]=h[0]+1;return h[0];}
 value h:List<int>=List<int>();value size:int=h.new(0);
@@ -137,7 +137,7 @@ dir(bump(h));
 h[0];
 :quit
 '@
-    Require ($once.Code -eq 0 -and $once.Err -eq '' -and $once.Out.Replace("`r`n","`n") -eq "1`n1`ntype: int`nmembers: (none)`nvalue: 2`n2`n") "REPL evaluated an expression twice: $($once.Out) $($once.Err)"
+    Require ($once.Code -eq 0 -and $once.Err -eq '' -and $once.Out.Replace("`r`n","`n") -eq "int 1 | hex 0x0000000000000001`nint 1 | hex 0x0000000000000001`ntype: int`nmembers: (none)`nvalue: int 2 | hex 0x0000000000000002`nint 2 | hex 0x0000000000000002`n") "REPL evaluated an expression twice: $($once.Out) $($once.Err)"
     Require (-not (Test-Path (Join-Path $directory '__axiom_repl__.ax'))) 'REPL wrote its virtual source to disk'
     $source = Join-Path $directory 'main.ax'
     $binary = Join-Path $directory 'main.axbin'

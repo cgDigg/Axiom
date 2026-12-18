@@ -1,4 +1,6 @@
 export
+import stdlib;
+
 @database public class StdLibError{
     extends Error;
     func init:void(message:str){
@@ -6,4 +8,6 @@ export
     }
 }
 @datamove(::StdLibError) public class DayImportError{}
-//@datamove(::StdLibError) public class CountingError{}
+@datamove(::StdLibError) public class CountingError{}
+@datamove(::StdLibError) public class CountingUpdateError{}
+@datamove(::StdLibError) public class MixFuncError{}
