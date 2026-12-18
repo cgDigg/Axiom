@@ -1,6 +1,8 @@
-// Included in language.cpp so compile-time evaluation shares the language's
+#pragma once
+#include "language_internal.hpp"
+// Private compile-time engine shares the language's
 // checked arithmetic and symbol resolution, without executing native resources.
-namespace {
+namespace axiom::language_detail {
 class CompileTimeEngine {
 public:
     using Environment = std::unordered_map<std::string, Value>;
@@ -730,7 +732,7 @@ private:
     }
 };
 
-void prepare_compile_time_globals(ModuleAst& module) {
+inline void prepare_compile_time_globals(ModuleAst& module) {
     CompileTimeEngine engine(module);
     for (auto& global : module.globals) {
         if (!global.initializer || !engine.contains_const_call(*global.initializer)) continue;

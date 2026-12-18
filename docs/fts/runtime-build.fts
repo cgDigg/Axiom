@@ -15,6 +15,8 @@ backcolor: 248,250,252
 ++++
 
 
+C++ 实现按职责分为 language、vm、jit、aot、bytecode、debug 和 runtime 独立目录。language 支持词法、语法、类型、类、函数、编译、库和 LTO；vm 支持生命周期、指令、原生函数与动态库调用。CMake、GNU Make 和 NMake 独立编译各文件。CLI 入口在 src/tool。
+
 ` src/src/cpp/ ` 保存 VM、编译器、AOT、JIT、字节码读写以及 C++ 桥接实现，
 同目录的内部头文件和 compile_time.inc 随实现一起移动。
 ` src/src/axiom/ ` 保存可独立 AOT 编译的运行时算法。

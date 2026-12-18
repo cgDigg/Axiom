@@ -36,6 +36,20 @@ class DiagnosticInventoryTests(unittest.TestCase):
             self.assertTrue((ROOT / entry['source']).is_file())
             self.assertGreater(entry['line'], 0)
 
+    def test_relocated_diagnostic_identity(self):
+        identity = diagnostics.diagnostic_source_identity
+        self.assertEqual(identity('src/src/cpp/language/compiler.cpp', '', 0),
+                         'src/src/cpp/language.cpp')
+        self.assertEqual(identity('src/src/cpp/vm/vm_execute.cpp', '', 0),
+                         'src/src/cpp/language.cpp')
+        self.assertEqual(identity('src/src/cpp/aot/aot_native.cpp', '', 0),
+                         'src/src/cpp/aot_native.cpp')
+        text = 'class parser\nnamespace language_detail {'
+        self.assertEqual(identity('src/src/cpp/language/class.cpp', text, 0),
+                         'src/src/cpp/language.cpp')
+        self.assertEqual(identity('src/src/cpp/language/class.cpp', text, len(text)),
+                         'src/src/cpp/declaration_moves.inc')
+
     def test_cpp_comments_raw_strings_and_helpers(self):
         with tempfile.TemporaryDirectory(prefix='axiom-doc-inventory-') as temporary:
             root = Path(temporary)

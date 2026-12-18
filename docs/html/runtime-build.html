@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="独立编译标准库" href="standard-library-build.html" />
     <link rel="prev" title="独立 Make 构建与安装" href="make-build.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>运行时源码与分阶段构建<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章面向修改 SDK 运行时的开发者。先区分引导工具、Axiom 内核目标文件和最终 SDK，避免用上一轮构建产物验证本轮修改。</p>
@@ -40,6 +40,18 @@
 可以设置 AXIOM_BUILD_SYSTEM=make 强制使用独立 Make；未安装 CMake 时自动使用它。</p>
 <section id="id2">
 <h2>源码布局<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>C++ 实现按职责分为独立翻译单元：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">language/</span></code> 保存词法、语法、类型、类、函数、泛型、语义检查、优化、编译与库链接。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">vm/</span></code> 保存虚拟机生命周期、指令解释、原生函数和动态库调用。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">jit/</span></code> 与 <code class="docutils literal notranslate"><span class="pre">aot/</span></code> 分别保存运行时机器码生成和提前编译、汇编与链接。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bytecode/</span></code> 保存 AXBIN 序列化、验证、优化及文本汇编。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">debug/</span></code> 保存调试映射和诊断显示，CLI 入口仍在 <code class="docutils literal notranslate"><span class="pre">src/tool/</span></code>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">runtime/</span></code> 保存 C ABI 运行时、标准库原生支持和重写内核桥接。</p></li>
+</ul>
+<p>模块目录均位于 <code class="docutils literal notranslate"><span class="pre">src/src/cpp/</span></code>；语言内部共享声明位于
+<code class="docutils literal notranslate"><span class="pre">language/language_internal.hpp</span></code>，VM 内部状态及模板位于本模块的私有头文件。
+CMake、GNU Make 和 NMake 分别编译各翻译单元。</p>
 <p><code class="docutils literal notranslate"><span class="pre">src/src/cpp/</span></code> 保存 VM、编译器、AOT、JIT、字节码读写以及 C++ 桥接实现，
 同目录的内部头文件和 compile_time.inc 随实现一起移动。
 <code class="docutils literal notranslate"><span class="pre">src/src/axiom/</span></code> 保存可独立 AOT 编译的运行时算法。
@@ -151,7 +163,7 @@ Axiom 判断每块中第一个不同字节；共同前缀相等时由宿主按�
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -276,18 +288,18 @@ Axiom 判断每块中第一个不同字节；共同前缀相等时由宿主按�
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/runtime-build.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

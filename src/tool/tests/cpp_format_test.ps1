@@ -10,7 +10,7 @@ foreach ($setting in @('AllowShortFunctionsOnASingleLine: None','AllowShortIfSta
 $files = @(& pwsh -NoProfile -File (Join-Path $Root 'tools/format-cpp.ps1') -Root $Root -ListFiles)
 if ($LASTEXITCODE -ne 0 -or $files.Count -lt 50) { throw 'Missing first-party formatting targets' }
 if ($files -match '(^src/libs/|/dist/|/build/|^src/tool/tools/)') { throw 'Formatting includes excluded files' }
-if ('src/src/cpp/jit_profile.cpp' -notin $files -or 'src/src/cpp/native_system.cpp' -notin $files) {
+if ('src/src/cpp/jit/jit_profile.cpp' -notin $files -or 'src/src/cpp/runtime/native_system.cpp' -notin $files) {
     throw 'Formatting omitted first-party runtime code'
 }
 Write-Host 'C++ format policy and source selection tests passed'

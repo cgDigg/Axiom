@@ -13,8 +13,12 @@ foreach ($file in Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1') {
     if ($errors.Count) { throw "PowerShell syntax errors: $($file.Name) $errors" }
 }
 $manifest = Get-Content -LiteralPath "$PSScriptRoot/targets.mk" -Raw
-$sources = (Get-ChildItem "$Root/src/src/cpp" -Filter '*.cpp').Name | Where-Object { $_ -notin @('runtime.cpp') }
-foreach ($name in $sources) { if (-not $manifest.Contains("src/cpp/$name")) { throw "Unlisted SDK translation unit: $name" } }
+$sources = Get-ChildItem "$Root/src/src/cpp" -Recurse -Filter '*.cpp' -File
+foreach ($source in $sources) {
+    $name = [IO.Path]::GetRelativePath("$Root/src", $source.FullName).Replace('\','/')
+    if ($name -eq 'src/cpp/runtime/runtime.cpp') { continue }
+    if (-not $manifest.Contains($name)) { throw "Unlisted SDK translation unit: $name" }
+}
 $script = Get-Content -LiteralPath "$PSScriptRoot/windows.ps1" -Raw
 foreach ($required in @('/MP$Jobs','runtime-object','-Action Test','-Action Install','RUNTIME_REWRITE')) {
     if (-not $script.Contains($required)) { throw "Missing NMake workflow: $required" }

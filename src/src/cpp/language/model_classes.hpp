@@ -1,5 +1,7 @@
+#pragma once
+#include "compile_time.hpp"
 // Included after compile_time.inc to reuse AST traversal and generic substitution.
-namespace {
+namespace axiom::language_detail {
 class ModelClasses {
   public:
     explicit ModelClasses(ModuleAst &module) : module_(module) {

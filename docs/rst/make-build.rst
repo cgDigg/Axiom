@@ -95,9 +95,9 @@ SDK 原生运行库自包含构建
 从 1.29.0 开始，总构建不再依赖根目录的 ``stdlib/``，也不从 ``dist`` 借用预编译库。
 CMake、GNU Make 和 NMake 都直接编译 SDK 自有的三个源文件：
 
-* ``src/src/cpp/native_stdlib.cpp``：VM/AOT 内置函数的原生支持。
-* ``src/src/cpp/native_system.cpp``：内部 MessageBox、INI 配置实现。
-* ``src/src/cpp/native_system_abi.cpp``：路径、配置和系统接口的 C ABI。
+* ``src/src/cpp/runtime/native_stdlib.cpp``：VM/AOT 内置函数的原生支持。
+* ``src/src/cpp/runtime/native_system.cpp``：内部 MessageBox、INI 配置实现。
+* ``src/src/cpp/runtime/native_system_abi.cpp``：路径、配置和系统接口的 C ABI。
 
 三者仍组成 ``AxiomStd.dll``、``libAxiomStd.so`` 或 ``libAxiomStd.dylib``，
 供 VM 和 AOT 使用；解除旧源码目录依赖不代表删除这个运行库。

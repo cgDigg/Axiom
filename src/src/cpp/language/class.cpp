@@ -1,5 +1,190 @@
+#include "language_internal.hpp"
+#include "compile_time.hpp"
+
+namespace axiom {
+using namespace language_detail;
+
+SpaceAst Parser::space(Visibility access, std::string model, bool allow_bodyless) {
+    const auto start = tokens_[current_];
+    expect("class");
+    SpaceAst result;
+    result.namespace_name = namespace_prefix_.empty()
+                                ? std::string{}
+                                : namespace_prefix_.substr(0, namespace_prefix_.size() - 2);
+    result.unsigned_class = accept("unsigned");
+    result.line = start.line;
+    result.column = start.column;
+    result.name = identifier();
+    if (result.name == "str" || result.name == "string")
+        error("str and string are reserved builtin type names");
+    const auto saved_types = model_types_;
+    result.model_parameter = std::move(model);
+    if (!result.model_parameter.empty()) {
+        const auto qualified = lower_namespace_name(namespace_prefix_ + result.name);
+        aliases_.try_emplace(qualified, Type::custom(qualified));
+        auto parameter = Type::generic();
+        parameter.name = result.model_parameter;
+        model_types_[result.model_parameter] = std::move(parameter);
+    }
+    result.visibility = access;
+    if (allow_bodyless && accept(";")) {
+        model_types_ = saved_types;
+        return result;
+    }
+    expect("{");
+    while (!accept("}")) {
+        if (accept("extends")) {
+            if (!result.base_name.empty()) {
+                error("space can inherit only one base");
+            }
+            auto base = type();
+            if (!base.is_custom())
+                error("class base must be a class type");
+            result.base_name = base.name;
+            result.model_base = std::move(base);
+            expect(";");
+            continue;
+        }
+        if (tokens_[current_].text == "override") {
+            error("class inheritance uses extends, not override");
+        }
+        if (accept("friend")) {
+            const auto friend_start = tokens_[current_ - 1];
+            FriendAst item;
+            item.line = friend_start.line;
+            item.column = friend_start.column;
+            if (accept("func") || accept("function")) {
+                item.kind = FriendKind::function;
+            } else if (accept("class")) {
+                item.kind = FriendKind::class_type;
+            } else if (accept("method")) {
+                item.kind = FriendKind::method;
+            } else {
+                error("friend requires func, class, or method");
+            }
+            if (!accept("::")) {
+                error("friend target must use an absolute address beginning with '::'");
+            }
+            std::vector<std::string> parts{identifier()};
+            while (accept("::")) {
+                parts.push_back(identifier());
+            }
+            if (item.kind == FriendKind::method && parts.size() < 2) {
+                error("friend method requires an absolute class and method address");
+            }
+            if (item.kind == FriendKind::method) {
+                item.member = std::move(parts.back());
+                parts.pop_back();
+            }
+            std::string target;
+            for (std::size_t index = 0; index < parts.size(); ++index) {
+                if (index != 0) {
+                    target += "::";
+                }
+                target += parts[index];
+            }
+            item.target = lower_namespace_name(std::move(target));
+            expect(";");
+            result.friends.push_back(std::move(item));
+            continue;
+        }
+        if (tokens_[current_].text == "value" || tokens_[current_].text == "const") {
+            const auto member_start = tokens_[current_];
+            const bool prefix_const = accept("const");
+            if (!prefix_const)
+                expect("value");
+            SpaceMember member;
+            member.line = member_start.line;
+            member.column = member_start.column;
+            member.name = identifier();
+            expect(":");
+            if (tokens_[current_].text == "public" || tokens_[current_].text == "private" ||
+                tokens_[current_].text == "static" || tokens_[current_].text == "override") {
+                member.visibility = visibility();
+            }
+            member.constant = prefix_const || accept("const");
+            member.type = type();
+            if (accept("=")) {
+                member.initializer = expression();
+            }
+            expect(";");
+            result.members.push_back(std::move(member));
+        } else {
+            auto method = function(false, true);
+            method.owner = result.name;
+            result.methods.push_back(std::move(method));
+        }
+    }
+    result.non_type =
+        std::none_of(result.methods.begin(), result.methods.end(), [](const FunctionAst &method) {
+            return method.name == "init";
+        });
+    for (auto &method : result.methods) {
+        method.non_type_owner = result.non_type;
+        for (const auto &annotation : method.annotations)
+            if (annotation.name == "withobj" &&
+                (result.non_type || method.visibility == Visibility::static_access ||
+                 method.name == "init" || method.name == "null" || method.operator_result))
+                throw SourceError("@withobj requires an ordinary instance method", annotation.line,
+                                  annotation.column);
+    }
+    model_types_ = saved_types;
+    return result;
+}
+
+SpaceAst Parser::enumeration() {
+    const auto start = tokens_[current_];
+    expect("enum");
+    SpaceAst result;
+    result.line = start.line;
+    result.column = start.column;
+    result.name = identifier();
+    result.non_type = true;
+    result.enumeration = true;
+    expect("{");
+    std::int64_t next{};
+    while (!accept("}")) {
+        const auto member_start = tokens_[current_];
+        SpaceMember member;
+        member.line = member_start.line;
+        member.column = member_start.column;
+        member.name = identifier();
+        member.visibility = Visibility::static_access;
+        member.constant = true;
+        std::int64_t value = next;
+        if (accept("=")) {
+            const bool negative = accept("-");
+            if (tokens_[current_].kind != TokenKind::integer)
+                error("enum value must be an integer literal");
+            value = tokens_[current_].integer_value;
+            if (value > axiom_int_max)
+                error("enum value is out of range");
+            ++current_;
+            if (negative)
+                value = -value;
+        }
+        auto initializer = std::make_unique<LiteralExpr>();
+        initializer->value = value;
+        member.initializer = std::move(initializer);
+        result.members.push_back(std::move(member));
+        if (accept("}"))
+            break;
+        expect(",");
+        if (tokens_[current_].text == "}") {
+            accept("}");
+            break;
+        }
+        if (value == axiom_int_max)
+            error("enum value is out of range");
+        next = value + 1;
+    }
+    accept(";");
+    return result;
+}
+
+
 // Copy an implementation before type checking so every recipient is checked independently.
-namespace {
+namespace language_detail {
 const Annotation *data_annotation(const std::vector<Annotation> &attributes,
                                   std::string_view name) {
     const Annotation *result = nullptr;
@@ -322,3 +507,5 @@ void apply_declaration_moves(ModuleAst &module) {
     }
 }
 } // namespace
+
+} // namespace axiom

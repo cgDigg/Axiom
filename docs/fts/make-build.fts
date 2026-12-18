@@ -106,9 +106,9 @@ SDK 原生运行库自包含构建
 CMake、GNU Make 和 NMake 都直接编译 SDK 自有的三个源文件：
 
 :: list{
-` src/src/cpp/native_stdlib.cpp `：VM/AOT 内置函数的原生支持。
-` src/src/cpp/native_system.cpp `：内部 MessageBox、INI 配置实现。
-` src/src/cpp/native_system_abi.cpp `：路径、配置和系统接口的 C ABI。
+` src/src/cpp/runtime/native_stdlib.cpp `：VM/AOT 内置函数的原生支持。
+` src/src/cpp/runtime/native_system.cpp `：内部 MessageBox、INI 配置实现。
+` src/src/cpp/runtime/native_system_abi.cpp `：路径、配置和系统接口的 C ABI。
 }
 
 

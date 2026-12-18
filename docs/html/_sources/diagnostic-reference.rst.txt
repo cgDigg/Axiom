@@ -574,79 +574,7 @@
 
    native string/object arithmetic is not yet supported
 
-来源：``src/src/cpp/aot_native.cpp:1175``（``throw SourceError``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-4D27340CD2**
-
-.. code-block:: text
-
-   a declaration cannot be both @database and @datamove
-
-来源：``src/src/cpp/declaration_moves.inc:201``（``throw SourceError``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-2240EBB414**
-
-.. code-block:: text
-
-   @datamove class must have no implementation
-
-来源：``src/src/cpp/declaration_moves.inc:213``（``throw SourceError``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-FD3A739015**
-
-.. code-block:: text
-
-   @datamove class attributes must match the base
-
-来源：``src/src/cpp/declaration_moves.inc:227``（``throw SourceError``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-B6EB365752**
-
-.. code-block:: text
-
-   @datamove function must have no implementation
-
-来源：``src/src/cpp/declaration_moves.inc:274``（``throw SourceError``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-6482342364**
-
-.. code-block:: text
-
-   unsigned float result is out of range
-
-来源：``src/src/cpp/language.cpp:514``（``throw SourceError``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-BBC78CBEAE**
-
-.. code-block:: text
-
-   model parameter must have its own type name
-
-来源：``src/src/cpp/language.cpp:1646``（``error``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1175``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -658,7 +586,7 @@
 
    str and string are reserved builtin type names
 
-来源：``src/src/cpp/language.cpp:1663``（``error``）。
+来源：``src/src/cpp/language/class.cpp:19``（``error``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -670,79 +598,55 @@
 
    class base must be a class type
 
-来源：``src/src/cpp/language.cpp:1686``（``error``）。
+来源：``src/src/cpp/language/class.cpp:42``（``error``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
 处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
 
-**DX-2900FF0371**
+**DX-4D27340CD2**
 
 .. code-block:: text
 
-   type alias cannot refer to itself:
+   a declaration cannot be both @database and @datamove
 
-来源：``src/src/cpp/language.cpp:1935``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:386``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
 处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
 
-**DX-1B9FE3E750**
+**DX-2240EBB414**
 
 .. code-block:: text
 
-   type alias target is a non-type namespace:
+   @datamove class must have no implementation
 
-来源：``src/src/cpp/language.cpp:3425``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:398``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
 处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
 
-**DX-D0750FC39E**
+**DX-FD3A739015**
 
 .. code-block:: text
 
-   @agree target must be a function accepting  … :
+   @datamove class attributes must match the base
 
-来源：``src/src/cpp/language.cpp:3804``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:412``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
 处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
 
-**DX-31BDE438E1**
+**DX-B6EB365752**
 
 .. code-block:: text
 
-   unsigned values cannot be negated
+   @datamove function must have no implementation
 
-来源：``src/src/cpp/language.cpp:5292``（``binary_error``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-C675B1C4C7**
-
-.. code-block:: text
-
-   operation is unavailable for unsigned operands
-
-来源：``src/src/cpp/language.cpp:5452``（``binary_error``）。
-
-原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
-
-处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
-
-**DX-6F9D29CAA2**
-
-.. code-block:: text
-
-   static member is not initialized
-
-来源：``src/src/cpp/language.cpp:10253``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:459``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -754,7 +658,103 @@
 
    class and model have the same name:
 
-来源：``src/src/cpp/model_classes.inc:118``（``throw SourceError``）。
+来源：``src/src/cpp/language/model_classes.hpp:120``（``throw SourceError``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-BBC78CBEAE**
+
+.. code-block:: text
+
+   model parameter must have its own type name
+
+来源：``src/src/cpp/language/parser.cpp:252``（``error``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-2900FF0371**
+
+.. code-block:: text
+
+   type alias cannot refer to itself:
+
+来源：``src/src/cpp/language/parser.cpp:363``（``throw SourceError``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-1B9FE3E750**
+
+.. code-block:: text
+
+   type alias target is a non-type namespace:
+
+来源：``src/src/cpp/language/type_checker.cpp:169``（``throw SourceError``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-D0750FC39E**
+
+.. code-block:: text
+
+   @agree target must be a function accepting  … :
+
+来源：``src/src/cpp/language/type_checker.cpp:548``（``throw SourceError``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-31BDE438E1**
+
+.. code-block:: text
+
+   unsigned values cannot be negated
+
+来源：``src/src/cpp/language/type_checker.cpp:2036``（``binary_error``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-C675B1C4C7**
+
+.. code-block:: text
+
+   operation is unavailable for unsigned operands
+
+来源：``src/src/cpp/language/type_checker.cpp:2196``（``binary_error``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-6482342364**
+
+.. code-block:: text
+
+   unsigned float result is out of range
+
+来源：``src/src/cpp/language/type_helpers.cpp:147``（``throw SourceError``）。
+
+原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
+
+处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。
+
+**DX-6F9D29CAA2**
+
+.. code-block:: text
+
+   static member is not initialized
+
+来源：``src/src/cpp/vm/vm_execute.cpp:364``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -817,7 +817,7 @@
 
    signature and return type disagree
 
-来源：``src/src/cpp/aot_native.cpp:446``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:446``（``fail``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -829,7 +829,7 @@
 
    return type does not match native signature
 
-来源：``src/src/cpp/aot_native.cpp:911``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:911``（``fail``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -841,7 +841,7 @@
 
    executable main must take no parameters and return int or void
 
-来源：``src/src/cpp/aot_native.cpp:2799``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2799``（``fail``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -853,7 +853,7 @@
 
    RET is not allowed inside inline asm; use Axiom return
 
-来源：``src/src/cpp/assembler.cpp:158``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:158``（``fail``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -865,7 +865,19 @@
 
    program has no functions
 
-来源：``src/src/cpp/bytecode.cpp:106``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:106``（``throw FormatError``）。
+
+原因：输入没有可执行的函数表或入口。
+
+处理：编译完整的带 main 的应用；库与接口声明应按库模式处理，不能作为普通程序直接运行。
+
+**DX-D6BA895B18**
+
+.. code-block:: text
+
+   module contains no functions
+
+来源：``src/src/cpp/language/compiler.cpp:239``（``throw SourceError``）。
 
 原因：输入没有可执行的函数表或入口。
 
@@ -877,91 +889,7 @@
 
    dimport return type must be int, float, bool, byte, str or void
 
-来源：``src/src/cpp/language.cpp:2088``（``error``）。
-
-原因：入口、返回路径、返回类型或进程退出值不符合要求。
-
-处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
-
-**DX-43F540B125**
-
-.. code-block:: text
-
-   main cannot be const
-
-来源：``src/src/cpp/language.cpp:3278``（``throw SourceError``）。
-
-原因：入口、返回路径、返回类型或进程退出值不符合要求。
-
-处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
-
-**DX-4F814A5603**
-
-.. code-block:: text
-
-   missing main function
-
-来源：``src/src/cpp/language.cpp:3750``（``throw SourceError``）。
-
-原因：入口、返回路径、返回类型或进程退出值不符合要求。
-
-处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
-
-**DX-B1D4BF4D77**
-
-.. code-block:: text
-
-   void function cannot return a value:
-
-来源：``src/src/cpp/language.cpp:6012``（``throw SourceError``）。
-
-原因：入口、返回路径、返回类型或进程退出值不符合要求。
-
-处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
-
-**DX-1BECA2E971**
-
-.. code-block:: text
-
-   return type mismatch:
-
-来源：``src/src/cpp/language.cpp:6015``（``throw SourceError``）。
-
-原因：入口、返回路径、返回类型或进程退出值不符合要求。
-
-处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
-
-**DX-5E92BE2DFB**
-
-.. code-block:: text
-
-   function requires return:
-
-来源：``src/src/cpp/language.cpp:6243``（``throw SourceError``）。
-
-原因：入口、返回路径、返回类型或进程退出值不符合要求。
-
-处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
-
-**DX-D6BA895B18**
-
-.. code-block:: text
-
-   module contains no functions
-
-来源：``src/src/cpp/language.cpp:7131``（``throw SourceError``）。
-
-原因：输入没有可执行的函数表或入口。
-
-处理：编译完整的带 main 的应用；库与接口声明应按库模式处理，不能作为普通程序直接运行。
-
-**DX-25AF14D05D**
-
-.. code-block:: text
-
-   function ended without return
-
-来源：``src/src/cpp/language.cpp:10716``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:56``（``error``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -973,7 +901,67 @@
 
    assembly export requires a concrete return type
 
-来源：``src/src/cpp/language.cpp:11769``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:979``（``throw SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
+**DX-43F540B125**
+
+.. code-block:: text
+
+   main cannot be const
+
+来源：``src/src/cpp/language/type_checker.cpp:22``（``throw SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
+**DX-4F814A5603**
+
+.. code-block:: text
+
+   missing main function
+
+来源：``src/src/cpp/language/type_checker.cpp:494``（``throw SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
+**DX-B1D4BF4D77**
+
+.. code-block:: text
+
+   void function cannot return a value:
+
+来源：``src/src/cpp/language/type_checker.cpp:2756``（``throw SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
+**DX-1BECA2E971**
+
+.. code-block:: text
+
+   return type mismatch:
+
+来源：``src/src/cpp/language/type_checker.cpp:2759``（``throw SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
+**DX-5E92BE2DFB**
+
+.. code-block:: text
+
+   function requires return:
+
+来源：``src/src/cpp/language/type_checker.cpp:2987``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -985,7 +973,7 @@
 
    dynamic function returned a null str pointer
 
-来源：``src/src/cpp/native_stdlib.cpp:482``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:482``（``require``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -997,7 +985,19 @@
 
    main must return int, byte, or void
 
-来源：``src/src/cpp/runtime.cpp:102``（``throw axiom::SourceError``）。
+来源：``src/src/cpp/runtime/runtime.cpp:102``（``throw axiom::SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
+**DX-25AF14D05D**
+
+.. code-block:: text
+
+   function ended without return
+
+来源：``src/src/cpp/vm/vm_execute.cpp:827``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -1036,7 +1036,7 @@
 
    cannot create temporary AOT tool output directory
 
-来源：``src/src/cpp/aot.cpp:90``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:90``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1048,7 +1048,7 @@
 
    AOT library mode requires symbol file:
 
-来源：``src/src/cpp/aot.cpp:150``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:150``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1060,7 +1060,7 @@
 
    AOT assembly, object, and linked output paths must be different
 
-来源：``src/src/cpp/aot.cpp:181``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:181``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1072,7 +1072,7 @@
 
    native standard library is missing: deploy  …  and  …  beside axiom-aot
 
-来源：``src/src/cpp/aot.cpp:223``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:223``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1084,7 +1084,7 @@
 
    Axiom-AOT assembly output must use
 
-来源：``src/src/cpp/aot.cpp:280``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:280``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1096,7 +1096,7 @@
 
    cannot write AOT assembly:
 
-来源：``src/src/cpp/aot.cpp:301``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:301``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1108,7 +1108,7 @@
 
    cannot finish AOT assembly:
 
-来源：``src/src/cpp/aot.cpp:305``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:305``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1120,7 +1120,7 @@
 
    cannot write C++ AOT artifact:
 
-来源：``src/src/cpp/aot.cpp:334``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:334``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1132,7 +1132,7 @@
 
    AOT object output must use
 
-来源：``src/src/cpp/aot.cpp:348``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:348``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1144,7 +1144,7 @@
 
    AOT assembler did not create object file:
 
-来源：``src/src/cpp/aot.cpp:383``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:383``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1156,7 +1156,7 @@
 
    AOT linker did not create output:
 
-来源：``src/src/cpp/aot.cpp:510``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:510``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1168,7 +1168,7 @@
 
    circular AOT binary dependency:
 
-来源：``src/src/cpp/aot_link.cpp:42``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_link.cpp:42``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1180,7 +1180,7 @@
 
    missing AOT library dependency:
 
-来源：``src/src/cpp/aot_link.cpp:49``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_link.cpp:49``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1192,7 +1192,7 @@
 
    unsupported native signature
 
-来源：``src/src/cpp/aot_native.cpp:289``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:289``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1204,7 +1204,7 @@
 
    incompatible native slot types
 
-来源：``src/src/cpp/aot_native.cpp:630``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:630``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1216,7 +1216,7 @@
 
    inconsistent native member type
 
-来源：``src/src/cpp/aot_native.cpp:841``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:841``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1228,7 +1228,7 @@
 
    native member type cannot be inferred from reachable member stores
 
-来源：``src/src/cpp/aot_native.cpp:855``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:855``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1240,7 +1240,7 @@
 
    call argument type does not match native signature
 
-来源：``src/src/cpp/aot_native.cpp:879``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:879``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1252,7 +1252,7 @@
 
    native AOT: logical operands must be bool
 
-来源：``src/src/cpp/aot_native.cpp:1194``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1194``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1264,7 +1264,7 @@
 
    native AOT: unsupported bool operands
 
-来源：``src/src/cpp/aot_native.cpp:1201``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1201``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1276,7 +1276,7 @@
 
    native AOT: unsupported floating operation
 
-来源：``src/src/cpp/aot_native.cpp:1227``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1227``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1288,7 +1288,7 @@
 
    native AOT: unsupported integer operation
 
-来源：``src/src/cpp/aot_native.cpp:1272``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1272``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1300,7 +1300,7 @@
 
    static value has no known initialized native type
 
-来源：``src/src/cpp/aot_native.cpp:1831``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1831``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1312,7 +1312,7 @@
 
    native AOT currently requires an x86-64 compiler target
 
-来源：``src/src/cpp/aot_native.cpp:2388``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2388``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1324,7 +1324,7 @@
 
    native AOT requires a function
 
-来源：``src/src/cpp/aot_native.cpp:2423``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2423``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1336,7 +1336,7 @@
 
    native/external library function is not yet supported by native AOT
 
-来源：``src/src/cpp/aot_native.cpp:2464``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2464``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1348,19 +1348,7 @@
 
    native member slot limit exceeded
 
-来源：``src/src/cpp/aot_native.cpp:2497``（``fail``）。
-
-原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
-
-处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。
-
-**DX-105293FB7B**
-
-.. code-block:: text
-
-   invalid anonymous native signature
-
-来源：``src/src/cpp/language.cpp:9382``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2497``（``fail``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1372,7 +1360,7 @@
 
    AOT runtime error: %s
 
-来源：``src/src/cpp/native_stdlib.cpp:127``（``fprintf``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:127``（``fprintf``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1384,7 +1372,7 @@
 
    invalid dynamic native signature
 
-来源：``src/src/cpp/native_stdlib.cpp:517``（``throw std::runtime_error``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:517``（``throw std::runtime_error``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1396,7 +1384,7 @@
 
    invalid dynamic native signature
 
-来源：``src/src/cpp/native_stdlib.cpp:540``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:540``（``require``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1408,7 +1396,7 @@
 
    invalid dynamic native result signature
 
-来源：``src/src/cpp/native_stdlib.cpp:569``（``throw std::runtime_error``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:569``（``throw std::runtime_error``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1420,7 +1408,19 @@
 
    native string object has no text member
 
-来源：``src/src/cpp/native_stdlib.cpp:1326``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1326``（``require``）。
+
+原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
+
+处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。
+
+**DX-105293FB7B**
+
+.. code-block:: text
+
+   invalid anonymous native signature
+
+来源：``src/src/cpp/vm/vm.cpp:397``（``throw SourceError``）。
 
 原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。
 
@@ -1555,7 +1555,7 @@
 
    Axiom-AOT input must use the .axbin extension
 
-来源：``src/src/cpp/aot.cpp:276``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:276``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1567,7 +1567,7 @@
 
    symbol file found beside AXBIN; generate this library with --library or -LIB:
 
-来源：``src/src/cpp/aot.cpp:286``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:286``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1579,7 +1579,7 @@
 
    C++ AOT requires .axbin input and .cpp output
 
-来源：``src/src/cpp/aot.cpp:313``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:313``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1591,7 +1591,7 @@
 
    AOT output must not overwrite input bytecode
 
-来源：``src/src/cpp/aot.cpp:320``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:320``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1603,7 +1603,7 @@
 
    symbol file found beside AXBIN; use --library or -LIB
 
-来源：``src/src/cpp/aot.cpp:325``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:325``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1615,7 +1615,7 @@
 
    unexpected end of bytecode
 
-来源：``src/src/cpp/bytecode.cpp:51``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:51``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1627,7 +1627,7 @@
 
    section contains trailing bytes
 
-来源：``src/src/cpp/bytecode.cpp:69``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:69``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1639,7 +1639,7 @@
 
    managed heap requires AXBIN 1.10
 
-来源：``src/src/cpp/bytecode.cpp:108``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:108``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1651,7 +1651,7 @@
 
    stripped functions require AXBIN 1.12
 
-来源：``src/src/cpp/bytecode.cpp:110``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:110``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1663,7 +1663,7 @@
 
    SLCL keep requires AXBIN 1.3
 
-来源：``src/src/cpp/bytecode.cpp:155``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:155``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1675,7 +1675,7 @@
 
    unsigned operations require AXBIN 1.11
 
-来源：``src/src/cpp/bytecode.cpp:167``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:167``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1687,7 +1687,7 @@
 
    file is smaller than AXBIN header
 
-来源：``src/src/cpp/bytecode.cpp:407``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:407``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1699,7 +1699,7 @@
 
    invalid AXBIN magic
 
-来源：``src/src/cpp/bytecode.cpp:409``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:409``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1711,7 +1711,7 @@
 
    invalid section table
 
-来源：``src/src/cpp/bytecode.cpp:427``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:427``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1723,7 +1723,7 @@
 
    section outside file
 
-来源：``src/src/cpp/bytecode.cpp:446``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:446``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1735,7 +1735,7 @@
 
    section CRC32 mismatch
 
-来源：``src/src/cpp/bytecode.cpp:449``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:449``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1747,7 +1747,7 @@
 
    overlapping sections
 
-来源：``src/src/cpp/bytecode.cpp:458``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:458``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1759,7 +1759,7 @@
 
    missing required section
 
-来源：``src/src/cpp/bytecode.cpp:464``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:464``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1771,7 +1771,7 @@
 
    invalid code section length
 
-来源：``src/src/cpp/bytecode.cpp:533``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:533``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1783,7 +1783,7 @@
 
    cannot write bytecode file
 
-来源：``src/src/cpp/bytecode.cpp:551``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:551``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1795,7 +1795,7 @@
 
    cannot open bytecode file
 
-来源：``src/src/cpp/bytecode.cpp:557``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:557``（``throw FormatError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1807,7 +1807,7 @@
 
    missing, invalid or stale .axdb file
 
-来源：``src/src/cpp/debug.cpp:70``（``throw std::runtime_error``）。
+来源：``src/src/cpp/debug/debug.cpp:70``（``throw std::runtime_error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1819,7 +1819,7 @@
 
    unsigned conversion requires int or float
 
-来源：``src/src/cpp/language.cpp:2566``（``error``）。
+来源：``src/src/cpp/language/parser.cpp:821``（``error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1831,7 +1831,7 @@
 
    invalid conversion target:
 
-来源：``src/src/cpp/language.cpp:5216``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:1960``（``binary_error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1843,31 +1843,7 @@
 
    no matching conversion from  …  to
 
-来源：``src/src/cpp/language.cpp:5287``（``binary_error``）。
-
-原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
-
-处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
-
-**DX-A32D400C6F**
-
-.. code-block:: text
-
-   dynamic AXBIN library requires an export .symbol file:
-
-来源：``src/src/cpp/language.cpp:9428``（``throw SourceError``）。
-
-原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
-
-处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
-
-**DX-546F949A34**
-
-.. code-block:: text
-
-   import() requires an .axbin, .dll, .so or .dylib library
-
-来源：``src/src/cpp/language.cpp:9450``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2031``（``binary_error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1879,7 +1855,7 @@
 
    unsupported native conversion source
 
-来源：``src/src/cpp/native_stdlib.cpp:304``（``throw std::runtime_error``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:304``（``throw std::runtime_error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1891,7 +1867,7 @@
 
    native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first
 
-来源：``src/src/cpp/native_stdlib.cpp:441``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:441``（``require``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1903,7 +1879,7 @@
 
    invalid INI section or key
 
-来源：``src/src/cpp/native_system.cpp:39``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:39``（``throw Error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1915,7 +1891,31 @@
 
    invalid INI section at line
 
-来源：``src/src/cpp/native_system.cpp:256``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:256``（``throw Error``）。
+
+原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
+
+处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
+
+**DX-A32D400C6F**
+
+.. code-block:: text
+
+   dynamic AXBIN library requires an export .symbol file:
+
+来源：``src/src/cpp/vm/vm_library.cpp:162``（``throw SourceError``）。
+
+原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
+
+处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。
+
+**DX-546F949A34**
+
+.. code-block:: text
+
+   import() requires an .axbin, .dll, .so or .dylib library
+
+来源：``src/src/cpp/vm/vm_library.cpp:184``（``throw SourceError``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -2026,7 +2026,7 @@
 
    tool path contains an unsupported character:
 
-来源：``src/src/cpp/aot.cpp:27``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:27``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2038,7 +2038,7 @@
 
    path is empty
 
-来源：``src/src/cpp/aot.cpp:68``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:68``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2050,7 +2050,7 @@
 
    cannot write const local:
 
-来源：``src/src/cpp/assembler.cpp:188``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:188``（``fail``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2062,7 +2062,7 @@
 
    declared file size does not match
 
-来源：``src/src/cpp/bytecode.cpp:422``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:422``（``throw FormatError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2074,7 +2074,7 @@
 
    cannot open output file
 
-来源：``src/src/cpp/bytecode.cpp:547``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:547``（``throw FormatError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2086,7 +2086,7 @@
 
    cannot read debug source:
 
-来源：``src/src/cpp/debug.cpp:22``（``throw std::runtime_error``）。
+来源：``src/src/cpp/debug/debug.cpp:22``（``throw std::runtime_error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2098,7 +2098,7 @@
 
    cannot write debug file:
 
-来源：``src/src/cpp/debug.cpp:41``（``throw std::runtime_error``）。
+来源：``src/src/cpp/debug/debug.cpp:41``（``throw std::runtime_error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2110,79 +2110,7 @@
 
    cannot finish debug file
 
-来源：``src/src/cpp/debug.cpp:57``（``throw std::runtime_error``）。
-
-原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
-
-处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
-
-**DX-A8EF945D74**
-
-.. code-block:: text
-
-   from source must be local, std, or file
-
-来源：``src/src/cpp/language.cpp:1873``（``error``）。
-
-原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
-
-处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
-
-**DX-6D2272F0CC**
-
-.. code-block:: text
-
-   file object required
-
-来源：``src/src/cpp/language.cpp:9704``（``throw SourceError``）。
-
-原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
-
-处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
-
-**DX-18E23EC3CC**
-
-.. code-block:: text
-
-   file is not initialized
-
-来源：``src/src/cpp/language.cpp:9706``（``throw SourceError``）。
-
-原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
-
-处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
-
-**DX-5E94F79A00**
-
-.. code-block:: text
-
-   cannot initialize file:
-
-来源：``src/src/cpp/language.cpp:9716``（``throw SourceError``）。
-
-原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
-
-处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
-
-**DX-A479C73BAC**
-
-.. code-block:: text
-
-   cannot read file
-
-来源：``src/src/cpp/language.cpp:9722``（``throw SourceError``）。
-
-原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
-
-处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
-
-**DX-B07F129277**
-
-.. code-block:: text
-
-   cannot write file
-
-来源：``src/src/cpp/language.cpp:9731``（``throw SourceError``）。
+来源：``src/src/cpp/debug/debug.cpp:57``（``throw std::runtime_error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2194,7 +2122,7 @@
 
    cannot open source file:
 
-来源：``src/src/cpp/language.cpp:11270``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:480``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2206,7 +2134,19 @@
 
    linked source file not found:
 
-来源：``src/src/cpp/language.cpp:11345``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:555``（``throw SourceError``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-A8EF945D74**
+
+.. code-block:: text
+
+   from source must be local, std, or file
+
+来源：``src/src/cpp/language/parser.cpp:301``（``error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2218,7 +2158,7 @@
 
    file path is empty or contains NUL
 
-来源：``src/src/cpp/native_stdlib.cpp:228``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:228``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2230,7 +2170,7 @@
 
    cannot read file
 
-来源：``src/src/cpp/native_stdlib.cpp:235``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:235``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2242,7 +2182,7 @@
 
    file exceeds native allocation limit
 
-来源：``src/src/cpp/native_stdlib.cpp:239``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:239``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2254,7 +2194,7 @@
 
    file read failed
 
-来源：``src/src/cpp/native_stdlib.cpp:243``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:243``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2266,7 +2206,7 @@
 
    cannot write file
 
-来源：``src/src/cpp/native_stdlib.cpp:261``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:261``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2278,7 +2218,7 @@
 
    file write failed
 
-来源：``src/src/cpp/native_stdlib.cpp:264``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:264``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2290,7 +2230,7 @@
 
    cannot read process arguments
 
-来源：``src/src/cpp/native_stdlib.cpp:330``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:330``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2302,7 +2242,7 @@
 
    cannot convert process argument
 
-来源：``src/src/cpp/native_stdlib.cpp:345``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:345``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2314,7 +2254,7 @@
 
    cannot read process arguments from /proc/self/cmdline
 
-来源：``src/src/cpp/native_stdlib.cpp:359``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:359``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2326,7 +2266,7 @@
 
    file object has no path storage
 
-来源：``src/src/cpp/native_stdlib.cpp:598``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:598``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2338,7 +2278,7 @@
 
    cannot initialize file
 
-来源：``src/src/cpp/native_stdlib.cpp:601``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:601``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2350,7 +2290,7 @@
 
    output failed
 
-来源：``src/src/cpp/native_stdlib.cpp:666``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:666``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2362,7 +2302,7 @@
 
    input failed
 
-来源：``src/src/cpp/native_stdlib.cpp:677``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:677``（``require``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2374,7 +2314,7 @@
 
    INI file exceeds 1 MiB
 
-来源：``src/src/cpp/native_system.cpp:224``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:224``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2386,7 +2326,7 @@
 
    cannot open INI file
 
-来源：``src/src/cpp/native_system.cpp:231``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:231``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2398,7 +2338,7 @@
 
    cannot read INI file
 
-来源：``src/src/cpp/native_system.cpp:237``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:237``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2410,7 +2350,7 @@
 
    cannot create temporary INI file
 
-来源：``src/src/cpp/native_system.cpp:293``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:293``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2422,7 +2362,7 @@
 
    cannot write temporary INI file
 
-来源：``src/src/cpp/native_system.cpp:324``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:324``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2434,7 +2374,7 @@
 
    cannot reserve temporary INI file
 
-来源：``src/src/cpp/native_system.cpp:329``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:329``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2446,7 +2386,7 @@
 
    cannot replace INI file:
 
-来源：``src/src/cpp/native_system.cpp:340``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:340``（``throw Error``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2458,7 +2398,67 @@
 
    path is empty
 
-来源：``src/src/cpp/runtime.cpp:49``（``throw axiom::SourceError``）。
+来源：``src/src/cpp/runtime/runtime.cpp:49``（``throw axiom::SourceError``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-6D2272F0CC**
+
+.. code-block:: text
+
+   file object required
+
+来源：``src/src/cpp/vm/vm_native.cpp:166``（``throw SourceError``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-18E23EC3CC**
+
+.. code-block:: text
+
+   file is not initialized
+
+来源：``src/src/cpp/vm/vm_native.cpp:168``（``throw SourceError``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-5E94F79A00**
+
+.. code-block:: text
+
+   cannot initialize file:
+
+来源：``src/src/cpp/vm/vm_native.cpp:178``（``throw SourceError``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-A479C73BAC**
+
+.. code-block:: text
+
+   cannot read file
+
+来源：``src/src/cpp/vm/vm_native.cpp:184``（``throw SourceError``）。
+
+原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
+
+处理：检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。
+
+**DX-B07F129277**
+
+.. code-block:: text
+
+   cannot write file
+
+来源：``src/src/cpp/vm/vm_native.cpp:193``（``throw SourceError``）。
 
 原因：路径、访问权限、输入格式或外部资源状态不能满足请求。
 
@@ -2629,7 +2629,7 @@
 
    dynamic imports support at most four scalar parameters
 
-来源：``src/src/cpp/aot_native.cpp:2247``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2247``（``fail``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2641,7 +2641,7 @@
 
    invalid dynamic function signature
 
-来源：``src/src/cpp/aot_native.cpp:2404``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2404``（``fail``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2653,7 +2653,7 @@
 
    unsupported native export symbol:
 
-来源：``src/src/cpp/aot_native.cpp:2447``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2447``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2665,7 +2665,7 @@
 
    native gc does not support calls into the native standard library
 
-来源：``src/src/cpp/aot_native.cpp:2642``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2642``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2677,223 +2677,7 @@
 
    constant must be an Axiom int or bool literal
 
-来源：``src/src/cpp/assembler.cpp:178``（``fail``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-FFE8D0735B**
-
-.. code-block:: text
-
-   unsupported symbol type:
-
-来源：``src/src/cpp/language.cpp:322``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-8A0CFD507E**
-
-.. code-block:: text
-
-   space symbol requires a name
-
-来源：``src/src/cpp/language.cpp:327``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-2193D50B0C**
-
-.. code-block:: text
-
-   function symbol requires a name
-
-来源：``src/src/cpp/language.cpp:334``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-823C0ABF64**
-
-.. code-block:: text
-
-   cannot generate symbol for  … :
-
-来源：``src/src/cpp/language.cpp:358``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-E2ACEF30A8**
-
-.. code-block:: text
-
-   dimport library path exceeds compiler size limit
-
-来源：``src/src/cpp/language.cpp:1843``（``error``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-96A28D4B02**
-
-.. code-block:: text
-
-   imports and export are only valid at file scope
-
-来源：``src/src/cpp/language.cpp:1956``（``error``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-736D75DF64**
-
-.. code-block:: text
-
-   dimport parameters must be int, float, bool, byte or str
-
-来源：``src/src/cpp/language.cpp:2091``（``error``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-C68E4472F4**
-
-.. code-block:: text
-
-   dimport supports at most four parameters
-
-来源：``src/src/cpp/language.cpp:2093``（``error``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-5BD03E33B1**
-
-.. code-block:: text
-
-   missing compiled function dependency:
-
-来源：``src/src/cpp/language.cpp:7203``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-75AD2FAB1C**
-
-.. code-block:: text
-
-   circular binary dependency:
-
-来源：``src/src/cpp/language.cpp:9064``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-8FD53DAAB4**
-
-.. code-block:: text
-
-   missing library dependency:
-
-来源：``src/src/cpp/language.cpp:9070``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-4AD8E93C6F**
-
-.. code-block:: text
-
-   unresolved external symbol:
-
-来源：``src/src/cpp/language.cpp:9247``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-C7A0C62AB9**
-
-.. code-block:: text
-
-   import() requires a non-empty library path without NUL bytes
-
-来源：``src/src/cpp/language.cpp:9400``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-930F1341FC**
-
-.. code-block:: text
-
-   import() alias must be an identifier
-
-来源：``src/src/cpp/language.cpp:9411``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-5E6FC24B4E**
-
-.. code-block:: text
-
-   dynamic library not found:
-
-来源：``src/src/cpp/language.cpp:9419``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-A37C1FE369**
-
-.. code-block:: text
-
-   cannot load dynamic library:
-
-来源：``src/src/cpp/language.cpp:9448``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-8FC3B5132A**
-
-.. code-block:: text
-
-   invalid dynamic function signature:
-
-来源：``src/src/cpp/language.cpp:9465``（``throw SourceError``）。
-
-原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
-
-处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
-
-**DX-0D3BEE7B09**
-
-.. code-block:: text
-
-   dynamic library has no matching exported signature:
-
-来源：``src/src/cpp/language.cpp:9468``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:178``（``fail``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2905,7 +2689,7 @@
 
    file and local imports require compile_file
 
-来源：``src/src/cpp/language.cpp:10785``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile.cpp:14``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2917,7 +2701,79 @@
 
    external imports require compile_file
 
-来源：``src/src/cpp/language.cpp:10793``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile.cpp:22``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-5BD03E33B1**
+
+.. code-block:: text
+
+   missing compiled function dependency:
+
+来源：``src/src/cpp/language/compiler.cpp:311``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-8A0CFD507E**
+
+.. code-block:: text
+
+   space symbol requires a name
+
+来源：``src/src/cpp/language/function.cpp:8``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-2193D50B0C**
+
+.. code-block:: text
+
+   function symbol requires a name
+
+来源：``src/src/cpp/language/function.cpp:15``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-823C0ABF64**
+
+.. code-block:: text
+
+   cannot generate symbol for  … :
+
+来源：``src/src/cpp/language/function.cpp:39``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-736D75DF64**
+
+.. code-block:: text
+
+   dimport parameters must be int, float, bool, byte or str
+
+来源：``src/src/cpp/language/function.cpp:59``（``error``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-C68E4472F4**
+
+.. code-block:: text
+
+   dimport supports at most four parameters
+
+来源：``src/src/cpp/language/function.cpp:61``（``error``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2929,7 +2785,7 @@
 
    invalid hex text in symbol file
 
-来源：``src/src/cpp/language.cpp:10914``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:124``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2941,7 +2797,7 @@
 
    cannot open symbol file:
 
-来源：``src/src/cpp/language.cpp:10978``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:188``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2953,7 +2809,7 @@
 
    invalid symbol line in  … :
 
-来源：``src/src/cpp/language.cpp:10989``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:199``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2965,7 +2821,7 @@
 
    invalid global symbol:
 
-来源：``src/src/cpp/language.cpp:11005``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:215``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2977,7 +2833,7 @@
 
    invalid member symbol name:
 
-来源：``src/src/cpp/language.cpp:11083``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:293``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -2989,7 +2845,7 @@
 
    member appears before its space symbol:
 
-来源：``src/src/cpp/language.cpp:11091``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:301``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3001,7 +2857,7 @@
 
    missing shorthand symbol:
 
-来源：``src/src/cpp/language.cpp:11120``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:330``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3013,7 +2869,7 @@
 
    invalid method symbol name:
 
-来源：``src/src/cpp/language.cpp:11142``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:352``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3025,7 +2881,7 @@
 
    invalid @withobj method symbol:
 
-来源：``src/src/cpp/language.cpp:11150``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:360``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3037,7 +2893,7 @@
 
    method appears before its space symbol:
 
-来源：``src/src/cpp/language.cpp:11169``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:379``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3049,7 +2905,7 @@
 
    circular import detected at:
 
-来源：``src/src/cpp/language.cpp:11296``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:506``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3061,7 +2917,7 @@
 
    imported library does not begin with export:
 
-来源：``src/src/cpp/language.cpp:11306``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:516``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3073,7 +2929,7 @@
 
    inline/const library requires source body:
 
-来源：``src/src/cpp/language.cpp:11389``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:599``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3085,7 +2941,7 @@
 
    library binary missing beside symbol file:
 
-来源：``src/src/cpp/language.cpp:11394``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:604``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3097,7 +2953,7 @@
 
    standard library not found:  … local library not found:  … library not found:
 
-来源：``src/src/cpp/language.cpp:11471``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:681``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3109,7 +2965,7 @@
 
    library source must begin with export
 
-来源：``src/src/cpp/language.cpp:11711``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:921``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3121,7 +2977,7 @@
 
    assembly export requires concrete non-void parameters
 
-来源：``src/src/cpp/language.cpp:11767``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:977``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3133,7 +2989,7 @@
 
    LTO requires named function symbols
 
-来源：``src/src/cpp/lto.cpp:35``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:35``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3145,7 +3001,7 @@
 
    missing LTO library dependency:
 
-来源：``src/src/cpp/lto.cpp:111``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:111``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3157,7 +3013,7 @@
 
    LTO library requires named function symbols:
 
-来源：``src/src/cpp/lto.cpp:115``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:115``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3169,7 +3025,7 @@
 
    cyclic LTO external symbol resolution
 
-来源：``src/src/cpp/lto.cpp:146``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:146``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3181,7 +3037,7 @@
 
    LTO library signature mismatch:
 
-来源：``src/src/cpp/lto.cpp:162``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:162``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3193,7 +3049,43 @@
 
    LTO native dependency name collision:
 
-来源：``src/src/cpp/lto.cpp:253``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:253``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-E2ACEF30A8**
+
+.. code-block:: text
+
+   dimport library path exceeds compiler size limit
+
+来源：``src/src/cpp/language/parser.cpp:271``（``error``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-96A28D4B02**
+
+.. code-block:: text
+
+   imports and export are only valid at file scope
+
+来源：``src/src/cpp/language/parser.cpp:384``（``error``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-FFE8D0735B**
+
+.. code-block:: text
+
+   unsupported symbol type:
+
+来源：``src/src/cpp/language/type.cpp:280``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3205,7 +3097,7 @@
 
    import() requires a non-empty library path without NUL bytes
 
-来源：``src/src/cpp/native_stdlib.cpp:396``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:396``（``require``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3217,7 +3109,7 @@
 
    import() alias must be an identifier
 
-来源：``src/src/cpp/native_stdlib.cpp:404``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:404``（``require``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3229,7 +3121,7 @@
 
    dynamic library not found:
 
-来源：``src/src/cpp/native_stdlib.cpp:444``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:444``（``require``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3241,7 +3133,7 @@
 
    cannot load dynamic library:
 
-来源：``src/src/cpp/native_stdlib.cpp:452``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:452``（``require``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3253,7 +3145,7 @@
 
    dynamic shorthand symbol is not exported:
 
-来源：``src/src/cpp/native_stdlib.cpp:550``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:550``（``require``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3265,7 +3157,7 @@
 
    invalid Axiom text match result
 
-来源：``src/src/cpp/runtime_primitives.cpp:128``（``throw std::logic_error``）。
+来源：``src/src/cpp/runtime/runtime_primitives.cpp:128``（``throw std::logic_error``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3277,7 +3169,115 @@
 
    invalid Axiom text match sentinel
 
-来源：``src/src/cpp/runtime_primitives.cpp:132``（``throw std::logic_error``）。
+来源：``src/src/cpp/runtime/runtime_primitives.cpp:132``（``throw std::logic_error``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-75AD2FAB1C**
+
+.. code-block:: text
+
+   circular binary dependency:
+
+来源：``src/src/cpp/vm/vm.cpp:89``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-8FD53DAAB4**
+
+.. code-block:: text
+
+   missing library dependency:
+
+来源：``src/src/cpp/vm/vm.cpp:95``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-4AD8E93C6F**
+
+.. code-block:: text
+
+   unresolved external symbol:
+
+来源：``src/src/cpp/vm/vm.cpp:272``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-C7A0C62AB9**
+
+.. code-block:: text
+
+   import() requires a non-empty library path without NUL bytes
+
+来源：``src/src/cpp/vm/vm_library.cpp:134``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-930F1341FC**
+
+.. code-block:: text
+
+   import() alias must be an identifier
+
+来源：``src/src/cpp/vm/vm_library.cpp:145``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-5E6FC24B4E**
+
+.. code-block:: text
+
+   dynamic library not found:
+
+来源：``src/src/cpp/vm/vm_library.cpp:153``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-A37C1FE369**
+
+.. code-block:: text
+
+   cannot load dynamic library:
+
+来源：``src/src/cpp/vm/vm_library.cpp:182``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-8FC3B5132A**
+
+.. code-block:: text
+
+   invalid dynamic function signature:
+
+来源：``src/src/cpp/vm/vm_library.cpp:199``（``throw SourceError``）。
+
+原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
+
+处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。
+
+**DX-0D3BEE7B09**
+
+.. code-block:: text
+
+   dynamic library has no matching exported signature:
+
+来源：``src/src/cpp/vm/vm_library.cpp:202``（``throw SourceError``）。
 
 原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。
 
@@ -3358,37 +3358,13 @@
 
 处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。
 
-**DX-C12EAF1D9A**
-
-.. code-block:: text
-
-   byte list exceeds 65536 elements
-
-来源：``src/src/cpp/language.cpp:9648``（``throw SourceError``）。
-
-原因：请求超过列表或字节列表的容量。
-
-处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。
-
-**DX-DD81CDE310**
-
-.. code-block:: text
-
-   string.bytes exceeds List<byte> capacity of 65536
-
-来源：``src/src/cpp/language.cpp:9676``（``throw SourceError``）。
-
-原因：请求超过列表或字节列表的容量。
-
-处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。
-
 **DX-0E5E206F97**
 
 .. code-block:: text
 
    invalid native List size/capacity
 
-来源：``src/src/cpp/native_stdlib.cpp:207``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:207``（``require``）。
 
 原因：请求超过列表或字节列表的容量。
 
@@ -3400,7 +3376,7 @@
 
    native List capacity exceeded
 
-来源：``src/src/cpp/native_stdlib.cpp:214``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:214``（``require``）。
 
 原因：请求超过列表或字节列表的容量。
 
@@ -3412,7 +3388,31 @@
 
    string.bytes exceeds List<byte> capacity of 65536
 
-来源：``src/src/cpp/native_stdlib.cpp:1023``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1023``（``require``）。
+
+原因：请求超过列表或字节列表的容量。
+
+处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。
+
+**DX-C12EAF1D9A**
+
+.. code-block:: text
+
+   byte list exceeds 65536 elements
+
+来源：``src/src/cpp/vm/vm_native.cpp:110``（``throw SourceError``）。
+
+原因：请求超过列表或字节列表的容量。
+
+处理：将输入拆成允许大小的批次；字节列表上限按接口规定核对，不要把动态 str 的内存预算与 List 的元素上限混淆。
+
+**DX-DD81CDE310**
+
+.. code-block:: text
+
+   string.bytes exceeds List<byte> capacity of 65536
+
+来源：``src/src/cpp/vm/vm_native.cpp:138``（``throw SourceError``）。
 
 原因：请求超过列表或字节列表的容量。
 
@@ -3457,61 +3457,25 @@
 
 处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
 
-**DX-5CAE8C4A72**
-
-.. code-block:: text
-
-   byte value outside 0..255
-
-来源：``src/src/cpp/language.cpp:596``（``throw SourceError``）。
-
-原因：输入不能表示为一个有效字节。
-
-处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
-
 **DX-D26B26C147**
 
 .. code-block:: text
 
    byte literal is out of range:
 
-来源：``src/src/cpp/language.cpp:5608``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2352``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
 处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
 
-**DX-909FC50F1C**
+**DX-5CAE8C4A72**
 
 .. code-block:: text
 
-   byte list values must be in 0..255
+   byte value outside 0..255
 
-来源：``src/src/cpp/language.cpp:9653``（``throw SourceError``）。
-
-原因：输入不能表示为一个有效字节。
-
-处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
-
-**DX-D8EFC9558B**
-
-.. code-block:: text
-
-   crc32 requires List<byte> containing byte values
-
-来源：``src/src/cpp/language.cpp:9691``（``throw SourceError``）。
-
-原因：输入不能表示为一个有效字节。
-
-处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
-
-**DX-76FE29C1A7**
-
-.. code-block:: text
-
-   byte value out of range
-
-来源：``src/src/cpp/language.cpp:9759``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_helpers.cpp:229``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3523,7 +3487,7 @@
 
    byte value out of range
 
-来源：``src/src/cpp/native_stdlib.cpp:253``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:253``（``require``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3535,7 +3499,7 @@
 
    byte value outside 0..255
 
-来源：``src/src/cpp/native_stdlib.cpp:1051``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1051``（``require``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3547,7 +3511,43 @@
 
    bytecode list element must be in 0..255
 
-来源：``src/src/cpp/runtime.cpp:131``（``throw axiom::SourceError``）。
+来源：``src/src/cpp/runtime/runtime.cpp:131``（``throw axiom::SourceError``）。
+
+原因：输入不能表示为一个有效字节。
+
+处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
+
+**DX-909FC50F1C**
+
+.. code-block:: text
+
+   byte list values must be in 0..255
+
+来源：``src/src/cpp/vm/vm_native.cpp:115``（``throw SourceError``）。
+
+原因：输入不能表示为一个有效字节。
+
+处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
+
+**DX-D8EFC9558B**
+
+.. code-block:: text
+
+   crc32 requires List<byte> containing byte values
+
+来源：``src/src/cpp/vm/vm_native.cpp:153``（``throw SourceError``）。
+
+原因：输入不能表示为一个有效字节。
+
+处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。
+
+**DX-76FE29C1A7**
+
+.. code-block:: text
+
+   byte value out of range
+
+来源：``src/src/cpp/vm/vm_native.cpp:221``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3598,7 +3598,7 @@
 
    int constant is outside Axiom range
 
-来源：``src/src/cpp/aot_native.cpp:1578``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1578``（``throw SourceError``）。
 
 原因：数值、计数或计算结果超出该接口允许的范围。
 
@@ -3610,55 +3610,7 @@
 
    const float is not finite
 
-来源：``src/src/cpp/compile_time.inc:243``（``throw SourceError``）。
-
-原因：数值、计数或计算结果超出该接口允许的范围。
-
-处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
-
-**DX-102FC96A21**
-
-.. code-block:: text
-
-   int literal out of range:
-
-来源：``src/src/cpp/language.cpp:467``（``throw SourceError``）。
-
-原因：数值、计数或计算结果超出该接口允许的范围。
-
-处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
-
-**DX-FB09411091**
-
-.. code-block:: text
-
-   unsigned int operand is out of range
-
-来源：``src/src/cpp/language.cpp:524``（``throw SourceError``）。
-
-原因：数值、计数或计算结果超出该接口允许的范围。
-
-处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
-
-**DX-D4C5B95C8A**
-
-.. code-block:: text
-
-   unsigned int result is out of range
-
-来源：``src/src/cpp/language.cpp:537``（``throw SourceError``）。
-
-原因：数值、计数或计算结果超出该接口允许的范围。
-
-处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
-
-**DX-5474CADB36**
-
-.. code-block:: text
-
-   int value out of range
-
-来源：``src/src/cpp/language.cpp:565``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:245``（``throw SourceError``）。
 
 原因：数值、计数或计算结果超出该接口允许的范围。
 
@@ -3670,7 +3622,55 @@
 
    int literal out of range:
 
-来源：``src/src/cpp/language.cpp:1332``（``throw SourceError``）。
+来源：``src/src/cpp/language/lexer.cpp:266``（``throw SourceError``）。
+
+原因：数值、计数或计算结果超出该接口允许的范围。
+
+处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
+
+**DX-102FC96A21**
+
+.. code-block:: text
+
+   int literal out of range:
+
+来源：``src/src/cpp/language/type_helpers.cpp:100``（``throw SourceError``）。
+
+原因：数值、计数或计算结果超出该接口允许的范围。
+
+处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
+
+**DX-FB09411091**
+
+.. code-block:: text
+
+   unsigned int operand is out of range
+
+来源：``src/src/cpp/language/type_helpers.cpp:157``（``throw SourceError``）。
+
+原因：数值、计数或计算结果超出该接口允许的范围。
+
+处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
+
+**DX-D4C5B95C8A**
+
+.. code-block:: text
+
+   unsigned int result is out of range
+
+来源：``src/src/cpp/language/type_helpers.cpp:170``（``throw SourceError``）。
+
+原因：数值、计数或计算结果超出该接口允许的范围。
+
+处理：按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。
+
+**DX-5474CADB36**
+
+.. code-block:: text
+
+   int value out of range
+
+来源：``src/src/cpp/language/type_helpers.cpp:198``（``throw SourceError``）。
 
 原因：数值、计数或计算结果超出该接口允许的范围。
 
@@ -3682,7 +3682,7 @@
 
    int value out of range
 
-来源：``src/src/cpp/native_stdlib.cpp:145``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:145``（``require``）。
 
 原因：数值、计数或计算结果超出该接口允许的范围。
 
@@ -3694,7 +3694,7 @@
 
    integer outside Axiom range
 
-来源：``src/src/cpp/native_system_abi.cpp:237``（``throw axiom::native_system::Error``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:237``（``throw axiom::native_system::Error``）。
 
 原因：数值、计数或计算结果超出该接口允许的范围。
 
@@ -3721,7 +3721,7 @@
 
    binary float argument required
 
-来源：``src/src/cpp/native_stdlib.cpp:1041``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1041``（``require``）。
 
 原因：二进制标量的标签、长度或布尔表示不符合接口约定。
 
@@ -3733,7 +3733,7 @@
 
    binary bool must be 0 or 1
 
-来源：``src/src/cpp/native_stdlib.cpp:1045``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1045``（``require``）。
 
 原因：二进制标量的标签、长度或布尔表示不符合接口约定。
 
@@ -3772,7 +3772,7 @@
 
    native AOT: bitwise operands must be integers
 
-来源：``src/src/cpp/aot_native.cpp:562``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:562``（``throw SourceError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3784,7 +3784,7 @@
 
    shift count must be integer
 
-来源：``src/src/cpp/aot_native.cpp:934``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:934``（``fail``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3796,7 +3796,7 @@
 
    shift input type does not match encoded kind
 
-来源：``src/src/cpp/aot_native.cpp:936``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:936``（``fail``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3808,7 +3808,7 @@
 
    ! operand must be integer
 
-来源：``src/src/cpp/aot_native.cpp:960``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:960``（``fail``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
@@ -3820,7 +3820,7 @@
 
    shift instructions require AXBIN 1.7
 
-来源：``src/src/cpp/bytecode.cpp:135``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:135``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3832,7 +3832,7 @@
 
    invalid shift kind
 
-来源：``src/src/cpp/bytecode.cpp:137``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:137``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3844,7 +3844,7 @@
 
    shift slot must be in 0..15
 
-来源：``src/src/cpp/bytecode.cpp:139``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:139``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3856,7 +3856,7 @@
 
    bitwise not requires AXBIN 1.6
 
-来源：``src/src/cpp/bytecode.cpp:143``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:143``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3868,7 +3868,7 @@
 
    invalid BITNOT width flag
 
-来源：``src/src/cpp/bytecode.cpp:145``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:145``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3880,7 +3880,7 @@
 
    local bitwise slot must be in 0..15
 
-来源：``src/src/cpp/bytecode.cpp:147``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:147``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3892,7 +3892,7 @@
 
    bitwise instructions require AXBIN 1.5
 
-来源：``src/src/cpp/bytecode.cpp:150``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:150``（``throw FormatError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3904,7 +3904,7 @@
 
    shift count must be int or byte
 
-来源：``src/src/cpp/compile_time.inc:223``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:225``（``throw SourceError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3916,47 +3916,11 @@
 
    ! operand must be int or byte
 
-来源：``src/src/cpp/compile_time.inc:423``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:425``（``throw SourceError``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
 处理：逻辑取反使用 not；! 用于整数/字节位模式，先完成初始化并核对实际类型。
-
-**DX-2EE1E41472**
-
-.. code-block:: text
-
-   shift count cannot be negative
-
-来源：``src/src/cpp/language.cpp:585``（``throw SourceError``）。
-
-原因：操作数类别、位宽标记或移位计数不符合指令约定。
-
-处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。
-
-**DX-1545415584**
-
-.. code-block:: text
-
-   invalid shift operand kind
-
-来源：``src/src/cpp/language.cpp:608``（``throw SourceError``）。
-
-原因：操作数类别、位宽标记或移位计数不符合指令约定。
-
-处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。
-
-**DX-460B2E05B1**
-
-.. code-block:: text
-
-   shift count must be an initialized integer
-
-来源：``src/src/cpp/language.cpp:614``（``throw SourceError``）。
-
-原因：操作数类别、位宽标记或移位计数不符合指令约定。
-
-处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。
 
 **DX-88E8FC9A70**
 
@@ -3964,7 +3928,7 @@
 
    ! operand must be int or byte or have a matching overload
 
-来源：``src/src/cpp/language.cpp:5302``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2046``（``binary_error``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
@@ -3976,7 +3940,7 @@
 
    shift count must be int or byte
 
-来源：``src/src/cpp/language.cpp:5462``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2206``（``binary_error``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3988,7 +3952,7 @@
 
    shift operand must be int, byte, float, bool or str
 
-来源：``src/src/cpp/language.cpp:5465``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2209``（``binary_error``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -4000,7 +3964,43 @@
 
    shift count cannot be negative
 
-来源：``src/src/cpp/language.cpp:5476``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2220``（``binary_error``）。
+
+原因：操作数类别、位宽标记或移位计数不符合指令约定。
+
+处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。
+
+**DX-2EE1E41472**
+
+.. code-block:: text
+
+   shift count cannot be negative
+
+来源：``src/src/cpp/language/type_helpers.cpp:218``（``throw SourceError``）。
+
+原因：操作数类别、位宽标记或移位计数不符合指令约定。
+
+处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。
+
+**DX-1545415584**
+
+.. code-block:: text
+
+   invalid shift operand kind
+
+来源：``src/src/cpp/language/type_helpers.cpp:241``（``throw SourceError``）。
+
+原因：操作数类别、位宽标记或移位计数不符合指令约定。
+
+处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。
+
+**DX-460B2E05B1**
+
+.. code-block:: text
+
+   shift count must be an initialized integer
+
+来源：``src/src/cpp/language/type_helpers.cpp:247``（``throw SourceError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -4012,7 +4012,7 @@
 
    bitwise operands must be integers
 
-来源：``src/src/cpp/language.cpp:10399``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:510``（``throw SourceError``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -4024,7 +4024,7 @@
 
    ! operand must be an initialized integer
 
-来源：``src/src/cpp/language.cpp:10541``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:652``（``throw SourceError``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
@@ -4039,7 +4039,7 @@
 
    argument contains a null byte
 
-来源：``src/src/cpp/aot.cpp:46``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:46``（``throw SourceError``）。
 
 原因：传给子进程的路径或参数含协议禁止的 NUL 或引号。
 
@@ -4051,7 +4051,7 @@
 
    argument contains a quote
 
-来源：``src/src/cpp/aot.cpp:50``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:50``（``throw SourceError``）。
 
 原因：传给子进程的路径或参数含协议禁止的 NUL 或引号。
 
@@ -4066,7 +4066,7 @@
 
    does not exist:
 
-来源：``src/src/cpp/aot.cpp:71``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:71``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -4078,7 +4078,7 @@
 
    could not start (Windows status 0xC000007B); use the x64 tool and keep  … its required DLLs, including mspdbcore.dll, beside a copied MSVC linker
 
-来源：``src/src/cpp/aot.cpp:137``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:137``（``throw SourceError``）。
 
 原因：汇编器、链接器、架构或原生依赖不符合本阶段的调用协议。
 
@@ -4090,7 +4090,7 @@
 
    failed with exit code
 
-来源：``src/src/cpp/aot.cpp:143``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:143``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -4102,7 +4102,7 @@
 
    AOT assembly input does not exist:
 
-来源：``src/src/cpp/aot.cpp:345``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:345``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -4114,7 +4114,7 @@
 
    cannot find the x86-64 system ELF interpreter for native libraries
 
-来源：``src/src/cpp/aot.cpp:469``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot.cpp:469``（``throw SourceError``）。
 
 原因：外部阶段未完成，或执行所需的文件/系统装载器不存在。
 
@@ -4165,7 +4165,7 @@
 
    cannot choose C++ assembly literal delimiter
 
-来源：``src/src/cpp/aot_cpp.cpp:93``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_cpp.cpp:93``（``throw SourceError``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4177,7 +4177,7 @@
 
    object member count exceeds native arena capacity
 
-来源：``src/src/cpp/aot_native.cpp:826``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:826``（``fail``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4189,7 +4189,7 @@
 
    native static slot limit exceeded
 
-来源：``src/src/cpp/aot_native.cpp:2493``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2493``（``fail``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4201,7 +4201,7 @@
 
    is too large
 
-来源：``src/src/cpp/bytecode.cpp:97``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:97``（``throw FormatError``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4213,7 +4213,7 @@
 
    recursive inline expansion or expansion limit exceeded:
 
-来源：``src/src/cpp/language.cpp:7341``（``throw SourceError``）。
+来源：``src/src/cpp/language/compiler.cpp:449``（``throw SourceError``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4225,7 +4225,7 @@
 
    native allocation is too large
 
-来源：``src/src/cpp/native_stdlib.cpp:113``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:113``（``require``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4237,7 +4237,7 @@
 
    native entity allocation limit exceeded
 
-来源：``src/src/cpp/native_stdlib.cpp:115``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:115``（``require``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4249,7 +4249,7 @@
 
    native string is too large
 
-来源：``src/src/cpp/native_stdlib.cpp:187``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:187``（``require``）。
 
 原因：请求超过内存、容量、递归深度或执行预算。
 
@@ -4264,7 +4264,7 @@
 
    invalid AOT library dependency index:
 
-来源：``src/src/cpp/aot_link.cpp:73``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_link.cpp:73``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4276,7 +4276,7 @@
 
    native indexing requires int
 
-来源：``src/src/cpp/aot_native.cpp:771``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:771``（``fail``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4288,7 +4288,7 @@
 
    native indexing requires List/array or string
 
-来源：``src/src/cpp/aot_native.cpp:780``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:780``（``fail``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4300,7 +4300,7 @@
 
    native indexed assignment type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:793``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:793``（``fail``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4312,7 +4312,7 @@
 
    section is outside file bounds
 
-来源：``src/src/cpp/bytecode.cpp:45``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:45``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4324,7 +4324,7 @@
 
    entry function index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:122``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:122``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4336,7 +4336,7 @@
 
    constant index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:178``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:178``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4348,7 +4348,7 @@
 
    function index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:181``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:181``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4360,7 +4360,7 @@
 
    object type string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:190``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:190``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4372,7 +4372,7 @@
 
    array element type string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:193``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:193``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4384,7 +4384,7 @@
 
    object ancestry string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:197``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:197``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4396,7 +4396,7 @@
 
    catch type string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:201``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:201``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4408,7 +4408,7 @@
 
    container type string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:216``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:216``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4420,7 +4420,7 @@
 
    dependency string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:481``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:481``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4432,7 +4432,7 @@
 
    constant string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:505``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:505``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4444,7 +4444,7 @@
 
    function string index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:519``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:519``（``throw FormatError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4456,7 +4456,7 @@
 
    const slice bounds are out of range
 
-来源：``src/src/cpp/compile_time.inc:524``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:526``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4468,7 +4468,7 @@
 
    const index body is unavailable
 
-来源：``src/src/cpp/compile_time.inc:534``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:536``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4480,7 +4480,7 @@
 
    const array index is out of bounds
 
-来源：``src/src/cpp/compile_time.inc:540``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:542``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4492,7 +4492,7 @@
 
    List.delete index must be int
 
-来源：``src/src/cpp/language.cpp:4802``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1546``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4504,7 +4504,7 @@
 
    slice bounds must be int
 
-来源：``src/src/cpp/language.cpp:4915``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1659``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4516,7 +4516,7 @@
 
    index must be int
 
-来源：``src/src/cpp/language.cpp:4997``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1741``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4528,7 +4528,7 @@
 
    index update requires an array or List
 
-来源：``src/src/cpp/language.cpp:5672``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2416``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4540,7 +4540,7 @@
 
    index assignment requires an array
 
-来源：``src/src/cpp/language.cpp:5905``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2649``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4552,67 +4552,7 @@
 
    array index must be int
 
-来源：``src/src/cpp/language.cpp:5912``（``throw SourceError``）。
-
-原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
-
-处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
-
-**DX-26D3153CA8**
-
-.. code-block:: text
-
-   string index out of bounds
-
-来源：``src/src/cpp/language.cpp:9611``（``throw SourceError``）。
-
-原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
-
-处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
-
-**DX-D86EFA3281**
-
-.. code-block:: text
-
-   array index must be a non-negative int
-
-来源：``src/src/cpp/language.cpp:9975``（``throw SourceError``）。
-
-原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
-
-处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
-
-**DX-186EC09968**
-
-.. code-block:: text
-
-   array index out of bounds
-
-来源：``src/src/cpp/language.cpp:10138``（``throw SourceError``）。
-
-原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
-
-处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
-
-**DX-5FBD6F578A**
-
-.. code-block:: text
-
-   List.delete index out of bounds
-
-来源：``src/src/cpp/language.cpp:10190``（``throw SourceError``）。
-
-原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
-
-处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
-
-**DX-3764DBEE8C**
-
-.. code-block:: text
-
-   object member index out of bounds
-
-来源：``src/src/cpp/language.cpp:10236``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2656``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4624,7 +4564,7 @@
 
    string index out of bounds
 
-来源：``src/src/cpp/native_stdlib.cpp:577``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:577``（``require``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4636,7 +4576,67 @@
 
    str index out of bounds
 
-来源：``src/src/cpp/native_stdlib.cpp:1405``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1405``（``require``）。
+
+原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
+
+处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
+
+**DX-D86EFA3281**
+
+.. code-block:: text
+
+   array index must be a non-negative int
+
+来源：``src/src/cpp/vm/vm_execute.cpp:86``（``throw SourceError``）。
+
+原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
+
+处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
+
+**DX-26D3153CA8**
+
+.. code-block:: text
+
+   string index out of bounds
+
+来源：``src/src/cpp/vm/vm_execute.cpp:240``（``throw SourceError``）。
+
+原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
+
+处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
+
+**DX-186EC09968**
+
+.. code-block:: text
+
+   array index out of bounds
+
+来源：``src/src/cpp/vm/vm_execute.cpp:249``（``throw SourceError``）。
+
+原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
+
+处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
+
+**DX-5FBD6F578A**
+
+.. code-block:: text
+
+   List.delete index out of bounds
+
+来源：``src/src/cpp/vm/vm_execute.cpp:301``（``throw SourceError``）。
+
+原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
+
+处理：采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。
+
+**DX-3764DBEE8C**
+
+.. code-block:: text
+
+   object member index out of bounds
+
+来源：``src/src/cpp/vm/vm_execute.cpp:347``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4651,7 +4651,7 @@
 
    unresolved … ambiguous …  AOT library symbol:
 
-来源：``src/src/cpp/aot_link.cpp:192``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_link.cpp:192``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4663,451 +4663,7 @@
 
    unsupported or ambiguous native type signature
 
-来源：``src/src/cpp/aot_native.cpp:421``（``fail``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-1FEE4D602E**
-
-.. code-block:: text
-
-   auto constraint must be a concrete non-void type
-
-来源：``src/src/cpp/language.cpp:1566``（``error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-DF7D2C5760**
-
-.. code-block:: text
-
-   auto constraint list cannot be empty
-
-来源：``src/src/cpp/language.cpp:1572``（``error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-86A06C33DF**
-
-.. code-block:: text
-
-   cannot clone generic expression
-
-来源：``src/src/cpp/language.cpp:3055``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-F452996087**
-
-.. code-block:: text
-
-   cannot clone generic statement
-
-来源：``src/src/cpp/language.cpp:3171``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-2DFDE7FED3**
-
-.. code-block:: text
-
-   generic specialization has no primary binding
-
-来源：``src/src/cpp/language.cpp:3216``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-DFEF6759E1**
-
-.. code-block:: text
-
-   operator overload requires exactly one self parameter and one value parameter:  … .
-
-来源：``src/src/cpp/language.cpp:3475``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-30D46CF3D8**
-
-.. code-block:: text
-
-   auto member requires an initializer:  … .
-
-来源：``src/src/cpp/language.cpp:3581``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-F9A82A5CD2**
-
-.. code-block:: text
-
-   auto member type is outside its allowed set:
-
-来源：``src/src/cpp/language.cpp:3598``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-3CBF29222F**
-
-.. code-block:: text
-
-   auto global type is outside its allowed set:
-
-来源：``src/src/cpp/language.cpp:3647``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-F4489C4A9E**
-
-.. code-block:: text
-
-   free operator overload requires exactly two typed value parameters:
-
-来源：``src/src/cpp/language.cpp:3691``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-4501EDDA7C**
-
-.. code-block:: text
-
-   operator marker and self parameter are only valid for operator overloads:
-
-来源：``src/src/cpp/language.cpp:3705``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-081C373DCD**
-
-.. code-block:: text
-
-   duplicate function overload:
-
-来源：``src/src/cpp/language.cpp:3741``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-6B0E9B44F6**
-
-.. code-block:: text
-
-   main must have exactly one zero-parameter overload
-
-来源：``src/src/cpp/language.cpp:3752``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-E6A933BAE1**
-
-.. code-block:: text
-
-   ambiguous variable reference:
-
-来源：``src/src/cpp/language.cpp:3970``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-920C5790BE**
-
-.. code-block:: text
-
-   ambiguous generic null operator for type:
-
-来源：``src/src/cpp/language.cpp:4021``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-7D2100B1C4**
-
-.. code-block:: text
-
-   ambiguous null operator for type:
-
-来源：``src/src/cpp/language.cpp:4028``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-300E681849**
-
-.. code-block:: text
-
-   ambiguous function reference:
-
-来源：``src/src/cpp/language.cpp:4465``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-2CB149D935**
-
-.. code-block:: text
-
-   ambiguous generic init overload:
-
-来源：``src/src/cpp/language.cpp:4502``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-F06ECE0FB3**
-
-.. code-block:: text
-
-   ambiguous init overload:
-
-来源：``src/src/cpp/language.cpp:4508``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-5E560FBB72**
-
-.. code-block:: text
-
-   ambiguous generic function reference:
-
-来源：``src/src/cpp/language.cpp:4560``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-49C9B9195A**
-
-.. code-block:: text
-
-   ambiguous generic method call:
-
-来源：``src/src/cpp/language.cpp:4624``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-2807FF437F**
-
-.. code-block:: text
-
-   ambiguous method call:
-
-来源：``src/src/cpp/language.cpp:4630``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-ED334A352E**
-
-.. code-block:: text
-
-   ambiguous generic method call:  … .
-
-来源：``src/src/cpp/language.cpp:4836``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-A1AED9C30D**
-
-.. code-block:: text
-
-   ambiguous method call:  … .
-
-来源：``src/src/cpp/language.cpp:4843``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-8120E5AC8A**
-
-.. code-block:: text
-
-   ambiguous index operator overload
-
-来源：``src/src/cpp/language.cpp:4956``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-799158B892**
-
-.. code-block:: text
-
-   indexing requires an array, List, string, or matching [] overload
-
-来源：``src/src/cpp/language.cpp:4994``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-47DB6C50A1**
-
-.. code-block:: text
-
-   ambiguous  …  operator overload
-
-来源：``src/src/cpp/language.cpp:5269``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-11A8E7A2BF**
-
-.. code-block:: text
-
-   sign operand must be int, float or byte or have a matching overload
-
-来源：``src/src/cpp/language.cpp:5296``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-B48A3CEAC6**
-
-.. code-block:: text
-
-   not operand must be bool or have a matching overload
-
-来源：``src/src/cpp/language.cpp:5307``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-3027A1EDFD**
-
-.. code-block:: text
-
-   ambiguous operator overload
-
-来源：``src/src/cpp/language.cpp:5344``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-9EFADE2884**
-
-.. code-block:: text
-
-   ambiguous operator overload between a member and a free function
-
-来源：``src/src/cpp/language.cpp:5398``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-832AF07868**
-
-.. code-block:: text
-
-   ambiguous generic operator overload
-
-来源：``src/src/cpp/language.cpp:5407``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-5805B2E3C1**
-
-.. code-block:: text
-
-   ambiguous generic operator overload between a member and a free function
-
-来源：``src/src/cpp/language.cpp:5409``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-6359AA1796**
-
-.. code-block:: text
-
-   logical operands must be bool or have a matching overload
-
-来源：``src/src/cpp/language.cpp:5456``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-E1BB622FE8**
-
-.. code-block:: text
-
-   bitwise operands must be int or byte, or have a matching overload
-
-来源：``src/src/cpp/language.cpp:5515``（``binary_error``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-1E77F1BF9E**
-
-.. code-block:: text
-
-   auto variable requires an initializer:
-
-来源：``src/src/cpp/language.cpp:5784``（``throw SourceError``）。
-
-原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
-
-处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
-
-**DX-9FCE13D08A**
-
-.. code-block:: text
-
-   auto variable type is outside its allowed set:
-
-来源：``src/src/cpp/language.cpp:5792``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:421``（``fail``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5119,31 +4675,43 @@
 
    ambiguous compiled function scope:
 
-来源：``src/src/cpp/language.cpp:7193``（``throw SourceError``）。
+来源：``src/src/cpp/language/compiler.cpp:301``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
 处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
 
-**DX-2F20B14DDA**
+**DX-86A06C33DF**
 
 .. code-block:: text
 
-   ambiguous external symbol:
+   cannot clone generic expression
 
-来源：``src/src/cpp/language.cpp:9255``（``throw SourceError``）。
+来源：``src/src/cpp/language/generic.cpp:189``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
 处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
 
-**DX-061C9255EC**
+**DX-F452996087**
 
 .. code-block:: text
 
-   ambiguous dynamic library signature:
+   cannot clone generic statement
 
-来源：``src/src/cpp/language.cpp:9477``（``throw SourceError``）。
+来源：``src/src/cpp/language/generic.cpp:305``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-2DFDE7FED3**
+
+.. code-block:: text
+
+   generic specialization has no primary binding
+
+来源：``src/src/cpp/language/generic.cpp:345``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5155,7 +4723,439 @@
 
    unresolved or ambiguous LTO library symbol:
 
-来源：``src/src/cpp/lto.cpp:188``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:188``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-1FEE4D602E**
+
+.. code-block:: text
+
+   auto constraint must be a concrete non-void type
+
+来源：``src/src/cpp/language/parser.cpp:172``（``error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-DF7D2C5760**
+
+.. code-block:: text
+
+   auto constraint list cannot be empty
+
+来源：``src/src/cpp/language/parser.cpp:178``（``error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-DFEF6759E1**
+
+.. code-block:: text
+
+   operator overload requires exactly one self parameter and one value parameter:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:219``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-30D46CF3D8**
+
+.. code-block:: text
+
+   auto member requires an initializer:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:325``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-F9A82A5CD2**
+
+.. code-block:: text
+
+   auto member type is outside its allowed set:
+
+来源：``src/src/cpp/language/type_checker.cpp:342``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-3CBF29222F**
+
+.. code-block:: text
+
+   auto global type is outside its allowed set:
+
+来源：``src/src/cpp/language/type_checker.cpp:391``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-F4489C4A9E**
+
+.. code-block:: text
+
+   free operator overload requires exactly two typed value parameters:
+
+来源：``src/src/cpp/language/type_checker.cpp:435``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-4501EDDA7C**
+
+.. code-block:: text
+
+   operator marker and self parameter are only valid for operator overloads:
+
+来源：``src/src/cpp/language/type_checker.cpp:449``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-081C373DCD**
+
+.. code-block:: text
+
+   duplicate function overload:
+
+来源：``src/src/cpp/language/type_checker.cpp:485``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-6B0E9B44F6**
+
+.. code-block:: text
+
+   main must have exactly one zero-parameter overload
+
+来源：``src/src/cpp/language/type_checker.cpp:496``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-E6A933BAE1**
+
+.. code-block:: text
+
+   ambiguous variable reference:
+
+来源：``src/src/cpp/language/type_checker.cpp:714``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-920C5790BE**
+
+.. code-block:: text
+
+   ambiguous generic null operator for type:
+
+来源：``src/src/cpp/language/type_checker.cpp:765``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-7D2100B1C4**
+
+.. code-block:: text
+
+   ambiguous null operator for type:
+
+来源：``src/src/cpp/language/type_checker.cpp:772``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-300E681849**
+
+.. code-block:: text
+
+   ambiguous function reference:
+
+来源：``src/src/cpp/language/type_checker.cpp:1209``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-2CB149D935**
+
+.. code-block:: text
+
+   ambiguous generic init overload:
+
+来源：``src/src/cpp/language/type_checker.cpp:1246``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-F06ECE0FB3**
+
+.. code-block:: text
+
+   ambiguous init overload:
+
+来源：``src/src/cpp/language/type_checker.cpp:1252``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-5E560FBB72**
+
+.. code-block:: text
+
+   ambiguous generic function reference:
+
+来源：``src/src/cpp/language/type_checker.cpp:1304``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-49C9B9195A**
+
+.. code-block:: text
+
+   ambiguous generic method call:
+
+来源：``src/src/cpp/language/type_checker.cpp:1368``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-2807FF437F**
+
+.. code-block:: text
+
+   ambiguous method call:
+
+来源：``src/src/cpp/language/type_checker.cpp:1374``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-ED334A352E**
+
+.. code-block:: text
+
+   ambiguous generic method call:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1580``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-A1AED9C30D**
+
+.. code-block:: text
+
+   ambiguous method call:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1587``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-8120E5AC8A**
+
+.. code-block:: text
+
+   ambiguous index operator overload
+
+来源：``src/src/cpp/language/type_checker.cpp:1700``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-799158B892**
+
+.. code-block:: text
+
+   indexing requires an array, List, string, or matching [] overload
+
+来源：``src/src/cpp/language/type_checker.cpp:1738``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-47DB6C50A1**
+
+.. code-block:: text
+
+   ambiguous  …  operator overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2013``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-11A8E7A2BF**
+
+.. code-block:: text
+
+   sign operand must be int, float or byte or have a matching overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2040``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-B48A3CEAC6**
+
+.. code-block:: text
+
+   not operand must be bool or have a matching overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2051``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-3027A1EDFD**
+
+.. code-block:: text
+
+   ambiguous operator overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2088``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-9EFADE2884**
+
+.. code-block:: text
+
+   ambiguous operator overload between a member and a free function
+
+来源：``src/src/cpp/language/type_checker.cpp:2142``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-832AF07868**
+
+.. code-block:: text
+
+   ambiguous generic operator overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2151``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-5805B2E3C1**
+
+.. code-block:: text
+
+   ambiguous generic operator overload between a member and a free function
+
+来源：``src/src/cpp/language/type_checker.cpp:2153``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-6359AA1796**
+
+.. code-block:: text
+
+   logical operands must be bool or have a matching overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2200``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-E1BB622FE8**
+
+.. code-block:: text
+
+   bitwise operands must be int or byte, or have a matching overload
+
+来源：``src/src/cpp/language/type_checker.cpp:2259``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-1E77F1BF9E**
+
+.. code-block:: text
+
+   auto variable requires an initializer:
+
+来源：``src/src/cpp/language/type_checker.cpp:2528``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-9FCE13D08A**
+
+.. code-block:: text
+
+   auto variable type is outside its allowed set:
+
+来源：``src/src/cpp/language/type_checker.cpp:2536``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-2F20B14DDA**
+
+.. code-block:: text
+
+   ambiguous external symbol:
+
+来源：``src/src/cpp/vm/vm.cpp:280``（``throw SourceError``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-061C9255EC**
+
+.. code-block:: text
+
+   ambiguous dynamic library signature:
+
+来源：``src/src/cpp/vm/vm_library.cpp:211``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5182,7 +5182,7 @@
 
    native AOT: function  …  ( … ), instruction  … :
 
-来源：``src/src/cpp/aot_native.cpp:263``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:263``（``throw SourceError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5194,7 +5194,7 @@
 
    control flow escapes function
 
-来源：``src/src/cpp/aot_native.cpp:602``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:602``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5206,7 +5206,7 @@
 
    branch requires bool
 
-来源：``src/src/cpp/aot_native.cpp:895``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:895``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5218,7 +5218,7 @@
 
    branch requires initialized bool slot
 
-来源：``src/src/cpp/aot_native.cpp:903``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:903``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5230,7 +5230,7 @@
 
    unsupported opcode  … ; native AOT never falls back to VM execution
 
-来源：``src/src/cpp/aot_native.cpp:983``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:983``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5242,7 +5242,7 @@
 
    invalid or excessive native local slot count
 
-来源：``src/src/cpp/aot_native.cpp:2468``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2468``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5254,7 +5254,7 @@
 
    local slot is outside function frame
 
-来源：``src/src/cpp/aot_native.cpp:2476``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2476``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5266,7 +5266,7 @@
 
    assembly block exceeds 65535 instructions
 
-来源：``src/src/cpp/assembler.cpp:142``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:142``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5278,7 +5278,7 @@
 
    unsupported instruction:
 
-来源：``src/src/cpp/assembler.cpp:153``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:153``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5290,7 +5290,7 @@
 
    undefined label:
 
-来源：``src/src/cpp/assembler.cpp:166``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:166``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5302,7 +5302,7 @@
 
    incompatible stack at label
 
-来源：``src/src/cpp/assembler.cpp:226``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:226``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5314,7 +5314,7 @@
 
    unsupported AXBIN instruction-set version
 
-来源：``src/src/cpp/bytecode.cpp:103``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:103``（``throw FormatError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5326,7 +5326,7 @@
 
    unknown opcode
 
-来源：``src/src/cpp/bytecode.cpp:174``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:174``（``throw FormatError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5338,7 +5338,7 @@
 
    branch target is outside code
 
-来源：``src/src/cpp/bytecode.cpp:221``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:221``（``throw FormatError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5350,7 +5350,7 @@
 
    LIFJUMP operand is invalid
 
-来源：``src/src/cpp/bytecode.cpp:224``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:224``（``throw FormatError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5362,7 +5362,7 @@
 
    bytecode verification: function  …  ( … ), instruction  … :
 
-来源：``src/src/cpp/bytecode_optimize.cpp:69``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:69``（``throw FormatError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5374,7 +5374,7 @@
 
    parameter count exceeds local slots
 
-来源：``src/src/cpp/bytecode_optimize.cpp:125``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:125``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5386,67 +5386,7 @@
 
    local slot is outside function
 
-来源：``src/src/cpp/bytecode_optimize.cpp:140``（``fail``）。
-
-原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
-
-处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
-
-**DX-EA1F4341FB**
-
-.. code-block:: text
-
-   unterminated block
-
-来源：``src/src/cpp/language.cpp:2254``（``error``）。
-
-原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
-
-处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
-
-**DX-6A981776E3**
-
-.. code-block:: text
-
-   expected closing brace for asm block
-
-来源：``src/src/cpp/language.cpp:2298``（``throw SourceError``）。
-
-原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
-
-处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
-
-**DX-E6F2E26264**
-
-.. code-block:: text
-
-   in function  … ,  … unary … binary …  instruction ' … ':
-
-来源：``src/src/cpp/language.cpp:5195``（``throw SourceError``）。
-
-原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
-
-处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
-
-**DX-7D3CED28BE**
-
-.. code-block:: text
-
-   unsupported local opcode
-
-来源：``src/src/cpp/language.cpp:10508``（``throw SourceError``）。
-
-原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
-
-处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
-
-**DX-52353F5160**
-
-.. code-block:: text
-
-   unsupported opcode
-
-来源：``src/src/cpp/language.cpp:10666``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:140``（``fail``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5458,7 +5398,67 @@
 
    LTO jump crosses a function boundary:
 
-来源：``src/src/cpp/lto.cpp:284``（``throw SourceError``）。
+来源：``src/src/cpp/language/lto.cpp:284``（``throw SourceError``）。
+
+原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
+
+处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
+
+**DX-EA1F4341FB**
+
+.. code-block:: text
+
+   unterminated block
+
+来源：``src/src/cpp/language/parser.cpp:509``（``error``）。
+
+原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
+
+处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
+
+**DX-6A981776E3**
+
+.. code-block:: text
+
+   expected closing brace for asm block
+
+来源：``src/src/cpp/language/parser.cpp:553``（``throw SourceError``）。
+
+原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
+
+处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
+
+**DX-E6F2E26264**
+
+.. code-block:: text
+
+   in function  … ,  … unary … binary …  instruction ' … ':
+
+来源：``src/src/cpp/language/type_checker.cpp:1939``（``throw SourceError``）。
+
+原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
+
+处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
+
+**DX-7D3CED28BE**
+
+.. code-block:: text
+
+   unsupported local opcode
+
+来源：``src/src/cpp/vm/vm_execute.cpp:619``（``throw SourceError``）。
+
+原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
+
+处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。
+
+**DX-52353F5160**
+
+.. code-block:: text
+
+   unsupported opcode
+
+来源：``src/src/cpp/vm/vm_execute.cpp:777``（``throw SourceError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5473,7 +5473,7 @@
 
    invalid class method owner/self parameter
 
-来源：``src/src/cpp/aot_native.cpp:313``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:313``（``fail``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5485,7 +5485,7 @@
 
    const  …  operator body is unavailable
 
-来源：``src/src/cpp/compile_time.inc:427``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:429``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5497,7 +5497,7 @@
 
    const operator body is unavailable
 
-来源：``src/src/cpp/compile_time.inc:440``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:442``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5509,7 +5509,7 @@
 
    dimport requires concrete, non-operator function signatures
 
-来源：``src/src/cpp/language.cpp:2082``（``error``）。
+来源：``src/src/cpp/language/function.cpp:50``（``error``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5521,7 +5521,7 @@
 
    expected function name or operator
 
-来源：``src/src/cpp/language.cpp:2154``（``error``）。
+来源：``src/src/cpp/language/function.cpp:122``（``error``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5533,7 +5533,7 @@
 
    operator may contain only one self parameter
 
-来源：``src/src/cpp/language.cpp:2210``（``error``）。
+来源：``src/src/cpp/language/function.cpp:178``（``error``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5545,7 +5545,7 @@
 
    conversion operator requires a value result
 
-来源：``src/src/cpp/language.cpp:3271``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:15``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5557,7 +5557,7 @@
 
    operator return type must include the operator marker:  … .
 
-来源：``src/src/cpp/language.cpp:3445``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:189``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5569,7 +5569,7 @@
 
    operator method requires only self
 
-来源：``src/src/cpp/language.cpp:3450``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:194``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5581,7 +5581,7 @@
 
    operator must be an instance method:  … .
 
-来源：``src/src/cpp/language.cpp:3453``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:197``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5593,7 +5593,7 @@
 
    null operator method requires operator, no parameters and a value result; self is forbidden
 
-来源：``src/src/cpp/language.cpp:3463``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:207``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5605,7 +5605,7 @@
 
    index operator requires self as its first parameter:  … .[]
 
-来源：``src/src/cpp/language.cpp:3480``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:224``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5617,7 +5617,7 @@
 
    assignment operator requires self first and void result
 
-来源：``src/src/cpp/language.cpp:3485``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:229``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5629,7 +5629,7 @@
 
    operator marker and self parameter are only valid for operator methods:
 
-来源：``src/src/cpp/language.cpp:3493``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:237``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5641,7 +5641,7 @@
 
    assignment operator must be a class instance method
 
-来源：``src/src/cpp/language.cpp:3669``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:413``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5653,7 +5653,7 @@
 
    null return type must include the operator marker
 
-来源：``src/src/cpp/language.cpp:3676``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:420``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5665,7 +5665,7 @@
 
    null operator must be a zero-parameter function with a value result
 
-来源：``src/src/cpp/language.cpp:3680``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:424``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5677,7 +5677,7 @@
 
    operator return type must include the operator marker:
 
-来源：``src/src/cpp/language.cpp:3687``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:431``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5689,7 +5689,7 @@
 
    free  …  operator requires exactly one typed parameter
 
-来源：``src/src/cpp/language.cpp:3701``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:445``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5701,7 +5701,7 @@
 
    no null operator for type:
 
-来源：``src/src/cpp/language.cpp:4045``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:789``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5716,7 +5716,7 @@
 
    incompatible operand slots at control-flow merge
 
-来源：``src/src/cpp/aot_native.cpp:611``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:611``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5728,7 +5728,7 @@
 
    incompatible protection stack types at control-flow merge
 
-来源：``src/src/cpp/aot_native.cpp:614``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:614``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5740,7 +5740,7 @@
 
    operand stack underflow
 
-来源：``src/src/cpp/aot_native.cpp:650``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:650``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5752,7 +5752,7 @@
 
    native stack frame exceeds 4096 bytes
 
-来源：``src/src/cpp/aot_native.cpp:1351``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1351``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5764,7 +5764,7 @@
 
    incompatible protection stack at label
 
-来源：``src/src/cpp/assembler.cpp:229``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:229``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5776,7 +5776,7 @@
 
    inline asm must leave an empty stack
 
-来源：``src/src/cpp/assembler.cpp:249``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:249``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5788,7 +5788,7 @@
 
    inline asm must leave an empty protection stack
 
-来源：``src/src/cpp/assembler.cpp:251``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:251``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5800,7 +5800,7 @@
 
    stack underflow
 
-来源：``src/src/cpp/assembler.cpp:261``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:261``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5812,7 +5812,7 @@
 
    protection stack exceeds 256 values
 
-来源：``src/src/cpp/assembler.cpp:272``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:272``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5824,7 +5824,7 @@
 
    protection stack underflow
 
-来源：``src/src/cpp/assembler.cpp:276``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:276``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5836,7 +5836,7 @@
 
    RET requires an empty protection stack
 
-来源：``src/src/cpp/assembler.cpp:293``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:293``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5848,7 +5848,7 @@
 
    assembly stack exceeds 64 values
 
-来源：``src/src/cpp/assembler.cpp:320``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:320``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5860,7 +5860,7 @@
 
    protection stack instructions require AXBIN 1.8
 
-来源：``src/src/cpp/bytecode.cpp:129``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:129``（``throw FormatError``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5872,7 +5872,7 @@
 
    invalid protection stack instruction fields
 
-来源：``src/src/cpp/bytecode.cpp:131``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:131``（``throw FormatError``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5884,7 +5884,7 @@
 
    control-flow target is outside code
 
-来源：``src/src/cpp/bytecode.cpp:219``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:219``（``throw FormatError``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5896,7 +5896,7 @@
 
    local operation slot is outside the 16-slot window
 
-来源：``src/src/cpp/bytecode.cpp:227``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:227``（``throw FormatError``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5908,7 +5908,7 @@
 
    LNEG slot is outside the 16-slot window
 
-来源：``src/src/cpp/bytecode.cpp:229``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:229``（``throw FormatError``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5920,7 +5920,7 @@
 
    control-flow target is outside function
 
-来源：``src/src/cpp/bytecode_optimize.cpp:134``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:134``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5932,7 +5932,7 @@
 
    inconsistent stack depth at control-flow merge
 
-来源：``src/src/cpp/bytecode_optimize.cpp:191``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:191``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5944,7 +5944,7 @@
 
    inconsistent protection stack depth at control-flow merge
 
-来源：``src/src/cpp/bytecode_optimize.cpp:195``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:195``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5956,7 +5956,7 @@
 
    operand stack underflow
 
-来源：``src/src/cpp/bytecode_optimize.cpp:225``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:225``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5968,7 +5968,7 @@
 
    protection stack exceeds 256 values
 
-来源：``src/src/cpp/bytecode_optimize.cpp:233``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:233``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -5980,7 +5980,7 @@
 
    protection stack underflow
 
-来源：``src/src/cpp/bytecode_optimize.cpp:239``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:239``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -5992,7 +5992,7 @@
 
    RET requires an empty protection stack
 
-来源：``src/src/cpp/bytecode_optimize.cpp:351``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:351``（``fail``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -6004,7 +6004,7 @@
 
    overlapping function code ranges
 
-来源：``src/src/cpp/bytecode_optimize.cpp:603``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:603``（``fail``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -6016,7 +6016,7 @@
 
    stack underflow
 
-来源：``src/src/cpp/language.cpp:9948``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:59``（``throw SourceError``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -6028,7 +6028,7 @@
 
    protection stack exceeds 256 values
 
-来源：``src/src/cpp/language.cpp:10087``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:198``（``throw SourceError``）。
 
 原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。
 
@@ -6040,7 +6040,7 @@
 
    protection stack underflow
 
-来源：``src/src/cpp/language.cpp:10092``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:203``（``throw SourceError``）。
 
 原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。
 
@@ -6055,7 +6055,7 @@
 
    protection push reads an uninitialized local
 
-来源：``src/src/cpp/aot_native.cpp:660``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:660``（``fail``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6067,7 +6067,7 @@
 
    native AOT: use of uninitialized or void operand
 
-来源：``src/src/cpp/aot_native.cpp:1172``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1172``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6079,7 +6079,7 @@
 
    use of uninitialized local variable
 
-来源：``src/src/cpp/aot_native.cpp:1599``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:1599``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6091,19 +6091,7 @@
 
    read of uninitialized slot
 
-来源：``src/src/cpp/assembler.cpp:258``（``fail``）。
-
-原因：当前作用域没有可用、已初始化且尚未释放的值。
-
-处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
-
-**DX-2C39D57B36**
-
-.. code-block:: text
-
-   shift operand is uninitialized or unsupported
-
-来源：``src/src/cpp/language.cpp:625``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:258``（``fail``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6115,7 +6103,7 @@
 
    use of uninitialized variable:
 
-来源：``src/src/cpp/language.cpp:3964``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:708``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6127,7 +6115,7 @@
 
    undefined variable:
 
-来源：``src/src/cpp/language.cpp:3978``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:722``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6139,7 +6127,7 @@
 
    use of uninitialized array element:  … [ … ]
 
-来源：``src/src/cpp/language.cpp:5006``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1750``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6151,7 +6139,7 @@
 
    array may contain uninitialized elements:
 
-来源：``src/src/cpp/language.cpp:5011``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1755``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6163,43 +6151,19 @@
 
    cannot free undefined variable:
 
-来源：``src/src/cpp/language.cpp:5868``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2612``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
 处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
 
-**DX-2A5958C79F**
+**DX-2C39D57B36**
 
 .. code-block:: text
 
-   use of uninitialized local variable
+   shift operand is uninitialized or unsupported
 
-来源：``src/src/cpp/language.cpp:10080``（``throw SourceError``）。
-
-原因：当前作用域没有可用、已初始化且尚未释放的值。
-
-处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
-
-**DX-9E24437169**
-
-.. code-block:: text
-
-   use of uninitialized array element
-
-来源：``src/src/cpp/language.cpp:10150``（``throw SourceError``）。
-
-原因：当前作用域没有可用、已初始化且尚未释放的值。
-
-处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
-
-**DX-CC09B94A01**
-
-.. code-block:: text
-
-   use of uninitialized object member
-
-来源：``src/src/cpp/language.cpp:10238``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_helpers.cpp:258``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6211,7 +6175,43 @@
 
    native string/file object is uninitialized
 
-来源：``src/src/cpp/native_stdlib.cpp:181``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:181``（``require``）。
+
+原因：当前作用域没有可用、已初始化且尚未释放的值。
+
+处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
+
+**DX-2A5958C79F**
+
+.. code-block:: text
+
+   use of uninitialized local variable
+
+来源：``src/src/cpp/vm/vm_execute.cpp:191``（``throw SourceError``）。
+
+原因：当前作用域没有可用、已初始化且尚未释放的值。
+
+处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
+
+**DX-9E24437169**
+
+.. code-block:: text
+
+   use of uninitialized array element
+
+来源：``src/src/cpp/vm/vm_execute.cpp:261``（``throw SourceError``）。
+
+原因：当前作用域没有可用、已初始化且尚未释放的值。
+
+处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。
+
+**DX-CC09B94A01**
+
+.. code-block:: text
+
+   use of uninitialized object member
+
+来源：``src/src/cpp/vm/vm_execute.cpp:349``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6226,7 +6226,7 @@
 
    indirect call argument type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:680``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:680``（``fail``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6238,7 +6238,7 @@
 
    indirect call requires fhandle
 
-来源：``src/src/cpp/aot_native.cpp:684``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:684``（``fail``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6250,7 +6250,7 @@
 
    fhandle instructions require AXBIN 1.4
 
-来源：``src/src/cpp/bytecode.cpp:153``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:153``（``throw FormatError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6262,7 +6262,7 @@
 
    indirect call signature index is invalid
 
-来源：``src/src/cpp/bytecode.cpp:176``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:176``（``throw FormatError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6274,7 +6274,7 @@
 
    fhandle signature requires concrete types and non-void parameters
 
-来源：``src/src/cpp/language.cpp:154``（``throw SourceError``）。
+来源：``src/src/cpp/language/type.cpp:112``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6286,7 +6286,7 @@
 
    ambiguous function address: ::
 
-来源：``src/src/cpp/language.cpp:4100``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:844``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6298,7 +6298,7 @@
 
    fhandle only supports .call()
 
-来源：``src/src/cpp/language.cpp:4746``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1490``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6310,7 +6310,7 @@
 
    fhandle.call argument type mismatch at parameter  … : expected
 
-来源：``src/src/cpp/language.cpp:4757``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1501``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6322,7 +6322,7 @@
 
    function address requires fhandle type
 
-来源：``src/src/cpp/language.cpp:5550``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2294``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6334,7 +6334,7 @@
 
    invalid fhandle value
 
-来源：``src/src/cpp/language.cpp:10068``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:179``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6346,7 +6346,7 @@
 
    fhandle runtime signature mismatch
 
-来源：``src/src/cpp/language.cpp:10074``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:185``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6361,7 +6361,7 @@
 
    unsupported constant:
 
-来源：``src/src/cpp/aot_native.cpp:704``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:704``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6373,7 +6373,7 @@
 
    member store requires an object and initialized value
 
-来源：``src/src/cpp/aot_native.cpp:835``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:835``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6385,7 +6385,7 @@
 
    member load requires an object
 
-来源：``src/src/cpp/aot_native.cpp:851``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:851``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6397,7 +6397,7 @@
 
    invalid unsigned scalar operands
 
-来源：``src/src/cpp/aot_native.cpp:952``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:952``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6409,7 +6409,7 @@
 
    negation requires initialized numeric operand
 
-来源：``src/src/cpp/aot_native.cpp:2031``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2031``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6421,7 +6421,7 @@
 
    unsupported native str operation
 
-来源：``src/src/cpp/aot_native.cpp:2046``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2046``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6433,7 +6433,7 @@
 
    native gc requires a standalone executable without external libraries
 
-来源：``src/src/cpp/aot_native.cpp:2394``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2394``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6445,7 +6445,7 @@
 
    slot operation requires a slot in 0..15
 
-来源：``src/src/cpp/assembler.cpp:190``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:190``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6457,7 +6457,7 @@
 
    reachable end of program requires RET
 
-来源：``src/src/cpp/assembler.cpp:247``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:247``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6469,7 +6469,7 @@
 
    RET requires exactly one int on stack
 
-来源：``src/src/cpp/assembler.cpp:296``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:296``（``fail``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6481,7 +6481,7 @@
 
    function code range is invalid
 
-来源：``src/src/cpp/bytecode.cpp:125``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:125``（``throw FormatError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6493,7 +6493,7 @@
 
    invalid checked_unsigned operands
 
-来源：``src/src/cpp/bytecode.cpp:170``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:170``（``throw FormatError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6505,7 +6505,7 @@
 
    LCALL operand is invalid
 
-来源：``src/src/cpp/bytecode.cpp:186``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:186``（``throw FormatError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6517,7 +6517,7 @@
 
    RET value flag is invalid
 
-来源：``src/src/cpp/bytecode.cpp:188``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:188``（``throw FormatError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6529,7 +6529,7 @@
 
    cannot strip an invalid function signature
 
-来源：``src/src/cpp/bytecode.cpp:255``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:255``（``throw FormatError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6541,7 +6541,7 @@
 
    unknown constant tag
 
-来源：``src/src/cpp/bytecode.cpp:510``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:510``（``throw FormatError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6553,31 +6553,7 @@
 
    invalid debug record
 
-来源：``src/src/cpp/debug.cpp:80``（``throw std::runtime_error``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-495246DD5D**
-
-.. code-block:: text
-
-   @datamove requires one @database function with identical signature and attributes:
-
-来源：``src/src/cpp/declaration_moves.inc:296``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-082079AF48**
-
-.. code-block:: text
-
-   @datamove requires source-defined function bodies
-
-来源：``src/src/cpp/declaration_moves.inc:303``（``throw SourceError``）。
+来源：``src/src/cpp/debug/debug.cpp:80``（``throw std::runtime_error``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6589,139 +6565,31 @@
 
    unknown native function:
 
-来源：``src/src/cpp/language.cpp:704``（``throw SourceError``）。
+来源：``src/src/cpp/language/builtins.cpp:55``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
 处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
 
-**DX-47BB1C401A**
+**DX-495246DD5D**
 
 .. code-block:: text
 
-   identifier cannot start with a digit:
+   @datamove requires one @database function with identical signature and attributes:
 
-来源：``src/src/cpp/language.cpp:1314``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:481``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
 处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
 
-**DX-98B302D6EB**
+**DX-082079AF48**
 
 .. code-block:: text
 
-   invalid hexadecimal integer literal:
+   @datamove requires source-defined function bodies
 
-来源：``src/src/cpp/language.cpp:1327``（``throw SourceError``）。
-
-原因：十六进制整数在 0x 或 0X 后缺少数字，或含有不属于十六进制的字符。
-
-处理：在前缀后填写至少一位 0–9、a–f 或 A–F，例如 0x2A。
-
-**DX-A8A28485AF**
-
-.. code-block:: text
-
-   invalid octal integer literal:
-
-来源：``src/src/cpp/language.cpp:1328``（``throw SourceError``）。
-
-原因：带前导零的多位整数按八进制读取，但字面量含有 8 或 9。
-
-处理：八进制整数只能使用 0–7。若要表示十进制，去掉前导零。
-
-**DX-FE5A3E0650**
-
-.. code-block:: text
-
-   unterminated string
-
-来源：``src/src/cpp/language.cpp:1364``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-3CA18ECCA1**
-
-.. code-block:: text
-
-   identifier names must use ASCII letters, digits, or '_'
-
-来源：``src/src/cpp/language.cpp:1383``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-2888AF200B**
-
-.. code-block:: text
-
-   expected ' … '
-
-来源：``src/src/cpp/language.cpp:1459``（``error``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-E41DCCC33F**
-
-.. code-block:: text
-
-   expected identifier
-
-来源：``src/src/cpp/language.cpp:1465``（``error``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-D458407861**
-
-.. code-block:: text
-
-   reserved identifier
-
-来源：``src/src/cpp/language.cpp:1470``（``error``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-531ED7D613**
-
-.. code-block:: text
-
-   expected '>'
-
-来源：``src/src/cpp/language.cpp:1498``（``error``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-FDF0AD295D**
-
-.. code-block:: text
-
-   unsigned requires int or float
-
-来源：``src/src/cpp/language.cpp:1603``（``error``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-C53609C527**
-
-.. code-block:: text
-
-   @datamove requires an absolute target beginning with '::'
-
-来源：``src/src/cpp/language.cpp:2057``（``error``）。
+来源：``src/src/cpp/language/class.cpp:488``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6733,331 +6601,67 @@
 
    expected function declaration
 
-来源：``src/src/cpp/language.cpp:2135``（``error``）。
+来源：``src/src/cpp/language/function.cpp:103``（``error``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
 处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
 
-**DX-AAD90D8FC6**
+**DX-47BB1C401A**
 
 .. code-block:: text
 
-   case requires a literal or enum member
+   identifier cannot start with a digit:
 
-来源：``src/src/cpp/language.cpp:2437``（``error``）。
+来源：``src/src/cpp/language/lexer.cpp:248``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
 处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
 
-**DX-CEF5EAB43D**
+**DX-98B302D6EB**
 
 .. code-block:: text
 
-   expected expression
+   invalid hexadecimal integer literal:
 
-来源：``src/src/cpp/language.cpp:2767``（``error``）。
+来源：``src/src/cpp/language/lexer.cpp:261``（``throw SourceError``）。
+
+原因：十六进制整数在 0x 或 0X 后缺少数字，或含有不属于十六进制的字符。
+
+处理：在前缀后填写至少一位 0–9、a–f 或 A–F，例如 0x2A。
+
+**DX-A8A28485AF**
+
+.. code-block:: text
+
+   invalid octal integer literal:
+
+来源：``src/src/cpp/language/lexer.cpp:262``（``throw SourceError``）。
+
+原因：带前导零的多位整数按八进制读取，但字面量含有 8 或 9。
+
+处理：八进制整数只能使用 0–7。若要表示十进制，去掉前导零。
+
+**DX-FE5A3E0650**
+
+.. code-block:: text
+
+   unterminated string
+
+来源：``src/src/cpp/language/lexer.cpp:298``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
 处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
 
-**DX-D84A45B342**
+**DX-3CA18ECCA1**
 
 .. code-block:: text
 
-   unknown caller qualifier:
+   identifier names must use ASCII letters, digits, or '_'
 
-来源：``src/src/cpp/language.cpp:3951``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-DD6B28EEC5**
-
-.. code-block:: text
-
-   typed null does not match contextual type: expected  … , got
-
-来源：``src/src/cpp/language.cpp:4006``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-556F2FC2EF**
-
-.. code-block:: text
-
-   increment/decrement requires int or float
-
-来源：``src/src/cpp/language.cpp:4312``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-14F191CA40**
-
-.. code-block:: text
-
-   class$ requires a class:
-
-来源：``src/src/cpp/language.cpp:4480``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-1856B12217**
-
-.. code-block:: text
-
-   class$ requires a class:
-
-来源：``src/src/cpp/language.cpp:4598``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-25DEE7E3E8**
-
-.. code-block:: text
-
-   @withobj method requires an object:
-
-来源：``src/src/cpp/language.cpp:4637``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-3CFEC32F4B**
-
-.. code-block:: text
-
-   str.init requires one value
-
-来源：``src/src/cpp/language.cpp:4688``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-5C87EB98F2**
-
-.. code-block:: text
-
-   str.init requires str or int
-
-来源：``src/src/cpp/language.cpp:4691``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-FD7A24941B**
-
-.. code-block:: text
-
-   unknown str member:
-
-来源：``src/src/cpp/language.cpp:4706``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-FDD5C7DF21**
-
-.. code-block:: text
-
-   unknown handle member:
-
-来源：``src/src/cpp/language.cpp:4742``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-A03519FBA0**
-
-.. code-block:: text
-
-   method call requires a space object
-
-来源：``src/src/cpp/language.cpp:4810``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-6C99C0345A**
-
-.. code-block:: text
-
-   @withobj method requires an object:  … .
-
-来源：``src/src/cpp/language.cpp:4868``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-F29F0308D7**
-
-.. code-block:: text
-
-   class$ requires a class:
-
-来源：``src/src/cpp/language.cpp:5076``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-A1BE96FA54**
-
-.. code-block:: text
-
-   update requires an assignable target
-
-来源：``src/src/cpp/language.cpp:5684``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-E13EC123B0**
-
-.. code-block:: text
-
-   unknown caller qualifier:
-
-来源：``src/src/cpp/language.cpp:5863``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-AB6FC3221F**
-
-.. code-block:: text
-
-   invalid assignment target
-
-来源：``src/src/cpp/language.cpp:5915``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-79DBAA9FCC**
-
-.. code-block:: text
-
-   delayed initialization requires a space variable
-
-来源：``src/src/cpp/language.cpp:5939``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-B588A04B34**
-
-.. code-block:: text
-
-   unknown function
-
-来源：``src/src/cpp/language.cpp:9360``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-B391FC534B**
-
-.. code-block:: text
-
-   unknown anonymous native function
-
-来源：``src/src/cpp/language.cpp:9392``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-8ADE070A5B**
-
-.. code-block:: text
-
-   native function requires an object
-
-来源：``src/src/cpp/language.cpp:9571``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-92E85A54E0**
-
-.. code-block:: text
-
-   unsupported native function:
-
-来源：``src/src/cpp/language.cpp:9893``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-86968D36A5**
-
-.. code-block:: text
-
-   invalid try handler stack
-
-来源：``src/src/cpp/language.cpp:10312``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-7ABF4AEB2E**
-
-.. code-block:: text
-
-   invalid Error message
-
-来源：``src/src/cpp/language.cpp:10321``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-8066780805**
-
-.. code-block:: text
-
-   unsupported string operation
-
-来源：``src/src/cpp/language.cpp:10442``（``throw SourceError``）。
-
-原因：输入不符合诊断中明确指出的语法、名称或接口约定。
-
-处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
-
-**DX-3E5DCE3049**
-
-.. code-block:: text
-
-   unsupported bool operation
-
-来源：``src/src/cpp/language.cpp:10448``（``throw SourceError``）。
+来源：``src/src/cpp/language/lexer.cpp:317``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7069,7 +6673,7 @@
 
    invalid global literal tag:
 
-来源：``src/src/cpp/language.cpp:11039``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:249``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7081,7 +6685,7 @@
 
    invalid member metadata:
 
-来源：``src/src/cpp/language.cpp:11095``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:305``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7093,7 +6697,7 @@
 
    invalid assembly function signature
 
-来源：``src/src/cpp/language.cpp:11759``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:969``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7105,7 +6709,307 @@
 
    unknown model class:
 
-来源：``src/src/cpp/model_classes.inc:14``（``throw SourceError``）。
+来源：``src/src/cpp/language/model_classes.hpp:16``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-2888AF200B**
+
+.. code-block:: text
+
+   expected ' … '
+
+来源：``src/src/cpp/language/parser.cpp:65``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-E41DCCC33F**
+
+.. code-block:: text
+
+   expected identifier
+
+来源：``src/src/cpp/language/parser.cpp:71``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-D458407861**
+
+.. code-block:: text
+
+   reserved identifier
+
+来源：``src/src/cpp/language/parser.cpp:76``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-531ED7D613**
+
+.. code-block:: text
+
+   expected '>'
+
+来源：``src/src/cpp/language/parser.cpp:104``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-FDF0AD295D**
+
+.. code-block:: text
+
+   unsigned requires int or float
+
+来源：``src/src/cpp/language/parser.cpp:209``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-C53609C527**
+
+.. code-block:: text
+
+   @datamove requires an absolute target beginning with '::'
+
+来源：``src/src/cpp/language/parser.cpp:485``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-AAD90D8FC6**
+
+.. code-block:: text
+
+   case requires a literal or enum member
+
+来源：``src/src/cpp/language/parser.cpp:692``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-CEF5EAB43D**
+
+.. code-block:: text
+
+   expected expression
+
+来源：``src/src/cpp/language/parser.cpp:1022``（``error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-D84A45B342**
+
+.. code-block:: text
+
+   unknown caller qualifier:
+
+来源：``src/src/cpp/language/type_checker.cpp:695``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-DD6B28EEC5**
+
+.. code-block:: text
+
+   typed null does not match contextual type: expected  … , got
+
+来源：``src/src/cpp/language/type_checker.cpp:750``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-556F2FC2EF**
+
+.. code-block:: text
+
+   increment/decrement requires int or float
+
+来源：``src/src/cpp/language/type_checker.cpp:1056``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-14F191CA40**
+
+.. code-block:: text
+
+   class$ requires a class:
+
+来源：``src/src/cpp/language/type_checker.cpp:1224``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-1856B12217**
+
+.. code-block:: text
+
+   class$ requires a class:
+
+来源：``src/src/cpp/language/type_checker.cpp:1342``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-25DEE7E3E8**
+
+.. code-block:: text
+
+   @withobj method requires an object:
+
+来源：``src/src/cpp/language/type_checker.cpp:1381``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-3CFEC32F4B**
+
+.. code-block:: text
+
+   str.init requires one value
+
+来源：``src/src/cpp/language/type_checker.cpp:1432``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-5C87EB98F2**
+
+.. code-block:: text
+
+   str.init requires str or int
+
+来源：``src/src/cpp/language/type_checker.cpp:1435``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-FD7A24941B**
+
+.. code-block:: text
+
+   unknown str member:
+
+来源：``src/src/cpp/language/type_checker.cpp:1450``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-FDD5C7DF21**
+
+.. code-block:: text
+
+   unknown handle member:
+
+来源：``src/src/cpp/language/type_checker.cpp:1486``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-A03519FBA0**
+
+.. code-block:: text
+
+   method call requires a space object
+
+来源：``src/src/cpp/language/type_checker.cpp:1554``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-6C99C0345A**
+
+.. code-block:: text
+
+   @withobj method requires an object:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1612``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-F29F0308D7**
+
+.. code-block:: text
+
+   class$ requires a class:
+
+来源：``src/src/cpp/language/type_checker.cpp:1820``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-A1BE96FA54**
+
+.. code-block:: text
+
+   update requires an assignable target
+
+来源：``src/src/cpp/language/type_checker.cpp:2428``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-E13EC123B0**
+
+.. code-block:: text
+
+   unknown caller qualifier:
+
+来源：``src/src/cpp/language/type_checker.cpp:2607``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-AB6FC3221F**
+
+.. code-block:: text
+
+   invalid assignment target
+
+来源：``src/src/cpp/language/type_checker.cpp:2659``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-79DBAA9FCC**
+
+.. code-block:: text
+
+   delayed initialization requires a space variable
+
+来源：``src/src/cpp/language/type_checker.cpp:2683``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7117,7 +7021,7 @@
 
    invalid INI entry at line
 
-来源：``src/src/cpp/native_system.cpp:263``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:263``（``throw Error``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7129,7 +7033,7 @@
 
    invalid INI integer
 
-来源：``src/src/cpp/native_system.cpp:363``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:363``（``throw Error``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7141,7 +7045,103 @@
 
    invalid INI boolean
 
-来源：``src/src/cpp/native_system.cpp:375``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:375``（``throw Error``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-B588A04B34**
+
+.. code-block:: text
+
+   unknown function
+
+来源：``src/src/cpp/vm/vm.cpp:375``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-B391FC534B**
+
+.. code-block:: text
+
+   unknown anonymous native function
+
+来源：``src/src/cpp/vm/vm.cpp:407``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-86968D36A5**
+
+.. code-block:: text
+
+   invalid try handler stack
+
+来源：``src/src/cpp/vm/vm_execute.cpp:423``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-7ABF4AEB2E**
+
+.. code-block:: text
+
+   invalid Error message
+
+来源：``src/src/cpp/vm/vm_execute.cpp:432``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-8066780805**
+
+.. code-block:: text
+
+   unsupported string operation
+
+来源：``src/src/cpp/vm/vm_execute.cpp:553``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-3E5DCE3049**
+
+.. code-block:: text
+
+   unsupported bool operation
+
+来源：``src/src/cpp/vm/vm_execute.cpp:559``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-8ADE070A5B**
+
+.. code-block:: text
+
+   native function requires an object
+
+来源：``src/src/cpp/vm/vm_native.cpp:33``（``throw SourceError``）。
+
+原因：输入不符合诊断中明确指出的语法、名称或接口约定。
+
+处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。
+
+**DX-92E85A54E0**
+
+.. code-block:: text
+
+   unsupported native function:
+
+来源：``src/src/cpp/vm/vm_native.cpp:355``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7228,7 +7228,7 @@
 
    native array capacity exceeded
 
-来源：``src/src/cpp/aot_native.cpp:728``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:728``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7240,7 +7240,7 @@
 
    unsupported native array element type:
 
-来源：``src/src/cpp/aot_native.cpp:747``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:747``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7252,7 +7252,7 @@
 
    native array element type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:755``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:755``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7264,7 +7264,7 @@
 
    native size requires List/array
 
-来源：``src/src/cpp/aot_native.cpp:763``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:763``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7276,7 +7276,7 @@
 
    native delete requires List and int
 
-来源：``src/src/cpp/aot_native.cpp:804``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:804``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7288,319 +7288,7 @@
 
    native append element type mismatch
 
-来源：``src/src/cpp/aot_native.cpp:814``（``fail``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-018411DF24**
-
-.. code-block:: text
-
-   void array is invalid
-
-来源：``src/src/cpp/language.cpp:102``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-872519CDC3**
-
-.. code-block:: text
-
-   void list is invalid
-
-来源：``src/src/cpp/language.cpp:111``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-9D917E3404**
-
-.. code-block:: text
-
-   nested List is not allowed
-
-来源：``src/src/cpp/language.cpp:113``（``throw SourceError``）。
-
-原因：类型声明产生了当前不允许的嵌套 List。
-
-处理：使用单层 List 和显式索引，或把一组元素封装进具有明确成员的类，再保存类实例。
-
-**DX-4A43E0ECC0**
-
-.. code-block:: text
-
-   type has no element type
-
-来源：``src/src/cpp/language.cpp:177``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-C1393C210C**
-
-.. code-block:: text
-
-   invalid array element type
-
-来源：``src/src/cpp/language.cpp:208``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-B423387CFF**
-
-.. code-block:: text
-
-   List requires an element type
-
-来源：``src/src/cpp/language.cpp:1521``（``error``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-3773CB94DA**
-
-.. code-block:: text
-
-   container constraint must be a concrete storable type
-
-来源：``src/src/cpp/language.cpp:1546``（``error``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-C8797EF7FF**
-
-.. code-block:: text
-
-   duplicate container constraint type
-
-来源：``src/src/cpp/language.cpp:1550``（``error``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-1778607BAE**
-
-.. code-block:: text
-
-   container constraint list cannot be empty
-
-来源：``src/src/cpp/language.cpp:1556``（``error``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-72A7713C90**
-
-.. code-block:: text
-
-   array length is required
-
-来源：``src/src/cpp/language.cpp:1615``（``error``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-2C6501CCF1**
-
-.. code-block:: text
-
-   invalid array length
-
-来源：``src/src/cpp/language.cpp:1619``（``error``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-F058CF55C2**
-
-.. code-block:: text
-
-   List requires import cpp and a known element type
-
-来源：``src/src/cpp/language.cpp:3544``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-F04432C641**
-
-.. code-block:: text
-
-   cannot infer empty initializer array
-
-来源：``src/src/cpp/language.cpp:3549``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-05EE21DE09**
-
-.. code-block:: text
-
-   initializer array type mismatch
-
-来源：``src/src/cpp/language.cpp:3553``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-A469D6CF84**
-
-.. code-block:: text
-
-   List.new element type mismatch
-
-来源：``src/src/cpp/language.cpp:4794``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-5116527E1C**
-
-.. code-block:: text
-
-   cannot infer empty array type
-
-来源：``src/src/cpp/language.cpp:4896``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-0B935725B7**
-
-.. code-block:: text
-
-   array elements must have one type
-
-来源：``src/src/cpp/language.cpp:4905``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-A043E5C0DF**
-
-.. code-block:: text
-
-   slice requires a List or array
-
-来源：``src/src/cpp/language.cpp:4913``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-324E0F3927**
-
-.. code-block:: text
-
-   size() requires an array
-
-来源：``src/src/cpp/language.cpp:5019``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-2E02280841**
-
-.. code-block:: text
-
-   unknown container member:
-
-来源：``src/src/cpp/language.cpp:5059``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-A1DBA4641A**
-
-.. code-block:: text
-
-   caller qualifier cannot select container.type
-
-来源：``src/src/cpp/language.cpp:5061``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-546CDFACA9**
-
-.. code-block:: text
-
-   gc requires a class, array or List variable
-
-来源：``src/src/cpp/language.cpp:5805``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-49FFAA004B**
-
-.. code-block:: text
-
-   binary conversion requires List<byte>
-
-来源：``src/src/cpp/language.cpp:9646``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-B9A1883881**
-
-.. code-block:: text
-
-   crc32 requires List<byte>
-
-来源：``src/src/cpp/language.cpp:9686``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-80A45B9903**
-
-.. code-block:: text
-
-   array value required
-
-来源：``src/src/cpp/language.cpp:9963``（``throw SourceError``）。
-
-原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
-
-处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
-
-**DX-93C7BCDBE0**
-
-.. code-block:: text
-
-   container value required
-
-来源：``src/src/cpp/language.cpp:10220``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:814``（``fail``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7612,7 +7300,271 @@
 
    invalid symbol array type:
 
-来源：``src/src/cpp/language.cpp:10862``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:69``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-B423387CFF**
+
+.. code-block:: text
+
+   List requires an element type
+
+来源：``src/src/cpp/language/parser.cpp:127``（``error``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-3773CB94DA**
+
+.. code-block:: text
+
+   container constraint must be a concrete storable type
+
+来源：``src/src/cpp/language/parser.cpp:152``（``error``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-C8797EF7FF**
+
+.. code-block:: text
+
+   duplicate container constraint type
+
+来源：``src/src/cpp/language/parser.cpp:156``（``error``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-1778607BAE**
+
+.. code-block:: text
+
+   container constraint list cannot be empty
+
+来源：``src/src/cpp/language/parser.cpp:162``（``error``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-72A7713C90**
+
+.. code-block:: text
+
+   array length is required
+
+来源：``src/src/cpp/language/parser.cpp:221``（``error``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-2C6501CCF1**
+
+.. code-block:: text
+
+   invalid array length
+
+来源：``src/src/cpp/language/parser.cpp:225``（``error``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-018411DF24**
+
+.. code-block:: text
+
+   void array is invalid
+
+来源：``src/src/cpp/language/type.cpp:60``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-872519CDC3**
+
+.. code-block:: text
+
+   void list is invalid
+
+来源：``src/src/cpp/language/type.cpp:69``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-9D917E3404**
+
+.. code-block:: text
+
+   nested List is not allowed
+
+来源：``src/src/cpp/language/type.cpp:71``（``throw SourceError``）。
+
+原因：类型声明产生了当前不允许的嵌套 List。
+
+处理：使用单层 List 和显式索引，或把一组元素封装进具有明确成员的类，再保存类实例。
+
+**DX-4A43E0ECC0**
+
+.. code-block:: text
+
+   type has no element type
+
+来源：``src/src/cpp/language/type.cpp:135``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-C1393C210C**
+
+.. code-block:: text
+
+   invalid array element type
+
+来源：``src/src/cpp/language/type.cpp:166``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-F058CF55C2**
+
+.. code-block:: text
+
+   List requires import cpp and a known element type
+
+来源：``src/src/cpp/language/type_checker.cpp:288``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-F04432C641**
+
+.. code-block:: text
+
+   cannot infer empty initializer array
+
+来源：``src/src/cpp/language/type_checker.cpp:293``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-05EE21DE09**
+
+.. code-block:: text
+
+   initializer array type mismatch
+
+来源：``src/src/cpp/language/type_checker.cpp:297``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-A469D6CF84**
+
+.. code-block:: text
+
+   List.new element type mismatch
+
+来源：``src/src/cpp/language/type_checker.cpp:1538``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-5116527E1C**
+
+.. code-block:: text
+
+   cannot infer empty array type
+
+来源：``src/src/cpp/language/type_checker.cpp:1640``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-0B935725B7**
+
+.. code-block:: text
+
+   array elements must have one type
+
+来源：``src/src/cpp/language/type_checker.cpp:1649``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-A043E5C0DF**
+
+.. code-block:: text
+
+   slice requires a List or array
+
+来源：``src/src/cpp/language/type_checker.cpp:1657``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-324E0F3927**
+
+.. code-block:: text
+
+   size() requires an array
+
+来源：``src/src/cpp/language/type_checker.cpp:1763``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-2E02280841**
+
+.. code-block:: text
+
+   unknown container member:
+
+来源：``src/src/cpp/language/type_checker.cpp:1803``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-A1DBA4641A**
+
+.. code-block:: text
+
+   caller qualifier cannot select container.type
+
+来源：``src/src/cpp/language/type_checker.cpp:1805``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-546CDFACA9**
+
+.. code-block:: text
+
+   gc requires a class, array or List variable
+
+来源：``src/src/cpp/language/type_checker.cpp:2549``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7624,7 +7576,7 @@
 
    native List storage is null
 
-来源：``src/src/cpp/native_stdlib.cpp:209``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:209``（``require``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7636,7 +7588,7 @@
 
    bytecode list is empty
 
-来源：``src/src/cpp/runtime.cpp:115``（``throw axiom::SourceError``）。
+来源：``src/src/cpp/runtime/runtime.cpp:115``（``throw axiom::SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7648,7 +7600,7 @@
 
    bytecode list exceeds 64 MiB
 
-来源：``src/src/cpp/runtime.cpp:118``（``throw axiom::SourceError``）。
+来源：``src/src/cpp/runtime/runtime.cpp:118``（``throw axiom::SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7660,7 +7612,55 @@
 
    invalid argument list
 
-来源：``src/src/cpp/runtime.cpp:120``（``throw axiom::SourceError``）。
+来源：``src/src/cpp/runtime/runtime.cpp:120``（``throw axiom::SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-80A45B9903**
+
+.. code-block:: text
+
+   array value required
+
+来源：``src/src/cpp/vm/vm_execute.cpp:74``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-93C7BCDBE0**
+
+.. code-block:: text
+
+   container value required
+
+来源：``src/src/cpp/vm/vm_execute.cpp:331``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-49FFAA004B**
+
+.. code-block:: text
+
+   binary conversion requires List<byte>
+
+来源：``src/src/cpp/vm/vm_native.cpp:108``（``throw SourceError``）。
+
+原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
+
+处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。
+
+**DX-B9A1883881**
+
+.. code-block:: text
+
+   crc32 requires List<byte>
+
+来源：``src/src/cpp/vm/vm_native.cpp:148``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7699,7 +7699,7 @@
 
    native throw requires an Error object
 
-来源：``src/src/cpp/aot_native.cpp:821``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:821``（``fail``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7711,7 +7711,7 @@
 
    catch message slot is invalid
 
-来源：``src/src/cpp/bytecode.cpp:209``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:209``（``throw FormatError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7723,7 +7723,7 @@
 
    catch target is outside function
 
-来源：``src/src/cpp/bytecode.cpp:212``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:212``（``throw FormatError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7735,7 +7735,7 @@
 
    reachable function end without RET or throw
 
-来源：``src/src/cpp/bytecode_optimize.cpp:387``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:387``（``fail``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7747,7 +7747,7 @@
 
    Error.message is only available inside catch
 
-来源：``src/src/cpp/language.cpp:5027``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1771``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7759,7 +7759,7 @@
 
    throw expression must be Error or a derived type
 
-来源：``src/src/cpp/language.cpp:6020``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2764``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7771,7 +7771,7 @@
 
    unknown catch error type:
 
-来源：``src/src/cpp/language.cpp:6040``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2784``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7783,7 +7783,7 @@
 
    catch type must be Error or a derived type:
 
-来源：``src/src/cpp/language.cpp:6044``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2788``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7795,7 +7795,7 @@
 
    invalid catch handler group
 
-来源：``src/src/cpp/language.cpp:10284``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:395``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7807,7 +7807,7 @@
 
    invalid Error object
 
-来源：``src/src/cpp/language.cpp:10318``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:429``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7822,7 +7822,7 @@
 
    call argument count does not match native signature
 
-来源：``src/src/cpp/aot_native.cpp:874``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:874``（``fail``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7834,7 +7834,7 @@
 
    CALL argument count does not match target function
 
-来源：``src/src/cpp/bytecode_optimize.cpp:160``（``fail``）。
+来源：``src/src/cpp/bytecode/bytecode_optimize.cpp:160``（``fail``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7846,43 +7846,7 @@
 
    const argument count mismatch
 
-来源：``src/src/cpp/compile_time.inc:347``（``throw SourceError``）。
-
-原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
-
-处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。
-
-**DX-BE4A2A7337**
-
-.. code-block:: text
-
-   str method argument count mismatch:
-
-来源：``src/src/cpp/language.cpp:4710``（``throw SourceError``）。
-
-原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
-
-处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。
-
-**DX-E5A9DAC4C1**
-
-.. code-block:: text
-
-   fhandle.call argument count mismatch
-
-来源：``src/src/cpp/language.cpp:4748``（``throw SourceError``）。
-
-原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
-
-处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。
-
-**DX-A768885A04**
-
-.. code-block:: text
-
-   argument count mismatch
-
-来源：``src/src/cpp/language.cpp:9914``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:349``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7894,7 +7858,7 @@
 
    assembly signature parameter count mismatch:
 
-来源：``src/src/cpp/language.cpp:11747``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:957``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7906,7 +7870,43 @@
 
    assembly signature does not match .function:
 
-来源：``src/src/cpp/language.cpp:11764``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:974``（``throw SourceError``）。
+
+原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
+
+处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。
+
+**DX-BE4A2A7337**
+
+.. code-block:: text
+
+   str method argument count mismatch:
+
+来源：``src/src/cpp/language/type_checker.cpp:1454``（``throw SourceError``）。
+
+原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
+
+处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。
+
+**DX-E5A9DAC4C1**
+
+.. code-block:: text
+
+   fhandle.call argument count mismatch
+
+来源：``src/src/cpp/language/type_checker.cpp:1492``（``throw SourceError``）。
+
+原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
+
+处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。
+
+**DX-A768885A04**
+
+.. code-block:: text
+
+   argument count mismatch
+
+来源：``src/src/cpp/vm/vm_execute.cpp:25``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7981,7 +7981,7 @@
 
    [动态消息] error . message ( )
 
-来源：``src/src/cpp/aot_native.cpp:2112``（``fail``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2112``（``fail``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -7993,7 +7993,7 @@
 
    [动态消息] error . what ( )
 
-来源：``src/src/cpp/aot_native.cpp:2419``（``throw SourceError``）。
+来源：``src/src/cpp/aot/aot_native.cpp:2419``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8005,7 +8005,7 @@
 
    [动态消息] line
 
-来源：``src/src/cpp/bytecode_text.cpp:47``（``error``）。
+来源：``src/src/cpp/bytecode/bytecode_text.cpp:47``（``error``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8017,91 +8017,7 @@
 
    [动态消息] fixup . line
 
-来源：``src/src/cpp/bytecode_text.cpp:471``（``error``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-DFEA50C98C**
-
-.. code-block:: text
-
-   [动态消息] message
-
-来源：``src/src/cpp/compile_time.inc:194``（``throw SourceError``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-3F7C8B1FE5**
-
-.. code-block:: text
-
-   [动态消息] error . message ( )
-
-来源：``src/src/cpp/language.cpp:1232``（``throw SourceError``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-22B0C29708**
-
-.. code-block:: text
-
-   [动态消息] std :: string ( msg )
-
-来源：``src/src/cpp/language.cpp:1503``（``throw SourceError``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-DC43E3D499**
-
-.. code-block:: text
-
-   [动态消息] exception . what ( )
-
-来源：``src/src/cpp/language.cpp:1847``（``error``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-7CD4678E9B**
-
-.. code-block:: text
-
-   [动态消息] overload_message ( source_name , x - > arguments , named_candidates )
-
-来源：``src/src/cpp/language.cpp:4588``（``throw SourceError``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-AD1C16C8B8**
-
-.. code-block:: text
-
-   [动态消息] error . what ( )
-
-来源：``src/src/cpp/language.cpp:5852``（``throw SourceError``）。
-
-原因：此处接收上游生成的错误文本，而不是一条固定消息。
-
-处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
-
-**DX-29F6108969**
-
-.. code-block:: text
-
-   [动态消息] * message
-
-来源：``src/src/cpp/language.cpp:10322``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/bytecode_text.cpp:471``（``error``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8113,7 +8029,43 @@
 
    [动态消息] warning . message
 
-来源：``src/src/cpp/language.cpp:10721``（``error``）。
+来源：``src/src/cpp/debug/diagnostic.cpp:8``（``error``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-DFEA50C98C**
+
+.. code-block:: text
+
+   [动态消息] message
+
+来源：``src/src/cpp/language/compile_time.hpp:196``（``throw SourceError``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-AD1C16C8B8**
+
+.. code-block:: text
+
+   [动态消息] error . what ( )
+
+来源：``src/src/cpp/language/compiler.cpp:1549``（``throw SourceError``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-3F7C8B1FE5**
+
+.. code-block:: text
+
+   [动态消息] error . message ( )
+
+来源：``src/src/cpp/language/lexer.cpp:166``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8125,7 +8077,43 @@
 
    [动态消息] format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )
 
-来源：``src/src/cpp/language.cpp:11365``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:575``（``throw SourceError``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-22B0C29708**
+
+.. code-block:: text
+
+   [动态消息] std :: string ( msg )
+
+来源：``src/src/cpp/language/parser.cpp:109``（``throw SourceError``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-DC43E3D499**
+
+.. code-block:: text
+
+   [动态消息] exception . what ( )
+
+来源：``src/src/cpp/language/parser.cpp:275``（``error``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
+
+**DX-7CD4678E9B**
+
+.. code-block:: text
+
+   [动态消息] overload_message ( source_name , x - > arguments , named_candidates )
+
+来源：``src/src/cpp/language/type_checker.cpp:1332``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8137,7 +8125,7 @@
 
    [动态消息] message
 
-来源：``src/src/cpp/native_stdlib.cpp:108``（``throw std::runtime_error``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:108``（``throw std::runtime_error``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8149,7 +8137,7 @@
 
    AOT runtime error: unknown native failure
 
-来源：``src/src/cpp/native_stdlib.cpp:129``（``fputs``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:129``（``fputs``）。
 
 原因：捕获边界没有获得标准异常的详细消息，只能报告通用失败。
 
@@ -8161,7 +8149,7 @@
 
    [动态消息] error . what ( )
 
-来源：``src/src/cpp/native_system_abi.cpp:24``（``error_text assignment``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:24``（``error_text assignment``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8173,7 +8161,7 @@
 
    unknown system library error
 
-来源：``src/src/cpp/native_system_abi.cpp:30``（``error_text assignment``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:30``（``error_text assignment``）。
 
 原因：捕获边界没有获得标准异常的详细消息，只能报告通用失败。
 
@@ -8185,7 +8173,7 @@
 
    [动态消息] error . message ( )
 
-来源：``src/src/cpp/native_system_abi.cpp:91``（``throw axiom::native_system::Error``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:91``（``throw axiom::native_system::Error``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8197,7 +8185,7 @@
 
    [动态消息] error . what ( )
 
-来源：``src/src/cpp/runtime.cpp:39``（``write_error``）。
+来源：``src/src/cpp/runtime/runtime.cpp:39``（``write_error``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8209,11 +8197,23 @@
 
    unknown AxiomCore failure
 
-来源：``src/src/cpp/runtime.cpp:42``（``write_error``）。
+来源：``src/src/cpp/runtime/runtime.cpp:42``（``write_error``）。
 
 原因：捕获边界没有获得标准异常的详细消息，只能报告通用失败。
 
 处理：保存原始输入、SDK/扩展版本、调用位置和 C ABI 错误缓冲区；从更靠近故障的日志定位原因，不把此提示当作完整根因。
+
+**DX-29F6108969**
+
+.. code-block:: text
+
+   [动态消息] * message
+
+来源：``src/src/cpp/vm/vm_execute.cpp:433``（``throw SourceError``）。
+
+原因：此处接收上游生成的错误文本，而不是一条固定消息。
+
+处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。
 
 字节码汇编
 --------------------------------------------
@@ -8224,7 +8224,7 @@
 
    asm line  … :
 
-来源：``src/src/cpp/assembler.cpp:19``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:19``（``throw FormatError``）。
 
 原因：汇编行、操作数个数或可用槽数量不符合文本格式。
 
@@ -8236,7 +8236,7 @@
 
    expects  …  operands
 
-来源：``src/src/cpp/assembler.cpp:156``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:156``（``fail``）。
 
 原因：汇编行、操作数个数或可用槽数量不符合文本格式。
 
@@ -8248,7 +8248,7 @@
 
    assembly program supports 0..16 int slots
 
-来源：``src/src/cpp/assembler.cpp:361``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:361``（``throw FormatError``）。
 
 原因：汇编行、操作数个数或可用槽数量不符合文本格式。
 
@@ -8260,7 +8260,7 @@
 
    axasm line  … :
 
-来源：``src/src/cpp/bytecode_text.cpp:14``（``throw FormatError``）。
+来源：``src/src/cpp/bytecode/bytecode_text.cpp:14``（``throw FormatError``）。
 
 原因：汇编行、操作数个数或可用槽数量不符合文本格式。
 
@@ -8275,7 +8275,7 @@
 
    invalid or duplicate label:
 
-来源：``src/src/cpp/assembler.cpp:120``（``fail``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:120``（``fail``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8287,187 +8287,7 @@
 
    duplicate data annotation
 
-来源：``src/src/cpp/declaration_moves.inc:9``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-0241D72B59**
-
-.. code-block:: text
-
-   duplicate type alias:
-
-来源：``src/src/cpp/language.cpp:1413``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-006058F0FB**
-
-.. code-block:: text
-
-   type alias cannot redefine a built-in type
-
-来源：``src/src/cpp/language.cpp:1927``（``error``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-B087A9881E**
-
-.. code-block:: text
-
-   duplicate type alias:
-
-来源：``src/src/cpp/language.cpp:1938``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-4BB452DBF9**
-
-.. code-block:: text
-
-   duplicate annotation: @
-
-来源：``src/src/cpp/language.cpp:2067``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-455E90D19B**
-
-.. code-block:: text
-
-   conflicting annotations
-
-来源：``src/src/cpp/language.cpp:2072``（``error``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-3C06DD4C2A**
-
-.. code-block:: text
-
-   duplicate model parameter declaration
-
-来源：``src/src/cpp/language.cpp:2122``（``error``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-7BE03761E6**
-
-.. code-block:: text
-
-   duplicate switch default
-
-来源：``src/src/cpp/language.cpp:2429``（``error``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-41B662FC88**
-
-.. code-block:: text
-
-   duplicate space:
-
-来源：``src/src/cpp/language.cpp:3286``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-B3EF00B614**
-
-.. code-block:: text
-
-   duplicate member:  … .
-
-来源：``src/src/cpp/language.cpp:3299``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-81138D2D1E**
-
-.. code-block:: text
-
-   duplicate method:
-
-来源：``src/src/cpp/language.cpp:3314``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-ED98A21D5D**
-
-.. code-block:: text
-
-   duplicate type alias or class:
-
-来源：``src/src/cpp/language.cpp:3418``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-66A1990044**
-
-.. code-block:: text
-
-   duplicate global variable:
-
-来源：``src/src/cpp/language.cpp:3616``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-0A74202201**
-
-.. code-block:: text
-
-   global variable conflicts with space:
-
-来源：``src/src/cpp/language.cpp:3619``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-2E0FD40F4A**
-
-.. code-block:: text
-
-   duplicate parameter:
-
-来源：``src/src/cpp/language.cpp:3902``（``throw SourceError``）。
-
-原因：同一位置出现重复或相互冲突的声明、标志或名称。
-
-处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
-
-**DX-E6BB5F6928**
-
-.. code-block:: text
-
-   duplicate variable:
-
-来源：``src/src/cpp/language.cpp:5777``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:194``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8479,19 +8299,19 @@
 
    duplicate compiled symbol:
 
-来源：``src/src/cpp/language.cpp:7225``（``throw SourceError``）。
+来源：``src/src/cpp/language/compiler.cpp:333``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
 处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
 
-**DX-1912CA482C**
+**DX-3C06DD4C2A**
 
 .. code-block:: text
 
-   dynamic import alias is already bound to another library:
+   duplicate model parameter declaration
 
-来源：``src/src/cpp/language.cpp:9415``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:90``（``error``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8503,7 +8323,175 @@
 
    duplicate model class:
 
-来源：``src/src/cpp/model_classes.inc:8``（``throw SourceError``）。
+来源：``src/src/cpp/language/model_classes.hpp:10``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-0241D72B59**
+
+.. code-block:: text
+
+   duplicate type alias:
+
+来源：``src/src/cpp/language/parser.cpp:19``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-006058F0FB**
+
+.. code-block:: text
+
+   type alias cannot redefine a built-in type
+
+来源：``src/src/cpp/language/parser.cpp:355``（``error``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-B087A9881E**
+
+.. code-block:: text
+
+   duplicate type alias:
+
+来源：``src/src/cpp/language/parser.cpp:366``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-4BB452DBF9**
+
+.. code-block:: text
+
+   duplicate annotation: @
+
+来源：``src/src/cpp/language/parser.cpp:495``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-455E90D19B**
+
+.. code-block:: text
+
+   conflicting annotations
+
+来源：``src/src/cpp/language/parser.cpp:500``（``error``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-7BE03761E6**
+
+.. code-block:: text
+
+   duplicate switch default
+
+来源：``src/src/cpp/language/parser.cpp:684``（``error``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-41B662FC88**
+
+.. code-block:: text
+
+   duplicate space:
+
+来源：``src/src/cpp/language/type_checker.cpp:30``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-B3EF00B614**
+
+.. code-block:: text
+
+   duplicate member:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:43``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-81138D2D1E**
+
+.. code-block:: text
+
+   duplicate method:
+
+来源：``src/src/cpp/language/type_checker.cpp:58``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-ED98A21D5D**
+
+.. code-block:: text
+
+   duplicate type alias or class:
+
+来源：``src/src/cpp/language/type_checker.cpp:162``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-66A1990044**
+
+.. code-block:: text
+
+   duplicate global variable:
+
+来源：``src/src/cpp/language/type_checker.cpp:360``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-0A74202201**
+
+.. code-block:: text
+
+   global variable conflicts with space:
+
+来源：``src/src/cpp/language/type_checker.cpp:363``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-2E0FD40F4A**
+
+.. code-block:: text
+
+   duplicate parameter:
+
+来源：``src/src/cpp/language/type_checker.cpp:646``（``throw SourceError``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-E6BB5F6928**
+
+.. code-block:: text
+
+   duplicate variable:
+
+来源：``src/src/cpp/language/type_checker.cpp:2521``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8515,7 +8503,19 @@
 
    dynamic import alias is already bound to another library:
 
-来源：``src/src/cpp/native_stdlib.cpp:437``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:437``（``require``）。
+
+原因：同一位置出现重复或相互冲突的声明、标志或名称。
+
+处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。
+
+**DX-1912CA482C**
+
+.. code-block:: text
+
+   dynamic import alias is already bound to another library:
+
+来源：``src/src/cpp/vm/vm_library.cpp:149``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8530,19 +8530,7 @@
 
    unknown or inaccessible local slot:
 
-来源：``src/src/cpp/assembler.cpp:186``（``fail``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-8D2765CB79**
-
-.. code-block:: text
-
-   expected visibility
-
-来源：``src/src/cpp/language.cpp:1638``（``error``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:186``（``fail``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8554,7 +8542,7 @@
 
    friend requires func, class, or method
 
-来源：``src/src/cpp/language.cpp:1707``（``error``）。
+来源：``src/src/cpp/language/class.cpp:63``（``error``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8566,7 +8554,7 @@
 
    friend target must use an absolute address beginning with '::'
 
-来源：``src/src/cpp/language.cpp:1710``（``error``）。
+来源：``src/src/cpp/language/class.cpp:66``（``error``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8578,7 +8566,7 @@
 
    friend method requires an absolute class and method address
 
-来源：``src/src/cpp/language.cpp:1717``（``error``）。
+来源：``src/src/cpp/language/class.cpp:73``（``error``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8590,7 +8578,7 @@
 
    @withobj requires an ordinary instance method
 
-来源：``src/src/cpp/language.cpp:1772``（``throw SourceError``）。
+来源：``src/src/cpp/language/class.cpp:128``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8602,223 +8590,7 @@
 
    @withobj requires a class instance method
 
-来源：``src/src/cpp/language.cpp:2129``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-1D9327EAAE**
-
-.. code-block:: text
-
-   duplicate friend declaration in
-
-来源：``src/src/cpp/language.cpp:3292``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-4F9BC353CF**
-
-.. code-block:: text
-
-   no matching accessible init:
-
-来源：``src/src/cpp/language.cpp:4517``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-957D2C90E8**
-
-.. code-block:: text
-
-   private method access:
-
-来源：``src/src/cpp/language.cpp:4643``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-966F01DD14**
-
-.. code-block:: text
-
-   null … null operator cannot access self or instance members … member$ requires an instance space method
-
-来源：``src/src/cpp/language.cpp:4668``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-F2C5A7EF42**
-
-.. code-block:: text
-
-   str method requires the correct instance or type access
-
-来源：``src/src/cpp/language.cpp:4702``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-C755F353D2**
-
-.. code-block:: text
-
-   space access requires '::' … instance access requires '.'
-
-来源：``src/src/cpp/language.cpp:4807``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-548BD796E7**
-
-.. code-block:: text
-
-   private method access:  … .
-
-来源：``src/src/cpp/language.cpp:4872``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-DD1A5EA07A**
-
-.. code-block:: text
-
-   instance method requires an object:  … .
-
-来源：``src/src/cpp/language.cpp:4876``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-E2F0DD7746**
-
-.. code-block:: text
-
-   static or non-type method requires space access:  … .
-
-来源：``src/src/cpp/language.cpp:4879``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-3195F9B8C9**
-
-.. code-block:: text
-
-   private index operator access:  … .[]
-
-来源：``src/src/cpp/language.cpp:4980``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-9859E110E5**
-
-.. code-block:: text
-
-   container.type requires instance access
-
-来源：``src/src/cpp/language.cpp:5057``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-FB9A8A5A84**
-
-.. code-block:: text
-
-   member access requires a space object
-
-来源：``src/src/cpp/language.cpp:5069``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-77625331E4**
-
-.. code-block:: text
-
-   private member access:  … .
-
-来源：``src/src/cpp/language.cpp:5088``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-AA8F286B48**
-
-.. code-block:: text
-
-   instance member requires an object:  … .
-
-来源：``src/src/cpp/language.cpp:5090``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-A5BCFE27E0**
-
-.. code-block:: text
-
-   static member requires space access:  … .
-
-来源：``src/src/cpp/language.cpp:5093``（``throw SourceError``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-07F66DD83B**
-
-.. code-block:: text
-
-   private operator access:  … .
-
-来源：``src/src/cpp/language.cpp:5275``（``binary_error``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-A51B83CC6E**
-
-.. code-block:: text
-
-   private operator access:  … .
-
-来源：``src/src/cpp/language.cpp:5425``（``binary_error``）。
-
-原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
-
-处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
-
-**DX-1BE1EBAD9F**
-
-.. code-block:: text
-
-   no matching accessible init:
-
-来源：``src/src/cpp/language.cpp:5970``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:97``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8830,7 +8602,7 @@
 
    friend appears before its space symbol:
 
-来源：``src/src/cpp/language.cpp:11062``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:272``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8842,7 +8614,235 @@
 
    invalid friend method symbol:
 
-来源：``src/src/cpp/language.cpp:11072``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:282``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-8D2765CB79**
+
+.. code-block:: text
+
+   expected visibility
+
+来源：``src/src/cpp/language/parser.cpp:244``（``error``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-1D9327EAAE**
+
+.. code-block:: text
+
+   duplicate friend declaration in
+
+来源：``src/src/cpp/language/type_checker.cpp:36``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-4F9BC353CF**
+
+.. code-block:: text
+
+   no matching accessible init:
+
+来源：``src/src/cpp/language/type_checker.cpp:1261``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-957D2C90E8**
+
+.. code-block:: text
+
+   private method access:
+
+来源：``src/src/cpp/language/type_checker.cpp:1387``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-966F01DD14**
+
+.. code-block:: text
+
+   null … null operator cannot access self or instance members … member$ requires an instance space method
+
+来源：``src/src/cpp/language/type_checker.cpp:1412``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-F2C5A7EF42**
+
+.. code-block:: text
+
+   str method requires the correct instance or type access
+
+来源：``src/src/cpp/language/type_checker.cpp:1446``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-C755F353D2**
+
+.. code-block:: text
+
+   space access requires '::' … instance access requires '.'
+
+来源：``src/src/cpp/language/type_checker.cpp:1551``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-548BD796E7**
+
+.. code-block:: text
+
+   private method access:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1616``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-DD1A5EA07A**
+
+.. code-block:: text
+
+   instance method requires an object:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1620``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-E2F0DD7746**
+
+.. code-block:: text
+
+   static or non-type method requires space access:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1623``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-3195F9B8C9**
+
+.. code-block:: text
+
+   private index operator access:  … .[]
+
+来源：``src/src/cpp/language/type_checker.cpp:1724``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-9859E110E5**
+
+.. code-block:: text
+
+   container.type requires instance access
+
+来源：``src/src/cpp/language/type_checker.cpp:1801``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-FB9A8A5A84**
+
+.. code-block:: text
+
+   member access requires a space object
+
+来源：``src/src/cpp/language/type_checker.cpp:1813``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-77625331E4**
+
+.. code-block:: text
+
+   private member access:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1832``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-AA8F286B48**
+
+.. code-block:: text
+
+   instance member requires an object:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1834``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-A5BCFE27E0**
+
+.. code-block:: text
+
+   static member requires space access:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1837``（``throw SourceError``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-07F66DD83B**
+
+.. code-block:: text
+
+   private operator access:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:2019``（``binary_error``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-A51B83CC6E**
+
+.. code-block:: text
+
+   private operator access:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:2169``（``binary_error``）。
+
+原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
+
+处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。
+
+**DX-1BE1EBAD9F**
+
+.. code-block:: text
+
+   no matching accessible init:
+
+来源：``src/src/cpp/language/type_checker.cpp:2714``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8857,31 +8857,7 @@
 
    instruction operand type mismatch (int/bool)
 
-来源：``src/src/cpp/assembler.cpp:268``（``fail``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-F55E94717E**
-
-.. code-block:: text
-
-   invalid model type encoding
-
-来源：``src/src/cpp/language.cpp:68``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-62B6BA8F42**
-
-.. code-block:: text
-
-   model requires a non-void type argument
-
-来源：``src/src/cpp/language.cpp:85``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/assembler.cpp:268``（``fail``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -8893,259 +8869,7 @@
 
    unknown native type
 
-来源：``src/src/cpp/language.cpp:725``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-32DCE6B134**
-
-.. code-block:: text
-
-   type alias requires a concrete type
-
-来源：``src/src/cpp/language.cpp:1931``（``error``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-2EC0CC8E64**
-
-.. code-block:: text
-
-   class$ requires a class type:
-
-来源：``src/src/cpp/language.cpp:3406``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-BE8E2ABAE2**
-
-.. code-block:: text
-
-   unknown type alias target:
-
-来源：``src/src/cpp/language.cpp:3421``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-C385B41ADE**
-
-.. code-block:: text
-
-   unknown member type:
-
-来源：``src/src/cpp/language.cpp:3438``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-6AA29B1914**
-
-.. code-block:: text
-
-   unknown method result type:
-
-来源：``src/src/cpp/language.cpp:3501``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-5C1A4A9195**
-
-.. code-block:: text
-
-   unknown parameter type:
-
-来源：``src/src/cpp/language.cpp:3508``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-C8522A3E85**
-
-.. code-block:: text
-
-   member initializer type mismatch:  … .
-
-来源：``src/src/cpp/language.cpp:3603``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-5BE9920BA4**
-
-.. code-block:: text
-
-   unknown global variable type:
-
-来源：``src/src/cpp/language.cpp:3631``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-515CA21040**
-
-.. code-block:: text
-
-   unknown function result type:
-
-来源：``src/src/cpp/language.cpp:3713``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-B14722A11E**
-
-.. code-block:: text
-
-   null requires a concrete contextual type or null:<type>
-
-来源：``src/src/cpp/language.cpp:4009``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-945FD6FEA7**
-
-.. code-block:: text
-
-   null requires a contextual type or null:<type>
-
-来源：``src/src/cpp/language.cpp:4341``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-29B5807C2C**
-
-.. code-block:: text
-
-   unsigned conversion requires the corresponding numeric type
-
-来源：``src/src/cpp/language.cpp:4387``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-DBE07ED64A**
-
-.. code-block:: text
-
-   str method argument type mismatch:
-
-来源：``src/src/cpp/language.cpp:4714``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-5F84D2FB1F**
-
-.. code-block:: text
-
-   unknown space type:
-
-来源：``src/src/cpp/language.cpp:4813``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-C4F9987EF7**
-
-.. code-block:: text
-
-   unknown member:  … .
-
-来源：``src/src/cpp/language.cpp:5083``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-9BAB1E2F95**
-
-.. code-block:: text
-
-   unsigned arithmetic requires matching operand types
-
-来源：``src/src/cpp/language.cpp:5444``（``binary_error``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-95B1680E81**
-
-.. code-block:: text
-
-   invalid operand types:  …  and
-
-来源：``src/src/cpp/language.cpp:5542``（``binary_error``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-392389F5C7**
-
-.. code-block:: text
-
-   unknown variable type:
-
-来源：``src/src/cpp/language.cpp:5781``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-F02E5E9C5B**
-
-.. code-block:: text
-
-   initializer type mismatch:
-
-来源：``src/src/cpp/language.cpp:5814``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-D7B2114C1B**
-
-.. code-block:: text
-
-   assignment type mismatch
-
-来源：``src/src/cpp/language.cpp:5979``（``throw SourceError``）。
-
-原因：名称、参数、赋值或运算的实际类型与声明不一致。
-
-处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
-
-**DX-112B3BC99A**
-
-.. code-block:: text
-
-   switch case type mismatch
-
-来源：``src/src/cpp/language.cpp:6221``（``throw SourceError``）。
+来源：``src/src/cpp/language/builtins.cpp:76``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9157,7 +8881,7 @@
 
    model class requires an explicit type argument:
 
-来源：``src/src/cpp/model_classes.inc:19``（``throw SourceError``）。
+来源：``src/src/cpp/language/model_classes.hpp:21``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9169,7 +8893,283 @@
 
    model class requires an explicit type argument:
 
-来源：``src/src/cpp/model_classes.inc:38``（``throw SourceError``）。
+来源：``src/src/cpp/language/model_classes.hpp:40``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-32DCE6B134**
+
+.. code-block:: text
+
+   type alias requires a concrete type
+
+来源：``src/src/cpp/language/parser.cpp:359``（``error``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-F55E94717E**
+
+.. code-block:: text
+
+   invalid model type encoding
+
+来源：``src/src/cpp/language/type.cpp:26``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-62B6BA8F42**
+
+.. code-block:: text
+
+   model requires a non-void type argument
+
+来源：``src/src/cpp/language/type.cpp:43``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-2EC0CC8E64**
+
+.. code-block:: text
+
+   class$ requires a class type:
+
+来源：``src/src/cpp/language/type_checker.cpp:150``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-BE8E2ABAE2**
+
+.. code-block:: text
+
+   unknown type alias target:
+
+来源：``src/src/cpp/language/type_checker.cpp:165``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-C385B41ADE**
+
+.. code-block:: text
+
+   unknown member type:
+
+来源：``src/src/cpp/language/type_checker.cpp:182``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-6AA29B1914**
+
+.. code-block:: text
+
+   unknown method result type:
+
+来源：``src/src/cpp/language/type_checker.cpp:245``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-5C1A4A9195**
+
+.. code-block:: text
+
+   unknown parameter type:
+
+来源：``src/src/cpp/language/type_checker.cpp:252``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-C8522A3E85**
+
+.. code-block:: text
+
+   member initializer type mismatch:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:347``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-5BE9920BA4**
+
+.. code-block:: text
+
+   unknown global variable type:
+
+来源：``src/src/cpp/language/type_checker.cpp:375``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-515CA21040**
+
+.. code-block:: text
+
+   unknown function result type:
+
+来源：``src/src/cpp/language/type_checker.cpp:457``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-B14722A11E**
+
+.. code-block:: text
+
+   null requires a concrete contextual type or null:<type>
+
+来源：``src/src/cpp/language/type_checker.cpp:753``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-945FD6FEA7**
+
+.. code-block:: text
+
+   null requires a contextual type or null:<type>
+
+来源：``src/src/cpp/language/type_checker.cpp:1085``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-29B5807C2C**
+
+.. code-block:: text
+
+   unsigned conversion requires the corresponding numeric type
+
+来源：``src/src/cpp/language/type_checker.cpp:1131``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-DBE07ED64A**
+
+.. code-block:: text
+
+   str method argument type mismatch:
+
+来源：``src/src/cpp/language/type_checker.cpp:1458``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-5F84D2FB1F**
+
+.. code-block:: text
+
+   unknown space type:
+
+来源：``src/src/cpp/language/type_checker.cpp:1557``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-C4F9987EF7**
+
+.. code-block:: text
+
+   unknown member:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:1827``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-9BAB1E2F95**
+
+.. code-block:: text
+
+   unsigned arithmetic requires matching operand types
+
+来源：``src/src/cpp/language/type_checker.cpp:2188``（``binary_error``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-95B1680E81**
+
+.. code-block:: text
+
+   invalid operand types:  …  and
+
+来源：``src/src/cpp/language/type_checker.cpp:2286``（``binary_error``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-392389F5C7**
+
+.. code-block:: text
+
+   unknown variable type:
+
+来源：``src/src/cpp/language/type_checker.cpp:2525``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-F02E5E9C5B**
+
+.. code-block:: text
+
+   initializer type mismatch:
+
+来源：``src/src/cpp/language/type_checker.cpp:2558``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-D7B2114C1B**
+
+.. code-block:: text
+
+   assignment type mismatch
+
+来源：``src/src/cpp/language/type_checker.cpp:2723``（``throw SourceError``）。
+
+原因：名称、参数、赋值或运算的实际类型与声明不一致。
+
+处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。
+
+**DX-112B3BC99A**
+
+.. code-block:: text
+
+   switch case type mismatch
+
+来源：``src/src/cpp/language/type_checker.cpp:2965``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9184,19 +9184,7 @@
 
    truncated UTF-8 string
 
-来源：``src/src/cpp/bytecode.cpp:61``（``throw FormatError``）。
-
-原因：文本编码或切分分隔符不符合接口所要求的字符边界。
-
-处理：使用合法 UTF-8；需要单个字符的接口传一个 Unicode 字符，不传空文本或多个字符。
-
-**DX-67E0E9AFA8**
-
-.. code-block:: text
-
-   string.cut separator must contain exactly one character
-
-来源：``src/src/cpp/language.cpp:9810``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:61``（``throw FormatError``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -9208,7 +9196,7 @@
 
    invalid UTF-16 process argument
 
-来源：``src/src/cpp/native_stdlib.cpp:343``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:343``（``require``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -9220,7 +9208,7 @@
 
    string.cut separator must contain exactly one character
 
-来源：``src/src/cpp/native_stdlib.cpp:947``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:947``（``require``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -9232,7 +9220,7 @@
 
    str.cut separator must contain exactly one character
 
-来源：``src/src/cpp/native_stdlib.cpp:1369``（``require``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1369``（``require``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -9244,7 +9232,19 @@
 
    invalid UTF-8 text
 
-来源：``src/src/cpp/native_system.cpp:101``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:101``（``throw Error``）。
+
+原因：文本编码或切分分隔符不符合接口所要求的字符边界。
+
+处理：使用合法 UTF-8；需要单个字符的接口传一个 Unicode 字符，不传空文本或多个字符。
+
+**DX-67E0E9AFA8**
+
+.. code-block:: text
+
+   string.cut separator must contain exactly one character
+
+来源：``src/src/cpp/vm/vm_native.cpp:272``（``throw SourceError``）。
 
 原因：文本编码或切分分隔符不符合接口所要求的字符边界。
 
@@ -9259,31 +9259,7 @@
 
    nullable values require AXBIN 1.9
 
-来源：``src/src/cpp/bytecode.cpp:120``（``throw FormatError``）。
-
-原因：空值上下文、可空赋值方向或空值读取不合法。
-
-处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
-
-**DX-D7A6EC1D43**
-
-.. code-block:: text
-
-   nullable requires a non-void, non-handle, non-nullable type
-
-来源：``src/src/cpp/language.cpp:167``（``throw SourceError``）。
-
-原因：空值上下文、可空赋值方向或空值读取不合法。
-
-处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
-
-**DX-92AA63A1EC**
-
-.. code-block:: text
-
-   checked read requires nullable type
-
-来源：``src/src/cpp/language.cpp:4302``（``throw SourceError``）。
+来源：``src/src/cpp/bytecode/bytecode.cpp:120``（``throw FormatError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9295,55 +9271,7 @@
 
    None requires a nullable contextual type
 
-来源：``src/src/cpp/language.cpp:5132``（``throw SourceError``）。
-
-原因：空值上下文、可空赋值方向或空值读取不合法。
-
-处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
-
-**DX-0C63C35D9B**
-
-.. code-block:: text
-
-   nullable equality requires matching value types
-
-来源：``src/src/cpp/language.cpp:5140``（``throw SourceError``）。
-
-原因：空值上下文、可空赋值方向或空值读取不合法。
-
-处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
-
-**DX-EE71C743AF**
-
-.. code-block:: text
-
-   nullable properties are read-only
-
-来源：``src/src/cpp/language.cpp:5662``（``throw SourceError``）。
-
-原因：空值上下文、可空赋值方向或空值读取不合法。
-
-处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
-
-**DX-ED89065211**
-
-.. code-block:: text
-
-   NullReferenceException: cannot dereference a None handle
-
-来源：``src/src/cpp/language.cpp:10146``（``throw SourceError``）。
-
-原因：空值上下文、可空赋值方向或空值读取不合法。
-
-处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
-
-**DX-9ADA22E1D3**
-
-.. code-block:: text
-
-   NullReferenceException: cannot use None as a value
-
-来源：``src/src/cpp/language.cpp:10232``（``throw SourceError``）。
+来源：``src/src/cpp/language/compiler.cpp:546``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9355,7 +9283,55 @@
 
    None global requires nullable type:
 
-来源：``src/src/cpp/language.cpp:11015``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:225``（``throw SourceError``）。
+
+原因：空值上下文、可空赋值方向或空值读取不合法。
+
+处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+**DX-D7A6EC1D43**
+
+.. code-block:: text
+
+   nullable requires a non-void, non-handle, non-nullable type
+
+来源：``src/src/cpp/language/type.cpp:125``（``throw SourceError``）。
+
+原因：空值上下文、可空赋值方向或空值读取不合法。
+
+处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+**DX-92AA63A1EC**
+
+.. code-block:: text
+
+   checked read requires nullable type
+
+来源：``src/src/cpp/language/type_checker.cpp:1046``（``throw SourceError``）。
+
+原因：空值上下文、可空赋值方向或空值读取不合法。
+
+处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+**DX-0C63C35D9B**
+
+.. code-block:: text
+
+   nullable equality requires matching value types
+
+来源：``src/src/cpp/language/type_checker.cpp:1884``（``throw SourceError``）。
+
+原因：空值上下文、可空赋值方向或空值读取不合法。
+
+处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+**DX-EE71C743AF**
+
+.. code-block:: text
+
+   nullable properties are read-only
+
+来源：``src/src/cpp/language/type_checker.cpp:2406``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9367,11 +9343,323 @@
 
    NullReferenceException: cannot use None as a value
 
-来源：``src/src/cpp/native_stdlib.cpp:1268``（``fputs``）。
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1268``（``fputs``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
 处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+**DX-ED89065211**
+
+.. code-block:: text
+
+   NullReferenceException: cannot dereference a None handle
+
+来源：``src/src/cpp/vm/vm_execute.cpp:257``（``throw SourceError``）。
+
+原因：空值上下文、可空赋值方向或空值读取不合法。
+
+处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+**DX-9ADA22E1D3**
+
+.. code-block:: text
+
+   NullReferenceException: cannot use None as a value
+
+来源：``src/src/cpp/vm/vm_execute.cpp:343``（``throw SourceError``）。
+
+原因：空值上下文、可空赋值方向或空值读取不合法。
+
+处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。
+
+JIT 后端
+--------------------------------------------
+
+**DX-BF8CB023A2**
+
+.. code-block:: text
+
+   native JIT unsupported or native safety check failed; VM fallback disabled:
+
+来源：``src/src/cpp/jit/jit.cpp:531``（``throw SourceError``）。
+
+原因：当前架构、函数或指令不在 JIT 支持范围，或机器码生成失败。
+
+处理：先以 --vm 在文件名前运行作对照；允许回退时使用默认混合模式，严格 JIT 需只使用受支持的函数和指令。
+
+字符串内插
+--------------------------------------------
+
+**DX-E51DD55D36**
+
+.. code-block:: text
+
+   interpolation requires int, float, bool, byte, str or string
+
+来源：``src/src/cpp/language/builtins.cpp:328``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-D180D75401**
+
+.. code-block:: text
+
+   unterminated string in interpolation
+
+来源：``src/src/cpp/language/lexer.cpp:44``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-01817FB999**
+
+.. code-block:: text
+
+   interpolation nesting exceeds 64
+
+来源：``src/src/cpp/language/lexer.cpp:48``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-A41D7AAB06**
+
+.. code-block:: text
+
+   unescaped '}' in interpolation
+
+来源：``src/src/cpp/language/lexer.cpp:67``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-A30AF0EE2D**
+
+.. code-block:: text
+
+   unterminated interpolated string
+
+来源：``src/src/cpp/language/lexer.cpp:69``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-26D5218143**
+
+.. code-block:: text
+
+   unterminated interpolation expression
+
+来源：``src/src/cpp/language/lexer.cpp:92``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-5BABB82B9A**
+
+.. code-block:: text
+
+   interpolation text exceeds compiler size limit
+
+来源：``src/src/cpp/language/lexer.cpp:123``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-F0771FB2FF**
+
+.. code-block:: text
+
+   interpolation expression cannot be empty
+
+来源：``src/src/cpp/language/lexer.cpp:170``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-681D60DC50**
+
+.. code-block:: text
+
+   interpolation requires exactly one expression
+
+来源：``src/src/cpp/language/type_checker.cpp:264``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+**DX-CA2E3523E9**
+
+.. code-block:: text
+
+   unsupported interpolation value type:
+
+来源：``src/src/cpp/language/type_checker.cpp:269``（``throw SourceError``）。
+
+原因：内插的表达式、花括号或文本容量不符合要求。
+
+处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
+
+类与继承
+--------------------------------------------
+
+**DX-0CE8E0B633**
+
+.. code-block:: text
+
+   space can inherit only one base
+
+来源：``src/src/cpp/language/class.cpp:38``（``error``）。
+
+原因：继承结构、基类或初始化方法不符合类模型。
+
+处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+
+**DX-3C44625B74**
+
+.. code-block:: text
+
+   class inheritance uses extends, not override
+
+来源：``src/src/cpp/language/class.cpp:49``（``error``）。
+
+原因：继承结构、基类或初始化方法不符合类模型。
+
+处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+
+**DX-8ADD428678**
+
+.. code-block:: text
+
+   @datamove requires one matching @database class:
+
+来源：``src/src/cpp/language/class.cpp:406``（``throw SourceError``）。
+
+原因：继承结构、基类或初始化方法不符合类模型。
+
+处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+
+**DX-E9212C4FF6**
+
+.. code-block:: text
+
+   unknown base space:
+
+来源：``src/src/cpp/language/type_checker.cpp:63``（``throw SourceError``）。
+
+原因：继承结构、基类或初始化方法不符合类模型。
+
+处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+
+**DX-795E7577A5**
+
+.. code-block:: text
+
+   circular space inheritance:
+
+来源：``src/src/cpp/language/type_checker.cpp:73``（``throw SourceError``）。
+
+原因：继承结构、基类或初始化方法不符合类模型。
+
+处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+
+**DX-F0CAF93828**
+
+.. code-block:: text
+
+   init method cannot be inherited:  … .init
+
+来源：``src/src/cpp/language/type_checker.cpp:202``（``throw SourceError``）。
+
+原因：继承结构、基类或初始化方法不符合类模型。
+
+处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+
+枚举
+--------------------------------------------
+
+**DX-116143E7E9**
+
+.. code-block:: text
+
+   enum value must be an integer literal
+
+来源：``src/src/cpp/language/class.cpp:158``（``error``）。
+
+原因：枚举取值、比较类型或继承方式不符合枚举规则。
+
+处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
+
+**DX-63EBA9EA8A**
+
+.. code-block:: text
+
+   enum value is out of range
+
+来源：``src/src/cpp/language/class.cpp:161``（``error``）。
+
+原因：枚举取值、比较类型或继承方式不符合枚举规则。
+
+处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
+
+**DX-2BCED17AD8**
+
+.. code-block:: text
+
+   enum cannot be inherited:
+
+来源：``src/src/cpp/language/type_checker.cpp:66``（``throw SourceError``）。
+
+原因：枚举取值、比较类型或继承方式不符合枚举规则。
+
+处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
+
+**DX-AF62181481**
+
+.. code-block:: text
+
+   enum value must be an integer literal
+
+来源：``src/src/cpp/language/type_checker.cpp:334``（``throw SourceError``）。
+
+原因：枚举取值、比较类型或继承方式不符合枚举规则。
+
+处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
+
+**DX-B5B7296B1D**
+
+.. code-block:: text
+
+   enum operands must have the same type
+
+来源：``src/src/cpp/language/type_checker.cpp:2267``（``binary_error``）。
+
+原因：枚举取值、比较类型或继承方式不符合枚举规则。
+
+处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
+
+**DX-CCFEDDB060**
+
+.. code-block:: text
+
+   enum values only support comparison
+
+来源：``src/src/cpp/language/type_checker.cpp:2272``（``binary_error``）。
+
+原因：枚举取值、比较类型或继承方式不符合枚举规则。
+
+处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
 
 编译期计算
 --------------------------------------------
@@ -9382,7 +9670,7 @@
 
    const function requires a source body
 
-来源：``src/src/cpp/compile_time.inc:130``（``fail``）。
+来源：``src/src/cpp/language/compile_time.hpp:132``（``fail``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9394,7 +9682,7 @@
 
    const evaluation exceeded 100000 steps
 
-来源：``src/src/cpp/compile_time.inc:198``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:200``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9406,7 +9694,7 @@
 
    const result cannot be materialized as a scalar constant
 
-来源：``src/src/cpp/compile_time.inc:210``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:212``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9418,7 +9706,7 @@
 
    const condition must be bool
 
-来源：``src/src/cpp/compile_time.inc:217``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:219``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9430,7 +9718,7 @@
 
    const str exceeds 512 bytes
 
-来源：``src/src/cpp/compile_time.inc:241``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:243``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9442,7 +9730,7 @@
 
    unknown compile-time class:
 
-来源：``src/src/cpp/compile_time.inc:249``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:251``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9454,7 +9742,7 @@
 
    const function cannot modify members, globals or referenced values
 
-来源：``src/src/cpp/compile_time.inc:261``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:263``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9466,7 +9754,7 @@
 
    const function cannot read mutable static members
 
-来源：``src/src/cpp/compile_time.inc:268``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:270``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9478,7 +9766,7 @@
 
    const function may only call const functions; external resources are forbidden
 
-来源：``src/src/cpp/compile_time.inc:282``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:284``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9490,7 +9778,7 @@
 
    handle is not available in const functions
 
-来源：``src/src/cpp/compile_time.inc:285``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:287``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9502,7 +9790,7 @@
 
    in const function  … :
 
-来源：``src/src/cpp/compile_time.inc:289``（``fail``）。
+来源：``src/src/cpp/language/compile_time.hpp:291``（``fail``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9514,7 +9802,7 @@
 
    const function cannot use free, throw or try
 
-来源：``src/src/cpp/compile_time.inc:321``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:323``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9526,7 +9814,7 @@
 
    const evaluation cannot call non-const functions or external resources:
 
-来源：``src/src/cpp/compile_time.inc:346``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:348``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9538,7 +9826,7 @@
 
    const function did not return a value
 
-来源：``src/src/cpp/compile_time.inc:355``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:357``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9550,7 +9838,7 @@
 
    const evaluation:  …  [auto= … ] …
 
-来源：``src/src/cpp/compile_time.inc:364``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:366``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9562,7 +9850,7 @@
 
    ambiguous compile-time constructor
 
-来源：``src/src/cpp/compile_time.inc:382``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:384``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9574,7 +9862,7 @@
 
    compile-time constructor is unavailable
 
-来源：``src/src/cpp/compile_time.inc:386``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:388``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9586,7 +9874,7 @@
 
    native string construction is not compile-time computable
 
-来源：``src/src/cpp/compile_time.inc:394``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:396``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9598,7 +9886,7 @@
 
    value is not known at compile time:
 
-来源：``src/src/cpp/compile_time.inc:410``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:412``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9610,7 +9898,7 @@
 
    const function may only call const functions
 
-来源：``src/src/cpp/compile_time.inc:466``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:468``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9622,7 +9910,7 @@
 
    const function body is unavailable:
 
-来源：``src/src/cpp/compile_time.inc:470``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:472``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9634,7 +9922,7 @@
 
    const method body is unavailable:
 
-来源：``src/src/cpp/compile_time.inc:481``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:483``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -9646,7 +9934,7 @@
 
    const member receiver is not a known instance
 
-来源：``src/src/cpp/compile_time.inc:496``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:498``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -9658,7 +9946,7 @@
 
    instance member is not known at compile time:
 
-来源：``src/src/cpp/compile_time.inc:501``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:503``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9670,7 +9958,7 @@
 
    unknown compile-time member:
 
-来源：``src/src/cpp/compile_time.inc:510``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:512``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9682,7 +9970,7 @@
 
    const null body is unavailable
 
-来源：``src/src/cpp/compile_time.inc:550``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:552``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -9694,7 +9982,7 @@
 
    expression is not compile-time computable
 
-来源：``src/src/cpp/compile_time.inc:558``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:560``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9706,7 +9994,7 @@
 
    statement is not compile-time computable
 
-来源：``src/src/cpp/compile_time.inc:630``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:632``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9718,7 +10006,19 @@
 
    const call must be computable at compile time:  …   …    processing function:  …
 
-来源：``src/src/cpp/compile_time.inc:652``（``fail``）。
+来源：``src/src/cpp/language/compile_time.hpp:654``（``fail``）。
+
+原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
+
+处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。
+
+**DX-345C1AFCC2**
+
+.. code-block:: text
+
+   unresolved compif reached optimizer
+
+来源：``src/src/cpp/language/optimizer.cpp:330``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9730,7 +10030,7 @@
 
    dimport library path must be a compile-time string literal
 
-来源：``src/src/cpp/language.cpp:1838``（``error``）。
+来源：``src/src/cpp/language/parser.cpp:266``（``error``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9742,7 +10042,7 @@
 
    init cannot be const
 
-来源：``src/src/cpp/language.cpp:3274``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:18``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -9754,7 +10054,7 @@
 
    const function cannot modify str storage
 
-来源：``src/src/cpp/language.cpp:4693``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1437``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9766,7 +10066,7 @@
 
    cannot assign const member:
 
-来源：``src/src/cpp/language.cpp:5665``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2409``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -9778,7 +10078,7 @@
 
    inline asm is not allowed in const functions
 
-来源：``src/src/cpp/language.cpp:5832``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2576``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -9790,23 +10090,11 @@
 
    cannot assign const member:  … .
 
-来源：``src/src/cpp/language.cpp:5900``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2644``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
 处理：提供可用源码与可确定的实例/参数；const 只读已有状态，init 不能声明为 const，运行时资源交给普通函数。
-
-**DX-345C1AFCC2**
-
-.. code-block:: text
-
-   unresolved compif reached optimizer
-
-来源：``src/src/cpp/language.cpp:6577``（``throw SourceError``）。
-
-原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
-
-处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。
 
 数值运算
 --------------------------------------------
@@ -9817,7 +10105,7 @@
 
    invalid const floor division
 
-来源：``src/src/cpp/compile_time.inc:232``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:234``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9829,19 +10117,7 @@
 
    invalid const arithmetic (overflow, division by zero or operand types)
 
-来源：``src/src/cpp/compile_time.inc:238``（``throw SourceError``）。
-
-原因：除数为零，或整除/余数操作数不符合数值要求。
-
-处理：运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。
-
-**DX-F1785ABC4F**
-
-.. code-block:: text
-
-   division by zero
-
-来源：``src/src/cpp/language.cpp:507``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:240``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9853,7 +10129,19 @@
 
    floor division requires int operands
 
-来源：``src/src/cpp/language.cpp:5205``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:1949``（``binary_error``）。
+
+原因：除数为零，或整除/余数操作数不符合数值要求。
+
+处理：运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。
+
+**DX-F1785ABC4F**
+
+.. code-block:: text
+
+   division by zero
+
+来源：``src/src/cpp/language/type_helpers.cpp:140``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9865,7 +10153,7 @@
 
    floor division requires int operands
 
-来源：``src/src/cpp/language.cpp:10295``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:406``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9877,7 +10165,7 @@
 
    modulo by zero
 
-来源：``src/src/cpp/language.cpp:10485``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:596``（``throw SourceError``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -9892,7 +10180,7 @@
 
    const evaluation exceeded recursion depth 32
 
-来源：``src/src/cpp/compile_time.inc:340``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:342``（``throw SourceError``）。
 
 原因：函数递归深度超过执行器允许的上限。
 
@@ -9904,7 +10192,7 @@
 
    maximum function call depth exceeded
 
-来源：``src/src/cpp/language.cpp:9901``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_execute.cpp:12``（``throw SourceError``）。
 
 原因：函数递归深度超过执行器允许的上限。
 
@@ -9919,7 +10207,7 @@
 
    cyclic compile-time global initializer:
 
-来源：``src/src/cpp/compile_time.inc:401``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:403``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -9931,103 +10219,7 @@
 
    global const initializer:
 
-来源：``src/src/cpp/compile_time.inc:761``（``throw SourceError``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-0B0E553F68**
-
-.. code-block:: text
-
-   global variable must be const
-
-来源：``src/src/cpp/language.cpp:1976``（``error``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-14DA6BAE2D**
-
-.. code-block:: text
-
-   global const requires initializer
-
-来源：``src/src/cpp/language.cpp:1979``（``error``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-A06A15D34A**
-
-.. code-block:: text
-
-   initializer must be a self-contained expression
-
-来源：``src/src/cpp/language.cpp:3567``（``throw SourceError``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-28B5EF6F71**
-
-.. code-block:: text
-
-   global variable must be const:
-
-来源：``src/src/cpp/language.cpp:3622``（``throw SourceError``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-9BDC1E44B8**
-
-.. code-block:: text
-
-   global const requires initializer:
-
-来源：``src/src/cpp/language.cpp:3639``（``throw SourceError``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-E5E33939D1**
-
-.. code-block:: text
-
-   global initializer type mismatch:
-
-来源：``src/src/cpp/language.cpp:3659``（``throw SourceError``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-F9C192C555**
-
-.. code-block:: text
-
-   cannot assign global const:
-
-来源：``src/src/cpp/language.cpp:5646``（``throw SourceError``）。
-
-原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
-
-处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
-
-**DX-1BB51E4A00**
-
-.. code-block:: text
-
-   cannot free global const:
-
-来源：``src/src/cpp/language.cpp:5860``（``throw SourceError``）。
+来源：``src/src/cpp/language/compile_time.hpp:763``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10039,371 +10231,146 @@
 
    exported global const initializer must be a literal:
 
-来源：``src/src/cpp/language.cpp:10936``（``throw SourceError``）。
+来源：``src/src/cpp/language/library.cpp:146``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
 处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-类与继承
---------------------------------------------
-
-**DX-8ADD428678**
+**DX-0B0E553F68**
 
 .. code-block:: text
 
-   @datamove requires one matching @database class:
+   global variable must be const
 
-来源：``src/src/cpp/declaration_moves.inc:221``（``throw SourceError``）。
+来源：``src/src/cpp/language/parser.cpp:404``（``error``）。
 
-原因：继承结构、基类或初始化方法不符合类模型。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-**DX-0CE8E0B633**
-
-.. code-block:: text
-
-   space can inherit only one base
-
-来源：``src/src/cpp/language.cpp:1682``（``error``）。
-
-原因：继承结构、基类或初始化方法不符合类模型。
-
-处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
-
-**DX-3C44625B74**
+**DX-14DA6BAE2D**
 
 .. code-block:: text
 
-   class inheritance uses extends, not override
+   global const requires initializer
 
-来源：``src/src/cpp/language.cpp:1693``（``error``）。
+来源：``src/src/cpp/language/parser.cpp:407``（``error``）。
 
-原因：继承结构、基类或初始化方法不符合类模型。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-**DX-E9212C4FF6**
-
-.. code-block:: text
-
-   unknown base space:
-
-来源：``src/src/cpp/language.cpp:3319``（``throw SourceError``）。
-
-原因：继承结构、基类或初始化方法不符合类模型。
-
-处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
-
-**DX-795E7577A5**
+**DX-A06A15D34A**
 
 .. code-block:: text
 
-   circular space inheritance:
+   initializer must be a self-contained expression
 
-来源：``src/src/cpp/language.cpp:3329``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:311``（``throw SourceError``）。
 
-原因：继承结构、基类或初始化方法不符合类模型。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-**DX-F0CAF93828**
-
-.. code-block:: text
-
-   init method cannot be inherited:  … .init
-
-来源：``src/src/cpp/language.cpp:3458``（``throw SourceError``）。
-
-原因：继承结构、基类或初始化方法不符合类模型。
-
-处理：使用 extends 声明已存在的单一基类，消除继承环；派生类声明自己的 init，不依赖继承 init。
-
-JIT 后端
---------------------------------------------
-
-**DX-BF8CB023A2**
+**DX-28B5EF6F71**
 
 .. code-block:: text
 
-   native JIT unsupported or native safety check failed; VM fallback disabled:
+   global variable must be const:
 
-来源：``src/src/cpp/jit.cpp:531``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:366``（``throw SourceError``）。
 
-原因：当前架构、函数或指令不在 JIT 支持范围，或机器码生成失败。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：先以 --vm 在文件名前运行作对照；允许回退时使用默认混合模式，严格 JIT 需只使用受支持的函数和指令。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-类型类别
---------------------------------------------
-
-**DX-D90FD2BEA2**
+**DX-9BDC1E44B8**
 
 .. code-block:: text
 
-   custom type name is empty
+   global const requires initializer:
 
-来源：``src/src/cpp/language.cpp:59``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:383``（``throw SourceError``）。
 
-原因：void、非类型空间或类型限定符被用于不合适的位置。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-**DX-8E6766280E**
-
-.. code-block:: text
-
-   unknown type qualifier
-
-来源：``src/src/cpp/language.cpp:1513``（``error``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-1786600A01**
+**DX-E5E33939D1**
 
 .. code-block:: text
 
-   type qualifier cannot prefix this type
+   global initializer type mismatch:
 
-来源：``src/src/cpp/language.cpp:1609``（``error``）。
+来源：``src/src/cpp/language/type_checker.cpp:403``（``throw SourceError``）。
 
-原因：void、非类型空间或类型限定符被用于不合适的位置。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-**DX-51A2CB06E8**
-
-.. code-block:: text
-
-   type$ requires a built-in type:
-
-来源：``src/src/cpp/language.cpp:3402``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-C5164E50D9**
+**DX-F9C192C555**
 
 .. code-block:: text
 
-   enum$ requires an enum type:
+   cannot assign global const:
 
-来源：``src/src/cpp/language.cpp:3410``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2390``（``throw SourceError``）。
 
-原因：void、非类型空间或类型限定符被用于不合适的位置。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
-**DX-8FF7AED93A**
-
-.. code-block:: text
-
-   unknown type qualifier:
-
-来源：``src/src/cpp/language.cpp:3412``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-B0290E1170**
+**DX-1BB51E4A00**
 
 .. code-block:: text
 
-   member cannot have void type:  … .
+   cannot free global const:
 
-来源：``src/src/cpp/language.cpp:3431``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2604``（``throw SourceError``）。
 
-原因：void、非类型空间或类型限定符被用于不合适的位置。
+原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-300814730C**
-
-.. code-block:: text
-
-   parameter cannot have void type:
-
-来源：``src/src/cpp/language.cpp:3505``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-E18F74DAC2**
-
-.. code-block:: text
-
-   global variable cannot have void type:
-
-来源：``src/src/cpp/language.cpp:3625``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-5AFBA3FF77**
-
-.. code-block:: text
-
-   non-type space cannot be used as a global value type:
-
-来源：``src/src/cpp/language.cpp:3635``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-7B65F6E134**
-
-.. code-block:: text
-
-   type$ names a type and cannot be called:
-
-来源：``src/src/cpp/language.cpp:4419``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-E78FE373CA**
-
-.. code-block:: text
-
-   enum$ names an enum and cannot be called:
-
-来源：``src/src/cpp/language.cpp:4421``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-4EB65EA57D**
-
-.. code-block:: text
-
-   space is not a constructible type:
-
-来源：``src/src/cpp/language.cpp:4482``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-800924E3DE**
-
-.. code-block:: text
-
-   array element cannot have void type
-
-来源：``src/src/cpp/language.cpp:4899``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-1B8788C41E**
-
-.. code-block:: text
-
-   type$ cannot select a member:
-
-来源：``src/src/cpp/language.cpp:5074``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-D51193A2D8**
-
-.. code-block:: text
-
-   enum$ requires an enum:
-
-来源：``src/src/cpp/language.cpp:5078``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-5C4F21BDFB**
-
-.. code-block:: text
-
-   unknown type qualifier:
-
-来源：``src/src/cpp/language.cpp:5080``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-128C097900**
-
-.. code-block:: text
-
-   void expression cannot be used as an operand
-
-来源：``src/src/cpp/language.cpp:5210``（``binary_error``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-DBD9AC9A95**
-
-.. code-block:: text
-
-   variable cannot have void type:
-
-来源：``src/src/cpp/language.cpp:5779``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-C71733F5BA**
-
-.. code-block:: text
-
-   void expression cannot initialize auto variable:
-
-来源：``src/src/cpp/language.cpp:5788``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-5FC2E84617**
-
-.. code-block:: text
-
-   non-type space cannot be used as a value type:
-
-来源：``src/src/cpp/language.cpp:5799``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
-
-**DX-B4ECF5643F**
-
-.. code-block:: text
-
-   switch value cannot be void
-
-来源：``src/src/cpp/language.cpp:6183``（``throw SourceError``）。
-
-原因：void、非类型空间或类型限定符被用于不合适的位置。
-
-处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。
 
 受控引用
 --------------------------------------------
+
+**DX-3DB55FFBD0**
+
+.. code-block:: text
+
+   @agree requires a local handle declaration
+
+来源：``src/src/cpp/language/function.cpp:95``（``throw SourceError``）。
+
+原因：局部引用的创建或释放位置不符合生命周期约束。
+
+处理：使用 handle<T>(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。
+
+**DX-33C6714F00**
+
+.. code-block:: text
+
+   handle requires a target type
+
+来源：``src/src/cpp/language/parser.cpp:133``（``error``）。
+
+原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
+
+处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。
+
+**DX-1B7371D7BA**
+
+.. code-block:: text
+
+   @agree requires a local handle declaration
+
+来源：``src/src/cpp/language/parser.cpp:529``（``error``）。
+
+原因：局部引用的创建或释放位置不符合生命周期约束。
+
+处理：使用 handle<T>(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。
 
 **DX-0FBA9FEAC7**
 
@@ -10411,7 +10378,7 @@ JIT 后端
 
    handle requires a non-handle, non-void target type
 
-来源：``src/src/cpp/language.cpp:128``（``throw SourceError``）。
+来源：``src/src/cpp/language/type.cpp:86``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10423,47 +10390,11 @@ JIT 后端
 
    fhandle requires an explicit return type
 
-来源：``src/src/cpp/language.cpp:143``（``throw SourceError``）。
+来源：``src/src/cpp/language/type.cpp:101``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
 处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。
-
-**DX-33C6714F00**
-
-.. code-block:: text
-
-   handle requires a target type
-
-来源：``src/src/cpp/language.cpp:1527``（``error``）。
-
-原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
-
-处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。
-
-**DX-3DB55FFBD0**
-
-.. code-block:: text
-
-   @agree requires a local handle declaration
-
-来源：``src/src/cpp/language.cpp:2127``（``throw SourceError``）。
-
-原因：局部引用的创建或释放位置不符合生命周期约束。
-
-处理：使用 handle<T>(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。
-
-**DX-1B7371D7BA**
-
-.. code-block:: text
-
-   @agree requires a local handle declaration
-
-来源：``src/src/cpp/language.cpp:2274``（``error``）。
-
-原因：局部引用的创建或释放位置不符合生命周期约束。
-
-处理：使用 handle<T>(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。
 
 **DX-FE7F10E8A8**
 
@@ -10471,7 +10402,7 @@ JIT 后端
 
    handle cannot be stored as a member:  … .
 
-来源：``src/src/cpp/language.cpp:3434``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:178``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10483,7 +10414,7 @@ JIT 后端
 
    handle cannot be a method return type:
 
-来源：``src/src/cpp/language.cpp:3498``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:242``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10495,7 +10426,7 @@ JIT 后端
 
    handle cannot be stored as a global:
 
-来源：``src/src/cpp/language.cpp:3628``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:372``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10507,7 +10438,7 @@ JIT 后端
 
    handle cannot be a function return type:
 
-来源：``src/src/cpp/language.cpp:3710``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:454``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10519,7 +10450,7 @@ JIT 后端
 
    @agree requires an owned local handle declaration
 
-来源：``src/src/cpp/language.cpp:3783``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:527``（``throw SourceError``）。
 
 原因：局部引用的创建或释放位置不符合生命周期约束。
 
@@ -10531,7 +10462,7 @@ JIT 后端
 
    handle requires a known target type
 
-来源：``src/src/cpp/language.cpp:4359``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1103``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10543,7 +10474,7 @@ JIT 后端
 
    handle target type mismatch: expected
 
-来源：``src/src/cpp/language.cpp:4361``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1105``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10555,7 +10486,7 @@ JIT 后端
 
    dereference requires a handle
 
-来源：``src/src/cpp/language.cpp:4368``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1112``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10567,7 +10498,7 @@ JIT 后端
 
    is restricted to the handle operator
 
-来源：``src/src/cpp/language.cpp:4723``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1467``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10579,7 +10510,7 @@ JIT 后端
 
    handle.agree was removed; use @agree(function) before the handle declaration
 
-来源：``src/src/cpp/language.cpp:4725``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1469``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10591,7 +10522,7 @@ JIT 后端
 
    handle.free takes no arguments
 
-来源：``src/src/cpp/language.cpp:4730``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1474``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10603,7 +10534,7 @@ JIT 后端
 
    handle.point requires one object
 
-来源：``src/src/cpp/language.cpp:4736``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1480``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10615,7 +10546,7 @@ JIT 后端
 
    handle.point target type mismatch
 
-来源：``src/src/cpp/language.cpp:4738``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1482``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10627,7 +10558,7 @@ JIT 后端
 
    function is not allowed to write through handle:
 
-来源：``src/src/cpp/language.cpp:5641``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2385``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10639,7 +10570,7 @@ JIT 后端
 
    local handle must be created with handle<T>(value):
 
-来源：``src/src/cpp/language.cpp:5809``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2553``（``throw SourceError``）。
 
 原因：局部引用的创建或释放位置不符合生命周期约束。
 
@@ -10651,326 +10582,26 @@ JIT 后端
 
    cannot free a member variable:
 
-来源：``src/src/cpp/language.cpp:5857``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2601``（``throw SourceError``）。
 
 原因：局部引用的创建或释放位置不符合生命周期约束。
 
 处理：使用 handle<T>(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。
 
-运算类型
---------------------------------------------
-
-**DX-E23B3B6493**
-
-.. code-block:: text
-
-   numeric value required
-
-来源：``src/src/cpp/language.cpp:476``（``throw SourceError``）。
-
-原因：运算的实际值类别或复合赋值结果与目标类型不一致。
-
-处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
-
-**DX-F9E7B84BCB**
-
-.. code-block:: text
-
-   compound update result must match target type:
-
-来源：``src/src/cpp/language.cpp:4323``（``throw SourceError``）。
-
-原因：运算的实际值类别或复合赋值结果与目标类型不一致。
-
-处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
-
-**DX-FD7B765BA3**
-
-.. code-block:: text
-
-   bool operands required
-
-来源：``src/src/cpp/language.cpp:10409``（``throw SourceError``）。
-
-原因：运算的实际值类别或复合赋值结果与目标类型不一致。
-
-处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
-
-**DX-9F971F3B6E**
-
-.. code-block:: text
-
-   string operands must have the same type
-
-来源：``src/src/cpp/language.cpp:10414``（``throw SourceError``）。
-
-原因：运算的实际值类别或复合赋值结果与目标类型不一致。
-
-处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
-
-字符串内插
---------------------------------------------
-
-**DX-E51DD55D36**
-
-.. code-block:: text
-
-   interpolation requires int, float, bool, byte, str or string
-
-来源：``src/src/cpp/language.cpp:977``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-D180D75401**
-
-.. code-block:: text
-
-   unterminated string in interpolation
-
-来源：``src/src/cpp/language.cpp:1110``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-01817FB999**
-
-.. code-block:: text
-
-   interpolation nesting exceeds 64
-
-来源：``src/src/cpp/language.cpp:1114``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-A41D7AAB06**
-
-.. code-block:: text
-
-   unescaped '}' in interpolation
-
-来源：``src/src/cpp/language.cpp:1133``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-A30AF0EE2D**
-
-.. code-block:: text
-
-   unterminated interpolated string
-
-来源：``src/src/cpp/language.cpp:1135``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-26D5218143**
-
-.. code-block:: text
-
-   unterminated interpolation expression
-
-来源：``src/src/cpp/language.cpp:1158``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-5BABB82B9A**
-
-.. code-block:: text
-
-   interpolation text exceeds compiler size limit
-
-来源：``src/src/cpp/language.cpp:1189``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-F0771FB2FF**
-
-.. code-block:: text
-
-   interpolation expression cannot be empty
-
-来源：``src/src/cpp/language.cpp:1236``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-681D60DC50**
-
-.. code-block:: text
-
-   interpolation requires exactly one expression
-
-来源：``src/src/cpp/language.cpp:3520``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-**DX-CA2E3523E9**
-
-.. code-block:: text
-
-   unsupported interpolation value type:
-
-来源：``src/src/cpp/language.cpp:3525``（``throw SourceError``）。
-
-原因：内插的表达式、花括号或文本容量不符合要求。
-
-处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。
-
-文本容量
---------------------------------------------
-
-**DX-86BCA22611**
-
-.. code-block:: text
-
-   string literal exceeds compiler size limit
-
-来源：``src/src/cpp/language.cpp:1368``（``throw SourceError``）。
-
-原因：文本长度超过 str 或该转换接口的容量。
-
-处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
-
-**DX-9C4509D702**
-
-.. code-block:: text
-
-   str value exceeds runtime size limit
-
-来源：``src/src/cpp/language.cpp:10419``（``throw SourceError``）。
-
-原因：文本长度超过 str 或该转换接口的容量。
-
-处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
-
-**DX-869B5B03E8**
-
-.. code-block:: text
-
-   manual instruction exceeds frame stack limit
-
-来源：``src/src/cpp/language.cpp:10710``（``error``）。
-
-原因：文本长度超过 str 或该转换接口的容量。
-
-处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
-
-**DX-009163403C**
-
-.. code-block:: text
-
-   native string length is invalid
-
-来源：``src/src/cpp/native_stdlib.cpp:158``（``require``）。
-
-原因：文本长度超过 str 或该转换接口的容量。
-
-处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
-
-**DX-A9B8F3A4CC**
-
-.. code-block:: text
-
-   dynamic str result exceeds allocation limit
-
-来源：``src/src/cpp/native_stdlib.cpp:486``（``require``）。
-
-原因：文本长度超过 str 或该转换接口的容量。
-
-处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
-
-枚举
---------------------------------------------
-
-**DX-116143E7E9**
-
-.. code-block:: text
-
-   enum value must be an integer literal
-
-来源：``src/src/cpp/language.cpp:1802``（``error``）。
-
-原因：枚举取值、比较类型或继承方式不符合枚举规则。
-
-处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
-
-**DX-63EBA9EA8A**
-
-.. code-block:: text
-
-   enum value is out of range
-
-来源：``src/src/cpp/language.cpp:1805``（``error``）。
-
-原因：枚举取值、比较类型或继承方式不符合枚举规则。
-
-处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
-
-**DX-2BCED17AD8**
-
-.. code-block:: text
-
-   enum cannot be inherited:
-
-来源：``src/src/cpp/language.cpp:3322``（``throw SourceError``）。
-
-原因：枚举取值、比较类型或继承方式不符合枚举规则。
-
-处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
-
-**DX-AF62181481**
-
-.. code-block:: text
-
-   enum value must be an integer literal
-
-来源：``src/src/cpp/language.cpp:3590``（``throw SourceError``）。
-
-原因：枚举取值、比较类型或继承方式不符合枚举规则。
-
-处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
-
-**DX-B5B7296B1D**
-
-.. code-block:: text
-
-   enum operands must have the same type
-
-来源：``src/src/cpp/language.cpp:5523``（``binary_error``）。
-
-原因：枚举取值、比较类型或继承方式不符合枚举规则。
-
-处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
-
-**DX-CCFEDDB060**
-
-.. code-block:: text
-
-   enum values only support comparison
-
-来源：``src/src/cpp/language.cpp:5528``（``binary_error``）。
-
-原因：枚举取值、比较类型或继承方式不符合枚举规则。
-
-处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。
-
 注解
 --------------------------------------------
+
+**DX-0F6F811EE9**
+
+.. code-block:: text
+
+   branch annotation requires if or while
+
+来源：``src/src/cpp/language/function.cpp:99``（``throw SourceError``）。
+
+原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
+
+处理：只使用已支持的注解，将其放在允许的函数或语句之前；同一位置不要同时声明相反提示。
 
 **DX-67A4ECE0D7**
 
@@ -10978,7 +10609,7 @@ JIT 后端
 
    declaration annotations require a function or class
 
-来源：``src/src/cpp/language.cpp:1915``（``error``）。
+来源：``src/src/cpp/language/parser.cpp:343``（``error``）。
 
 原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
 
@@ -10990,7 +10621,7 @@ JIT 后端
 
    class annotation must be @database or @datamove
 
-来源：``src/src/cpp/language.cpp:1919``（``throw SourceError``）。
+来源：``src/src/cpp/language/parser.cpp:347``（``throw SourceError``）。
 
 原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
 
@@ -11002,19 +10633,7 @@ JIT 后端
 
    unknown annotation: @
 
-来源：``src/src/cpp/language.cpp:2051``（``throw SourceError``）。
-
-原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
-
-处理：只使用已支持的注解，将其放在允许的函数或语句之前；同一位置不要同时声明相反提示。
-
-**DX-0F6F811EE9**
-
-.. code-block:: text
-
-   branch annotation requires if or while
-
-来源：``src/src/cpp/language.cpp:2131``（``throw SourceError``）。
+来源：``src/src/cpp/language/parser.cpp:479``（``throw SourceError``）。
 
 原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
 
@@ -11026,7 +10645,7 @@ JIT 后端
 
    data annotations require a function or class declaration
 
-来源：``src/src/cpp/language.cpp:2265``（``throw SourceError``）。
+来源：``src/src/cpp/language/parser.cpp:520``（``throw SourceError``）。
 
 原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
 
@@ -11038,7 +10657,7 @@ JIT 后端
 
    statement annotations require if, while or a block
 
-来源：``src/src/cpp/language.cpp:2277``（``error``）。
+来源：``src/src/cpp/language/parser.cpp:532``（``error``）。
 
 原因：注解名称、位置、重复项或冷热/分支提示相互冲突。
 
@@ -11053,7 +10672,7 @@ JIT 后端
 
    duplicate or conflicting function visibility:
 
-来源：``src/src/cpp/language.cpp:2175``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:143``（``throw SourceError``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -11065,7 +10684,7 @@ JIT 后端
 
    duplicate function modifier:
 
-来源：``src/src/cpp/language.cpp:2185``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:153``（``throw SourceError``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -11077,7 +10696,7 @@ JIT 后端
 
    expected a function modifier or '(' after return type
 
-来源：``src/src/cpp/language.cpp:2191``（``error``）。
+来源：``src/src/cpp/language/function.cpp:159``（``error``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -11089,7 +10708,7 @@ JIT 后端
 
    function return type is required after ':'
 
-来源：``src/src/cpp/language.cpp:2197``（``error``）。
+来源：``src/src/cpp/language/function.cpp:165``（``error``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -11101,11 +10720,716 @@ JIT 后端
 
    static cannot be combined with private or override
 
-来源：``src/src/cpp/language.cpp:2199``（``error``）。
+来源：``src/src/cpp/language/function.cpp:167``（``error``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
 处理：冒号后到参数表前允许任意顺序，但返回类型只能出现一次；public/private/override 互斥，static 不与 private/override 组合。
+
+文本容量
+--------------------------------------------
+
+**DX-86BCA22611**
+
+.. code-block:: text
+
+   string literal exceeds compiler size limit
+
+来源：``src/src/cpp/language/lexer.cpp:302``（``throw SourceError``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-009163403C**
+
+.. code-block:: text
+
+   native string length is invalid
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:158``（``require``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-A9B8F3A4CC**
+
+.. code-block:: text
+
+   dynamic str result exceeds allocation limit
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:486``（``require``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-9C4509D702**
+
+.. code-block:: text
+
+   str value exceeds runtime size limit
+
+来源：``src/src/cpp/vm/vm_execute.cpp:530``（``throw SourceError``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+**DX-869B5B03E8**
+
+.. code-block:: text
+
+   manual instruction exceeds frame stack limit
+
+来源：``src/src/cpp/vm/vm_execute.cpp:821``（``error``）。
+
+原因：文本长度超过 str 或该转换接口的容量。
+
+处理：按字节数而非屏幕字符数检查长度；将大文本分块处理，遵守转换及内插构建时的容量限制。
+
+原生接口输入
+--------------------------------------------
+
+**DX-3E98FF4306**
+
+.. code-block:: text
+
+   unsupported C extension type in header:
+
+来源：``src/src/cpp/language/library.cpp:417``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-298D16B7FE**
+
+.. code-block:: text
+
+   cannot open C extension header:
+
+来源：``src/src/cpp/language/library.cpp:424``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-9924061E8A**
+
+.. code-block:: text
+
+   C extension header contains no AXIOM_C_EXPORT or extern "C" declarations:
+
+来源：``src/src/cpp/language/library.cpp:457``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-73FDEDCE30**
+
+.. code-block:: text
+
+   C extension dynamic library missing for import:
+
+来源：``src/src/cpp/language/library.cpp:637``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-D8A0500CDA**
+
+.. code-block:: text
+
+   C extension header missing for import:
+
+来源：``src/src/cpp/language/library.cpp:640``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-2B84F9BDCA**
+
+.. code-block:: text
+
+   native integer argument required
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:140``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-64358F32A7**
+
+.. code-block:: text
+
+   native str is null
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:157``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-0F07876651**
+
+.. code-block:: text
+
+   native str argument required
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:163``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-46A9659D38**
+
+.. code-block:: text
+
+   native object argument required
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:168``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-64115C4B9A**
+
+.. code-block:: text
+
+   native List argument required
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:204``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-9129EB30EB**
+
+.. code-block:: text
+
+   dynamic bool argument required
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:464``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-751EC2BC93**
+
+.. code-block:: text
+
+   bool argument required
+
+来源：``src/src/cpp/runtime/native_stdlib.cpp:1153``（``require``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-123E1CCCF0**
+
+.. code-block:: text
+
+   argc cannot be negative
+
+来源：``src/src/cpp/runtime/runtime.cpp:84``（``throw axiom::SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-DD733AF635**
+
+.. code-block:: text
+
+   argv is null
+
+来源：``src/src/cpp/runtime/runtime.cpp:86``（``throw axiom::SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-A3525258ED**
+
+.. code-block:: text
+
+   argv contains a null argument
+
+来源：``src/src/cpp/runtime/runtime.cpp:91``（``throw axiom::SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-3954D95780**
+
+.. code-block:: text
+
+   cannot load C extension DLL:
+
+来源：``src/src/cpp/vm/vm.cpp:58``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-5D92D61EC4**
+
+.. code-block:: text
+
+   cannot load C extension shared object:
+
+来源：``src/src/cpp/vm/vm.cpp:64``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-65566A2601**
+
+.. code-block:: text
+
+   invalid C extension dependency:
+
+来源：``src/src/cpp/vm/vm.cpp:137``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-DE4AD97EBB**
+
+.. code-block:: text
+
+   unlinked external function:
+
+来源：``src/src/cpp/vm/vm_execute.cpp:31``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-4011CFFD8D**
+
+.. code-block:: text
+
+   object value required
+
+来源：``src/src/cpp/vm/vm_execute.cpp:80``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-51F1975DD6**
+
+.. code-block:: text
+
+   C extension byte argument is out of range
+
+来源：``src/src/cpp/vm/vm_library.cpp:17``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-C90981E5CB**
+
+.. code-block:: text
+
+   C extension returned a null string
+
+来源：``src/src/cpp/vm/vm_library.cpp:38``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-35CD119D6A**
+
+.. code-block:: text
+
+   C extension crashed during FFI call
+
+来源：``src/src/cpp/vm/vm_library.cpp:98``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-7F2D797AB1**
+
+.. code-block:: text
+
+   C extensions support at most four parameters
+
+来源：``src/src/cpp/vm/vm_library.cpp:110``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-E96A921C70**
+
+.. code-block:: text
+
+   unsupported C extension parameter type code
+
+来源：``src/src/cpp/vm/vm_library.cpp:127``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-8CD3DAA1A7**
+
+.. code-block:: text
+
+   C extension library is not loaded:
+
+来源：``src/src/cpp/vm/vm_library.cpp:230``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-49FBCF2A97**
+
+.. code-block:: text
+
+   invalid C extension symbol:
+
+来源：``src/src/cpp/vm/vm_library.cpp:240``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-F50E9E7948**
+
+.. code-block:: text
+
+   C extension shorthand symbol is not exported:
+
+来源：``src/src/cpp/vm/vm_library.cpp:250``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-98D60957A8**
+
+.. code-block:: text
+
+   invalid C extension signature:
+
+来源：``src/src/cpp/vm/vm_library.cpp:253``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-250B0C1370**
+
+.. code-block:: text
+
+   unsupported C extension return type:
+
+来源：``src/src/cpp/vm/vm_library.cpp:270``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+**DX-E596E6E178**
+
+.. code-block:: text
+
+   string object required
+
+来源：``src/src/cpp/vm/vm_native.cpp:41``（``throw SourceError``）。
+
+原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
+
+处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
+
+类型类别
+--------------------------------------------
+
+**DX-8E6766280E**
+
+.. code-block:: text
+
+   unknown type qualifier
+
+来源：``src/src/cpp/language/parser.cpp:119``（``error``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-1786600A01**
+
+.. code-block:: text
+
+   type qualifier cannot prefix this type
+
+来源：``src/src/cpp/language/parser.cpp:215``（``error``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-D90FD2BEA2**
+
+.. code-block:: text
+
+   custom type name is empty
+
+来源：``src/src/cpp/language/type.cpp:17``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-51A2CB06E8**
+
+.. code-block:: text
+
+   type$ requires a built-in type:
+
+来源：``src/src/cpp/language/type_checker.cpp:146``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-C5164E50D9**
+
+.. code-block:: text
+
+   enum$ requires an enum type:
+
+来源：``src/src/cpp/language/type_checker.cpp:154``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-8FF7AED93A**
+
+.. code-block:: text
+
+   unknown type qualifier:
+
+来源：``src/src/cpp/language/type_checker.cpp:156``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-B0290E1170**
+
+.. code-block:: text
+
+   member cannot have void type:  … .
+
+来源：``src/src/cpp/language/type_checker.cpp:175``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-300814730C**
+
+.. code-block:: text
+
+   parameter cannot have void type:
+
+来源：``src/src/cpp/language/type_checker.cpp:249``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-E18F74DAC2**
+
+.. code-block:: text
+
+   global variable cannot have void type:
+
+来源：``src/src/cpp/language/type_checker.cpp:369``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-5AFBA3FF77**
+
+.. code-block:: text
+
+   non-type space cannot be used as a global value type:
+
+来源：``src/src/cpp/language/type_checker.cpp:379``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-7B65F6E134**
+
+.. code-block:: text
+
+   type$ names a type and cannot be called:
+
+来源：``src/src/cpp/language/type_checker.cpp:1163``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-E78FE373CA**
+
+.. code-block:: text
+
+   enum$ names an enum and cannot be called:
+
+来源：``src/src/cpp/language/type_checker.cpp:1165``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-4EB65EA57D**
+
+.. code-block:: text
+
+   space is not a constructible type:
+
+来源：``src/src/cpp/language/type_checker.cpp:1226``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-800924E3DE**
+
+.. code-block:: text
+
+   array element cannot have void type
+
+来源：``src/src/cpp/language/type_checker.cpp:1643``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-1B8788C41E**
+
+.. code-block:: text
+
+   type$ cannot select a member:
+
+来源：``src/src/cpp/language/type_checker.cpp:1818``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-D51193A2D8**
+
+.. code-block:: text
+
+   enum$ requires an enum:
+
+来源：``src/src/cpp/language/type_checker.cpp:1822``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-5C4F21BDFB**
+
+.. code-block:: text
+
+   unknown type qualifier:
+
+来源：``src/src/cpp/language/type_checker.cpp:1824``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-128C097900**
+
+.. code-block:: text
+
+   void expression cannot be used as an operand
+
+来源：``src/src/cpp/language/type_checker.cpp:1954``（``binary_error``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-DBD9AC9A95**
+
+.. code-block:: text
+
+   variable cannot have void type:
+
+来源：``src/src/cpp/language/type_checker.cpp:2523``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-C71733F5BA**
+
+.. code-block:: text
+
+   void expression cannot initialize auto variable:
+
+来源：``src/src/cpp/language/type_checker.cpp:2532``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-5FC2E84617**
+
+.. code-block:: text
+
+   non-type space cannot be used as a value type:
+
+来源：``src/src/cpp/language/type_checker.cpp:2543``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
+
+**DX-B4ECF5643F**
+
+.. code-block:: text
+
+   switch value cannot be void
+
+来源：``src/src/cpp/language/type_checker.cpp:2927``（``throw SourceError``）。
+
+原因：void、非类型空间或类型限定符被用于不合适的位置。
+
+处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。
 
 名称来源
 --------------------------------------------
@@ -11116,7 +11440,7 @@ JIT 后端
 
    $ does not name a  … argv … parameter:  … local variable:
 
-来源：``src/src/cpp/language.cpp:3959``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:703``（``throw SourceError``）。
 
 原因：限定符选择的名称不属于所指定的参数表、局部、成员或库范围。
 
@@ -11128,7 +11452,7 @@ JIT 后端
 
    $ cannot select a function:
 
-来源：``src/src/cpp/language.cpp:4425``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1169``（``throw SourceError``）。
 
 原因：限定符选择的名称不属于所指定的参数表、局部、成员或库范围。
 
@@ -11143,7 +11467,7 @@ JIT 后端
 
    no matching function address: :: …  for  …
 
-来源：``src/src/cpp/language.cpp:4105``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:849``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11155,7 +11479,7 @@ JIT 后端
 
    $ … no matching function for qualifier
 
-来源：``src/src/cpp/language.cpp:4467``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1211``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11167,7 +11491,7 @@ JIT 后端
 
    no matching method:
 
-来源：``src/src/cpp/language.cpp:4639``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1383``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11179,7 +11503,7 @@ JIT 后端
 
    undefined function:
 
-来源：``src/src/cpp/language.cpp:4661``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1405``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11191,7 +11515,7 @@ JIT 后端
 
    . … no matching method:
 
-来源：``src/src/cpp/language.cpp:4861``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1605``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11203,11 +11527,62 @@ JIT 后端
 
    dynamic library has no matching function:
 
-来源：``src/src/cpp/language.cpp:9482``（``throw SourceError``）。
+来源：``src/src/cpp/vm/vm_library.cpp:216``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
 处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。
+
+运算类型
+--------------------------------------------
+
+**DX-F9E7B84BCB**
+
+.. code-block:: text
+
+   compound update result must match target type:
+
+来源：``src/src/cpp/language/type_checker.cpp:1067``（``throw SourceError``）。
+
+原因：运算的实际值类别或复合赋值结果与目标类型不一致。
+
+处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
+
+**DX-E23B3B6493**
+
+.. code-block:: text
+
+   numeric value required
+
+来源：``src/src/cpp/language/type_helpers.cpp:109``（``throw SourceError``）。
+
+原因：运算的实际值类别或复合赋值结果与目标类型不一致。
+
+处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
+
+**DX-FD7B765BA3**
+
+.. code-block:: text
+
+   bool operands required
+
+来源：``src/src/cpp/vm/vm_execute.cpp:520``（``throw SourceError``）。
+
+原因：运算的实际值类别或复合赋值结果与目标类型不一致。
+
+处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
+
+**DX-9F971F3B6E**
+
+.. code-block:: text
+
+   string operands must have the same type
+
+来源：``src/src/cpp/vm/vm_execute.cpp:525``（``throw SourceError``）。
+
+原因：运算的实际值类别或复合赋值结果与目标类型不一致。
+
+处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。
 
 只读与权限
 --------------------------------------------
@@ -11218,7 +11593,7 @@ JIT 后端
 
    cannot mutate const List:
 
-来源：``src/src/cpp/language.cpp:4773``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1517``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11230,7 +11605,7 @@ JIT 后端
 
    cannot assign const:
 
-来源：``src/src/cpp/language.cpp:5649``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2393``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11242,7 +11617,7 @@ JIT 后端
 
    Error.message is read-only inside catch
 
-来源：``src/src/cpp/language.cpp:5656``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2400``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11254,7 +11629,7 @@ JIT 后端
 
    container.type is read-only
 
-来源：``src/src/cpp/language.cpp:5659``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2403``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11266,7 +11641,7 @@ JIT 后端
 
    cannot modify const array:
 
-来源：``src/src/cpp/language.cpp:5677``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2421``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11278,7 +11653,7 @@ JIT 后端
 
    cannot modify const array:
 
-来源：``src/src/cpp/language.cpp:5910``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2654``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11293,7 +11668,7 @@ JIT 后端
 
    compif condition is not compile-time computable
 
-来源：``src/src/cpp/language.cpp:5769``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2513``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11305,7 +11680,7 @@ JIT 后端
 
    compif condition must be bool
 
-来源：``src/src/cpp/language.cpp:6104``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2848``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11317,7 +11692,7 @@ JIT 后端
 
    if condition must be bool
 
-来源：``src/src/cpp/language.cpp:6135``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2879``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11329,7 +11704,7 @@ JIT 后端
 
    while condition must be bool
 
-来源：``src/src/cpp/language.cpp:6158``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2902``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11341,7 +11716,7 @@ JIT 后端
 
    break outside loop or switch
 
-来源：``src/src/cpp/language.cpp:6176``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2920``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11353,386 +11728,11 @@ JIT 后端
 
    continue outside loop
 
-来源：``src/src/cpp/language.cpp:6179``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2923``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
 处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。
-
-原生接口输入
---------------------------------------------
-
-**DX-51F1975DD6**
-
-.. code-block:: text
-
-   C extension byte argument is out of range
-
-来源：``src/src/cpp/language.cpp:8845``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-C90981E5CB**
-
-.. code-block:: text
-
-   C extension returned a null string
-
-来源：``src/src/cpp/language.cpp:8866``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-35CD119D6A**
-
-.. code-block:: text
-
-   C extension crashed during FFI call
-
-来源：``src/src/cpp/language.cpp:8926``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-7F2D797AB1**
-
-.. code-block:: text
-
-   C extensions support at most four parameters
-
-来源：``src/src/cpp/language.cpp:8938``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-E96A921C70**
-
-.. code-block:: text
-
-   unsupported C extension parameter type code
-
-来源：``src/src/cpp/language.cpp:8955``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-3954D95780**
-
-.. code-block:: text
-
-   cannot load C extension DLL:
-
-来源：``src/src/cpp/language.cpp:9033``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-5D92D61EC4**
-
-.. code-block:: text
-
-   cannot load C extension shared object:
-
-来源：``src/src/cpp/language.cpp:9039``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-65566A2601**
-
-.. code-block:: text
-
-   invalid C extension dependency:
-
-来源：``src/src/cpp/language.cpp:9112``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-8CD3DAA1A7**
-
-.. code-block:: text
-
-   C extension library is not loaded:
-
-来源：``src/src/cpp/language.cpp:9496``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-49FBCF2A97**
-
-.. code-block:: text
-
-   invalid C extension symbol:
-
-来源：``src/src/cpp/language.cpp:9506``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-F50E9E7948**
-
-.. code-block:: text
-
-   C extension shorthand symbol is not exported:
-
-来源：``src/src/cpp/language.cpp:9516``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-98D60957A8**
-
-.. code-block:: text
-
-   invalid C extension signature:
-
-来源：``src/src/cpp/language.cpp:9519``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-250B0C1370**
-
-.. code-block:: text
-
-   unsupported C extension return type:
-
-来源：``src/src/cpp/language.cpp:9536``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-E596E6E178**
-
-.. code-block:: text
-
-   string object required
-
-来源：``src/src/cpp/language.cpp:9579``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-DE4AD97EBB**
-
-.. code-block:: text
-
-   unlinked external function:
-
-来源：``src/src/cpp/language.cpp:9920``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-4011CFFD8D**
-
-.. code-block:: text
-
-   object value required
-
-来源：``src/src/cpp/language.cpp:9969``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-3E98FF4306**
-
-.. code-block:: text
-
-   unsupported C extension type in header:
-
-来源：``src/src/cpp/language.cpp:11207``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-298D16B7FE**
-
-.. code-block:: text
-
-   cannot open C extension header:
-
-来源：``src/src/cpp/language.cpp:11214``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-9924061E8A**
-
-.. code-block:: text
-
-   C extension header contains no AXIOM_C_EXPORT or extern "C" declarations:
-
-来源：``src/src/cpp/language.cpp:11247``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-73FDEDCE30**
-
-.. code-block:: text
-
-   C extension dynamic library missing for import:
-
-来源：``src/src/cpp/language.cpp:11427``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-D8A0500CDA**
-
-.. code-block:: text
-
-   C extension header missing for import:
-
-来源：``src/src/cpp/language.cpp:11430``（``throw SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-2B84F9BDCA**
-
-.. code-block:: text
-
-   native integer argument required
-
-来源：``src/src/cpp/native_stdlib.cpp:140``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-64358F32A7**
-
-.. code-block:: text
-
-   native str is null
-
-来源：``src/src/cpp/native_stdlib.cpp:157``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-0F07876651**
-
-.. code-block:: text
-
-   native str argument required
-
-来源：``src/src/cpp/native_stdlib.cpp:163``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-46A9659D38**
-
-.. code-block:: text
-
-   native object argument required
-
-来源：``src/src/cpp/native_stdlib.cpp:168``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-64115C4B9A**
-
-.. code-block:: text
-
-   native List argument required
-
-来源：``src/src/cpp/native_stdlib.cpp:204``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-9129EB30EB**
-
-.. code-block:: text
-
-   dynamic bool argument required
-
-来源：``src/src/cpp/native_stdlib.cpp:464``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-751EC2BC93**
-
-.. code-block:: text
-
-   bool argument required
-
-来源：``src/src/cpp/native_stdlib.cpp:1153``（``require``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-123E1CCCF0**
-
-.. code-block:: text
-
-   argc cannot be negative
-
-来源：``src/src/cpp/runtime.cpp:84``（``throw axiom::SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-DD733AF635**
-
-.. code-block:: text
-
-   argv is null
-
-来源：``src/src/cpp/runtime.cpp:86``（``throw axiom::SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
-
-**DX-A3525258ED**
-
-.. code-block:: text
-
-   argv contains a null argument
-
-来源：``src/src/cpp/runtime.cpp:91``（``throw axiom::SourceError``）。
-
-原因：宿主参数、扩展链接或运行时值布局不符合接口的输入契约。
-
-处理：核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。
 
 配置文本
 --------------------------------------------
@@ -11743,7 +11743,7 @@ JIT 后端
 
    unfinished INI escape
 
-来源：``src/src/cpp/native_system.cpp:73``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:73``（``throw Error``）。
 
 原因：配置字段或文本指针包含不被接口接受的空值或转义。
 
@@ -11755,7 +11755,7 @@ JIT 后端
 
    invalid INI escape
 
-来源：``src/src/cpp/native_system.cpp:88``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:88``（``throw Error``）。
 
 原因：配置字段或文本指针包含不被接口接受的空值或转义。
 
@@ -11767,7 +11767,7 @@ JIT 后端
 
    INI value contains NUL
 
-来源：``src/src/cpp/native_system.cpp:381``（``throw Error``）。
+来源：``src/src/cpp/runtime/native_system.cpp:381``（``throw Error``）。
 
 原因：配置字段或文本指针包含不被接口接受的空值或转义。
 
@@ -11779,7 +11779,7 @@ JIT 后端
 
    null text argument
 
-来源：``src/src/cpp/native_system_abi.cpp:13``（``throw axiom::native_system::Error``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:13``（``throw axiom::native_system::Error``）。
 
 原因：配置字段或文本指针包含不被接口接受的空值或转义。
 
@@ -11794,7 +11794,7 @@ JIT 后端
 
    invalid MessageBox kind
 
-来源：``src/src/cpp/native_system_abi.cpp:67``（``error_text assignment``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:67``（``error_text assignment``）。
 
 原因：消息框参数无效，或当前环境没有可用的图形会话/对话框后端。
 
@@ -11806,7 +11806,7 @@ JIT 后端
 
    no graphical session or dialog backend available … MessageBox failed
 
-来源：``src/src/cpp/native_system_abi.cpp:73``（``error_text assignment``）。
+来源：``src/src/cpp/runtime/native_system_abi.cpp:73``（``error_text assignment``）。
 
 原因：消息框参数无效，或当前环境没有可用的图形会话/对话框后端。
 

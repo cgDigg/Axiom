@@ -99,8 +99,8 @@ install: $(if $(filter 1,$(NOTEST)),stdlib,test)
 clean:
 	@bash ../tools/make/clean.sh "$(abspath $(BUILD))"
 
-$(BUILD)/obj/src/cpp/aot.o: CPPFLAGS += -DAXIOM_NATIVE_STDLIB_PATH='"$(abspath $(STD))"' -DAXIOM_NATIVE_STDLIB_LINK='"$(abspath $(STD))"'
-$(BUILD)/obj/src/cpp/runtime.o: CPPFLAGS += -DAXIOM_CORE_BUILD
+$(BUILD)/obj/src/cpp/aot/aot.o: CPPFLAGS += -DAXIOM_NATIVE_STDLIB_PATH='"$(abspath $(STD))"' -DAXIOM_NATIVE_STDLIB_LINK='"$(abspath $(STD))"'
+$(BUILD)/obj/src/cpp/runtime/runtime.o: CPPFLAGS += -DAXIOM_CORE_BUILD
 $(STDLIB_OBJECTS): CPPFLAGS += -DAXIOM_STDLIB_BUILD
 $(BUILD)/obj/%.o: %.cpp $(LTO_CONFIG)
 	@mkdir -p "$(@D)"
@@ -122,7 +122,7 @@ $(CORE_OBJECTS): | $(STD)
 $(CORE_LIB): $(CORE_OBJECTS) $(if $(filter 1,$(RUNTIME_REWRITE)),$(RUNTIME_OBJECT))
 	@mkdir -p "$(@D)"
 	$(AR) rcs "$@" $^
-$(CORE_DLL): $(BUILD)/obj/src/cpp/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
+$(CORE_DLL): $(BUILD)/obj/src/cpp/runtime/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(RPATH) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
 $(BIN)/libsample.$(SHARED_EXT): $(BUILD)/obj/Clib/sample.o
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"

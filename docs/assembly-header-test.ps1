@@ -6,7 +6,7 @@ foreach ($required in @('.axasm 1', '.program 1 7 0 0', 'major', 'minor', 'flags
     '1.2 到 1.9', '移位指令需要 1.7', '--library', '发行版本', '只能声明一次')) {
     if (-not $text.Contains($required)) { throw "Missing assembly-header explanation: $required" }
 }
-$format = Get-Content -Raw (Join-Path $PSScriptRoot '../src/src/cpp/bytecode_text.cpp')
+$format = Get-Content -Raw (Join-Path $PSScriptRoot '../src/src/cpp/bytecode/bytecode_text.cpp')
 if ($format -notmatch '(?s)program\.major.*?program\.minor' -or
     $format -notmatch '(?s)program\.flags.*?program\.entry_function') {
     throw 'Recheck documented .program field order against the serializer'

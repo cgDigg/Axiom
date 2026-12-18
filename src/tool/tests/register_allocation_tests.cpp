@@ -1,7 +1,7 @@
 #include "axiom/register_allocation.hpp"
 #include "axiom/jit.hpp"
 #include "axiom/aot.hpp"
-#include "../../src/cpp/jit_superinstructions.hpp"
+#include "../../src/cpp/jit/jit_superinstructions.hpp"
 #include <iostream>
 #include <iterator>
 #include <stdexcept>

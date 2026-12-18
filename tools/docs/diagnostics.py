@@ -186,6 +186,25 @@ def advice(message, path):
     return "校验与状态", "该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。", "结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。"
 
 
+def diagnostic_source_identity(relative, text, start):
+    """Resolve a relocated implementation to its published diagnostic identity."""
+    prefix = "src/src/cpp/"
+    if not relative.startswith(prefix):
+        return relative.replace('src/tool/', 'src/tools/', 1)
+    suffix = relative[len(prefix):]
+    if '/' not in suffix:
+        return relative
+    folder, name = suffix.split('/', 1)
+    if name in ('compile_time.hpp', 'model_classes.hpp'):
+        return prefix + name.replace('.hpp', '.inc')
+    if name == 'class.cpp' and start >= text.index('namespace language_detail {'):
+        return prefix + 'declaration_moves.inc'
+    if folder == 'vm' or name == 'diagnostic.cpp' or (
+            folder == 'language' and name not in ('library_paths.cpp', 'lto.cpp')):
+        return prefix + 'language.cpp'
+    return prefix + name
+
+
 def inventory(root=ROOT):
     entries, seen, files = [], set(), []
     for directory in ROOTS:
@@ -241,13 +260,13 @@ def inventory(root=ROOT):
             if name in ('fputs', 'fprintf') and not re.search(r'error|failure|Exception|fatal', pattern, re.I):
                 continue
             expr = expression(message)
-            key = (relative, emitter, expr)
+            key = (diagnostic_source_identity(relative, text, start), emitter, expr)
             if key in seen:
                 continue
             seen.add(key)
             category, reason, fix = advice(pattern, relative)
             # Keep published diagnostic identifiers stable across the SDK source rename.
-            identity_key = (relative.replace('src/tool/', 'src/tools/', 1), emitter, expr)
+            identity_key = key
             identity = hashlib.sha256('\0'.join(identity_key).encode()).hexdigest()[:10].upper()
             entries.append(dict(id='DX-' + identity, source=relative,
                                 line=text.count('\n', 0, start) + 1, emitter=emitter,
