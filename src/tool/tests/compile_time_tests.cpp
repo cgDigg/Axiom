@@ -132,6 +132,18 @@ func twice:inline int(number:int) {
             "inline/const imports must load source, not lose modifiers through binary metadata");
     require(std::get<std::int64_t>(axiom::VirtualMachine(program).call("main")) == 42,
             "source library fold/expansion failed");
+    // A staged library symbol table must still find its source implementation
+    // in the importing project's search path when compile-time bodies are needed.
+    const auto staged = test_directory / "stage";
+    std::filesystem::create_directories(staged);
+    std::filesystem::copy_file(symbols, staged / symbols.filename());
+    std::filesystem::copy_file(binary, staged / binary.filename());
+    file(source, "import arithmetic; func main:int() { return twice(square(4)) + 10; }");
+    program = axiom::compile_file(source, {staged});
+    require(program.dependencies.empty(), "staged inline library became a runtime dependency");
+    require(std::get<std::int64_t>(axiom::VirtualMachine(program).call("main")) == 42,
+            "staged inline/const source lookup failed");
+    file(source, "from local import arithmetic; func main:int() { return twice(square(4)) + 10; }");
     file(library, "export; func square:const int(number:int) { return number * number; }");
     artifacts = axiom::compile_library_file(library);
     axiom::bytecode::verify(artifacts.program);

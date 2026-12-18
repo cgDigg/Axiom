@@ -6,6 +6,7 @@ param([Parameter(Mandatory)][string]$SourceDirectory,
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+. (Join-Path $PSScriptRoot "build-diagnostics.ps1")
 
 if (($BuildWix -or $WixUpdate) -and -not $IsWindows) {
     throw 'WiX MSI builds require Windows'
@@ -36,12 +37,9 @@ if ($BuildWix -or $WixUpdate) {
     try {
         $arguments = @('generate_wix_v3.py','build.json','-o','dist/wix/axiom.wxs')
         if ($WixUpdate) { $arguments += '--update' }
-        & python @arguments
-        if ($LASTEXITCODE -ne 0) { throw 'WiX source generation failed' }
-        & candle.exe -nologo -out $object $wxs
-        if ($LASTEXITCODE -ne 0) { throw 'WiX candle.exe failed' }
-        & light.exe -nologo -ext WixUIExtension '-cultures:zh-cn' -out $installer $object
-        if ($LASTEXITCODE -ne 0) { throw 'WiX light.exe failed' }
+        Invoke-AxiomBuildStep 'WiX source generation' python $arguments $wix
+        Invoke-AxiomBuildStep 'WiX candle.exe' candle.exe @('-nologo','-out',$object,$wxs) $wix
+        Invoke-AxiomBuildStep 'WiX light.exe' light.exe @('-nologo','-ext','WixUIExtension','-cultures:zh-cn','-out',$installer,$object) $wix
     } catch {
         $current = [IO.File]::ReadAllBytes($config)
         if ([Convert]::ToBase64String($current) -cne [Convert]::ToBase64String($original)) {

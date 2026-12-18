@@ -61,13 +61,13 @@ rewrite=0
 runtime=
 if [[ "$mode" == Release ]]; then
     axiom_initialize_build_cache "$source_dir" "$source_dir/build-make/$platform/bootstrap"
-    "$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/bootstrap" MODE=Release RUNTIME_REWRITE=0 NOTEST=1 "WITH_LTO=$lto" runtime-object
+    axiom_build_step "Bootstrap compiler/AOT/runtime object" "$source_dir/build-make/$platform/bootstrap" "$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/bootstrap" MODE=Release RUNTIME_REWRITE=0 NOTEST=1 "WITH_LTO=$lto" runtime-object
     rewrite=1
     runtime="$source_dir/build-make/$platform/bootstrap/runtime/primitives.o"
 fi
-"$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/$mode" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "NOTEST=$no_test" "WITH_LTO=$lto" all
+axiom_build_step "GNU Make SDK and standard-library compilation" "$source_dir/build-make/$platform/$mode" "$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/$mode" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "NOTEST=$no_test" "WITH_LTO=$lto" all
 prefix="${AXIOM_INSTALL_PREFIX:-$source_dir/dist}"
-"$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/$mode" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" "WITH_LTO=$lto" install
+axiom_build_step "GNU Make tests and installation" "$source_dir/build-make/$platform/$mode" "$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/$mode" "MODE=$mode" "RUNTIME_REWRITE=$rewrite" "RUNTIME_OBJECT=$runtime" "PREFIX=$prefix" "NOTEST=$no_test" "WITH_LTO=$lto" install
 if [[ "$add_docs" == 1 ]]; then axiom_copy_docs "$source_dir/../docs" "$prefix"; fi
 if [[ "$save_cache" == 0 ]]; then
     bash "$script_dir/clean.sh" "$source_dir/build-make/$platform/$mode"

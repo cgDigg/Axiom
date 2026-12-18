@@ -12,7 +12,11 @@ for tool in cmake ctest; do
 #!/bin/bash
 tool="${0##*/}"
 printf '%s %s\n' "$tool" "$*" >> "$AXIOM_SELECTION_LOG"
-[[ "${AXIOM_SELECTION_FAIL:-}" != "$tool" ]] || exit 19
+if [[ "${AXIOM_SELECTION_FAIL:-}" == "$tool" ]]; then
+    printf 'compiler output line\n'
+    printf 'source.ax:3:5: error: fixture failure\n' >&2
+    exit 19
+fi
 while [[ $# -gt 0 ]]; do
     if [[ "$1" == -B ]]; then mkdir -p "$2"; fi
     shift
@@ -43,7 +47,10 @@ if grep -q CMAKE_BUILD_TYPE "$AXIOM_SELECTION_LOG"; then exit 1; fi
 for stage in cmake ctest; do
     export AXIOM_SELECTION_FAIL="$stage"
     : > "$AXIOM_SELECTION_LOG"
-    if bash "$work/tools/build-common.sh" -j3; then exit 1; fi
+    if diagnostic="$(bash "$work/tools/build-common.sh" -j3 2>&1)"; then exit 1; else [[ $? == 19 ]]; fi
+    for expected in 'compiler output line' 'source.ax:3:5: error: fixture failure' 'exit code 19' 'Working directory:' 'Command:' 'Artifacts retained at:'; do
+        [[ "$diagnostic" == *"$expected"* ]]
+    done
     if grep -q -- '--install' "$AXIOM_SELECTION_LOG"; then exit 1; fi
 done
 unset AXIOM_SELECTION_FAIL

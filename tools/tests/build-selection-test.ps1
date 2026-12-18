@@ -9,7 +9,7 @@ $previousGenerator = $env:CMAKE_GENERATOR
 $pwsh = (Get-Command pwsh).Source
 try {
     foreach ($path in @('tools/make','src/src/axiom','bin')) { [void][IO.Directory]::CreateDirectory((Join-Path $work $path)) }
-    Copy-Item -LiteralPath @("$root/tools/build-common.ps1","$root/tools/msbuild-cache.ps1","$root/tools/build-cache.ps1","$root/tools/build-cache-version.txt") -Destination "$work/tools"
+    Copy-Item -LiteralPath @("$root/tools/build-common.ps1","$root/tools/build-diagnostics.ps1","$root/tools/msbuild-cache.ps1","$root/tools/build-cache.ps1","$root/tools/build-cache-version.txt") -Destination "$work/tools"
     [IO.File]::WriteAllText("$work/src/Makefile.msvc",'fixture')
     [IO.File]::WriteAllText("$work/src/src/axiom/crc32.ax",'fixture')
     [IO.File]::WriteAllText("$work/tools/make/build.ps1",'param($SourceDirectory,$Check,$Jobs,$Configuration,$InstallDirectory) Write-Host "MAKE jobs=$Jobs"; exit 0')
@@ -17,7 +17,7 @@ try {
 $tool = $args[0]
 $arguments = @($args | Select-Object -Skip 1)
 Add-Content -LiteralPath $env:AXIOM_SELECTION_LOG -Value ($tool + ' ' + ($arguments -join ' '))
-if ($env:AXIOM_SELECTION_FAIL -eq $tool) { exit 19 }
+if ($env:AXIOM_SELECTION_FAIL -eq $tool) { Write-Output 'compiler output line'; [Console]::Error.WriteLine('source.ax:3:5: error: fixture failure'); exit 19 }
 for ($index=0; $index -lt $arguments.Count; ++$index) {
     if ($arguments[$index] -eq '-B') { [void][IO.Directory]::CreateDirectory($arguments[$index+1]) }
 }
@@ -80,7 +80,10 @@ exit 0
     foreach ($stage in @('cmake','ctest')) {
         $env:AXIOM_SELECTION_FAIL = $stage
         Remove-Item $env:AXIOM_SELECTION_LOG
-        & $pwsh -NoProfile -File "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Jobs 3 2>$null
+        $diagnostics = & $pwsh -NoProfile -File "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Jobs 3 2>&1 | Out-String
+        foreach ($expected in @('compiler output line','source.ax:3:5: error: fixture failure','exit code 19','Working directory:','Command:','Artifacts retained at:')) {
+            if (-not $diagnostics.Contains($expected)) { throw "Missing diagnostic: $expected" }
+        }
         if ($LASTEXITCODE -eq 0 -or (Get-Content $env:AXIOM_SELECTION_LOG -Raw).Contains('--install')) { throw 'Failed pipeline did not stop installation' }
     }
     $env:AXIOM_SELECTION_FAIL = ''

@@ -6,6 +6,7 @@ param([Parameter(Mandatory)][string]$SourceDirectory,
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+. (Join-Path $PSScriptRoot '../build-diagnostics.ps1')
 if ($Jobs -lt 1) { throw 'Jobs must be positive' }
 $source = (Resolve-Path -LiteralPath $SourceDirectory).Path
 if (-not $IsWindows) {
@@ -48,18 +49,15 @@ try {
     $runtime = ''
     if ($Configuration -eq 'Release') {
         Initialize-AxiomBuildCache $source (Join-Path $source 'build-nmake/windows/bootstrap')
-        & nmake /nologo /f Makefile.msvc "BUILD=build-nmake/windows/bootstrap" MODE=Release RUNTIME_REWRITE=0 "JOBS=$Jobs" NOTEST=1 "WITH_LTO=$ltoFlag" runtime-object
-        if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compiler/AOT or runtime object build failed' }
+        Invoke-AxiomBuildStep 'Bootstrap compiler/AOT/runtime object' nmake @('/nologo','/f','Makefile.msvc','BUILD=build-nmake/windows/bootstrap','MODE=Release','RUNTIME_REWRITE=0',"JOBS=$Jobs",'NOTEST=1',"WITH_LTO=$ltoFlag",'runtime-object') (Join-Path $source 'build-nmake/windows/bootstrap')
         $rewrite = 1
         $runtime = Join-Path $source 'build-nmake/windows/bootstrap/runtime/primitives.obj'
     }
     $pdbFlag = if ($WithPdb) { 1 } else { 0 }
     $options = @('/nologo','/f','Makefile.msvc',"BUILD=build-nmake/windows/$Configuration","MODE=$Configuration","JOBS=$Jobs","RUNTIME_REWRITE=$rewrite","RUNTIME_OBJECT=$runtime","WITH_PDB=$pdbFlag","WITH_LTO=$ltoFlag","NOTEST=$noTestFlag")
-    & nmake @options all
-    if ($LASTEXITCODE -ne 0) { throw 'NMake compilation failed' }
+    Invoke-AxiomBuildStep 'NMake SDK and standard-library compilation' nmake ($options + 'all') (Join-Path $source "build-nmake/windows/$Configuration")
     $noTestFlag = if ($NoTest) { 1 } else { 0 }
-    & nmake @options "PREFIX=$InstallDirectory" "NOTEST=$noTestFlag" install
-    if ($LASTEXITCODE -ne 0) { throw 'Tests or installation failed' }
+    Invoke-AxiomBuildStep 'NMake tests and installation' nmake ($options + @("PREFIX=$InstallDirectory","NOTEST=$noTestFlag",'install')) (Join-Path $source "build-nmake/windows/$Configuration")
     if ($AddDocs -or $BuildWix -or $WixUpdate) {
         & (Join-Path $PSScriptRoot '../package-sdk.ps1') -SourceDirectory $source -InstallDirectory $InstallDirectory `
             -AddDocs:$AddDocs -BuildWix:$BuildWix -WixUpdate:$WixUpdate

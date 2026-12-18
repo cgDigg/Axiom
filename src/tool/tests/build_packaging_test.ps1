@@ -8,7 +8,7 @@ $config = Join-Path $source 'build.json'
 $package = Join-Path $Root 'tools/package-sdk.ps1'
 [void][IO.Directory]::CreateDirectory($source)
 try {
-    $helpText = & pwsh -NoProfile -File (Join-Path $Root 'build.ps1') --help
+    $helpText = & pwsh -NoProfile -File (Join-Path $Root 'src/build.ps1') --help
     if ($LASTEXITCODE -ne 0 -or -not ($helpText -match '--wix-update')) { throw 'Missing build help' }
     foreach ($part in @('html','fts','rst','labs','version')) {
         $doc = Join-Path $fixture "docs/$part/example.txt"
@@ -22,7 +22,7 @@ try {
         }
     }
     if (-not $IsWindows) {
-        & pwsh -NoProfile -File (Join-Path $Root 'build.ps1') --build-wix -Check 2>$null
+        & pwsh -NoProfile -File (Join-Path $Root 'src/build.ps1') --build-wix -Check 2>$null
         if ($LASTEXITCODE -eq 0) { throw 'WiX accepted a non-Windows build' }
         exit 0
     }
@@ -56,7 +56,7 @@ try {
         & $package -SourceDirectory $source -InstallDirectory $dist -WixUpdate
         throw 'Expected WiX linking to fail'
     } catch {
-        if ($_.Exception.Message -ne 'WiX light.exe failed') { throw }
+        if ($_.Exception.Message -notmatch 'WiX light\.exe \(exit code 1\)' -or $_.Exception.Message -notmatch 'Command:') { throw }
     }
     if ($calls[0] -notlike '* --update' -or (Get-Content -LiteralPath $config) -ne 'original') {
         throw 'Failed WiX update was not rolled back'

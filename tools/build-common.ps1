@@ -6,6 +6,7 @@ param([Parameter(Mandatory)][string]$SourceDirectory, [switch]$Check,
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+. (Join-Path $PSScriptRoot 'build-diagnostics.ps1')
 if ($ModeArguments -contains '--help') {
     Write-Host @'
 Usage: build.ps1 [--debug|--release] [-j JOBS] [-Check] [--notest]
@@ -135,10 +136,8 @@ try {
                     "-DAXIOM_WITH_LTO=$ltoOption")
                 if ($visualStudio) { $bootstrapArguments += @('-A','x64') }
                 if (-not $multiConfig) { $bootstrapArguments += '-DCMAKE_BUILD_TYPE=Release' }
-                & cmake @bootstrapArguments
-                if ($LASTEXITCODE -ne 0) { throw 'Bootstrap configure failed' }
-                & cmake --build $bootstrap --config Release --target axiom_runtime_object --parallel $Jobs
-                if ($LASTEXITCODE -ne 0) { throw 'Bootstrap compiler/AOT or runtime object build failed' }
+                Invoke-AxiomBuildStep 'Bootstrap configure' cmake $bootstrapArguments $bootstrap
+                Invoke-AxiomBuildStep 'Bootstrap compiler/AOT/runtime object' cmake @('--build',$bootstrap,'--config','Release','--target','axiom_runtime_object','--parallel',"$Jobs") $bootstrap
                 $objectExtension = if ($IsWindows) { 'obj' } else { 'o' }
                 $runtimeObject = Join-Path $bootstrap "runtime/primitives.$objectExtension"
                 $configure += @('-DAXIOM_RUNTIME_REWRITE=ON',"-DAXIOM_RUNTIME_REWRITE_OBJECT=$runtimeObject")
@@ -146,16 +145,12 @@ try {
                 $configure += '-DAXIOM_RUNTIME_REWRITE=OFF'
             }
         }
-        & cmake @configure
-        if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
-        & cmake --build $buildPath --config $Configuration --parallel $Jobs
-        if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+        Invoke-AxiomBuildStep 'CMake configure' cmake $configure $buildPath
+        Invoke-AxiomBuildStep 'SDK and standard-library compilation' cmake @('--build',$buildPath,'--config',$Configuration,'--parallel',"$Jobs") $buildPath
         if (-not $noTest) {
-            & ctest --test-dir $buildPath -C $Configuration --output-on-failure
-            if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }
+            Invoke-AxiomBuildStep 'Tests' ctest @('--test-dir',$buildPath,'-C',$Configuration,'--output-on-failure') $buildPath
         }
-        & cmake --install $buildPath --config $Configuration --prefix $InstallDirectory
-        if ($LASTEXITCODE -ne 0) { throw 'Installation failed' }
+        Invoke-AxiomBuildStep 'Installation' cmake @('--install',$buildPath,'--config',$Configuration,'--prefix',$InstallDirectory) $buildPath
         if ($addDocs -or $buildWix) {
             & (Join-Path $PSScriptRoot 'package-sdk.ps1') -SourceDirectory $source -InstallDirectory $InstallDirectory `
                 -AddDocs:$addDocs -BuildWix:$buildWix -WixUpdate:$wixUpdate
@@ -171,4 +166,8 @@ try {
         elseif ($sdk) { Remove-Item -LiteralPath $lockDirectory -Force }
     }
     Write-Host 'Build and installation completed'
-} catch { Write-Error $_ -ErrorAction Continue; exit 1 }
+} catch {
+    [Console]::Error.WriteLine($_.Exception.Message)
+    if ($_.ScriptStackTrace) { [Console]::Error.WriteLine($_.ScriptStackTrace) }
+    exit 1
+}
