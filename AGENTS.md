@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- 构建缓存格式版本由 tools/build-cache-version.txt 管理（初始版本 2）。PowerShell/Bash/CMake、GNU Make、NMake 和 CI 检查配置及引导缓存的 .axiom-build-version；旧版或无有效标记自动重建，同版复用，新版拒绝降级，隔离其他平台与配置。今后每次不兼容构建格式修改需递增版本；添加升级、复用、隔离与拒绝降级回归。
+
 - C++ 实现按 language、vm、jit、aot、bytecode、debug、runtime 分目录，拆分原 language.cpp 为独立类型、函数、类、词法、解析、泛型、检查、优化、编译、库、VM 与诊断翻译单元。同步 CMake/GNU Make/NMake、诊断索引稳定编号、引用和源码布局回归。
 
 - axiom-debug 分别显示可读值与十六进制；默认仅报告外部原生库调用和结果，-v 开启逐条指令跟踪。value 支持按名称、类型或索引查看来源和结构，AXDB 保留本地变量、字段与方法签名，加入交互和外部库回归。

@@ -88,6 +88,7 @@ try {
 Write-Host 'PowerShell build scripts passed syntax and non-destructive checks'
 & (Join-Path $PSScriptRoot 'build_packaging_test.ps1') -Root $Root
 & (Join-Path $PSScriptRoot 'stdlib_entry_test.ps1') -Root $Root
+& (Join-Path $PSScriptRoot 'build_cache_test.ps1') -Root $Root
 if ($IsWindows) {
     & pwsh -NoProfile -File (Join-Path $Root 'tools/tests/build-selection-test.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Platform cache isolation regression failed' }

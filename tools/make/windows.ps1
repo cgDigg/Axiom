@@ -124,6 +124,8 @@ if ($Action -eq 'Test') {
 if ($Action -ne 'Configure') { throw 'Action is required' }
 if ($source -match '\s' -or $buildPath -match '\s') { throw 'NMake source/cache paths must not contain whitespace' }
 if ($Rewrite -eq 1 -and -not (Test-Path -LiteralPath $RuntimeObject -PathType Leaf)) { throw 'Release runtime object is missing' }
+. (Join-Path $PSScriptRoot '../build-cache.ps1')
+Initialize-AxiomBuildCache $source $buildPath
 foreach ($dir in @($bin,"$bin/tools","$bin/include","$buildPath/obj/core","$buildPath/obj/jit","$buildPath/obj/stdlib","$buildPath/obj/tests","$buildPath/runtime")) {
     [void][IO.Directory]::CreateDirectory($dir)
 }

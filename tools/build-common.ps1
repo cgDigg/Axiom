@@ -106,6 +106,8 @@ try {
         $lock = [IO.File]::Open((Join-Path $source '.build-pwsh.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
     }
     try {
+        . (Join-Path $PSScriptRoot 'build-cache.ps1')
+        Initialize-AxiomBuildCache $source $buildPath
         $visualStudio = $IsWindows -and (-not $env:CMAKE_GENERATOR -or $env:CMAKE_GENERATOR -like 'Visual Studio*')
         if ($visualStudio -and $sdk) {
             . (Join-Path $PSScriptRoot 'msbuild-cache.ps1')
@@ -126,6 +128,7 @@ try {
         if (Test-Path -LiteralPath (Join-Path $source 'src/axiom/crc32.ax')) {
             if ($Configuration -eq 'Release') {
                 $bootstrap = Join-Path $buildPath 'bootstrap'
+                Initialize-AxiomBuildCache $buildPath $bootstrap
                 if ($visualStudio -and $sdk) { Clear-RelocatedMsbuildState $bootstrap Release }
                 $bootstrapArguments = @('-S',$source,'-B',$bootstrap,
                     '-DAXIOM_RUNTIME_REWRITE=OFF','-DAXIOM_BUILD_RUNTIME_OBJECT=ON','-DBUILD_TESTING=OFF',

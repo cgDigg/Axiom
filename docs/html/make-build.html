@@ -142,7 +142,14 @@ bash build.sh --release --notest -j 8
 <section id="id6">
 <h2>构建帮助与打包选项<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">--help</span></code> 显示构建用法并退出。构建成功后默认清理缓存；
-加上 <code class="docutils literal notranslate"><span class="pre">--save-cache</span></code> 可保留所选配置及 Release 的引导缓存。
+加上 <code class="docutils literal notranslate"><span class="pre">--save-cache</span></code> 可保留所选配置及 Release 的引导缓存。</p>
+<p>SDK 构建格式版本记录在 <code class="docutils literal notranslate"><span class="pre">tools/build-cache-version.txt</span></code> 中，当前为 2。
+每个配置和引导缓存保存自己的 <code class="docutils literal notranslate"><span class="pre">.axiom-build-version</span></code> 文件。
+PowerShell、Bash、GNU Make、NMake 和 CI 会在实际构建前检查版本。
+缺少有效标记或版本低于当前值时，仅重新创建相应的缓存目录；
+版本相同可复用缓存，版本更高则报错并保留缓存。
+当更改构建目录结构、对象文件清单或其他不兼容的构建格式时，需要递增该整数。
+它与 Axiom SDK 发布版本独立。
 <code class="docutils literal notranslate"><span class="pre">--add-docs</span></code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
 <code class="docutils literal notranslate"><span class="pre">dist/docs</span></code>。PowerShell 和 Bash 均支持这三个选项。</p>
 <div class="highlight-powershell notranslate"><div class="highlight"><pre><span></span><span class="p">./</span><span class="n">build</span><span class="p">.</span><span class="n">ps1</span> <span class="p">-</span><span class="n">-release</span> <span class="p">-</span><span class="n">-save-cache</span> <span class="p">-</span><span class="n">-add-docs</span>

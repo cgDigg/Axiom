@@ -92,7 +92,8 @@ bash build.sh --release --notest -j 8</code></pre>
 迁移不会改变测试执行方式，<code>--notest</code> 仍控制测试程序的编译与执行。</p>
 <h3>构建帮助与打包选项</h3>
 <p><code>--help</code> 显示构建用法并退出。构建成功后默认清理缓存；<br>
-加上 <code>--save-cache</code> 可保留所选配置及 Release 的引导缓存。<br>
+加上 <code>--save-cache</code> 可保留所选配置及 Release 的引导缓存。</p>
+<p>SDK 构建格式版本由 tools/build-cache-version.txt 定义，当前为 2。每个配置及引导缓存保存自己的 .axiom-build-version。缺少标记或版本低于当前值时自动重新创建该缓存，版本相同正常复用，未来版本会报错并保留。PowerShell、Bash、GNU Make、NMake 和 CI 都检查版本。变更不兼容构建格式时递增该整数，它独立于 SDK 发布版本。<br>
 <code>--add-docs</code> 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到<br>
 <code>dist/docs</code>。PowerShell 和 Bash 均支持这三个选项。</p>
 <pre><code>./build.ps1 --release --save-cache --add-docs</code></pre>

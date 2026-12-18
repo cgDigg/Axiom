@@ -5,6 +5,7 @@ if (( BASH_VERSINFO[0] < 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 4) ))
 fi
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source "$script_dir/../build-options.sh"
+source "$script_dir/../build-cache.sh"
 for option in "$@"; do
     if [[ "$option" == --help ]]; then axiom_build_help; exit 0; fi
 done
@@ -54,10 +55,12 @@ done
 lock="$source_dir/.build-make.lock"
 mkdir -- "$lock" || { printf 'Another make build is active\n' >&2; exit 1; }
 trap 'rmdir -- "$lock"' EXIT
+axiom_initialize_build_cache "$source_dir" "$source_dir/build-make/$platform/$mode"
 cd -- "$source_dir"
 rewrite=0
 runtime=
 if [[ "$mode" == Release ]]; then
+    axiom_initialize_build_cache "$source_dir" "$source_dir/build-make/$platform/bootstrap"
     "$make_command" -f Makefile -j"$jobs" "BUILD=build-make/$platform/bootstrap" MODE=Release RUNTIME_REWRITE=0 NOTEST=1 "WITH_LTO=$lto" runtime-object
     rewrite=1
     runtime="$source_dir/build-make/$platform/bootstrap/runtime/primitives.o"
