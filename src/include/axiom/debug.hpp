@@ -1,3 +1,7 @@
+/*
+ * Module: Source mappings, debug records and debug-file serialization.
+ */
+
 #pragma once
 #include "axiom/bytecode.hpp"
 #include <filesystem>

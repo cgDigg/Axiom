@@ -1,3 +1,8 @@
+/*
+ * Module: Public C ABI for compile and execution entry points, with caller-
+ * owned diagnostics.
+ */
+
 #pragma once
 
 #include <stddef.h>

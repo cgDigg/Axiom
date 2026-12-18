@@ -73,11 +73,61 @@ func hidden:private int(){return 67890;}
     [void](Run $Compiler @('--silent','--lto',$source,'-I',$StdDirectory,'-o',$nativeBinary))
     if ((Run $Dump @($nativeBinary)) -match 'dependency [A-Za-z]:') { throw 'LTO embedded a machine-specific native DLL path' }
     [void](Run $Runtime @('--vm',$nativeBinary) 42)
+    $external = (@(1..40 | ForEach-Object { 'run 1' }) | & $Debugger --run $nativeBinary) -join "`n"
+    if (-not $external.Contains('external call path_exists via') -or -not $external.Contains('external return: bool true')) { throw "Debugger did not show the external call: $external" }
     if ($Assembler -and $Linker) {
         $exe = Join-Path $directory $(if ($IsWindows) {'pathlib.exe'} else {'pathlib'})
         [void](Run $Aot @('--silent',$nativeBinary,'--system-tools','--assembler',$Assembler,'--linker',$Linker,'-o',$exe))
         [void](Run $exe @() 42)
     }
+    # Explicit AXBIN inputs: link automatically and drop same-signature external stubs.
+    $linkDir = Join-Path $directory 'linked'
+    [void][IO.Directory]::CreateDirectory($linkDir)
+    $linkProvider = Join-Path $linkDir 'provider.ax'
+    $linkLibrary = Join-Path $linkDir 'provider.axbin'
+    Copy-Item -LiteralPath $provider -Destination $linkProvider
+    [void](Run $Compiler @('--silent',$linkProvider,'--library','-o',$linkLibrary))
+    $linkMain = Join-Path $linkDir 'link_main.ax'
+    [IO.File]::WriteAllText($linkMain,'import provider;func main:int(){return lib_provider$used(40);}')
+    $plain = Join-Path $directory 'link_plain.axbin'
+    [void](Run $Compiler @('--silent',$linkMain,$linkLibrary,'-o',$plain))
+    $plainListing = Run $Dump @($plain)
+    if ($plainListing.Contains('dependency provider.axbin')) { throw 'AXBIN link kept the external stub dependency' }
+    if (-not $plainListing.Contains('unused_public')) { throw 'AXBIN link without --lto must keep linked functions' }
+    $linkedCopy = Join-Path $directory 'moved.axbin'
+    Move-Item -LiteralPath $linkLibrary -Destination $linkedCopy
+    [void](Run $Runtime @('--vm',$plain) 42)
+    Move-Item -LiteralPath $linkedCopy -Destination $linkLibrary
+    $pruned = Join-Path $directory 'link_pruned.axbin'
+    [void](Run $Compiler @('--silent','--lto',$linkMain,$linkLibrary,'-o',$pruned))
+    $prunedListing = Run $Dump @($pruned)
+    if ($prunedListing.Contains('unused_public') -or $prunedListing.Contains('hidden')) { throw 'AXBIN link with --lto did not prune again' }
+    [void](Run $Runtime @('--vm',$pruned) 42)
+    $anonymousLink = Join-Path $directory 'link_anonymous.axbin'
+    [void](Run $Compiler @('--silent','--nosymbol',$linkMain,$linkLibrary,'-o',$anonymousLink))
+    if (-not (Run $Dump @($anonymousLink)).Contains('??')) { throw 'AXBIN link with --nosymbol kept names' }
+    [void](Run $Runtime @('--vm',$anonymousLink) 42)
+    # An AXBIN without symbols is rejected unless --nosymbol is also requested.
+    $stripped = Join-Path $directory 'stripped.axbin'
+    [IO.File]::WriteAllText($source,'func main:int(){return 7;}')
+    [void](Run $Compiler @('--silent','--nosymbol',$source,'-o',$stripped))
+    [void](Run $Compiler @('--silent',$linkMain,$stripped,'-o',(Join-Path $directory 'bad.axbin')) 1)
+    [void](Run $Compiler @('--silent','--nosymbol',$linkMain,$linkLibrary,$stripped,'-o',(Join-Path $directory 'ok.axbin')))
+    [void](Run $Compiler @('--silent','--library',$linkProvider,$linkLibrary,'-o',(Join-Path $directory 'lib2.axbin')) 1)
+    # Pure AXBIN linking: main program binary plus provider binary, no source input.
+    $pureMain = Join-Path $linkDir 'pure_main.axbin'
+    [void](Run $Compiler @('--silent',$linkMain,'-o',$pureMain))
+    $pure = Join-Path $directory 'pure.axbin'
+    [void](Run $Compiler @('--silent',$pureMain,$linkLibrary,'-o',$pure))
+    if ((Run $Dump @($pure)).Contains('dependency provider.axbin')) { throw 'Pure AXBIN link kept the stub dependency' }
+    Move-Item -LiteralPath $linkLibrary -Destination $linkedCopy
+    [void](Run $Runtime @('--vm',$pure) 42)
+    Move-Item -LiteralPath $linkedCopy -Destination $linkLibrary
+    $purePruned = Join-Path $directory 'pure_pruned.axbin'
+    [void](Run $Compiler @('--silent','--lto',$pureMain,$linkLibrary,'-o',$purePruned))
+    if ((Run $Dump @($purePruned)).Contains('unused_public')) { throw 'Pure AXBIN --lto did not prune' }
+    [void](Run $Runtime @('--vm',$purePruned) 42)
+    [void](Run $Compiler @('--silent',$pureMain,$linkLibrary,'-o',$pureMain) 1)
     Write-Host 'LTO CLI, public ABI, debug, VM/JIT and native AOT checks passed'
 } finally {
     if (Test-Path -LiteralPath $directory) { Remove-Item -LiteralPath $directory -Recurse -Force }

@@ -61,7 +61,7 @@ import cpp;
     $mutated = ($commands | & $Debugger --run $binary) -join "`n"
     if ($LASTEXITCODE -ne 0 -or -not $mutated.Contains('slot index out of range') -or
         -not $mutated.Contains('track size=0') -or -not $mutated.Contains('finished result=42') -or
-        -not $mutated.Contains('0000000000000000000000000000000000000000000000000000000000101010')) {
+        -not $mutated.Contains('int 42 | hex 0x000000000000002a')) {
         throw "State mutation failed: $mutated"
     }
     [IO.File]::WriteAllText($source, '@debug func main:int(){value x:int=1;while x<2;{x++;}return x;}')

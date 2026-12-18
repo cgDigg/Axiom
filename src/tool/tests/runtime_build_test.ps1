@@ -32,7 +32,7 @@ if ($LASTEXITCODE -eq 0) { throw 'Conflicting build modes accepted' }
 foreach ($file in Get-ChildItem (Join-Path $Root 'src/src') -File) {
     throw "Unclassified source file: $($file.Name)"
 }
-if (-not (Test-Path (Join-Path $Root 'src/src/cpp/language.cpp')) -or
+if (-not (Test-Path (Join-Path $Root 'src/src/cpp/language/compiler.cpp')) -or
     -not (Test-Path (Join-Path $Root 'src/src/axiom/crc32.ax')) -or
     -not (Test-Path (Join-Path $Root 'src/src/axiom/numeric.ax')) -or
     -not (Test-Path (Join-Path $Root 'src/src/axiom/text.ax'))) { throw 'Missing runtime source files' }

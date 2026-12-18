@@ -1,3 +1,7 @@
+/*
+ * Module: Checked shift semantics for supported scalar value representations.
+ */
+
 #pragma once
 #include <bit>
 #include <algorithm>

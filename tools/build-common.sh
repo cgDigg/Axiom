@@ -3,6 +3,7 @@ set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 source_dir="$(cd -- "$script_dir/../src" && pwd -P)"
 source "$script_dir/build-options.sh"
+source "$script_dir/build-cache.sh"
 for option in "$@"; do
     if [[ "$option" == --help ]]; then axiom_build_help; exit 0; fi
 done
@@ -72,6 +73,7 @@ build="$source_dir/build-cmake/$platform/$mode"
 lock="$source_dir/.build-cmake.lockdir"
 mkdir -- "$lock" || { printf 'Another CMake build is active\n' >&2; exit 1; }
 trap 'rmdir -- "$lock"' EXIT
+axiom_initialize_build_cache "$source_dir" "$build"
 multi_config=0
 case "${CMAKE_GENERATOR:-}" in 'Ninja Multi-Config'|Xcode) multi_config=1 ;; esac
 testing=ON
@@ -79,6 +81,7 @@ testing=ON
 configure=(-S "$source_dir" -B "$build" -DAXIOM_RUNTIME_REWRITE=OFF)
 if [[ "$mode" == Release ]]; then
     bootstrap="$build/bootstrap"
+    axiom_initialize_build_cache "$build" "$bootstrap"
     bootstrap_configure=(-S "$source_dir" -B "$bootstrap" -DAXIOM_RUNTIME_REWRITE=OFF -DAXIOM_BUILD_RUNTIME_OBJECT=ON -DBUILD_TESTING=OFF "-DAXIOM_WITH_LTO=$lto")
     if [[ "$multi_config" == 0 ]]; then bootstrap_configure+=(-DCMAKE_BUILD_TYPE=Release); fi
     cmake "${bootstrap_configure[@]}"

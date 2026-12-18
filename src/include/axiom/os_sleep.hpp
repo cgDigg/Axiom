@@ -1,3 +1,7 @@
+/*
+ * Module: Portable millisecond sleep implementation.
+ */
+
 #pragma once
 
 #include <chrono>

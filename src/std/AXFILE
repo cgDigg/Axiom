@@ -17,3 +17,4 @@ project=counter.axproj
 
 [Error]
 project=Error.axproj
+deps=stdlib

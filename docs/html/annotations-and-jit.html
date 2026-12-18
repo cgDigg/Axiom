@@ -130,8 +130,8 @@ axiom-debug --run example.axbin --symbols saved/example.axdb
 命令和程序输入共用标准输入。程序在执行读取操作时，接下来输入的一行由程序读取。</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">[counts]</span></code> 执行指定条数的字节码，省略时执行一条。计数跨函数调用。
-每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，
-包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。</p></li>
+用 <code class="docutils literal notranslate"><span class="pre">axiom-debug</span> <span class="pre">-v</span> <span class="pre">--run</span> <span class="pre">example.axbin</span></code> 可查看逐条指令和执行结果。
+默认运行时省略指令跟踪。通过 DLL、SO 或 dylib 调用的外部函数仍显示库名、实参和返回值。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">uc</span></code> 在执行至少一条指令后，运行到下一条 <code class="docutils literal notranslate"><span class="pre">call</span></code>、<code class="docutils literal notranslate"><span class="pre">LCALL</span></code>
 或间接调用指令前暂停。<code class="docutils literal notranslate"><span class="pre">run</span> <span class="pre">ur</span></code> 同样运行到下一条 <code class="docutils literal notranslate"><span class="pre">RET</span></code> 前。
 查找跨函数调用，暂停时目标指令尚未执行。</p></li>
@@ -148,14 +148,20 @@ axiom-debug --run example.axbin --symbols saved/example.axdb
 手动执行支持上述槽和栈操作、<code class="docutils literal notranslate"><span class="pre">SLCL</span></code>、<code class="docutils literal notranslate"><span class="pre">nop</span></code>、普通算术及比较。
 成功的操作会改变当前帧。失败会恢复原槽和求值栈，由调试器报告错误。
 跳转、调用、返回、抛出和异常处理指令不可手动执行。</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">track</span></code> 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，
-布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">track</span></code> 从栈底到栈顶显示求值栈。标量分别显示可读值和十六进制。
+字符串显示转义文本和字节序列，浮点十六进制显示其 IEEE 754 位模式。
+数组展示元素，对象按结构体展示字段和值，随后列出成员方法。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">box</span></code> 按局部变量名查看类型、声明位置和当前值，<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">Box</span></code>
+查看类的声明来源、字段与方法签名。也可用 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">slot</span> <span class="pre">0</span></code>、
+<code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">stack</span> <span class="pre">0</span></code> 或 <code class="docutils literal notranslate"><span class="pre">value</span> <span class="pre">0</span></code> 按索引查看。
+源码编译时把名字、类型和声明位置写入配套的 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code>。
+旧字节码或缺少对应调试信息时，仍可按索引检查运行时值，字段可能以序号显示。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">slot</span> <span class="pre">[slot]</span></code> 查看当前帧的局部变量槽。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">show</span> <span class="pre">const</span> <span class="pre">[const]</span></code> 查看当前字节码模块的常量池。
 槽和常量索引从零开始，省略索引显示全部。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">quit</span></code> 退出。程序正常结束时，调试器打印 <code class="docutils literal notranslate"><span class="pre">finished</span></code> 和整数返回值。</p></li>
 </ul>
-<p>遇到 <code class="docutils literal notranslate"><span class="pre">throw</span></code> 或运行时错误时，调试器先打印故障指令和从当前帧到入口的调用链，
+<p>遇到 <code class="docutils literal notranslate"><span class="pre">throw</span></code> 或运行时错误时，调试器先打印错误和从当前帧到入口的调用链，
 再由 VM 匹配原有 <code class="docutils literal notranslate"><span class="pre">catch</span></code>。成功捕获后按剩余指令预算继续运行。
 有匹配的同名 <code class="docutils literal notranslate"><span class="pre">.axdb</span></code> 时还会显示源码位置，否则显示函数符号和字节码地址。</p>
 </section>

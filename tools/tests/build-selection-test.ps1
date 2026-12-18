@@ -9,7 +9,7 @@ $previousGenerator = $env:CMAKE_GENERATOR
 $pwsh = (Get-Command pwsh).Source
 try {
     foreach ($path in @('tools/make','src/src/axiom','bin')) { [void][IO.Directory]::CreateDirectory((Join-Path $work $path)) }
-    Copy-Item -LiteralPath @("$root/tools/build-common.ps1","$root/tools/msbuild-cache.ps1") -Destination "$work/tools"
+    Copy-Item -LiteralPath @("$root/tools/build-common.ps1","$root/tools/msbuild-cache.ps1","$root/tools/build-cache.ps1","$root/tools/build-cache-version.txt") -Destination "$work/tools"
     [IO.File]::WriteAllText("$work/src/Makefile.msvc",'fixture')
     [IO.File]::WriteAllText("$work/src/src/axiom/crc32.ax",'fixture')
     [IO.File]::WriteAllText("$work/tools/make/build.ps1",'param($SourceDirectory,$Check,$Jobs,$Configuration,$InstallDirectory) Write-Host "MAKE jobs=$Jobs"; exit 0')
@@ -45,6 +45,22 @@ exit 0
     foreach ($path in @($foreign,$legacy)) { [void][IO.Directory]::CreateDirectory($path); Set-Content (Join-Path $path 'keep') 'sentinel' }
     & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Configuration Release -ModeArguments @('--save-cache')
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$work/src/build-cmake/windows/Release/bootstrap")) { throw 'Platform cache was not saved' }
+    $cache = Join-Path $work 'src/build-cmake/windows/Release'
+    $current = (Get-Content "$work/tools/build-cache-version.txt" -Raw).Trim()
+    if ((Get-Content "$cache/.axiom-build-version" -Raw).Trim() -ne $current -or
+        (Get-Content "$cache/bootstrap/.axiom-build-version" -Raw).Trim() -ne $current) {
+        throw 'CMake and bootstrap did not save their cache format versions'
+    }
+    Set-Content "$cache/keep" 'same-format'
+    Set-Content "$cache/bootstrap/obsolete" 'old-bootstrap'
+    Set-Content "$cache/bootstrap/.axiom-build-version" '1'
+    & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Configuration Release -ModeArguments @('--save-cache')
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$cache/keep") -or (Test-Path "$cache/bootstrap/obsolete")) {
+        throw 'Bootstrap version change did not invalidate only the bootstrap'
+    }
+    Set-Content "$cache/.axiom-build-version" '1'
+    & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Configuration Release -ModeArguments @('--save-cache')
+    if ($LASTEXITCODE -ne 0 -or (Test-Path "$cache/keep")) { throw 'Old CMake cache was reused' }
     & "$work/tools/build-common.ps1" -SourceDirectory "$work/src" -Configuration Release
     if ($LASTEXITCODE -ne 0 -or (Test-Path "$work/src/build-cmake/windows/Release") -or -not (Test-Path "$foreign/keep") -or -not (Test-Path "$legacy/keep")) { throw 'Cross-platform cache cleanup was not isolated' }
     Remove-Item $env:AXIOM_SELECTION_LOG

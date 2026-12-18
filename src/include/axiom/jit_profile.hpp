@@ -1,3 +1,7 @@
+/*
+ * Module: Adaptive compilation profiling records and native-region hooks.
+ */
+
 #pragma once
 #include "axiom/language.hpp"
 #include <chrono>

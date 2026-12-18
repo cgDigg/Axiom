@@ -68,6 +68,19 @@ ifeq ($(WITH_LTO),1)
 CXXFLAGS += -flto
 LDFLAGS += -flto
 endif
+ifneq ($(filter $(abspath build-make/$(HOST_PLATFORM))/%,$(abspath $(BUILD))),$(abspath $(BUILD)))
+$(error Build cache must be a child of src/build-make/$(HOST_PLATFORM))
+endif
+# The direct Make entry uses the same on-disk format marker as the wrappers.
+# Dry-run, query and clean must not invalidate an existing directory.
+ifeq ($(strip $(foreach flag,n q t,$(findstring $(flag),$(filter-out --%,$(firstword $(MAKEFLAGS)))))),)
+ifneq ($(MAKECMDGOALS),clean)
+CACHE_READY := $(shell bash ../tools/build-cache.sh "$(CURDIR)" "$(abspath $(BUILD))" && printf ok)
+ifneq ($(CACHE_READY),ok)
+$(error Cannot prepare versioned build cache)
+endif
+endif
+endif
 LTO_CONFIG := $(BUILD)/lto-config.txt
 $(shell mkdir -p "$(BUILD)"; printf '%s\n' '$(WITH_LTO)' | cmp -s - "$(LTO_CONFIG)" || printf '%s\n' '$(WITH_LTO)' > "$(LTO_CONFIG)")
 LDLIBS += -pthread $(DL_LIBS)
@@ -99,8 +112,8 @@ install: $(if $(filter 1,$(NOTEST)),stdlib,test)
 clean:
 	@bash ../tools/make/clean.sh "$(abspath $(BUILD))"
 
-$(BUILD)/obj/src/cpp/aot.o: CPPFLAGS += -DAXIOM_NATIVE_STDLIB_PATH='"$(abspath $(STD))"' -DAXIOM_NATIVE_STDLIB_LINK='"$(abspath $(STD))"'
-$(BUILD)/obj/src/cpp/runtime.o: CPPFLAGS += -DAXIOM_CORE_BUILD
+$(BUILD)/obj/src/cpp/aot/aot.o: CPPFLAGS += -DAXIOM_NATIVE_STDLIB_PATH='"$(abspath $(STD))"' -DAXIOM_NATIVE_STDLIB_LINK='"$(abspath $(STD))"'
+$(BUILD)/obj/src/cpp/runtime/runtime.o: CPPFLAGS += -DAXIOM_CORE_BUILD
 $(STDLIB_OBJECTS): CPPFLAGS += -DAXIOM_STDLIB_BUILD
 $(BUILD)/obj/%.o: %.cpp $(LTO_CONFIG)
 	@mkdir -p "$(@D)"
@@ -122,7 +135,7 @@ $(CORE_OBJECTS): | $(STD)
 $(CORE_LIB): $(CORE_OBJECTS) $(if $(filter 1,$(RUNTIME_REWRITE)),$(RUNTIME_OBJECT))
 	@mkdir -p "$(@D)"
 	$(AR) rcs "$@" $^
-$(CORE_DLL): $(BUILD)/obj/src/cpp/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
+$(CORE_DLL): $(BUILD)/obj/src/cpp/runtime/runtime.o $(CORE_LIB) $(JIT_LIB) $(STD)
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(RPATH) $(LDFLAGS) $^ $(LDLIBS) -o "$@"
 $(BIN)/libsample.$(SHARED_EXT): $(BUILD)/obj/Clib/sample.o
 	$(CXX) $(SHARED_FLAGS) $(SHARED_ID_FLAGS) $(LDFLAGS) $^ -o "$@"

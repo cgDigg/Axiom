@@ -70,7 +70,7 @@ func main:int() {
     & $Compiler $stepSource -o $stepBinary
     if($LASTEXITCODE -ne 0){throw 'Interactive debugger fixture compilation failed'}
     $commands=@('show slot 0','show const','run 0','run 1','show track','run 1','show slot 0','run 1000')
-    $steps=($commands | & $Debugger --run $stepBinary) -join "`n"
+    $steps=($commands | & $Debugger -v --run $stepBinary) -join "`n"
     if($LASTEXITCODE -ne 0){throw "Debugger did not honor catch: $steps"}
     foreach($required in @('slot[0] = <empty>','const[','expected a positive instruction count','track[0] = ','error before catch: step failure','at fail [','at divide [','at main [','step.ax:3:','finished result=42')){
         if(-not $steps.Contains($required)){throw "Debugger output missing '$required': $steps"}
@@ -79,7 +79,7 @@ func main:int() {
     if(([regex]::Matches($steps,'paused at main .*pc=\d+')).Count -ne 3){throw "Instruction budget did not stop at three positions: $steps"}
     $manualCommands=@('run LLCL 0','run LLCL 999999','run jump 0','run pop','run 2',
                       'run LLCL 0','run ADD','show track','run LADD 0 0 0','run SLCL 0','run 1000')
-    $manual=($manualCommands | & $Debugger --run $stepBinary) -join "`n"
+    $manual=($manualCommands | & $Debugger -v --run $stepBinary) -join "`n"
     if($LASTEXITCODE -ne 0){throw "Manual debugger instructions changed program flow: $manual"}
     foreach($required in @('instruction manual LLCL 0','result LLCL: error: use of uninitialized local variable',
                           'unsupported opcode or invalid operands','result pop: error: stack underflow',
@@ -119,6 +119,33 @@ func main:int() {
     if($LASTEXITCODE -eq 0 -or -not ($bad -join "`n").Contains('@withobj method requires an object')){
         throw "Imported @withobj receiver constraint was lost: $bad"
     }
+    # Values show text and hex separately; objects show as structs followed by their methods.
+    [IO.File]::WriteAllText($stepSource,'class Box{value tag:public int;func init:public void(int v){self.tag=v;return;}func get:public int(){return self.tag;}}func main:int(){value box:Box=Box(42);return box.get();}')
+    & $Compiler $stepSource -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'Struct display fixture compilation failed'}
+    $structCommands=@(1..14 | ForEach-Object { 'show slot';'value box';'value Box';'run 1' })
+    $structText=($structCommands | & $Debugger --run $stepBinary) -join "`n"
+    if(-not $structText.Contains('struct Box {') -or -not $structText.Contains('methods: ') -or
+       -not $structText.Contains('init(int) -> void') -or -not $structText.Contains('get() -> int') -or
+       -not $structText.Contains('tag: int') -or -not $structText.Contains('type Box | origin ') -or
+       -not $structText.Contains('int 42 | hex 0x000000000000002a')){
+        throw "Object was not shown as a struct with member functions: $structText"
+    }
+    if($structText -match 'instruction \d+ |result [A-Za-z_]+:'){throw "Instruction output appeared without -v: $structText"}
+    $verboseText=($structCommands | & $Debugger -v --run $stepBinary) -join "`n"
+    if($verboseText -notmatch 'instruction \d+ ' -or -not $verboseText.Contains('result ')){throw 'The -v option did not restore instruction output'}
+    $valueText=(@('push stack str "hi"','push stack int 9','show track','set stack 1 bool true','show track','quit') | & $Debugger --run $stepBinary) -join "`n"
+    foreach($required in @('str "hi" | hex(2) 68 69','int 9 | hex 0x0000000000000009','bool true | hex 0x01')){
+        if(-not $valueText.Contains($required)){throw "Value display missing '$required': $valueText"}
+    }
+    & $Compiler --lto --nosymbol $stepSource -o $stepBinary
+    if($LASTEXITCODE -ne 0){throw 'LTO stripped-value fixture compilation failed'}
+    $linkedValue=(@('value Box','value box','quit') | & $Debugger --run $stepBinary) -join "`n"
+    if(-not $linkedValue.Contains('get() -> int') -or -not $linkedValue.Contains('(slot 0)')){
+        throw "LTO or symbol stripping lost AXDB type or local metadata: $linkedValue"
+    }
+    $manualError=(@('run LLCL 0','quit') | & $Debugger --run $stepBinary) -join "`n"
+    if (-not $manualError.Contains('manual instruction error:')) { throw 'Quiet mode hid a manual instruction error' }
     Write-Host 'Annotation compiler/runtime/debugger CLI test passed'
     $module=Join-Path $directory 'priority_fixture'
     [IO.File]::WriteAllText("$module.ax",'export; func fromsymbol:int(){return 42;}')

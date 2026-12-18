@@ -127,8 +127,7 @@ axiom-debug --run example.axbin --symbols saved/example.axdb
 ` run [counts] ` 执行指定条数的字节码，省略时执行一条。计数跨函数调用。
 }
 
-  每条字节码在执行前显示地址、助记符和操作数，执行后单独显示结果，
-  包括下一地址、栈顶、写入的槽、返回值或错误。调用的结果在被调用函数返回后显示。
+  使用 axiom-debug -v --run 才显示逐条指令与执行结果。调用 DLL、SO 或 dylib 时始终显示库名、参数和返回值。
 :: list{
 ` run uc ` 在执行至少一条指令后，运行到下一条 ` call `、` LCALL `
 }
@@ -158,11 +157,8 @@ axiom-debug --run example.axbin --symbols saved/example.axdb
   成功的操作会改变当前帧。失败会恢复原槽和求值栈，由调试器报告错误。
   跳转、调用、返回、抛出和异常处理指令不可手动执行。
 :: list{
-` show track ` 从栈底到栈顶显示当前帧的求值栈。整数和浮点显示 64 位，
-}
-
-  布尔值显示 8 位，字符串逐字节显示。数组与对象标出引用类型。
-:: list{
+` show track ` 按栈底到栈顶的顺序显示求值栈。标量分列可读值和十六进制，字符串显示转义文本和字节序列，浮点十六进制显示 IEEE 754 位模式。对象显示结构体字段、值和关联方法。
+` value box ` 查看局部变量类型、声明位置和值，` value Box ` 查看类型声明、字段和方法签名。` value slot 0 `、` value stack 0 ` 或 ` value 0 ` 按索引查看。名称和来源依赖匹配的 .axdb，旧文件仍可按索引查看运行时值。
 ` show slot [slot] ` 查看当前帧的局部变量槽。
 ` show const [const] ` 查看当前字节码模块的常量池。
 }
@@ -173,7 +169,7 @@ axiom-debug --run example.axbin --symbols saved/example.axdb
 }
 
 
-遇到 ` throw ` 或运行时错误时，调试器先打印故障指令和从当前帧到入口的调用链，
+遇到 ` throw ` 或运行时错误时，调试器先打印错误和从当前帧到入口的调用链，
 再由 VM 匹配原有 ` catch `。成功捕获后按剩余指令预算继续运行。
 有匹配的同名 ` .axdb ` 时还会显示源码位置，否则显示函数符号和字节码地址。
 

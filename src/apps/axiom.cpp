@@ -2,6 +2,7 @@
 #include "axiom/language.hpp"
 #include "axiom/jit.hpp"
 #include "axiom/library_paths.hpp"
+#include "axiom/value_display.hpp"
 #include <iostream>
 #include <limits>
 #include <unordered_set>
@@ -12,68 +13,11 @@
 #include <map>
 
 namespace {
-std::string show_value(const axiom::Value &value, unsigned depth = 0) {
-    using namespace axiom;
-    if (depth >= 6)
-        return "...";
-    if (std::holds_alternative<std::monostate>(value))
-        return "None";
-    if (const auto *boolean = std::get_if<bool>(&value))
-        return *boolean ? "true" : "false";
-    if (const auto *integer = std::get_if<std::int64_t>(&value))
-        return std::to_string(*integer);
-    if (const auto *floating = std::get_if<double>(&value)) {
-        std::ostringstream output;
-        output << std::setprecision(std::numeric_limits<double>::max_digits10) << *floating;
-        return output.str();
-    }
-    if (const auto *text = std::get_if<std::string>(&value)) {
-        std::string output = "\"";
-        constexpr char hex[] = "0123456789abcdef";
-        for (const unsigned char c : *text) {
-            if (c == '\n')
-                output += "\\n";
-            else if (c == '\r')
-                output += "\\r";
-            else if (c == '\t')
-                output += "\\t";
-            else if (c == 0)
-                output += "\\0";
-            else if (c == '\\' || c == '"') {
-                output += '\\';
-                output += static_cast<char>(c);
-            } else if (c < 32 || c == 127) {
-                output += "\\x";
-                output += hex[c >> 4];
-                output += hex[c & 15];
-            } else
-                output += static_cast<char>(c);
-        }
-        return output + '"';
-    }
-    if (const auto *array = std::get_if<std::shared_ptr<ArrayValue>>(&value)) {
-        if (!*array)
-            return "None";
-        std::string output = "[";
-        for (std::size_t n = 0; n < std::min<std::size_t>(32, (*array)->elements.size()); ++n) {
-            if (n)
-                output += ", ";
-            output += show_value((*array)->elements[n], depth + 1);
-        }
-        if ((*array)->elements.size() > 32)
-            output += ", ...";
-        return output + ']';
-    }
-    if (const auto *object = std::get_if<std::shared_ptr<ObjectValue>>(&value)) {
-        if (!*object)
-            return "None";
-        if ((*object)->type_name.starts_with("__axiom_nullable_") && (*object)->members.size() == 2)
-            return std::get<bool>((*object)->members[0])
-                       ? show_value((*object)->members[1], depth + 1)
-                       : "None";
-        return "<" + (*object)->type_name + ">";
-    }
-    return "<function>";
+std::string show_value(const axiom::bytecode::Program &program, const axiom::Value &value) {
+    axiom::display::Options options;
+    options.empty_text = "None";
+    options.max_depth = 6;
+    return axiom::display::to_string(program, value, options);
 }
 
 std::string describe_type(const axiom::Type &type, const axiom::ModuleAst &module) {
@@ -362,7 +306,7 @@ int repl(bool silent) {
                         std::cout << directory;
                     else
                         std::cout << type_information.at(program.functions[fi].symbol)
-                                  << "\nvalue: " << show_value(locals.at(0)) << '\n';
+                                  << "\nvalue: " << show_value(program, locals.at(0)) << '\n';
                 }
                 if (fi != main_index)
                     return;
@@ -380,7 +324,7 @@ int repl(bool silent) {
                     std::vector<Value> &stack) -> std::optional<bytecode::Instruction> {
                 if (fi == main_index && echoes.contains(pc) && !stack.empty() &&
                     !std::holds_alternative<std::monostate>(stack.back()))
-                    std::cout << show_value(stack.back()) << '\n';
+                    std::cout << show_value(program, stack.back()) << '\n';
                 return std::nullopt;
             };
             machine.set_execution_hooks(std::move(hooks));

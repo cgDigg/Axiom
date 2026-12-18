@@ -1,3 +1,8 @@
+/*
+ * Module: Bitwise scalar operations shared by the compiler and execution
+ * engines.
+ */
+
 #pragma once
 #include <bit>
 #include <cstdint>

@@ -1,3 +1,8 @@
+/*
+ * Module: C-compatible representation and exported functions of native runtime
+ * values.
+ */
+
 #ifndef AXIOM_NATIVE_ABI_H
 #define AXIOM_NATIVE_ABI_H
 

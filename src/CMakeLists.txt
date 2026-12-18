@@ -26,7 +26,7 @@ find_package(Threads REQUIRED)
 include(cmake/AsmJit.cmake)
 include(cmake/Testing.cmake)
 # Native support is part of the SDK, independent of the retired entity library.
-add_library(AxiomStd SHARED src/cpp/native_stdlib.cpp src/cpp/native_system.cpp src/cpp/native_system_abi.cpp)
+add_library(AxiomStd SHARED src/cpp/runtime/native_stdlib.cpp src/cpp/runtime/native_system.cpp src/cpp/runtime/native_system_abi.cpp)
 target_include_directories(AxiomStd PRIVATE include PUBLIC Clib/include)
 target_compile_definitions(AxiomStd PRIVATE AXIOM_STDLIB_BUILD)
 target_link_libraries(AxiomStd PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
@@ -58,14 +58,31 @@ endif()
 string(TOUPPER "${AXIOM_AOT_ASSEMBLY_SYNTAX}" AXIOM_AOT_ASSEMBLY_SYNTAX)
 set_property(CACHE AXIOM_AOT_ASSEMBLY_SYNTAX PROPERTY STRINGS MASM GAS)
 
-add_library(axiom_bytecode STATIC src/cpp/bytecode.cpp src/cpp/bytecode_optimize.cpp src/cpp/language.cpp src/cpp/aot.cpp src/cpp/aot_native.cpp src/cpp/aot_link.cpp src/cpp/lto.cpp)
+add_library(axiom_bytecode STATIC src/cpp/bytecode/bytecode.cpp src/cpp/bytecode/bytecode_optimize.cpp src/cpp/language/type.cpp
+    src/cpp/language/function.cpp
+    src/cpp/language/type_helpers.cpp
+    src/cpp/language/builtins.cpp
+    src/cpp/language/lexer.cpp
+    src/cpp/language/parser.cpp
+    src/cpp/language/generic.cpp
+    src/cpp/language/class.cpp
+    src/cpp/language/type_checker.cpp
+    src/cpp/language/optimizer.cpp
+    src/cpp/language/compiler.cpp
+    src/cpp/language/compile.cpp
+    src/cpp/language/library.cpp
+    src/cpp/vm/vm.cpp
+    src/cpp/vm/vm_native.cpp
+    src/cpp/vm/vm_execute.cpp
+    src/cpp/vm/vm_library.cpp
+    src/cpp/debug/diagnostic.cpp src/cpp/aot/aot.cpp src/cpp/aot/aot_native.cpp src/cpp/aot/aot_link.cpp src/cpp/language/lto.cpp)
 set_target_properties(axiom_bytecode PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(axiom_bytecode PUBLIC include)
 target_link_libraries(axiom_bytecode PRIVATE Threads::Threads)
 target_link_libraries(axiom_bytecode PRIVATE axiom_asmjit)
-target_sources(axiom_bytecode PRIVATE src/cpp/debug.cpp src/cpp/jit.cpp src/cpp/jit_profile.cpp src/cpp/library_paths.cpp src/cpp/assembler.cpp src/cpp/bytecode_text.cpp)
-target_sources(axiom_bytecode PRIVATE src/cpp/runtime_primitives.cpp)
-target_sources(axiom_bytecode PRIVATE src/cpp/aot_cpp.cpp)
+target_sources(axiom_bytecode PRIVATE src/cpp/debug/debug.cpp src/cpp/jit/jit.cpp src/cpp/jit/jit_profile.cpp src/cpp/language/library_paths.cpp src/cpp/bytecode/assembler.cpp src/cpp/bytecode/bytecode_text.cpp)
+target_sources(axiom_bytecode PRIVATE src/cpp/runtime/runtime_primitives.cpp)
+target_sources(axiom_bytecode PRIVATE src/cpp/aot/aot_cpp.cpp)
 option(AXIOM_RUNTIME_REWRITE "Link AOT-compiled Axiom runtime primitives in Release" OFF)
 option(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS "Use slower fine-grained Axiom kernels for experiments" OFF)
 if(AXIOM_RUNTIME_EXPERIMENTAL_KERNELS)
@@ -139,7 +156,7 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(axiom_bytecode PUBLIC dl)
 endif()
 
-add_library(axiom_core SHARED src/cpp/runtime.cpp include/axiom/runtime.h)
+add_library(axiom_core SHARED src/cpp/runtime/runtime.cpp include/axiom/runtime.h)
 add_library(axiom_native_stdlib ALIAS AxiomStd)
 target_compile_definitions(axiom_bytecode PRIVATE
     AXIOM_NATIVE_STDLIB_PATH="$<TARGET_FILE:axiom_native_stdlib>"

@@ -5,7 +5,7 @@ work="$(mktemp -d)"
 trap 'rm -r -- "$work"' EXIT
 mkdir -p "$work/tools/make" "$work/src" "$work/bin"
 cp "$root/tools/build-common.sh" "$work/tools/"
-cp "$root/tools/build-options.sh" "$work/tools/"
+cp "$root/tools/build-options.sh" "$root/tools/build-cache.sh" "$root/tools/build-cache-version.txt" "$work/tools/"
 printf '%s\n' '#!/bin/bash' 'printf "MAKE %s\n" "$*"' > "$work/tools/make/build.sh"
 for tool in cmake ctest; do
     cat > "$work/bin/$tool" <<'EOF'
@@ -60,6 +60,21 @@ for pair in Linux:linux Darwin:macos; do
     [[ -d "$work/src/build-cmake/$platform/Release/bootstrap" ]]
     grep -q "build-cmake/$platform/Release" "$AXIOM_SELECTION_LOG"
 done
+current="$(cat "$work/tools/build-cache-version.txt")"
+cache="$work/src/build-cmake/linux/Release"
+[[ "$(cat "$cache/.axiom-build-version")" == "$current" && "$(cat "$cache/bootstrap/.axiom-build-version")" == "$current" ]]
+touch "$cache/keep" "$cache/bootstrap/obsolete"
+printf '1\n' > "$cache/bootstrap/.axiom-build-version"
+AXIOM_FAKE_OS=Linux bash "$work/tools/build-common.sh" --release --save-cache -j3
+[[ -f "$cache/keep" && ! -f "$cache/bootstrap/obsolete" ]]
+printf '1\n' > "$cache/.axiom-build-version"
+AXIOM_FAKE_OS=Linux bash "$work/tools/build-common.sh" --release --save-cache -j3
+[[ ! -f "$cache/keep" && "$(cat "$cache/.axiom-build-version")" == "$current" ]]
+touch "$cache/future"
+printf '%s\n' "$((current + 1))" > "$cache/.axiom-build-version"
+if AXIOM_FAKE_OS=Linux bash "$work/tools/build-common.sh" --release --save-cache -j3; then exit 1; fi
+[[ -f "$cache/future" ]]
+printf '%s\n' "$current" > "$cache/.axiom-build-version"
 mkdir -p "$work/src/build-cmake/Release"
 touch "$work/src/build-cmake/Release/legacy"
 AXIOM_FAKE_OS=Linux bash "$work/tools/build-common.sh" --release -j3
@@ -89,6 +104,12 @@ for pair in Linux:linux Darwin:macos; do
     MAKE="$work/bin/fake-make" bash "$work/tools/make/build.sh" --release --save-cache
     [[ -d "$work/src/build-make/$platform/Release" && -d "$work/src/build-make/$platform/bootstrap" ]]
 done
+make_cache="$work/src/build-make/linux/Release"
+[[ "$(cat "$make_cache/.axiom-build-version")" == "$current" ]]
+touch "$make_cache/obsolete"
+printf '1\n' > "$make_cache/.axiom-build-version"
+AXIOM_FAKE_OS=Linux MAKE="$work/bin/fake-make" bash "$work/tools/make/build.sh" --release --save-cache
+[[ ! -f "$make_cache/obsolete" && "$(cat "$make_cache/.axiom-build-version")" == "$current" ]]
 mkdir -p "$work/src/build-make/Release"
 touch "$work/src/build-make/Release/legacy"
 AXIOM_FAKE_OS=Linux MAKE="$work/bin/fake-make" bash "$work/tools/make/build.sh" --release

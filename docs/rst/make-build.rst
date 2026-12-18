@@ -95,9 +95,9 @@ SDK 原生运行库自包含构建
 从 1.29.0 开始，总构建不再依赖根目录的 ``stdlib/``，也不从 ``dist`` 借用预编译库。
 CMake、GNU Make 和 NMake 都直接编译 SDK 自有的三个源文件：
 
-* ``src/src/cpp/native_stdlib.cpp``：VM/AOT 内置函数的原生支持。
-* ``src/src/cpp/native_system.cpp``：内部 MessageBox、INI 配置实现。
-* ``src/src/cpp/native_system_abi.cpp``：路径、配置和系统接口的 C ABI。
+* ``src/src/cpp/runtime/native_stdlib.cpp``：VM/AOT 内置函数的原生支持。
+* ``src/src/cpp/runtime/native_system.cpp``：内部 MessageBox、INI 配置实现。
+* ``src/src/cpp/runtime/native_system_abi.cpp``：路径、配置和系统接口的 C ABI。
 
 三者仍组成 ``AxiomStd.dll``、``libAxiomStd.so`` 或 ``libAxiomStd.dylib``，
 供 VM 和 AOT 使用；解除旧源码目录依赖不代表删除这个运行库。
@@ -130,6 +130,14 @@ SDK 工具的 C++ 源码位于 ``src/tool/``，测试程序、脚本和语言实
 
 ``--help`` 显示构建用法并退出。构建成功后默认清理缓存；
 加上 ``--save-cache`` 可保留所选配置及 Release 的引导缓存。
+
+SDK 构建格式版本记录在 ``tools/build-cache-version.txt`` 中，当前为 2。
+每个配置和引导缓存保存自己的 ``.axiom-build-version`` 文件。
+PowerShell、Bash、GNU Make、NMake 和 CI 会在实际构建前检查版本。
+缺少有效标记或版本低于当前值时，仅重新创建相应的缓存目录；
+版本相同可复用缓存，版本更高则报错并保留缓存。
+当更改构建目录结构、对象文件清单或其他不兼容的构建格式时，需要递增该整数。
+它与 Axiom SDK 发布版本独立。
 ``--add-docs`` 会在安装后将 HTML、FTS、RST、源码实验和版本说明复制到
 ``dist/docs``。PowerShell 和 Bash 均支持这三个选项。
 

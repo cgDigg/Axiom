@@ -69,6 +69,8 @@ function Invoke-CiCommand([string]$Stage,[string]$Tool,[string[]]$Options) {
     if ($LASTEXITCODE -ne 0) { throw "$Stage failed with exit code $LASTEXITCODE" }
 }
 try {
+    . (Join-Path $PSScriptRoot '../build-cache.ps1')
+    Initialize-AxiomBuildCache $output $build
     $source = Join-Path $root 'src'
     $common = @('-G','Ninja',"-DCMAKE_BUILD_TYPE=$Configuration",'-DCMAKE_COMPILE_WARNING_AS_ERROR=ON')
     $options = @('-S',$source,'-B',$build) + $common + @('-DBUILD_TESTING=ON','-DAXIOM_RUNTIME_REWRITE=OFF')
@@ -76,6 +78,7 @@ try {
         if ((Test-Path -LiteralPath $bootstrap) -and ((Get-Item -Force -LiteralPath $bootstrap).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
             throw 'Bootstrap cache must not be a symbolic link or junction'
         }
+        Initialize-AxiomBuildCache $output $bootstrap
         Invoke-CiCommand 'bootstrap-configure' 'cmake' (@('-S',$source,'-B',$bootstrap) + $common + @(
             '-DBUILD_TESTING=OFF','-DAXIOM_RUNTIME_REWRITE=OFF','-DAXIOM_BUILD_RUNTIME_OBJECT=ON'))
         Invoke-CiCommand 'bootstrap-build' 'cmake' @('--build',$bootstrap,'--config','Release','--target','axiom_runtime_object','--parallel',"$Jobs")

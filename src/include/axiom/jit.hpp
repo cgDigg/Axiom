@@ -1,3 +1,8 @@
+/*
+ * Module: Execution engine interface and choices for interpreted and native
+ * execution.
+ */
+
 #pragma once
 #include "axiom/language.hpp"
 #include "axiom/jit_profile.hpp"

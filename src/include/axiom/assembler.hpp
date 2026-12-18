@@ -1,3 +1,8 @@
+/*
+ * Module: Text assembly entry points used by the compiler and standalone
+ * assembler.
+ */
+
 #pragma once
 #include "bytecode.hpp"
 #include <map>

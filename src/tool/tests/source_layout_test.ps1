@@ -19,4 +19,34 @@ foreach ($fixture in @('bytecode_tests.cpp','axi_provider.axi','aot_stdlib.ax'))
 }
 & git -C $Root check-ignore --no-index src/tool/tests/bytecode_tests.cpp *> $null
 if ($LASTEXITCODE -eq 0) { throw 'Relocated test sources are ignored by Git' }
+# Each native implementation belongs to exactly one subsystem and build manifest.
+$cpp = Join-Path $source 'src/cpp'
+$cmake = Get-Content (Join-Path $source 'CMakeLists.txt') -Raw
+foreach ($group in @('language','vm','jit','aot','bytecode','debug','runtime')) {
+    if (-not (Test-Path (Join-Path $cpp $group) -PathType Container)) { throw "Missing C++ module: $group" }
+}
+if (@(Get-ChildItem $cpp -File).Count) { throw 'Unclassified first-party C++ implementation' }
+$native = @(Get-ChildItem $cpp -Recurse -Filter '*.cpp' -File)
+foreach ($unit in $native) {
+    $relative = [IO.Path]::GetRelativePath($source, $unit.FullName).Replace('\','/')
+    if (-not $cmake.Contains($relative)) { throw "CMake is missing $relative" }
+    if ($relative -ne 'src/cpp/runtime/runtime.cpp' -and -not $manifest.Contains($relative)) {
+        throw "Make is missing $relative"
+    }
+}
+if (@($native | Group-Object BaseName | Where-Object Count -gt 1).Count) {
+    throw 'NMake object file basenames collide'
+}
+foreach ($name in @('class','function','type','library','lto','lexer','parser','compiler','type_checker','optimizer')) {
+    if (-not (Test-Path (Join-Path $cpp "language/$name.cpp"))) { throw "Missing independent language unit: $name" }
+}
+# New first-party core modules and public interfaces must document their responsibility.
+$commented = @(Get-ChildItem $cpp -Recurse -File | Where-Object Extension -in '.cpp','.hpp')
+$commented += @(Get-ChildItem (Join-Path $source 'include/axiom') -File | Where-Object Extension -in '.h','.hpp')
+foreach ($unit in $commented) {
+    $content = Get-Content $unit.FullName -Raw
+    if ($content -notmatch '^/\*\r?\n \* Module: .+') {
+        throw "Missing module responsibility comment: $($unit.FullName)"
+    }
+}
 Write-Host 'SDK tool/ source, fixture and build-reference checks passed'

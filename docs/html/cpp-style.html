@@ -72,6 +72,15 @@
 本次也修复了旧工具工程的过期分支指令名称和旧符号分隔符兼容，
 并用不同变量名消除遮蔽警告；这些兼容修复有独立分支显示和所属类回归。</p>
 </section>
+<section id="id2">
+<h2>源码注释<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>SDK 核心 C++ 模块与公开接口头文件使用英文块注释。文件顶部说明模块职责，
+关键结构字段记录所有权、索引范围、数据表示及生命周期约定；函数入口说明
+输入和输出的语义，复杂逻辑分段说明依赖解析、控制流合并、异常恢复以及
+JIT 代码发布与回收的条件。注释应该解释实现原因和约束，避免逐行复述语句。</p>
+<p>源码布局回归检查核心模块和公开接口文件是否包含模块职责说明。
+与代码整理、构建缓存升级分别提交，注释调整保持现有 C++ 词法内容及 SDK 版本。</p>
+</section>
 </section>
 
 
@@ -111,7 +120,7 @@
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期声明实现搬移</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期复用声明实现</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
@@ -160,6 +169,7 @@
 <li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">C++ 源码格式</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">格式化和检查</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">源码注释</a></li>
 </ul>
 </li>
 </ul>

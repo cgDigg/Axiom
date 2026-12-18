@@ -1,3 +1,7 @@
+/*
+ * Module: Local-slot live range analysis and native register reuse.
+ */
+
 #pragma once
 #include "axiom/bytecode.hpp"
 #include <algorithm>

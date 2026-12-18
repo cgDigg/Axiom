@@ -40,6 +40,18 @@
 可以设置 AXIOM_BUILD_SYSTEM=make 强制使用独立 Make；未安装 CMake 时自动使用它。</p>
 <section id="id2">
 <h2>源码布局<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>C++ 实现按职责分为独立翻译单元：</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">language/</span></code> 保存词法、语法、类型、类、函数、泛型、语义检查、优化、编译与库链接。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">vm/</span></code> 保存虚拟机生命周期、指令解释、原生函数和动态库调用。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">jit/</span></code> 与 <code class="docutils literal notranslate"><span class="pre">aot/</span></code> 分别保存运行时机器码生成和提前编译、汇编与链接。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">bytecode/</span></code> 保存 AXBIN 序列化、验证、优化及文本汇编。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">debug/</span></code> 保存调试映射和诊断显示，CLI 入口仍在 <code class="docutils literal notranslate"><span class="pre">src/tool/</span></code>。</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">runtime/</span></code> 保存 C ABI 运行时、标准库原生支持和重写内核桥接。</p></li>
+</ul>
+<p>模块目录均位于 <code class="docutils literal notranslate"><span class="pre">src/src/cpp/</span></code>；语言内部共享声明位于
+<code class="docutils literal notranslate"><span class="pre">language/language_internal.hpp</span></code>，VM 内部状态及模板位于本模块的私有头文件。
+CMake、GNU Make 和 NMake 分别编译各翻译单元。</p>
 <p><code class="docutils literal notranslate"><span class="pre">src/src/cpp/</span></code> 保存 VM、编译器、AOT、JIT、字节码读写以及 C++ 桥接实现，
 同目录的内部头文件和 compile_time.inc 随实现一起移动。
 <code class="docutils literal notranslate"><span class="pre">src/src/axiom/</span></code> 保存可独立 AOT 编译的运行时算法。
@@ -186,7 +198,7 @@ Axiom 判断每块中第一个不同字节；共同前缀相等时由宿主按�
 <li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
 <li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
 <li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
-<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期声明实现搬移</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期复用声明实现</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
 <li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>

@@ -1,3 +1,8 @@
+/*
+ * Module: Public language syntax, semantic types, AST ownership and VM
+ * interfaces.
+ */
+
 #pragma once
 #include "axiom/bytecode.hpp"
 #include <memory>
@@ -13,6 +18,10 @@
 namespace axiom {
 struct ObjectValue;
 
+/*
+ * Carries source location and runtime exception context through compiler and
+ * VM boundaries.
+ */
 struct SourceError final : std::runtime_error {
     explicit SourceError(std::string message)
         : runtime_error(message), message_(std::move(message)) {
@@ -77,6 +86,9 @@ enum class TokenKind {
     end
 };
 
+/*
+ * A lexical token retains decoded spelling and originating source location.
+ */
 struct Token {
     TokenKind kind{};
     std::string text;
@@ -84,6 +96,9 @@ struct Token {
     std::int64_t integer_value{};
 };
 
+/*
+ * Stores a parsed annotation and its arguments until semantic validation.
+ */
 struct Annotation {
     std::string name;
     std::uint32_t line{}, column{};
@@ -118,13 +133,32 @@ enum class TypeKind : std::uint8_t {
     nullable
 };
 
+/*
+ * Structural type descriptor shared by syntax checking, mangling and lowering.
+ * Compound types retain the information required to reconstruct their element
+ * types.
+ */
 struct Type {
     TypeKind kind{TypeKind::void_type};
     std::string name;
+    /*
+     * Fixed array length when present; omitted length represents the unsized
+     * form.
+     */
     std::optional<std::uint32_t> length;
     std::string qualifier{};
+    /*
+     * Optional restriction set carried by generic and container types.
+     */
     std::vector<std::string> allowed_types{};
+    /*
+     * Complete structural signature of a function-handle or model type.
+     */
     std::vector<Type> signature{};
+    /*
+     * Name of the class template from which a concrete model type was
+     * instantiated.
+     */
     std::string model_name{};
     [[nodiscard]] static Type model(std::string name, Type argument);
     [[nodiscard]] static Type function_handle(std::vector<Type> signature);
@@ -200,6 +234,10 @@ void restore_native_function_symbols(bytecode::Program &program);
 // linkers (read as a symbol version) and by the MSVC linker.
 inline constexpr std::string_view symbol_separator{"____"};
 
+/*
+ * Base of the owned expression tree. Semantic checking annotates expressions
+ * before the compiler reads them.
+ */
 struct Expr {
     virtual ~Expr() = default;
     Type inferred{Type::void_type};
@@ -229,6 +267,10 @@ struct NullableReadExpr : Expr {
     bool presence{};
 };
 
+/*
+ * Reference whose resolved symbol and origin identify its binding after name
+ * lookup.
+ */
 struct NameExpr : Expr {
     std::string name, qualifier, resolved_origin, resolved_symbol;
     bool global{}, function_address{};
@@ -249,6 +291,10 @@ struct UpdateExpr : Expr {
     bool postfix{}, step{};
 };
 
+/*
+ * Direct function call whose resolved signature is retained after overload
+ * selection.
+ */
 struct CallExpr : Expr {
     std::string name, qualifier;
     std::vector<ExprPtr> arguments;
@@ -257,6 +303,9 @@ struct CallExpr : Expr {
     std::string resolved_symbol, resolved_origin;
 };
 
+/*
+ * Call with an explicit receiver and independently owned arguments.
+ */
 struct MethodCallExpr : Expr {
     ExprPtr receiver;
     std::string name;
@@ -309,6 +358,10 @@ struct MemberExpr : Expr {
     bool static_member{}, scope_access{}, container_type{}, caught_message{};
 };
 
+/*
+ * Base of the statement tree with source position for diagnostics and debugger
+ * mappings.
+ */
 struct Statement {
     virtual ~Statement() = default;
     std::uint32_t line{}, column{};
@@ -425,6 +478,11 @@ struct FriendAst {
     std::uint32_t line{}, column{};
 };
 
+/*
+ * Function declaration and its owned body. Resolved metadata distinguishes
+ * imported declarations, native implementations and concrete generic
+ * instances.
+ */
 struct FunctionAst {
     std::vector<Annotation> annotations;
     std::string name;
@@ -433,7 +491,14 @@ struct FunctionAst {
     std::vector<StmtPtr> body;
     std::string owner;
     std::string native_name, external_library, external_symbol, namespace_name, origin, source_path;
+    /*
+     * Concrete generic argument retained by an instantiated function
+     * declaration.
+     */
     std::optional<Type> generic_binding;
+    /*
+     * Position of an explicit self operand in a method operator declaration.
+     */
     std::optional<std::uint32_t> self_parameter_index;
     bool non_type_owner{}, c_external{}, generic_template{}, operator_result{};
     bool inline_function{}, const_function{};
@@ -451,6 +516,10 @@ struct SpaceMember {
     std::uint32_t line{}, column{};
 };
 
+/*
+ * Class or namespace contract, including inheritance, members and access
+ * metadata.
+ */
 struct SpaceAst {
     std::vector<Annotation> annotations;
     std::string namespace_name, origin, source_path;
@@ -461,6 +530,10 @@ struct SpaceAst {
     bool enumeration{};
     bool unsigned_class{};
     std::string model_parameter;
+    /*
+     * Type identifying the model instantiation represented by this concrete
+     * class.
+     */
     std::optional<Type> model_base;
     bool list_template{};
     bool dynamic_interface{};
@@ -502,7 +575,15 @@ struct TypeAlias {
     std::string origin{};
 };
 
+/*
+ * Translation unit after parsing and import expansion. Owns source
+ * declarations and tracks dependency visibility.
+ */
 struct ModuleAst {
+    /*
+     * Maps each source origin to its direct imports. The semantic checker uses
+     * this boundary for name visibility.
+     */
     std::unordered_map<std::string, std::unordered_set<std::string>> direct_imports;
     bool restrict_imports{};
     bool exported{};
@@ -523,6 +604,10 @@ class Parser {
 
   private:
     std::vector<Token> tokens_;
+    /*
+     * Journal of token changes during speculative parsing, allowing combined
+     * closing operators to be restored on failure.
+     */
     std::vector<std::pair<std::size_t, Token>> *speculative_splits_{};
     std::size_t current_{};
     std::unordered_map<std::string, Type> aliases_;
@@ -579,10 +664,17 @@ using Value =
     std::variant<std::monostate, bool, std::int64_t, double, std::string,
                  std::shared_ptr<ArrayValue>, std::shared_ptr<ObjectValue>, FunctionValue>;
 
+/*
+ * Shared runtime sequence storage used by array values.
+ */
 struct ArrayValue {
     std::vector<Value> elements;
 };
 
+/*
+ * Shared runtime aggregate whose type name and member ordering identify its
+ * class layout.
+ */
 struct ObjectValue {
     std::string type_name;
     std::string native_state;
@@ -590,6 +682,10 @@ struct ObjectValue {
     std::vector<std::string> base_types;
 };
 
+/*
+ * Executes a complete bytecode program and owns execution state and loaded
+ * dependencies. Hooks permit debugger and adaptive JIT integration.
+ */
 class VirtualMachine {
   public:
     explicit VirtualMachine(bytecode::Program program,
@@ -601,6 +697,10 @@ class VirtualMachine {
     VirtualMachine &operator=(const VirtualMachine &) = delete;
     [[nodiscard]] Value call(std::string_view function, const std::vector<Value> &arguments = {});
 
+    /*
+     * Optional callbacks expose frame lifetimes, control-flow observations and
+     * checked instruction state to the execution engine and debugger.
+     */
     struct ExecutionHooks {
         std::function<void(std::uint32_t, bool)> frame;
         std::function<void(std::uint32_t, std::uint32_t &, std::vector<Value> &,
@@ -616,6 +716,9 @@ class VirtualMachine {
         std::function<void(const bytecode::Instruction &, std::uint32_t, const std::vector<Value> &,
                            const std::vector<Value> &, const Value *, const std::exception *)>
             instruction_result;
+        std::function<void(const bytecode::Program &, std::string_view,
+                           const bytecode::Function &, const std::vector<Value> &,
+                           const Value *)> external_call{};
     };
 
     void set_execution_hooks(ExecutionHooks hooks) {
@@ -625,22 +728,38 @@ class VirtualMachine {
   private:
     bytecode::Program program_;
     using HeapNode = std::variant<std::weak_ptr<ArrayValue>, std::weak_ptr<ObjectValue>>;
+    /*
+     * Weak references record managed objects for cycle detection without
+     * keeping them alive.
+     */
     std::vector<HeapNode> heap_nodes_;
     std::size_t allocations_since_collection_{};
     void collect_cycles();
     template <class T> std::shared_ptr<T> allocate_value();
+    /*
+     * Shared storage for program globals and static members, indexed by
+     * emitted bytecode.
+     */
     std::vector<Value> statics_;
     std::vector<void *> c_libraries_;
     struct DynamicImports;
+    /*
+     * Owns dependency state when this VM is responsible for it. Other VM
+     * instances can share the state through dynamic_imports_.
+     */
     std::unique_ptr<DynamicImports> owned_dynamic_imports_;
     DynamicImports *dynamic_imports_{};
     std::filesystem::path library_directory_;
+    /*
+     * Associates deferred function indices with their library lookup metadata.
+     */
     std::unordered_map<std::uint32_t, std::string> dynamic_functions_;
     std::vector<std::string> process_arguments_;
     [[nodiscard]] Value execute(std::uint32_t function, const std::vector<Value> &arguments);
     [[nodiscard]] Value execute_native(std::uint32_t id, const std::vector<Value> &arguments);
     [[nodiscard]] Value execute_c(const bytecode::Function &function,
-                                  const std::vector<Value> &arguments, void *library = nullptr);
+                                  const std::vector<Value> &arguments, void *library = nullptr,
+                                  std::string_view origin = {});
     void load_dynamic(const std::string &path, const std::string &alias);
     [[nodiscard]] Value execute_dynamic(std::uint32_t function,
                                         const std::vector<Value> &arguments);

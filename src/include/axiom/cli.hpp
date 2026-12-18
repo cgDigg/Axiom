@@ -1,3 +1,7 @@
+/*
+ * Module: Common command-line handling shared by SDK executables.
+ */
+
 #pragma once
 
 #ifndef VERSION
