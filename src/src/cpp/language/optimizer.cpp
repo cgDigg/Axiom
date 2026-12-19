@@ -18,11 +18,9 @@ std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytec
                                               const bytecode::Constant &right, bool byte_operand) {
     if (op == "u+" || op == "u-") {
         if (const auto *integer = std::get_if<std::int64_t>(&left)) {
-            const auto result = op == "u-" ? -static_cast<long double>(*integer)
-                                           : static_cast<long double>(*integer);
-            if (result < axiom_int_min || result > axiom_int_max)
+            if (op == "u-" && *integer == INT64_MIN)
                 return std::nullopt;
-            return static_cast<std::int64_t>(result);
+            return op == "u-" ? -*integer : *integer;
         }
         if (const auto *floating = std::get_if<double>(&left))
             return op == "u-" ? -*floating : *floating;
@@ -141,6 +139,11 @@ std::optional<bytecode::Constant> fold_binary(const std::string &op, const bytec
             return *l / *r;
     }
     auto compare = [&](auto predicate) -> std::optional<bytecode::Constant> {
+        if (auto l = integer(left), r = integer(right); l && r)
+            return bytecode::Constant{predicate(*l, *r)};
+        if (const auto *l = std::get_if<std::uint64_t>(&left))
+            if (const auto *r = std::get_if<std::uint64_t>(&right))
+                return bytecode::Constant{predicate(*l, *r)};
         if (auto l = number(left), r = number(right); l && r)
             return bytecode::Constant{predicate(*l, *r)};
         if (auto *l = std::get_if<std::string>(&left)) {

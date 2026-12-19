@@ -168,12 +168,13 @@ SpaceAst Parser::enumeration() {
             const bool negative = accept("-");
             if (tokens_[current_].kind != TokenKind::integer)
                 error("enum value must be an integer literal");
-            value = tokens_[current_].integer_value;
-            if (value > axiom_int_max)
+            const auto magnitude = tokens_[current_++].integer_value;
+            const auto limit = static_cast<std::uint64_t>(axiom_int_max) + (negative ? 1u : 0u);
+            if (magnitude > limit)
                 error("enum value is out of range");
-            ++current_;
-            if (negative)
-                value = -value;
+            value = magnitude == (std::uint64_t{1} << 63) ? axiom_int_min
+                         : negative ? -static_cast<std::int64_t>(magnitude)
+                                    : static_cast<std::int64_t>(magnitude);
         }
         auto initializer = std::make_unique<LiteralExpr>();
         initializer->value = value;

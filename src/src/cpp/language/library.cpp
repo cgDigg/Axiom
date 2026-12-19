@@ -156,6 +156,8 @@ std::string global_literal(const GlobalAst &global) {
                           global.line, global.column);
     if (auto *value = std::get_if<std::int64_t>(&literal->value))
         return "i:" + std::to_string(*value);
+    if (auto *value = std::get_if<std::uint64_t>(&literal->value))
+        return "u:" + std::to_string(*value);
     if (auto *value = std::get_if<double>(&literal->value)) {
         std::ostringstream text;
         text << std::setprecision(17) << *value;
@@ -245,6 +247,9 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
             switch (metadata[1][0]) {
             case 'i':
                 literal->value = std::stoll(payload);
+                break;
+            case 'u':
+                literal->value = std::stoull(payload);
                 break;
             case 'f':
                 literal->value = std::stod(payload);

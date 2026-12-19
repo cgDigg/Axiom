@@ -1,6 +1,6 @@
 {
     "software name": "Axiom",
-    "software version": "1.29.4",
+    "software version": "1.31.0",
     "software file": {
         "rootpath": "dist/bin/",
         "//0": "搜索根目录，相对 build.json；空表示 build.json 所在目录。安装包内的目录结构相对此目录",

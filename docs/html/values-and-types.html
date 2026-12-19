@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="条件与控制流" href="control-flow.html" />
     <link rel="prev" title="编辑器插件" href="editor-plugins.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>值、类型与数组<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章建立类型、初始化、只读与数组的基本规则。建议先运行实验 C01、C03、C04，再观察 R02 的越界保护。</p>
@@ -54,10 +54,13 @@ value flag:byte = 255;
 <a class="reference internal" href="type-qualifiers.html"><span class="doc">类型限定符</span></a>。</p>
 <p>浮点字面量可以省略小数点一侧的零。<code class="docutils literal notranslate"><span class="pre">.5</span></code> 等价于 <code class="docutils literal notranslate"><span class="pre">0.5</span></code>，<code class="docutils literal notranslate"><span class="pre">2.</span></code> 等价于
 <code class="docutils literal notranslate"><span class="pre">2.0</span></code>。单独的 <code class="docutils literal notranslate"><span class="pre">.</span></code> 仍然是成员访问符，因此 <code class="docutils literal notranslate"><span class="pre">item.value</span></code> 的含义不变。</p>
+<p>整数采用完整的有符号 64 位数值范围 -9223372036854775808 到 9223372036854775807。
+加减乘、取负和整除的溢出均会报错。unsigned int 使用完整无符号 64 位范围；
+有符号和无符号整数的二进制值及调试显示分别保留其类型。</p>
 </section>
 <section id="id3">
 <h2>无符号数值和类<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> 的值域是 0 到 8589934591。<code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float</span></code> 使用
+<p><code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> 的值域是 0 到 18446744073709551615。<code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float</span></code> 使用
 64 位 IEEE 754 表示，接受从零到最大有限值的浮点数。无符号整数和浮点数
 分别拥有独立的类型，函数签名可以区分它们与对应的有符号类型。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class unsigned Counter {
@@ -218,7 +221,7 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -350,18 +353,18 @@ NUL 字节，适用于普通 str 字面量与 <code class="docutils literal notr
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/values-and-types.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

@@ -319,6 +319,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             return e.inferred = Type::custom("$None");
         if (auto *literal = dynamic_cast<LiteralExpr *>(&e)) {
             check_signed_literal(*literal);
+            if (std::holds_alternative<std::uint64_t>(literal->value))
+                return e.inferred = Type::unsigned_integer;
             if (std::holds_alternative<std::int64_t>(literal->value))
                 return e.inferred = Type::integer;
             if (std::holds_alternative<double>(literal->value))
@@ -956,6 +958,13 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (!null_value->explicit_type)
                         continue;
                     actual = *null_value->explicit_type;
+                } else if (auto *literal = dynamic_cast<LiteralExpr *>(arguments[n].get());
+                           literal && !literal->wide_integer_spelling.empty()) {
+                    const auto &parameter = candidate.parameters[n].type;
+                    if (parameter != Type::unsigned_integer &&
+                        !(parameter.is_nullable() && parameter.element_type() == Type::unsigned_integer))
+                        return false;
+                    actual = Type::unsigned_integer;
                 } else if (auto *address = dynamic_cast<NameExpr *>(arguments[n].get());
                            address && address->function_address &&
                            candidate.parameters[n].type.is_fhandle())
@@ -1064,14 +1073,18 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         };
         auto resolve_null_arguments = [&](FunctionAst &candidate, std::vector<ExprPtr> &arguments,
                                           const std::optional<GenericBindings> &bindings) {
-            for (std::size_t n = 0; n < arguments.size(); ++n)
-                if (auto *null_value = dynamic_cast<NullExpr *>(arguments[n].get())) {
-                    auto expected = candidate.generic_template
-                                        ? specialized_parameter(candidate, n, *bindings)
-                                        : candidate.parameters[n].type;
-                    resolve_null(*null_value,
-                                 expected.is_nullable() ? expected.element_type() : expected);
-                }
+            for (std::size_t n = 0; n < arguments.size(); ++n) {
+                auto expected = candidate.generic_template
+                                    ? specialized_parameter(candidate, n, *bindings)
+                                    : candidate.parameters[n].type;
+                if (expected.is_nullable())
+                    expected = expected.element_type();
+                if (auto *null_value = dynamic_cast<NullExpr *>(arguments[n].get()))
+                    resolve_null(*null_value, expected);
+                else if (auto *literal = dynamic_cast<LiteralExpr *>(arguments[n].get());
+                         literal && !literal->wide_integer_spelling.empty())
+                    (void)unsigned_literal(expected, *literal);
+            }
         };
         auto checked_read = [&](ExprPtr &value) -> Type {
             auto type = expr(*value);
@@ -1132,6 +1145,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             if (auto *cast_11 = dynamic_cast<LiteralExpr *>(&e)) {
                 check_signed_literal(*cast_11);
+                if (std::holds_alternative<std::uint64_t>(cast_11->value))
+                    return e.inferred = Type::unsigned_integer;
                 if (std::holds_alternative<std::int64_t>(cast_11->value))
                     return e.inferred = Type::integer;
                 if (std::holds_alternative<double>(cast_11->value))

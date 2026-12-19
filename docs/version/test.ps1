@@ -9,7 +9,7 @@ if ($cmake -notmatch 'project\(axiom_native VERSION ([0-9.]+)') {
 $version = $Matches[1]
 $document = Join-Path $PSScriptRoot "$version.md"
 $content = Get-Content -LiteralPath $document -Raw
-foreach ($required in @("# Axiom $version 更新说明", 'JIT / AOT', 'os::argv()', '--just-jit', '安全')) {
+foreach ($required in @("# Axiom $version 更新说明", 'unsigned int', 'AXBIN 1.13', 'src/src/cpp/tests/')) {
     if (-not $content.Contains($required)) { throw "Missing release note topic: $required" }
 }
 foreach ($link in [regex]::Matches($content, '\]\(([^)]+)\)')) {

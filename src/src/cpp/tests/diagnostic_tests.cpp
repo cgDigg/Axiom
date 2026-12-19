@@ -43,6 +43,35 @@ template <class Action> void expect_error(Action action, const std::string &reas
 
 int main() {
     {
+        auto program = axiom::compile_source(R"(
+func signed_edge:int(x:int,y:int){return x-y;}
+func unsigned_edge:unsigned int(x:unsigned int){return x+1;}
+func const_edge:const unsigned int(x:unsigned int){return x+1;}
+const highest:unsigned int=const_edge(18446744073709551614);
+func main:int(){
+    value maximum:int=9223372036854775807;
+    value minimum:int=-9223372036854775808;
+    value top:unsigned int=18446744073709551615;
+    value near:unsigned int=18446744073709551614;
+    if maximum==9223372036854775806;{return 1;}
+    if signed_edge(minimum,minimum)!=0;{return 2;}
+    if top<=near or unsigned_edge(near)!=top or highest!=top;{return 3;}
+    value divide:unsigned int=top;
+    divide //= 2;
+    if divide!=9223372036854775807;{return 4;}
+    value half:unsigned float=top/2;
+    if half<=9000000000000000000.0;{return 5;}
+    return 42;
+}
+)");
+        auto decoded = axiom::bytecode::decode(axiom::bytecode::encode(program));
+        axiom::VirtualMachine vm(decoded);
+        check(std::get<std::int64_t>(vm.call("main")) == 42, "64-bit integer boundary mismatch");
+        check(std::get<std::uint64_t>(vm.call("unsigned_edge", {UINT64_MAX - 1})) == UINT64_MAX,
+              "unsigned return value lost its upper bit");
+    }
+
+    {
         const auto program = axiom::compile_source(R"(
             class unsigned Meter {
                 value signed:int=-1;
@@ -61,7 +90,7 @@ int main() {
                 return 0;
             }
         )");
-        check(program.minor == 11, "unsigned operations must select AXBIN 1.11");
+        check(program.minor == 13, "unsigned operations must select AXBIN 1.13");
         axiom::VirtualMachine vm(program);
         check(std::get<std::int64_t>(vm.call("main")) == 42, "unsigned VM arithmetic failed");
     }
@@ -74,7 +103,7 @@ int main() {
         } catch (const axiom::SourceError &) {
         }
     }
-    for (const auto *code : {"value n:unsigned int=8589934591; n++;",
+    for (const auto *code : {"value n:unsigned int=18446744073709551615; n++;",
                              "value n:unsigned int=0; n--;", "value f:unsigned float=1.0; f-=2.0;",
                              "value s:float=-1.0; value f:unsigned float=unsigned float(s);"}) {
         expect_error(
@@ -214,7 +243,7 @@ func main:int() {
             },
             2, 12, std::string("invalid octal integer literal: ") + literal);
     }
-    for (const auto *literal : {"0x100000001", "040000000001", "0xFFFFFFFFFFFFFFFFFFF"}) {
+    for (const auto *literal : {"0x8000000000000000", "01000000000000000000000", "0xFFFFFFFFFFFFFFFFFFF"}) {
         expect_error(
             [&] {
                 (void)axiom::compile_source(std::string("func main:int(){\n    return ") + literal +

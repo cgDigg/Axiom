@@ -154,7 +154,6 @@ std::int64_t integer(const Argument &argument) {
 }
 
 std::uint64_t integer_result(std::int64_t value) {
-    require(value >= -4294967296ll && value <= 4294967296ll, "int value out of range");
     return std::bit_cast<std::uint64_t>(value);
 }
 
@@ -700,6 +699,7 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_17(const Argument *args) 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_18(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
         const auto value = integer(args[0]);
+        require(value != INT64_MIN, "int value out of range");
         return integer_result(value < 0 ? -value : value);
     });
 }

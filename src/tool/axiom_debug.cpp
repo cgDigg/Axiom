@@ -125,6 +125,8 @@ std::string inferred_type(const axiom::Value &value) {
             return "bool";
         else if constexpr (std::is_same_v<T, std::int64_t>)
             return "int";
+        else if constexpr (std::is_same_v<T, std::uint64_t>)
+            return "unsigned int";
         else if constexpr (std::is_same_v<T, double>)
             return "float";
         else if constexpr (std::is_same_v<T, std::string>)

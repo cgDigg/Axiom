@@ -37,7 +37,8 @@ enum class ConstantTag : std::uint8_t {
     boolean = 1,
     int64 = 2,
     float64 = 3,
-    string = 4
+    string = 4,
+    uint64 = 5
 };
 /*
  * Instruction numbers are serialized in AXBIN. New operations must preserve
@@ -114,12 +115,13 @@ enum class OpCode : std::uint16_t {
     LSHR = OPLSHR,
     push_local = OPPUSH_LOCAL,
     pop_local = OPPOP_LOCAL,
-    checked_unsigned = 70
+    checked_unsigned = OPCHECKED_UNSIGNED,
+    subtract = OPSUBTRACT
 };
 
-inline constexpr std::int64_t unsigned_integer_max = 8589934591LL;
+inline constexpr std::uint64_t unsigned_integer_max = UINT64_MAX;
 
-using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string>;
+using Constant = std::variant<std::monostate, bool, std::int64_t, double, std::string, std::uint64_t>;
 
 /*
  * Fixed-width opcode record. Operand interpretation depends on the opcode, so

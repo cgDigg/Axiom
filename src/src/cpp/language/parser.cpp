@@ -797,6 +797,16 @@ ExprPtr Parser::primary() {
         return result;
     }
     if (accept("+") || accept("-")) {
+        // The magnitude of INT64_MIN is representable only as an unsigned token.
+        if (start.text == "-" && tokens_[current_].kind == TokenKind::integer &&
+            tokens_[current_].integer_value == (std::uint64_t{1} << 63)) {
+            ++current_;
+            auto literal = std::make_unique<LiteralExpr>();
+            literal->line = start.line;
+            literal->column = start.column;
+            literal->value = axiom_int_min;
+            return literal;
+        }
         auto value = primary();
         auto zero = std::make_unique<LiteralExpr>();
         zero->value = std::int64_t{0};
@@ -827,9 +837,12 @@ ExprPtr Parser::primary() {
         const auto token = tokens_[current_++];
         if (token.kind == TokenKind::integer) {
             auto e = std::make_unique<LiteralExpr>();
-            e->value = token.integer_value;
-            if (token.integer_value > axiom_int_max)
+            if (token.integer_value > static_cast<std::uint64_t>(axiom_int_max)) {
+                e->value = token.integer_value;
                 e->wide_integer_spelling = token.text;
+            } else {
+                e->value = static_cast<std::int64_t>(token.integer_value);
+            }
             result = std::move(e);
         } else if (token.kind == TokenKind::floating) {
             auto e = std::make_unique<LiteralExpr>();

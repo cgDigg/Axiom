@@ -148,7 +148,7 @@ RULES = [
     (r"overload|ambiguous|template|generic|specializ|auto |auto<|binding|candidate", "重载与泛型", "当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。", "对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。"),
     (r"operator|null return|null operator|self parameter", "操作符", "操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。", "检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。"),
     (r"divide|division|modulo|divisor", "数值运算", "除数为零，或整除/余数操作数不符合数值要求。", "运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。"),
-    (r"overflow|int.*range|integer.*range|not finite|finite|radom|random|sleep", "数值范围", "数值、计数或计算结果超出该接口允许的范围。", "按诊断中的上下界验证输入；int 的语言范围为 -4294967296 到 4294967296，byte 为 0 到 255；不要关闭检查来掩盖非法数据。"),
+    (r"overflow|int.*range|integer.*range|not finite|finite|radom|random|sleep", "数值范围", "数值、计数或计算结果超出该接口允许的范围。", "按诊断中的上下界验证输入；int 的语言范围为 -9223372036854775808 到 9223372036854775807，byte 为 0 到 255；不要关闭检查来掩盖非法数据。"),
     (r"byte.*range|byte value|0\.\.255|byte literal", "字节转换", "输入不能表示为一个有效字节。", "先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。"),
     (r"shift|BITNOT|bitwise|bitnot", "位运算", "操作数类别、位宽标记或移位计数不符合指令约定。", "核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。"),
     (r"index|bounds|subscript|out_of_range", "下标与边界", "下标、槽索引或目标位置不在当前对象/表的有效范围内。", "采用从零开始的索引；读写前检查 index < size，元数据索引还须小于相应表项数量。"),

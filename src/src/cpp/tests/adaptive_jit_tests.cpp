@@ -141,7 +141,7 @@ func main:int(n:int){
  while i<n;{
    i+=1;
    if i==31;{
-     value x:int=4294967296;
+     value x:int=9223372036854775807;
      try {i+=1;value y:int=x+1;i+=y;}catch(Error){return i;}
    }
  }

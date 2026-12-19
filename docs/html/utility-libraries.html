@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="路径标准库 pathlib" href="pathlib.html" />
     <link rel="prev" title="内置动态字符串 str" href="string.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>实用标准库（1.13.0）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章列出当前默认打包的实用模块及其输入边界。先阅读函数约定，再确认导入的源码、字节码、符号表和本机共享库版本一致。</p>
@@ -60,7 +60,7 @@ func main:int(){
 <li><p><code class="docutils literal notranslate"><span class="pre">gcd(a:int,b:int):int</span></code>：非负最大公约数，使用欧几里得算法，接受负参数，gcd(0,0)=0。</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">is_power_of_two(value:int):bool</span></code>：正整数是否为二次幂；0、负数返回 false。</p></li>
 </ul>
-<p>保持 int 的 ±4294967296 范围，不隐式接受 float。</p>
+<p>保持 int 的 完整有符号 64 位范围，不隐式接受 float。</p>
 </section>
 <section id="text">
 <h2>text<a class="headerlink" href="#text" title="Link to this heading">¶</a></h2>
@@ -113,7 +113,7 @@ func main:int(){
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -240,18 +240,18 @@ func main:int(){
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/utility-libraries.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

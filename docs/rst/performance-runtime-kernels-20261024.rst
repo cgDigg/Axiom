@@ -121,7 +121,7 @@ min/max 等短函数的调用、分支和寄存器搬运也可能比操作本身
 按 :doc:`runtime-build` 先生成 Release 的 primitives.obj/o，配置最终构建并保留缓存。
 然后执行 ``runtime_kernel_bench``（Windows 在 Release 子目录）。
 ``runtime_kernel_bench --check`` 只做等价性检查，已纳入 CTest，不测试耗时阈值。
-相同源文件 ``src/tool/tests/runtime_kernel_bench.cpp`` 在 Windows/Linux 都可用。
+相同源文件 ``src/src/cpp/tests/runtime_kernel_bench.cpp`` 在 Windows/Linux 都可用。
 SDK 总构建成功后会清理缓存，需要手动保留独立测试目录才能重复执行基准。
 
 验证异常记录

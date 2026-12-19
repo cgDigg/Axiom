@@ -90,7 +90,7 @@ int main() {
                         "branch hint changed behavior");
             }
         auto overflow =
-            axiom::compile_source("@debug func main:int(){value x:int=4294967296;return x+1;}");
+            axiom::compile_source("@debug func main:int(){value x:int=9223372036854775807;return x+1;}");
         bool overflow_rejected = false;
         try {
             axiom::ExecutionEngine bounds(overflow, dir);

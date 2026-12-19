@@ -483,6 +483,8 @@ struct State {
 
 OpCode base_operation(OpCode op) {
     switch (op) {
+    case OpCode::subtract:
+        return OpCode::LSUB;
     case OpCode::LSHL:
         return OpCode::SHL;
     case OpCode::LSHR:
@@ -533,30 +535,36 @@ bool local_binary(OpCode op) {
  * arithmetic.
  */
 std::optional<std::int64_t> fold_scalar(OpCode op, std::int64_t left, std::int64_t right) {
-    constexpr std::int64_t limit = 4294967296ll;
-    if (left < -limit || left > limit || right < -limit || right > limit)
-        return std::nullopt;
     std::int64_t result{};
     switch (base_operation(op)) {
     case OpCode::ADD:
+        if ((right > 0 && left > INT64_MAX - right) ||
+            (right < 0 && left < INT64_MIN - right))
+            return std::nullopt;
         result = left + right;
         break;
     case OpCode::LSUB:
+        if ((right < 0 && left > INT64_MAX + right) ||
+            (right > 0 && left < INT64_MIN + right))
+            return std::nullopt;
         result = left - right;
         break;
     case OpCode::multiply:
-        // Bound the product before multiplying, including on hosts without int128.
-        if (right && std::abs(left) > limit / std::abs(right))
+        if (left == 0 || right == 0)
+            return std::int64_t{};
+        if ((left == -1 && right == INT64_MIN) || (right == -1 && left == INT64_MIN) ||
+            (left > 0 ? (right > 0 ? left > INT64_MAX / right : right < INT64_MIN / left)
+                      : (right > 0 ? left < INT64_MIN / right : right < INT64_MAX / left)))
             return std::nullopt;
         result = left * right;
         break;
     case OpCode::modulo:
-        if (!right)
+        if (!right || (left == INT64_MIN && right == -1))
             return std::nullopt;
         result = left % right;
         break;
     case OpCode::floor_divide:
-        if (!right)
+        if (!right || (left == INT64_MIN && right == -1))
             return std::nullopt;
         result = left / right;
         if (left % right && ((left < 0) != (right < 0)))
@@ -577,8 +585,6 @@ std::optional<std::int64_t> fold_scalar(OpCode op, std::int64_t left, std::int64
     default:
         return std::nullopt;
     }
-    if (result < -limit || result > limit)
-        return std::nullopt;
     return result;
 }
 
@@ -727,7 +733,8 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
         }
         case OpCode::constant: {
             const auto &constant = program.constants[instruction.a];
-            if (std::holds_alternative<std::int64_t>(constant)) {
+            if (std::holds_alternative<std::int64_t>(constant) ||
+                std::holds_alternative<std::uint64_t>(constant)) {
                 state.stack.push_back(Kind::integer);
             } else if (std::holds_alternative<double>(constant)) {
                 state.stack.push_back(Kind::floating);
@@ -983,14 +990,18 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
         case OpCode::checked_unsigned: {
             const auto right = pop();
             const auto left = instruction.a == 0 ? right : pop();
-            const auto expected = instruction.b == 0 ? Kind::integer : Kind::floating;
+            const auto expected = instruction.b == 0 || instruction.b == 3 ? Kind::integer : Kind::floating;
             const bool integer_division =
                 instruction.a == static_cast<std::uint32_t>(OpCode::divide) &&
                 left == Kind::integer && right == Kind::integer;
             if (!integer_division && (left != expected || right != expected) &&
                 !(inferred && (left == Kind::unset || right == Kind::unset)))
                 fail(function, pc, "invalid unsigned scalar operands");
-            state.stack.push_back(expected);
+            const auto operation = static_cast<OpCode>(instruction.a);
+            const bool comparison = operation == OpCode::equal || operation == OpCode::not_equal ||
+                operation == OpCode::less || operation == OpCode::less_equal ||
+                operation == OpCode::greater || operation == OpCode::greater_equal;
+            state.stack.push_back(comparison ? Kind::boolean : expected);
             break;
         }
         case OpCode::BITNOT:
@@ -1011,7 +1022,7 @@ Analysis analyze(const bytecode::Program &program, const bytecode::Function &fun
             if (local_binary(op)) {
                 state.locals[instruction.c] =
                     operation_kind(op, state.locals[instruction.a], state.locals[instruction.b]);
-            } else if (op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide ||
+            } else if (op == OpCode::ADD || op == OpCode::subtract || op == OpCode::multiply || op == OpCode::divide ||
                        op == OpCode::modulo || op == OpCode::floor_divide || op == OpCode::equal ||
                        op == OpCode::not_equal || op == OpCode::less || op == OpCode::less_equal ||
                        op == OpCode::greater || op == OpCode::greater_equal ||
@@ -1189,26 +1200,14 @@ void native_call(Emitter &output, const std::string &name,
     output.line("call " + runtime_symbol(name));
 }
 
-void check_integer(Emitter &output, const std::string &reg = "rax") {
+void check_integer(Emitter &output, const std::string & = "rax") {
     if (output.unchecked_integer)
         return;
     output.line("jo axiom_native_trap");
-    output.line("mov r11, 4294967296");
-    output.line("cmp " + reg + ", r11");
-    output.line("jg axiom_native_trap");
-    output.line("neg r11");
-    output.line("cmp " + reg + ", r11");
-    output.line("jl axiom_native_trap");
 }
 
 void floating_operand(Emitter &output, const std::string &xmm, const std::string &reg, Kind kind) {
     output.line((kind == Kind::floating ? "movq " : "cvtsi2sd ") + xmm + ", " + reg);
-}
-
-void check_unsigned_integer(Emitter &output) {
-    output.line("mov r11, " + std::to_string(bytecode::unsigned_integer_max));
-    output.line("cmp rax, r11");
-    output.line("ja axiom_native_trap");
 }
 
 void check_unsigned_float(Emitter &output) {
@@ -1229,6 +1228,57 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsign
     const bool comparison = op == OpCode::equal || op == OpCode::not_equal || op == OpCode::less ||
                             op == OpCode::less_equal || op == OpCode::greater ||
                             op == OpCode::greater_equal;
+    if (unsigned_result && left == Kind::integer && right == Kind::integer) {
+        if (comparison) {
+            output.line("cmp rax, r10");
+            const auto condition = op == OpCode::equal ? "e" : op == OpCode::not_equal ? "ne"
+                : op == OpCode::less ? "b" : op == OpCode::less_equal ? "be"
+                : op == OpCode::greater ? "a" : "ae";
+            output.line("set" + std::string(condition) + " al");
+            output.line("movzx eax, al");
+            return;
+        }
+        switch (op) {
+        case OpCode::ADD:
+        case OpCode::LSUB:
+            output.line(std::string(op == OpCode::ADD ? "add" : "sub") + " rax, r10");
+            output.line("jc axiom_native_trap");
+            return;
+        case OpCode::multiply:
+            output.line("mul r10");
+            output.line("jc axiom_native_trap");
+            return;
+        case OpCode::modulo:
+        case OpCode::floor_divide:
+            output.line("test r10, r10");
+            output.line("jz axiom_native_trap");
+            output.line("xor edx, edx");
+            output.line("div r10");
+            if (op == OpCode::modulo)
+                output.line("mov rax, rdx");
+            return;
+        case OpCode::divide:
+            // Convert each unsigned word via exact 32-bit halves.
+            for (const auto &[reg, xmm] : {std::pair{"rax", "xmm4"}, std::pair{"r10", "xmm5"}}) {
+                output.line("mov r11, " + std::string(reg));
+                output.line("shr r11, 32");
+                output.line("cvtsi2sd " + std::string(xmm) + ", r11");
+                output.line("mov r11, 4751297606875873280");
+                output.line("movq xmm0, r11");
+                output.line("mulsd " + std::string(xmm) + ", xmm0");
+                output.line("mov r11d, " + std::string(reg == std::string("rax") ? "eax" : "r10d"));
+                output.line("cvtsi2sd xmm0, r11");
+                output.line("addsd " + std::string(xmm) + ", xmm0");
+            }
+            output.line("test r10, r10");
+            output.line("jz axiom_native_trap");
+            output.line("divsd xmm4, xmm5");
+            output.line("movq rax, xmm4");
+            return;
+        default:
+            break;
+        }
+    }
     if (op >= OpCode::BITAND && op <= OpCode::BITXOR) {
         if (left != Kind::integer || right != Kind::integer)
             throw SourceError("native AOT: bitwise operands must be integers");
@@ -1270,7 +1320,7 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsign
                 output.line("jnz axiom_native_trap");
             }
             const auto mnemonic = op == OpCode::ADD          ? "addsd"
-                                  : original == OpCode::LSUB ? "subsd"
+                                  : op == OpCode::LSUB ? "subsd"
                                   : op == OpCode::multiply   ? "mulsd"
                                   : op == OpCode::divide     ? "divsd"
                                                              : nullptr;
@@ -1297,6 +1347,13 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsign
         case OpCode::modulo:
             output.line("test r10, r10");
             output.line("jz axiom_native_trap");
+            output.line("mov r11, -9223372036854775808");
+            output.line("cmp rax, r11");
+            output.line("sete r11b");
+            output.line("cmp r10, -1");
+            output.line("sete dl");
+            output.line("and r11b, dl");
+            output.line("jnz axiom_native_trap");
             output.line("cqo");
             output.line("idiv r10");
             output.line("mov rax, rdx");
@@ -1304,6 +1361,13 @@ void binary(Emitter &output, OpCode original, Kind left, Kind right, bool unsign
         case OpCode::floor_divide:
             output.line("test r10, r10");
             output.line("jz axiom_native_trap");
+            output.line("mov r11, -9223372036854775808");
+            output.line("cmp rax, r11");
+            output.line("sete r11b");
+            output.line("cmp r10, -1");
+            output.line("sete dl");
+            output.line("and r11b, dl");
+            output.line("jnz axiom_native_trap");
             output.line("cqo");
             output.line("idiv r10");
             // Floor = truncating quotient - 1 when a nonzero remainder and
@@ -1571,7 +1635,7 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
              (state.stack.back() == Kind::boolean &&
               (op == OpCode::equal || op == OpCode::not_equal)));
         const bool local_pair = local_binary(op);
-        const bool stack_pair = scalar_comparison || op == OpCode::ADD || op == OpCode::multiply ||
+        const bool stack_pair = scalar_comparison || op == OpCode::ADD || op == OpCode::subtract || op == OpCode::multiply ||
                                 op == OpCode::modulo || op == OpCode::floor_divide;
         std::optional<std::int64_t> folded;
         if (local_pair || (stack_pair && size >= 2)) {
@@ -1651,13 +1715,10 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
             case OpCode::constant: {
                 const auto &constant = program.constants[instruction.a];
                 if (auto integer = std::get_if<std::int64_t>(&constant)) {
-                    if (*integer < -4294967296ll ||
-                        *integer >
-                            (program.minor >= 11 ? bytecode::unsigned_integer_max : 4294967296ll)) {
-                        throw SourceError("int constant is outside Axiom range");
-                    }
                     forwarded[size] = std::to_string(*integer);
                     break;
+                } else if (auto unsigned_value = std::get_if<std::uint64_t>(&constant)) {
+                    output.line("mov rax, " + std::to_string(*unsigned_value));
                 } else if (auto floating = std::get_if<double>(&constant)) {
                     output.line("mov rax, " +
                                 std::to_string(std::bit_cast<std::uint64_t>(*floating)));
@@ -2044,8 +2105,7 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                         output.line("test rax, rax");
                         output.line("setne al");
                         output.line("movzx eax, al");
-                    } else if (mode == S::integer)
-                        check_integer(output);
+                    }
                     output.line("jmp " + done);
                     output.label(large);
                     output.line("xor eax, eax");
@@ -2064,7 +2124,6 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     output.line("xor rax, 255");
                 } else {
                     output.line("not rax");
-                    check_integer(output);
                 }
                 store(op == OpCode::BITNOT ? temporary(size - 1) : output.memory(instruction.c));
                 break;
@@ -2081,15 +2140,17 @@ void emit_function(Emitter &output, const bytecode::Program &program, std::size_
                     load("r10", temporary(size - 1));
                     binary(output, operation, left, right, true);
                 }
-                if (instruction.b != 0) {
+                if (instruction.b == 1 || instruction.b == 2) {
                     // Clear the sign bit only for negative zero.
                     output.line("mov r11, -9223372036854775808");
                     output.line("cmp rax, r11");
                     output.line("mov r11, 0");
                     output.line("cmove rax, r11");
                     check_unsigned_float(output);
-                } else {
-                    check_unsigned_integer(output);
+                } else if (operation == OpCode::nop &&
+                           (instruction.b == 3 || program.minor < 13)) {
+                    output.line("test rax, rax");
+                    output.line("js axiom_native_trap");
                 }
                 store(temporary(destination));
                 break;

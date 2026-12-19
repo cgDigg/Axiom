@@ -386,7 +386,7 @@ func next:int(value:int) {
     return value+1;
 }
 func main:int() {
-    return next(4294967296);
+    return next(9223372036854775807);
 }</code></pre>
 <p>修复版：<code>docs/labs/R04_fixed.ax</code>。预期正常运行，退出码 42。</p>
 <pre><code>// R04 整数结果越界 — 修复版：按 manifest.json 核对退出码。

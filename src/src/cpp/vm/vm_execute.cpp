@@ -82,6 +82,51 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
      * All operand consumers use this checked removal to detect invalid stack
      * access.
      */
+    const auto signed_binary = [](bytecode::OpCode op, std::int64_t left,
+                                  std::int64_t right) -> Value {
+        using O = bytecode::OpCode;
+        switch (op) {
+        case O::ADD: case O::LADD:
+            if ((right > 0 && left > INT64_MAX - right) ||
+                (right < 0 && left < INT64_MIN - right))
+                break;
+            return left + right;
+        case O::subtract: case O::LSUB:
+            if ((right < 0 && left > INT64_MAX + right) ||
+                (right > 0 && left < INT64_MIN + right))
+                break;
+            return left - right;
+        case O::multiply: case O::LMUL:
+            if (left == 0 || right == 0)
+                return std::int64_t{};
+            if ((left == -1 && right == INT64_MIN) || (right == -1 && left == INT64_MIN) ||
+                (left > 0 ? (right > 0 ? left > INT64_MAX / right : right < INT64_MIN / left)
+                          : (right > 0 ? left < INT64_MIN / right : right < INT64_MAX / left)))
+                break;
+            return left * right;
+        case O::equal: case O::LEQ: return left == right;
+        case O::not_equal: case O::LNE: return left != right;
+        case O::less: case O::LLT: return left < right;
+        case O::less_equal: case O::LLE: return left <= right;
+        case O::greater: case O::LGT: return left > right;
+        case O::greater_equal: case O::LGE: return left >= right;
+        case O::divide: case O::LDIV:
+            if (right == 0)
+                throw SourceError("division by zero");
+            return static_cast<double>(left) / static_cast<double>(right);
+        case O::modulo: case O::LMOD: case O::floor_divide:
+            if (right == 0)
+                throw SourceError("division by zero");
+            if (left == INT64_MIN && right == -1)
+                throw SourceError("int value out of range");
+            if (op != O::floor_divide)
+                return left % right;
+            return left / right - (left % right != 0 && ((left < 0) != (right < 0)) ? 1 : 0);
+        default:
+            throw SourceError("unsupported integer operation");
+        }
+        throw SourceError("int value out of range");
+    };
     auto pop = [&]() {
         if (stack.empty())
             throw SourceError("stack underflow");
@@ -485,14 +530,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 if (*divisor == 0) {
                     throw SourceError("division by zero");
                 }
-                (void)checked_axiom_int(static_cast<long double>(*dividend));
-                (void)checked_axiom_int(static_cast<long double>(*divisor));
-                // Language ints are range checked to +/- 2^32, so signed division is safe.
-                auto quotient = *dividend / *divisor;
-                if (*dividend % *divisor != 0 && ((*dividend < 0) != (*divisor < 0))) {
-                    --quotient;
-                }
-                stack.push_back(checked_axiom_int(static_cast<long double>(quotient)));
+                stack.push_back(signed_binary(bytecode::OpCode::floor_divide, *dividend, *divisor));
                 break;
             }
             case bytecode::OpCode::try_end:
@@ -548,8 +586,11 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
             }
             case bytecode::OpCode::negate: {
                 auto value = pop();
-                if (auto *integer = std::get_if<std::int64_t>(&value))
-                    stack.push_back(checked_axiom_int(-static_cast<long double>(*integer)));
+                if (auto *integer = std::get_if<std::int64_t>(&value)) {
+                    if (*integer == INT64_MIN)
+                        throw SourceError("int value out of range");
+                    stack.push_back(-*integer);
+                }
                 else if (auto *floating = std::get_if<double>(&value))
                     stack.push_back(-*floating);
                 else
@@ -560,8 +601,11 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 const auto &value = locals.at(i.a);
                 if (std::holds_alternative<std::monostate>(value))
                     throw SourceError("use of uninitialized local variable");
-                if (auto *integer = std::get_if<std::int64_t>(&value))
-                    locals.at(i.c) = checked_axiom_int(-static_cast<long double>(*integer));
+                if (auto *integer = std::get_if<std::int64_t>(&value)) {
+                    if (*integer == INT64_MIN)
+                        throw SourceError("int value out of range");
+                    locals.at(i.c) = -*integer;
+                }
                 else if (auto *floating = std::get_if<double>(&value))
                     locals.at(i.c) = -*floating;
                 else
@@ -603,8 +647,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     const auto operation = i.opcode == bytecode::OpCode::LBITAND  ? "&"
                                            : i.opcode == bytecode::OpCode::LBITOR ? "|"
                                                                                   : "^";
-                    result = checked_axiom_int(
-                        static_cast<long double>(detail::bitwise_value(operation, *l, *r)));
+                    result = detail::bitwise_value(operation, *l, *r);
                 } else if (i.opcode == bytecode::OpCode::LAND ||
                            i.opcode == bytecode::OpCode::LOR) {
                     auto l = std::get_if<bool>(&left), r = std::get_if<bool>(&right);
@@ -651,6 +694,10 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                         throw SourceError("unsupported bool operation");
                     result = i.opcode == bytecode::OpCode::LEQ ? *bool_left == *bool_right
                                                                : *bool_left != *bool_right;
+                } else if (std::holds_alternative<std::int64_t>(left) &&
+                           std::holds_alternative<std::int64_t>(right)) {
+                    result = signed_binary(i.opcode, std::get<std::int64_t>(left),
+                                           std::get<std::int64_t>(right));
                 } else {
                     double a = number(left), b = number(right);
                     bool integral = std::holds_alternative<std::int64_t>(left) &&
@@ -722,7 +769,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 const auto operation = static_cast<bytecode::OpCode>(i.a);
                 const auto right = pop();
                 const auto left = operation == bytecode::OpCode::nop ? Value{} : pop();
-                stack.push_back(evaluate_unsigned(operation, i.b != 0, left, right));
+                stack.push_back(evaluate_unsigned(operation, i.b == 1 || i.b == 2, left, right));
                 break;
             }
             case bytecode::OpCode::SHL:
@@ -749,9 +796,9 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 const bool byte = (i.flags & bytecode::bitnot_byte_flag) != 0;
                 if (byte && (*integer < 0 || *integer > 255))
                     throw SourceError("byte value outside 0..255");
-                Value result = checked_axiom_int(static_cast<long double>(
+                Value result = static_cast<std::int64_t>(
                     byte ? detail::runtime_byte_not(static_cast<std::uint8_t>(*integer))
-                         : detail::bitnot_value(*integer)));
+                         : detail::bitnot_value(*integer));
                 if (i.opcode == bytecode::OpCode::BITNOT)
                     stack.push_back(std::move(result));
                 else
@@ -770,8 +817,7 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                 const auto operation = i.opcode == bytecode::OpCode::BITAND  ? "&"
                                        : i.opcode == bytecode::OpCode::BITOR ? "|"
                                                                              : "^";
-                stack.push_back(checked_axiom_int(
-                    static_cast<long double>(detail::bitwise_value(operation, *l, *r))));
+                stack.push_back(detail::bitwise_value(operation, *l, *r));
                 break;
             }
             default: {
@@ -821,6 +867,12 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                     }
                     break;
                 }
+                if (std::holds_alternative<std::int64_t>(left) &&
+                    std::holds_alternative<std::int64_t>(right)) {
+                    stack.push_back(signed_binary(i.opcode, std::get<std::int64_t>(left),
+                                                  std::get<std::int64_t>(right)));
+                    break;
+                }
                 double a = number(left), b = number(right);
                 bool integral = std::holds_alternative<std::int64_t>(left) &&
                                 std::holds_alternative<std::int64_t>(right);
@@ -831,6 +883,9 @@ Value VirtualMachine::execute(std::uint32_t fi, const std::vector<Value> &args) 
                                        static_cast<long double>(std::get<std::int64_t>(left)) +
                                        std::get<std::int64_t>(right))}
                                  : Value{a + b});
+                    break;
+                case bytecode::OpCode::subtract:
+                    stack.push_back(a - b);
                     break;
                 case bytecode::OpCode::multiply:
                     stack.push_back(

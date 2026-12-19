@@ -88,9 +88,13 @@ bool unsigned_literal(const Type &target, Expr &source) {
     if (!literal || !target.is_unsigned_numeric())
         return false;
     if (target == Type::unsigned_integer) {
-        const auto *integer = std::get_if<std::int64_t>(&literal->value);
-        if (!integer || *integer < 0 || *integer > bytecode::unsigned_integer_max)
+        if (const auto *integer = std::get_if<std::int64_t>(&literal->value)) {
+            if (*integer < 0)
+                return false;
+            literal->value = static_cast<std::uint64_t>(*integer);
+        } else if (!std::holds_alternative<std::uint64_t>(literal->value))
             return false;
+        literal->wide_integer_spelling.clear();
     } else {
         const auto *floating = std::get_if<double>(&literal->value);
         if (!floating || !std::isfinite(*floating) || *floating < 0.0)
@@ -109,6 +113,8 @@ void check_signed_literal(const LiteralExpr &literal) {
 double number(const Value &v) {
     if (auto *i = std::get_if<std::int64_t>(&v))
         return static_cast<double>(*i);
+    if (auto *u = std::get_if<std::uint64_t>(&v))
+        return static_cast<double>(*u);
     if (auto *f = std::get_if<double>(&v))
         return *f;
     throw SourceError("numeric value required");
@@ -119,7 +125,10 @@ bytecode::OpCode unsigned_opcode(std::string_view operation) {
     static const std::unordered_map<std::string_view, OpCode> operations{
         {"+", OpCode::ADD},    {"-", OpCode::LSUB},   {"*", OpCode::multiply},
         {"/", OpCode::divide}, {"%", OpCode::modulo}, {"//", OpCode::floor_divide},
-        {"&", OpCode::BITAND}, {"|", OpCode::BITOR},  {"^", OpCode::BITXOR}};
+        {"&", OpCode::BITAND}, {"|", OpCode::BITOR},  {"^", OpCode::BITXOR},
+        {"==", OpCode::equal}, {"!=", OpCode::not_equal}, {"<", OpCode::less},
+        {"<=", OpCode::less_equal}, {"=<", OpCode::less_equal}, {">", OpCode::greater},
+        {">=", OpCode::greater_equal}, {"=>", OpCode::greater_equal}};
     return operations.at(operation);
 }
 
@@ -152,54 +161,62 @@ Value evaluate_unsigned(bytecode::OpCode operation, bool floating, const Value &
             throw SourceError("unsigned float result is out of range");
         return result == 0.0 ? 0.0 : result;
     }
-    const auto *right_integer = std::get_if<std::int64_t>(&right);
-    const auto *left_integer = std::get_if<std::int64_t>(&left);
-    const auto valid = [](std::int64_t value) {
-        return value >= 0 && value <= bytecode::unsigned_integer_max;
-    };
-    if (!right_integer || !valid(*right_integer) ||
-        (operation != OpCode::nop && (!left_integer || !valid(*left_integer))))
+    // Legacy bytecode supplied nonnegative signed constants to unsigned operations.
+    const auto unsigned_value = [](const Value &value) -> std::uint64_t {
+        if (const auto *integer = std::get_if<std::uint64_t>(&value))
+            return *integer;
+        if (const auto *integer = std::get_if<std::int64_t>(&value); integer && *integer >= 0)
+            return static_cast<std::uint64_t>(*integer);
         throw SourceError("unsigned int operand is out of range");
-    const auto r = *right_integer;
-    const auto l = left_integer ? *left_integer : 0;
-    auto result = r;
+    };
+    const auto r = unsigned_value(right);
+    const auto l = operation == OpCode::nop ? std::uint64_t{} : unsigned_value(left);
     switch (operation) {
     case OpCode::ADD:
-        result = l + r;
+        if (l <= UINT64_MAX - r)
+            return l + r;
         break;
     case OpCode::LSUB:
-        result = l - r;
+        if (l >= r)
+            return l - r;
         break;
     case OpCode::multiply:
-        if (r != 0 && l > bytecode::unsigned_integer_max / r)
-            throw SourceError("unsigned int result is out of range");
-        result = l * r;
+        if (r == 0 || l <= UINT64_MAX / r)
+            return l * r;
         break;
     case OpCode::floor_divide:
     case OpCode::modulo:
         if (r == 0)
             throw SourceError("division by zero");
-        result = operation == OpCode::modulo ? l % r : l / r;
-        break;
+        return operation == OpCode::modulo ? l % r : l / r;
     case OpCode::BITAND:
-        result = l & r;
-        break;
+        return l & r;
     case OpCode::BITOR:
-        result = l | r;
-        break;
+        return l | r;
     case OpCode::BITXOR:
-        result = l ^ r;
-        break;
+        return l ^ r;
+    case OpCode::equal:
+        return l == r;
+    case OpCode::not_equal:
+        return l != r;
+    case OpCode::less:
+        return l < r;
+    case OpCode::less_equal:
+        return l <= r;
+    case OpCode::greater:
+        return l > r;
+    case OpCode::greater_equal:
+        return l >= r;
+    case OpCode::nop:
+        return r;
     default:
         break;
     }
-    if (!valid(result))
-        throw SourceError("unsigned int result is out of range");
-    return result;
+    throw SourceError("unsigned int result is out of range");
 }
 
 std::int64_t checked_axiom_int(long double value) {
-    if (!std::isfinite(value) || value < axiom_int_min || value > axiom_int_max)
+    if (!std::isfinite(value) || value < -0x1p63L || value >= 0x1p63L)
         throw SourceError("int value out of range");
     return static_cast<std::int64_t>(value);
 }
@@ -225,8 +242,7 @@ bytecode::Constant shift_scalar(const bytecode::Constant &value, std::int64_t co
     switch (static_cast<K>(kind)) {
     case K::integer: {
         const auto bits = std::bit_cast<std::uint64_t>(std::get<std::int64_t>(value));
-        return checked_axiom_int(static_cast<long double>(
-            std::bit_cast<std::int64_t>(detail::shifted_bits(bits, count, left))));
+        return std::bit_cast<std::int64_t>(detail::shifted_bits(bits, count, left));
     }
     case K::byte: {
         const auto input = std::get<std::int64_t>(value);

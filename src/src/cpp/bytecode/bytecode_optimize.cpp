@@ -89,7 +89,7 @@ bool local_binary(OpCode op) {
 }
 
 bool stack_binary(OpCode op) {
-    return op == OpCode::ADD || op == OpCode::multiply || op == OpCode::divide ||
+    return op == OpCode::ADD || op == OpCode::subtract || op == OpCode::multiply || op == OpCode::divide ||
            op == OpCode::modulo || (op >= OpCode::equal && op <= OpCode::greater_equal) ||
            op == OpCode::floor_divide || (op >= OpCode::BITAND && op <= OpCode::BITXOR) ||
            op == OpCode::SHL || op == OpCode::SHR;
@@ -105,6 +105,8 @@ std::optional<OpCode> local_operation(OpCode op) {
         return OpCode::LBITXOR;
     case OpCode::ADD:
         return OpCode::LADD;
+    case OpCode::subtract:
+        return OpCode::LSUB;
     case OpCode::multiply:
         return OpCode::LMUL;
     case OpCode::divide:

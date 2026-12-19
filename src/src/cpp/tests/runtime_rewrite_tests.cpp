@@ -34,8 +34,8 @@ int main() {
             return 0;
         }) != 0)
         throw std::runtime_error("Empty CRC32 mismatch");
-    for (auto a : {-4294967296LL, -255LL, -1LL, 0LL, 1LL, 255LL, 4294967296LL})
-        for (auto b : {-4294967296LL, -255LL, -1LL, 0LL, 1LL, 255LL, 4294967296LL})
+    for (auto a : {-9223372036854775807LL - 1LL, -4294967296LL, -255LL, -1LL, 0LL, 1LL, 255LL, 4294967296LL, 9223372036854775807LL})
+        for (auto b : {-9223372036854775807LL - 1LL, -4294967296LL, -255LL, -1LL, 0LL, 1LL, 255LL, 4294967296LL, 9223372036854775807LL})
             if (runtime_min(a, b) != std::min(a, b) || runtime_max(a, b) != std::max(a, b))
                 throw std::runtime_error("min/max signed boundary or equality mismatch");
     for (unsigned byte = 0; byte < 256; ++byte) {

@@ -412,7 +412,7 @@ int main(int argc, char **argv) {
                          "incompatible operand slots at control-flow merge");
         }
         auto overflowing_code = constant_code;
-        overflowing_code.constants[0] = std::int64_t{4294967296ll};
+        overflowing_code.constants[0] = std::int64_t{INT64_MAX};
         const auto guarded = axiom::generate_aot(overflowing_code).assembly;
         require(guarded.find("imul ") != std::string::npos &&
                     guarded.find("jo axiom_native_trap") != std::string::npos,
@@ -493,8 +493,7 @@ int main(int argc, char **argv) {
             require(body.find("mov QWORD PTR [rbp-") == std::string::npos &&
                         body.find("mov qword ptr [rbp-") == std::string::npos,
                     "scalar counter loop must not spill its expression stack");
-            require(loop.find("jo axiom_native_trap") != std::string::npos &&
-                        loop.find("4294967296") != std::string::npos,
+            require(loop.find("jo axiom_native_trap") != std::string::npos,
                     "direct register arithmetic must retain overflow/range guards");
         }
         require(artifacts.assembly.find("call axiom_fn_") != std::string::npos &&
@@ -671,7 +670,22 @@ int main(int argc, char **argv) {
                 require(execute(executable) == static_cast<std::uint32_t>(expected),
                         "native executable exit result disagrees with VM");
                 const auto unsigned_program = axiom::compile_source(unsigned_source);
-                require(unsigned_program.minor == 11, "unsigned code requires AXBIN 1.11");
+                auto wide_program = axiom::compile_source(R"(
+func main:int(){
+    value top:unsigned int=18446744073709551615;
+    value near:unsigned int=18446744073709551614;
+    value lower:unsigned int=top%2;
+    value high:unsigned int=top;
+    high //= 2;
+    value half:unsigned float=top/2;
+    if top>near and lower==1 and high==9223372036854775807 and half>9000000000000000000.0;{return 42;}
+    return 0;
+}
+)");
+                axiom::bytecode::write_file(wide_program, binary);
+                axiom::build_aot(binary, assembly, object, executable, tools);
+                require(execute(executable) == 42, "native full-width unsigned arithmetic failed");
+                require(unsigned_program.minor == 13, "unsigned code requires AXBIN 1.13");
                 axiom::bytecode::write_file(unsigned_program, binary);
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == 42, "native unsigned arithmetic failed");
@@ -683,11 +697,11 @@ int main(int argc, char **argv) {
                 axiom::build_aot(binary, assembly, object, executable, tools);
                 require(execute(executable) == 42, "stripped native calls failed");
                 for (const auto *failure : {
-                         "value x:unsigned int=8589934591; x++;",
+                         "value x:unsigned int=18446744073709551615; x++;",
                          "value x:unsigned int=0; x--;",
                          "value x:unsigned float=0.0; x-=1.0;",
                          "value x:int=-1; value y:unsigned int=unsigned int(x);",
-                         "value x:unsigned int=8589934591; x*=8589934591;"}) {
+                         "value x:unsigned int=18446744073709551615; x*=2;"}) {
                     axiom::bytecode::write_file(axiom::compile_source(
                         "func main:int(){" + std::string(failure) + "return 0;}"), binary);
                     axiom::build_aot(binary, assembly, object, executable, tools, false, true);
@@ -714,7 +728,7 @@ int main(int argc, char **argv) {
                         "-O changed valid native arithmetic");
                 axiom::bytecode::write_file(
                     axiom::compile_source(
-                        "func main:int(){value x:int=4294967296; x++; return x-4294967296;}"),
+                        "func main:int(){value x:int=9223372036854775807; x++; return x-9223372036854775807;}"),
                     binary);
                 axiom::build_aot(binary, assembly, object, executable, tools, false, true);
                 require(execute(executable) == 1, "-O still trapped on integer range overflow");
@@ -724,10 +738,10 @@ int main(int argc, char **argv) {
                 require(execute(executable) != 0, "-O removed the divide-by-zero guard");
                 for (
                     const auto *failure_source :
-                    {"func main:int() { value x:int=4294967296; return x+1; }",
-                     "func main:int() { value x:int=4294967296; x++; return 0; }",
-                     "func main:int() { value x:int=-4294967296; x--; return 0; }",
-                     "func main:int() { value x:int=4294967296; x*=2; return 0; }",
+                    {"func main:int() { value x:int=9223372036854775807; return x+1; }",
+                     "func main:int() { value x:int=9223372036854775807; x++; return 0; }",
+                     "func main:int() { value x:int=-9223372036854775808; x--; return 0; }",
+                     "func main:int() { value x:int=9223372036854775807; x*=2; return 0; }",
                      "func main:int() { value x:int=0; value y:float=1/x; if y==1.; { return 1; } return 0; }",
                      "func main:int() { value x:int=0; return 1%x; }",
                      "func recurse:int(n:int) { return recurse(n+1); } func main:int() { return recurse(0); }"}) {

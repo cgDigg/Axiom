@@ -59,6 +59,7 @@ const std::map<std::string, Spec> specs{{"NOP", {OpCode::nop, ""}},
                                         {"PUSH", {OpCode::push_local, "r"}},
                                         {"POP_LOCAL", {OpCode::pop_local, "w"}},
                                         {"ADD", {OpCode::ADD, ""}},
+                                        {"SUBTRACT", {OpCode::subtract, ""}},
                                         {"MULTIPLY", {OpCode::multiply, ""}},
                                         {"DIVIDE", {OpCode::divide, ""}},
                                         {"MODULO", {OpCode::modulo, ""}},
@@ -186,8 +187,7 @@ AssemblyBlock assemble_block(std::string_view source,
                     std::int64_t integer{};
                     const auto parsed =
                         std::from_chars(operand.data(), operand.data() + operand.size(), integer);
-                    if (parsed.ec != std::errc{} || parsed.ptr != operand.data() + operand.size() ||
-                        integer < -4294967296LL || integer > 4294967296LL)
+                    if (parsed.ec != std::errc{} || parsed.ptr != operand.data() + operand.size())
                         fail(row.line, "constant must be an Axiom int or bool literal");
                     value = integer;
                 }
@@ -392,6 +392,10 @@ Program assemble_program(std::string_view source, std::uint32_t local_count) {
                     })
             ? 8
             : 7;
+    if (std::any_of(block.code.begin(), block.code.end(), [](const auto &i) {
+            return i.opcode == OpCode::subtract;
+        }))
+        program.minor = 13;
     program.constants = std::move(block.constants);
     program.code = std::move(block.code);
     program.functions.push_back({"main", "_Fmaini", 0, 0, local_count, 64, 0,

@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="Axiom 库合并与 LTO" href="language-lto.html" />
     <link rel="prev" title="轻量 INI 配置封装" href="ini-library.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="aot">
 <h1>字节码、反汇编与 AOT<a class="headerlink" href="#aot" title="Link to this heading">¶</a></h1>
 <p>本章按“字节码检查 → 原生汇编 → 目标文件 → 链接产物”说明 AOT 流程。遇到失败时，先确认停止在哪个阶段，再核对该阶段需要的输入和工具。</p>
@@ -257,7 +257,7 @@ ARM64 尚未实现，生成器会明确拒绝该目标，不生成假的入口�
 <p>当前原生后端支持 <code class="docutils literal notranslate"><span class="pre">int</span></code>、<code class="docutils literal notranslate"><span class="pre">byte</span></code>、<code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code>、<code class="docutils literal notranslate"><span class="pre">str</span></code>、已知类和 <code class="docutils literal notranslate"><span class="pre">void</span></code> 函数签名，
 标量常量、局部变量、标量全局常量、算术/比较/布尔运算、条件分支、循环、递归、
 多参数调用，以及使用这些操作的具体泛型实例。整数除法仍返回 <code class="docutils literal notranslate"><span class="pre">float</span></code>，
-不是截断整数除法；整数范围仍为 -4294967296 到 4294967296。</p>
+不是截断整数除法；整数范围仍为 -9223372036854775808 到 9223372036854775807。</p>
 <p>基础类方法、构造函数、<code class="docutils literal notranslate"><span class="pre">new_object</span></code>、<code class="docutils literal notranslate"><span class="pre">load_member</span></code> 和 <code class="docutils literal notranslate"><span class="pre">store_member</span></code> 也直接
 生成原生指令。实例方法的隐式 <code class="docutils literal notranslate"><span class="pre">self</span></code> 是第一个指针参数，不包含在简记符号的显式
 参数列表中。例如 <code class="docutils literal notranslate"><span class="pre">FileNotFoundError.init(message:str)</span></code> 的机器函数实际接收
@@ -410,13 +410,15 @@ macOS 默认使用系统 <code class="docutils literal notranslate"><span class=
 Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <p>生成的汇编注释保留函数、指令、调用目标和常量说明，可与 <code class="docutils literal notranslate"><span class="pre">axbin-dump</span></code> 对照。
 动态库 C API <code class="docutils literal notranslate"><span class="pre">axiom_core_generate_aot</span></code> 复用同一原生生成器和工具调用流程。</p>
+<p>AXBIN 1.13 增加无符号 64 位常量标记和 subtract 栈减法指令，使用完整整数值域；
+旧版 AXBIN 仍可解码。使用无符号指令的混合 JIT 可以安全回退到 VM。</p>
 </section>
 </section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -545,18 +547,18 @@ Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/bytecode-and-aot.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

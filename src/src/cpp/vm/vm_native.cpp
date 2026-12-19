@@ -243,8 +243,12 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         std::getline(std::cin, value);
         return make_string(std::move(value));
     }
-    if (name == "cpp.abs")
-        return std::abs(std::get<std::int64_t>(args.at(0)));
+    if (name == "cpp.abs") {
+        const auto value = std::get<std::int64_t>(args.at(0));
+        if (value == INT64_MIN)
+            throw SourceError("int value out of range");
+        return std::abs(value);
+    }
     if (name == "cpp.sqrt")
         return std::sqrt(number(args.at(0)));
     if (name == "cpp.pow")

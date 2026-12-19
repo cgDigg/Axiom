@@ -37,8 +37,8 @@
 
 namespace axiom::language_detail {
 
-inline constexpr std::int64_t axiom_int_min = -4294967296LL;
-inline constexpr std::int64_t axiom_int_max = 4294967296LL;
+inline constexpr std::int64_t axiom_int_min = INT64_MIN;
+inline constexpr std::int64_t axiom_int_max = INT64_MAX;
 inline constexpr std::size_t axiom_str_max = std::numeric_limits<std::uint32_t>::max();
 inline constexpr std::size_t axiom_call_depth_max = 32;
 inline constexpr std::uint32_t native_flag = 0x80000000u;

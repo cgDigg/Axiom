@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="实体标准库教程" href="entity-standard-library.html" />
     <link rel="prev" title="os 操作系统库" href="os-library.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>跨平台系统标准库（1.10.0）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章说明系统能力的 Axiom 包装、C ABI 与共享库部署。运行时需要完整的 AxiomStd；可选 Axiom 包装是否安装仍由源码和模块清单决定。</p>
@@ -107,7 +107,7 @@ func main:int(){
 <p>支持 UTF-8 BOM、LF/CRLF、整行 <code class="docutils literal notranslate"><span class="pre">#</span></code> 或 <code class="docutils literal notranslate"><span class="pre">;</span></code> 注释、重复键最后一项覆盖。
 按第一个 <code class="docutils literal notranslate"><span class="pre">=</span></code> 分隔键值；键名和节名必须有效，值中的空格、等号和 Unicode 字节保留。
 值支持 <code class="docutils literal notranslate"><span class="pre">\\</span></code>、<code class="docutils literal notranslate"><span class="pre">\n</span></code>、<code class="docutils literal notranslate"><span class="pre">\r</span></code>、<code class="docutils literal notranslate"><span class="pre">\t</span></code> 转义，未知转义及格式错误明确失败。
-单文件最多 1 MiB，Axiom 字符串参数和返回值使用动态 str，整数范围仍为 ±4294967296。
+单文件最多 1 MiB，Axiom 字符串参数和返回值使用动态 str，整数采用完整有符号 64 位范围。
 整数和布尔读取会忽略值两端的空格，字符串读取保留这些空格。
 不支持 INI 变量展开、内联注释、加密或密码存储。</p>
 <p>保存使用同目录独占临时文件并替换目标；写入或替换失败不先截断原文件。
@@ -160,7 +160,7 @@ Linux 可使用 <code class="docutils literal notranslate"><span class="pre">LD_
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -287,18 +287,18 @@ Linux 可使用 <code class="docutils literal notranslate"><span class="pre">LD_
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/system-library.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

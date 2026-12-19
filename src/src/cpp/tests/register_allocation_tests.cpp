@@ -1,7 +1,7 @@
 #include "axiom/register_allocation.hpp"
 #include "axiom/jit.hpp"
 #include "axiom/aot.hpp"
-#include "../../src/cpp/jit/jit_superinstructions.hpp"
+#include "../jit/jit_superinstructions.hpp"
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
@@ -163,7 +163,7 @@ int main() {
                                 return s.loop && s.register_locals == 16 && s.native_entries > 0;
                             }),
                 "adaptive JIT did not execute with sixteen register locals");
-        for (const auto initial : {0ll, 4294967296ll - 60}) {
+        for (const auto initial : {0ll, 9223372036854775807ll - 60}) {
             auto test = fusion_loop(initial);
             axiom::VirtualMachine vm(test);
             axiom::ExecutionEngine jit(test, dir, {}, false, [] {

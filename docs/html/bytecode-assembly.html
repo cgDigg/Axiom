@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="保护栈与 C++ 原生 AOT" href="protection-and-cpp-aot.html" />
     <link rel="prev" title="Axiom 库合并与 LTO" href="language-lto.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="asm">
 <h1>字节码汇编与内联 asm<a class="headerlink" href="#asm" title="Link to this heading">¶</a></h1>
 <p>本章面向需要阅读或编写 Axiom 字节码的读者。先掌握函数、代码块和操作数栈，再尝试内联 asm；这里的文本指令不是 CPU 汇编。</p>
@@ -123,7 +123,7 @@ func main:
 </table>
 <p><code class="docutils literal notranslate"><span class="pre">.axasm</span> <span class="pre">1</span></code> 的文本格式版本与 <code class="docutils literal notranslate"><span class="pre">.program</span> <span class="pre">1</span> <span class="pre">7</span></code> 的 AXBIN 版本是两件事，
 它们也都不等于 SDK 的 1.11.0 等发行版本。
-当前 AXBIN 校验支持 1.2 到 1.9，实际指令必须满足对应版本要求；
+当前 AXBIN 校验支持 1.2 到 1.13，实际指令必须满足对应版本要求；
 例如移位指令需要 1.7，不能只把 7 改成较小数字来“降级”程序。</p>
 <p>flags 不是函数的 flags，也不是指令的 flags；<code class="docutils literal notranslate"><span class="pre">--library</span></code> 也不表示这里必须填 1。
 entry_function 是从零开始的函数表索引，不是代码地址、指令编号、局部槽编号或代码块名。
@@ -529,11 +529,17 @@ Axiom 后续语句可读取的已初始化变量。
 带调试映射的源码遵循现有策略，保留映射范围，不执行改变指令索引的后置优化。
 内联 asm 的调试范围对应整个语句，而不是为每条文本指令生成独立源码映射。</p>
 </section>
+<section id="axbin-1-13">
+<h2>64 位整数（AXBIN 1.13）<a class="headerlink" href="#axbin-1-13" title="Link to this heading">¶</a></h2>
+<p>有符号常量 int 和新的无符号常量 uint 分别保存 int64 和 uint64。
+subtract 消耗栈顶两个操作数并计算左值减右值，检查有符号溢出。
+checked_unsigned 使用无符号算术和比较；uint 常量与 subtract 要求 AXBIN 1.13。</p>
+</section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -610,6 +616,7 @@ Axiom 后续语句可读取的已初始化变量。
 <li class="toctree-l2"><a class="reference internal" href="#id8">内联 asm</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id9">指令及语法</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id10">检查与优化</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#axbin-1-13">64 位整数（AXBIN 1.13）</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
@@ -661,18 +668,18 @@ Axiom 后续语句可读取的已初始化变量。
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/bytecode-assembly.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

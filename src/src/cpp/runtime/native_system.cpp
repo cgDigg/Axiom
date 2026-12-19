@@ -370,8 +370,7 @@ Int Config::getInt(const std::string &section, const std::string &key, Int fallb
     const auto text = trim(get(section, key));
     Int result{};
     const auto parsed = std::from_chars(text.data(), text.data() + text.size(), result);
-    if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size() ||
-        result < -4294967296LL || result > 4294967296LL)
+    if (parsed.ec != std::errc{} || parsed.ptr != text.data() + text.size())
         throw Error("invalid INI integer");
     return result;
 }

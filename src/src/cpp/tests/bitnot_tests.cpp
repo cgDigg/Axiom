@@ -202,29 +202,23 @@ func main:int() {
         reject(
             "class X { func init:void() { return; } func !:operator int(self,n:int) { return n; } } func main:int() { return 0; }",
             "requires only self");
-        reject("func bad:const int() { return !4294967296; } func main:int() { return bad(); }",
-               "range");
+        check("func good:const int(){return !4294967296;} func main:int(){if good()==-4294967297;{return 42;}return 0;}");
         auto runtime = axiom::compile_source(R"(
 func invert:int(n:int) {
     value ignored:int=n&255;
     value result:int=!n;
     return result+ignored;
 }
-func main:int() { return invert(4294967296); }
+func main:int() { if invert(4294967296)==-4294967297;{return 42;}return 0; }
 )");
-        require(runtime.minor == 6, "bitnot must upgrade mixed binary/unary bytecode to 1.6");
+        require(runtime.minor == 13, "wide integer constants must select AXBIN 1.13");
         require(std::any_of(runtime.code.begin(), runtime.code.end(),
                             [](const auto &op) {
                                 return op.opcode == axiom::bytecode::OpCode::LBITNOT;
                             }),
                 "local BITNOT was not generated");
-        bool failed{};
-        try {
-            (void)axiom::VirtualMachine(runtime).call("main");
-        } catch (const axiom::SourceError &error) {
-            failed = error.message().find("range") != std::string::npos;
-        }
-        require(failed, "integer complement must not escape int range");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(runtime).call("main")) == 42,
+                "integer complement must retain all 64 bits");
         auto old = runtime;
         old.minor = 5;
         bool invalid_version{};
@@ -242,7 +236,7 @@ func main:int() { return invert(4294967296); }
             auto object = directory / ("overflow" + std::string(axiom::object_file_extension()));
             auto executable = directory / "overflow.exe";
             axiom::build_aot(file, assembly, object, executable, *tools);
-            require(execute(executable) < 0, "native bitnot overflow must trap");
+            require(execute(executable) == 42, "native 64-bit complement failed");
         }
         auto library = directory / "unary.ax";
         std::ofstream(library) << R"(

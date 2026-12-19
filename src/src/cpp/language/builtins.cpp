@@ -323,6 +323,8 @@ std::string interpolation_text(const Value &value) {
         return *text;
     if (const auto *integer = std::get_if<std::int64_t>(&value))
         return std::to_string(*integer);
+    if (const auto *integer = std::get_if<std::uint64_t>(&value))
+        return std::to_string(*integer);
     if (const auto *floating = std::get_if<double>(&value))
         return std::to_string(*floating);
     if (const auto *boolean = std::get_if<bool>(&value))

@@ -10,7 +10,7 @@ int main() {
     const auto source =
         std::filesystem::path(AXIOM_TEST_SOURCE_DIR) / "tool" / "tests" / "full_features.ax";
     auto program = axiom::compile_file(source);
-    assert(program.major == 1 && program.minor == 3);
+    assert(program.major == 1 && program.minor >= 3 && program.minor <= 13);
     assert(program.functions.size() >= 15);
     for (const auto &instruction : program.code) {
         if (instruction.opcode == axiom::bytecode::OpCode::jump ||

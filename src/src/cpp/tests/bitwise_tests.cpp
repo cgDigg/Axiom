@@ -277,20 +277,14 @@ func main:int() { return operate(14,11); }
         reject("func main:int() { return \"a\" ^ \"b\"; }", "bitwise operands");
         reject("func &:int(a:int,b:int) { return a; } func main:int() { return 0; }",
                "operator marker");
-        reject("func bad:const int() { return 4294967296 | 1; } func main:int() { return bad(); }",
-               "const");
+        check("func good:const int(){return 4294967296 | 1;} func main:int(){if good()==4294967297;{return 42;}return 0;}");
         auto runtime = axiom::compile_source(R"(
 func mask:int(a:int,b:int) { return a | b; }
-func main:int() { return mask(4294967296,1); }
+func main:int() { if mask(4294967296,1)==4294967297;{return 42;}return 0; }
 )");
-        bool overflow{};
-        try {
-            (void)axiom::VirtualMachine(runtime).call("main");
-        } catch (const axiom::SourceError &error) {
-            overflow = error.message().find("range") != std::string::npos;
-        }
-        require(overflow, "bitwise overflow must not wrap");
-        require(runtime.minor == 5, "dynamic bitwise bytecode must require AXBIN 1.5");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(runtime).call("main")) == 42,
+                "64-bit bitwise operation failed");
+        require(runtime.minor == 13, "wide integer constants require AXBIN 1.13");
         auto outdated = runtime;
         outdated.minor = 4;
         bool rejected_version{};
@@ -308,7 +302,7 @@ func main:int() { return mask(4294967296,1); }
             auto object = directory / ("overflow" + std::string(axiom::object_file_extension()));
             auto executable = directory / "overflow.exe";
             axiom::build_aot(binary, assembly, object, executable, *tools);
-            require(execute(executable) < 0, "native overflow must trap");
+            require(execute(executable) == 42, "native 64-bit bitwise operation failed");
         }
         auto library = directory / "bitlib.ax";
         std::ofstream(library) << R"(

@@ -151,8 +151,7 @@ func main:int() {
 <p><code>&amp;</code> 为按位和，<code>|</code> 为按位或，<code>^</code> 为按位异或。内置操作数只能是<br>
 <code>int</code> 或 <code>byte</code>，两个 <code>byte</code> 返回 <code>byte</code>，其余组合返回 <code>int</code>。<br>
 位运算不短路，左右操作数从左到右各求值一次。<br>
-<code>int</code> 按 64 位二进制补码位模式计算，但结果仍必须位于<br>
-<code>-4294967296..4294967296</code>，越界报错，不回绕、不截断；<br>
+<code>int</code> 按完整的 64 位二进制补码位模式计算；<br>
 <code>byte</code> 的有效数值为 0～255。</p>
 <pre><code>func main:int() {
     value a:int = 12;
@@ -163,8 +162,7 @@ func main:int() {
     return both + either + different;
 }</code></pre>
 <p>上例三个结果分别是 8、14、6。负数示例：<code>-1 &amp; 255</code> 为 255，<br>
-<code>-1 ^ 255</code> 为 -256；<code>4294967296 | 1</code> 超出 <code>int</code> 范围，运行时报告错误，<br>
-在必须编译期求值的 <code>const</code> / <code>compif</code> 中报告编译错误。</p>
+<code>-1 ^ 255</code> 为 -256；<code>4294967296 | 1</code> 为 4294967297。</p>
 <h4>分组顺序从强到弱</h4>
 <p>括号先确定表达式边界；算术（乘除、加减）强于位运算，位运算强于逻辑判断。<br>
 函数不是可与二元运算符竞争的运算符：<code>f(...)</code> 始终形成一个完整操作数，<br>
@@ -218,9 +216,9 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code>and</
 语言功能版本标签为 <code>1.4.0</code>，字节码指令集版本为 <code>AXBIN 1.5</code>。</p>
 <h3>单目位取反 !（1.5.0）</h3>
 <p><code>!</code> 已改为位运算符，不再是逻辑 <code>not</code> 的别名。内置 <code>!int</code> 返回 <code>int</code>，<br>
-按 64 位补码翻转每一位，继续检查 <code>int</code> 的 <code>-4294967296..4294967296</code> 范围。<br>
+按 64 位补码翻转每一位，结果总是有效的 int。<br>
 例如 <code>!0</code> 为 -1、<code>!1</code> 为 -2、<code>!-1</code> 为 0、<code>!!42</code> 为 42。<br>
-<code>!4294967296</code> 的结果为 -4294967297，越界时运行时或编译期求值报错。</p>
+<code>!4294967296</code> 的结果为 -4294967297。</p>
 <p><code>!byte</code> 只翻转 8 位并返回 <code>byte</code>：0→255、255→0、213→42，不会生成负值。<br>
 <code>bool</code>、<code>float</code> 等类型必须自行提供重载，否则拒绝；逻辑取反写 <code>not flag</code>。<br>
 旧源码的 <code>!flag</code> 或 <code>!value</code> 调用 <code>not</code> 重载的用法应迁移为 <code>not flag</code>、<br>
@@ -267,8 +265,8 @@ AOT 的 int 版本使用真实 <code>not rax</code>，byte 版本检查输入后
 <p>计数大于等于位宽时，结果全部为零；<code>str</code> 保留当前移位宽度的零字节。<br>
 例如 <code>1 &lt;&lt; 64</code> 为 0，<code>true &lt;&lt; 1</code> 为 true，<code>true &gt;&gt; 1</code> 为 false。<br>
 布尔结果每次都会归一化，连续移位不是保留一个隐藏的原始字节。<br>
-整数采用无符号位模式移动后解释回有符号整数，<code>-1 &gt;&gt; 1</code> 会超出当前 int 范围并报错；<br>
-<code>1 &lt;&lt; 33</code> 同样报错，不改变已有的 <code>-4294967296..4294967296</code> 值域。</p>
+整数采用无符号位模式移动后解释回有符号整数，<code>-1 &gt;&gt; 1</code> 为 9223372036854775807；<br>
+<code>1 &lt;&lt; 33</code> 为 8589934592。</p>
 <pre><code>func move:int(value:int, count:int) {
     return value &lt;&lt; count;
 }

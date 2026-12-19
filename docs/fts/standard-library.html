@@ -60,7 +60,7 @@ func main:int() {
 <p>导入 <code>std</code> 后，用 <code>(List&lt;byte&gt;)value</code> 编码，用 <code>(目标类型)data</code> 解码。<br>
 SDK 1.28.0 移除了 object 转换空间；下述格式继续保持不变。</p>
 <ul>
-<li><code>int</code> 与 <code>List&lt;byte&gt;</code>：8 字节，小端序、有符号二进制补码；整数范围仍为 <code>-4294967296..4294967296</code>。</li>
+<li><code>int</code> 与 <code>List&lt;byte&gt;</code>：8 字节，小端序、有符号二进制补码；整数范围仍为 <code>-9223372036854775808..9223372036854775807</code>。</li>
 <li><code>float</code> 与 <code>List&lt;byte&gt;</code>：8 字节小端 IEEE 754 binary64，按原始位转换。</li>
 <li><code>bool</code> 与 <code>List&lt;byte&gt;</code>：1 字节，只允许 0 或 1。</li>
 <li><code>byte</code> 与 <code>List&lt;byte&gt;</code>：1 字节，值在 0..255。</li>

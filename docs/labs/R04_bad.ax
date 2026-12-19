@@ -3,5 +3,5 @@ func next:int(value:int) {
     return value+1;
 }
 func main:int() {
-    return next(4294967296);
+    return next(9223372036854775807);
 }

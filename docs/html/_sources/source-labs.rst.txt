@@ -615,7 +615,7 @@ int 的最大值加一超出语言范围。
        return value+1;
    }
    func main:int() {
-       return next(4294967296);
+       return next(9223372036854775807);
    }
 
 修复版：``docs/labs/R04_fixed.ax``。预期正常运行，退出码 42。

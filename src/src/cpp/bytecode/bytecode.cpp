@@ -117,11 +117,15 @@ std::uint32_t checked_u32(std::size_t value, const char *what) {
  * the program.
  */
 void validate_program(const Program &p) {
-    if (p.major != 1 || (p.minor < 2 || p.minor > 12)) {
+    if (p.major != 1 || (p.minor < 2 || p.minor > 13)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (p.functions.empty())
         throw FormatError("program has no functions");
+    if (p.minor < 13 && std::any_of(p.constants.begin(), p.constants.end(), [](const auto &value) {
+            return std::holds_alternative<std::uint64_t>(value);
+        }))
+        throw FormatError("uint64 constants require AXBIN 1.13");
     if ((p.flags & managed_heap_flag) && p.minor < 10)
         throw FormatError("managed heap requires AXBIN 1.10");
     if ((p.flags & stripped_symbols_flag) && p.minor < 12)
@@ -183,12 +187,22 @@ void validate_program(const Program &p) {
                                             (operation >= OpCode::BITAND && operation <= OpCode::BITXOR));
             if (p.minor < 11)
                 throw FormatError("unsigned operations require AXBIN 1.11");
-            if (!valid_operation || ins.a > 70 || ins.b > 1 || ins.c != 0 ||
+            const bool comparison = operation == OpCode::equal || operation == OpCode::not_equal ||
+                                    operation == OpCode::less || operation == OpCode::less_equal ||
+                                    operation == OpCode::greater || operation == OpCode::greater_equal;
+            const bool wide_operation = p.minor >= 13 &&
+                ((ins.b == 0 && comparison) || (ins.b == 2 && operation == OpCode::divide) ||
+                 (ins.b == 3 && operation == OpCode::nop));
+            if (((ins.b <= 1 && !valid_operation && !wide_operation) ||
+                 (ins.b > 1 && !wide_operation)) || ins.a > 70 ||
+                ins.b > (p.minor >= 13 ? 3u : 1u) || ins.c != 0 ||
                 ins.flags != 0 || ins.format != 0)
                 throw FormatError("invalid checked_unsigned operands");
         }
+        if (ins.opcode == OpCode::subtract && p.minor < 13)
+            throw FormatError("subtract requires AXBIN 1.13");
         if (static_cast<std::uint16_t>(ins.opcode) >
-            static_cast<std::uint16_t>(OpCode::checked_unsigned))
+            static_cast<std::uint16_t>(OpCode::subtract))
             throw FormatError("unknown opcode");
         if (ins.opcode == OpCode::call_indirect && ins.a >= p.strings.size())
             throw FormatError("indirect call signature index is invalid");
@@ -366,6 +380,11 @@ std::vector<std::uint8_t> encode(const Program &p) {
         } else if (const auto *integer_value = std::get_if<std::int64_t>(&c)) {
             cw.put<std::uint8_t>(2);
             cw.put(*integer_value);
+        } else if (const auto *unsigned_value = std::get_if<std::uint64_t>(&c)) {
+            if (p.minor < 13)
+                throw FormatError("uint64 constants require AXBIN 1.13");
+            cw.put<std::uint8_t>(5);
+            cw.put(*unsigned_value);
         } else if (const auto *float_value = std::get_if<double>(&c)) {
             cw.put<std::uint8_t>(3);
             cw.put(std::bit_cast<std::uint64_t>(*float_value));
@@ -445,7 +464,7 @@ Program decode(const std::vector<std::uint8_t> &bytes) {
     const auto file_size = head.get<std::uint64_t>(), table_offset = head.get<std::uint64_t>();
     const auto section_count = head.get<std::uint32_t>();
     p.entry_function = head.get<std::uint32_t>();
-    if (p.major != 1 || (p.minor < 2 || p.minor > 12)) {
+    if (p.major != 1 || (p.minor < 2 || p.minor > 13)) {
         throw FormatError("unsupported AXBIN instruction-set version");
     }
     if (file_size != bytes.size()) {
@@ -536,6 +555,11 @@ Program decode(const std::vector<std::uint8_t> &bytes) {
             p.constants.emplace_back(p.strings[n]);
             break;
         }
+        case 5:
+            if (p.minor < 13)
+                throw FormatError("uint64 constants require AXBIN 1.13");
+            p.constants.emplace_back(cr.get<std::uint64_t>());
+            break;
         default:
             throw FormatError("unknown constant tag");
         }
@@ -661,7 +685,8 @@ std::string opcode_name(OpCode op) {
                                   "LSHR",
                                   "push",
                                   "pop",
-                                  "checked_unsigned"};
+                                  "checked_unsigned",
+                                  "subtract"};
     auto i = static_cast<std::size_t>(op);
     return i < names.size() ? names[i] : "<invalid>";
 }
@@ -671,6 +696,8 @@ std::string describe_constant(const Constant &constant) {
         return "null";
     if (const auto *value = std::get_if<bool>(&constant))
         return *value ? "bool(true)" : "bool(false)";
+    if (const auto *value = std::get_if<std::uint64_t>(&constant))
+        return "unsigned int(" + std::to_string(*value) + ")";
     if (const auto *value = std::get_if<std::int64_t>(&constant))
         return "int(" + std::to_string(*value) + ")";
     if (const auto *value = std::get_if<double>(&constant)) {

@@ -419,17 +419,14 @@ func main:int(){
             "func main:int(){value left:int=50;value right:int=8;return left-right;}");
         assert(std::any_of(subtraction.code.begin(), subtraction.code.end(),
                            [](const auto &instruction) {
-                               return instruction.opcode == axiom::bytecode::OpCode::negate;
-                           }));
-        assert(std::any_of(subtraction.code.begin(), subtraction.code.end(),
-                           [](const auto &instruction) {
-                               return instruction.opcode == axiom::bytecode::OpCode::ADD;
+                               return instruction.opcode == axiom::bytecode::OpCode::subtract ||
+                                      instruction.opcode == axiom::bytecode::OpCode::LSUB;
                            }));
         assert(std::get<std::int64_t>(axiom::VirtualMachine(std::move(subtraction)).call("main")) ==
                42);
         auto instruction_set = axiom::compile_source(
             "func difference:int(int left,int right){return left-right;}func observe:void(int value){if value==0;{return;}return;}func main:int(){value base:int=50;value answer:int=difference(base,8);observe(answer);if answer==42;{return answer;}return 1;}");
-        assert(instruction_set.minor == 3);
+        assert(instruction_set.minor == 13);
         assert(std::any_of(instruction_set.code.begin(), instruction_set.code.end(),
                            [](const auto &instruction) {
                                return instruction.opcode == axiom::bytecode::OpCode::LLCL;

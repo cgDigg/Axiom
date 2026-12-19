@@ -26,8 +26,7 @@ inline void validate_bytes(const BinaryBytes &bytes) {
 }
 
 inline void validate_binary_int(std::int64_t value) {
-    if (value < -4294967296LL || value > 4294967296LL)
-        throw std::invalid_argument("binary int value outside Axiom int range");
+    (void)value; // Every signed 64-bit word is a valid Axiom int.
 }
 
 inline BinaryBytes encode_word(std::uint64_t bits) {

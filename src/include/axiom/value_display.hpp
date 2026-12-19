@@ -150,6 +150,8 @@ inline void write(std::ostream &out, const bytecode::Program &program, const Val
                 out << "bool " << (item ? "true" : "false") << " | hex " << (item ? "0x01" : "0x00");
             else if constexpr (std::is_same_v<T, std::int64_t>)
                 out << "int " << item << " | hex " << hex_word(static_cast<std::uint64_t>(item));
+            else if constexpr (std::is_same_v<T, std::uint64_t>)
+                out << "unsigned int " << item << " | hex " << hex_word(item);
             else if constexpr (std::is_same_v<T, double>) {
                 out << "float " << std::setprecision(std::numeric_limits<double>::max_digits10)
                     << item << " | hex " << hex_word(std::bit_cast<std::uint64_t>(item));

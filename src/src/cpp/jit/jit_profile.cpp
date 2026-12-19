@@ -459,12 +459,6 @@ struct AdaptiveJit::Impl {
         };
         auto bounds = [&](const Label &failed) {
             a.jo(failed);
-            a.mov(x86::r9, 4294967296ll);
-            a.cmp(x86::rax, x86::r9);
-            a.jg(failed);
-            a.neg(x86::r9);
-            a.cmp(x86::rax, x86::r9);
-            a.jl(failed);
         };
         auto pc = begin;
         for (; pc < end && (loop || pc - start < 64); ++pc) {
@@ -519,7 +513,7 @@ struct AdaptiveJit::Impl {
                 pc += 3;
                 continue;
             }
-            const bool binary = i.opcode == O::ADD || i.opcode == O::multiply;
+            const bool binary = i.opcode == O::ADD || i.opcode == O::subtract || i.opcode == O::multiply;
             const bool cmp = i.opcode == O::equal || i.opcode == O::not_equal ||
                              i.opcode == O::less || i.opcode == O::less_equal ||
                              i.opcode == O::greater || i.opcode == O::greater_equal;
@@ -597,10 +591,6 @@ struct AdaptiveJit::Impl {
                 const bool boolean = std::holds_alternative<bool>(value);
                 const auto scalar = boolean ? static_cast<std::int64_t>(std::get<bool>(value))
                                             : std::get<std::int64_t>(value);
-                if (!boolean && (scalar < -4294967296ll || scalar > 4294967296ll)) {
-                    failures.pop_back();
-                    break;
-                }
                 a.mov(x86::rax, scalar);
                 a.mov(operand(depth), x86::rax);
                 state.stack.push_back(boolean ? 2 : 1);
@@ -629,6 +619,8 @@ struct AdaptiveJit::Impl {
                 else {
                     if (i.opcode == O::ADD)
                         a.add(x86::rax, x86::r8);
+                    else if (i.opcode == O::subtract)
+                        a.sub(x86::rax, x86::r8);
                     else
                         a.imul(x86::rax, x86::r8);
                     bounds(failed);

@@ -238,8 +238,6 @@ Axiom::Bool config_set(Axiom::Str path, Axiom::Str section, Axiom::Str key, Axio
 
 Axiom::Bool config_set_int(Axiom::Str path, Axiom::Str section, Axiom::Str key, Axiom::Int value) {
     return guard(false, [&] {
-        if (value < -4294967296LL || value > 4294967296LL)
-            throw axiom::native_system::Error("integer outside Axiom range");
         return writeConfig(path, section, key, std::to_string(value));
     });
 }

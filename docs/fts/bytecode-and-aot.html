@@ -194,7 +194,7 @@ ARM64 尚未实现，生成器会明确拒绝该目标，不生成假的入口�
 <p>当前原生后端支持 <code>int</code>、<code>byte</code>、<code>bool</code>、<code>float</code>、<code>str</code>、已知类和 <code>void</code> 函数签名，<br>
 标量常量、局部变量、标量全局常量、算术<em>比较</em>布尔运算、条件分支、循环、递归、<br>
 多参数调用，以及使用这些操作的具体泛型实例。整数除法仍返回 <code>float</code>，<br>
-不是截断整数除法；整数范围仍为 -4294967296 到 4294967296。</p>
+不是截断整数除法；整数范围仍为 -9223372036854775808 到 9223372036854775807。</p>
 <p>基础类方法、构造函数、<code>new_object</code>、<code>load_member</code> 和 <code>store_member</code> 也直接<br>
 生成原生指令。实例方法的隐式 <code>self</code> 是第一个指针参数，不包含在简记符号的显式<br>
 参数列表中。例如 <code>FileNotFoundError.init(message:str)</code> 的机器函数实际接收<br>
@@ -333,5 +333,7 @@ macOS 默认使用系统 <code>as -arch x86_64</code> 与 <code>ld</code>，库�
 Linux/macOS 的平台链接行为尚未在对应系统验证。</p>
 <p>生成的汇编注释保留函数、指令、调用目标和常量说明，可与 <code>axbin-dump</code> 对照。<br>
 动态库 C API <code>axiom_core_generate_aot</code> 复用同一原生生成器和工具调用流程。</p>
+<p>AXBIN 1.13 增加无符号 64 位常量标记和 subtract 栈减法指令，使用完整整数值域；<br>
+旧版 AXBIN 仍可解码。使用无符号指令的混合 JIT 可以安全回退到 VM。</p>
 </body>
 </html>

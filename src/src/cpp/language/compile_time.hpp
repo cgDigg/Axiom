@@ -202,6 +202,7 @@ private:
         if (expression.inferred != Type::void_type) return expression.inferred;
         if (auto* literal_expr = dynamic_cast<LiteralExpr*>(&expression)) {
             if (std::holds_alternative<std::int64_t>(literal_expr->value)) return Type::integer;
+            if (std::holds_alternative<std::uint64_t>(literal_expr->value)) return Type::unsigned_integer;
             if (std::holds_alternative<double>(literal_expr->value)) return Type::floating;
             if (std::holds_alternative<bool>(literal_expr->value)) return Type::boolean;
             if (std::holds_alternative<std::string>(literal_expr->value)) return literal_expr->object_string ? Type::custom("string") : Type::string;
@@ -264,13 +265,14 @@ private:
             const auto* l = std::get_if<std::int64_t>(&left);
             const auto* r = std::get_if<std::int64_t>(&right);
             if (!l || !r || *r == 0) throw SourceError("invalid const floor division");
-            return checked_axiom_int(std::floor(static_cast<long double>(*l) / *r));
+            if (*l == INT64_MIN && *r == -1) throw SourceError("int value out of range");
+            return *l / *r - (*l % *r != 0 && ((*l < 0) != (*r < 0)) ? 1 : 0);
         }
         auto l = scalar(left), r = scalar(right);
         if ((op == "==" || op == "!=") && l.index() != r.index()) return op == "!=";
         const auto result = fold_binary(op, l, r);
         if (!result) throw SourceError("invalid const arithmetic (overflow, division by zero or operand types)");
-        if (const auto* integer = std::get_if<std::int64_t>(&*result)) checked_axiom_int(static_cast<long double>(*integer));
+
         if (const auto* text = std::get_if<std::string>(&*result); text && text->size() > axiom_str_max)
             throw SourceError("const str exceeds 512 bytes");
         if (const auto* floating = std::get_if<double>(&*result); floating && !std::isfinite(*floating))
@@ -396,12 +398,21 @@ private:
         if (function.parameters.size() != arguments.size()) throw SourceError("const argument count mismatch");
         Environment environment;
         if (receiver) environment.emplace("self", *receiver);
-        for (std::size_t index = 0; index < arguments.size(); ++index)
-            environment.emplace(function.parameters[index].name, arguments[index]);
+        for (std::size_t index = 0; index < arguments.size(); ++index) {
+            const auto& parameter = function.parameters[index];
+            auto argument = arguments[index];
+            if (parameter.type.is_unsigned_numeric())
+                argument = evaluate_unsigned(bytecode::OpCode::nop,
+                                             parameter.type == Type::unsigned_floating, {}, argument);
+            environment.emplace(parameter.name, std::move(argument));
+        }
         try {
             auto result = execute(function.body, environment, &function, constructing);
             if (result.flow != Flow::returned && function.result != Type::void_type)
                 throw SourceError("const function did not return a value");
+            if (function.result.is_unsigned_numeric())
+                return evaluate_unsigned(bytecode::OpCode::nop,
+                                         function.result == Type::unsigned_floating, {}, result.value);
             return result.value;
         } catch (const SourceError& error) {
             std::string signature = function.name + "(";
@@ -474,7 +485,7 @@ private:
                     if (binary_expr->op == "not") return !boolean(left);
                     const auto* integer=std::get_if<std::int64_t>(&left);
                     if(!integer)throw SourceError("! operand must be int or byte");
-                    return checked_axiom_int(static_cast<long double>(detail::bitnot_value(*integer,binary_expr->left->inferred==Type::byte)));
+                    return detail::bitnot_value(*integer,binary_expr->left->inferred==Type::byte);
                 }
                 auto* callee = target(expression);
                 if (!callee) throw SourceError("const "+binary_expr->op+" operator body is unavailable");
@@ -494,9 +505,15 @@ private:
                 if (!callee->owner.empty()) return invoke(*callee, {binary_expr->receiver_right ? left : right}, binary_expr->receiver_right ? right : left);
                 return invoke(*callee, {left, right});
             }
-            if (expression.inferred.is_unsigned_numeric())
+            if (expression.inferred.is_unsigned_numeric() ||
+                (binary_expr->left->inferred == Type::unsigned_integer &&
+                 binary_expr->right->inferred == Type::unsigned_integer) ||
+                (expression.inferred == Type::void_type &&
+                 (std::holds_alternative<std::uint64_t>(left) ||
+                  std::holds_alternative<std::uint64_t>(right))))
                 return evaluate_unsigned(unsigned_opcode(binary_expr->op),
-                                         expression.inferred == Type::unsigned_floating, left, right);
+                                         expression.inferred == Type::unsigned_floating ||
+                                         binary_expr->op == "/", left, right);
             return binary(binary_expr->op, left, right);
         }
         if (auto* update_expr = dynamic_cast<UpdateExpr*>(&expression)) {
@@ -807,7 +824,8 @@ inline void prepare_compile_time_globals(ModuleAst& module) {
             // checking, even though the global initializer is now a literal.
             FunctionAst checker;
             checker.name = "$global_initializer_" + global.name;
-            checker.result = std::holds_alternative<std::int64_t>(result) ? Type::integer :
+            checker.result = std::holds_alternative<std::uint64_t>(result) ? Type::unsigned_integer :
+                std::holds_alternative<std::int64_t>(result) ? Type::integer :
                 std::holds_alternative<double>(result) ? Type::floating :
                 std::holds_alternative<bool>(result) ? Type::boolean : Type::string;
             checker.origin = global.origin;

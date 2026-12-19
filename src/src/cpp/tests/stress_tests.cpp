@@ -52,7 +52,7 @@ int main() {
     (void)axiom::compile_source("func main:int(){value text:str=\"" + std::string(4096, 'x') +
                                 "\";return text.size();}");
     try {
-        (void)axiom::compile_source("func main:int(){return 4294967297;}");
+        (void)axiom::compile_source("func main:int(){return 9223372036854775808;}");
         assert(false && "oversized int literal accepted");
     } catch (const axiom::SourceError &error) {
         assert(std::string(error.what()).find("int literal out of range") != std::string::npos);
@@ -60,7 +60,7 @@ int main() {
     runtime_error(
         [] {
             auto program =
-                axiom::compile_source("func main:int(){value n:int=4294967296;return n+1;}");
+                axiom::compile_source("func main:int(){value n:int=9223372036854775807;return n+1;}");
             (void)axiom::VirtualMachine(std::move(program)).call("main");
         },
         "int value out of range");

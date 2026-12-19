@@ -30,7 +30,7 @@ numbers
 * ``gcd(a:int,b:int):int``：非负最大公约数，使用欧几里得算法，接受负参数，gcd(0,0)=0。
 * ``is_power_of_two(value:int):bool``：正整数是否为二次幂；0、负数返回 false。
 
-保持 int 的 ±4294967296 范围，不隐式接受 float。
+保持 int 的 完整有符号 64 位范围，不隐式接受 float。
 
 text
 ----

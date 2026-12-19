@@ -14,19 +14,21 @@ foreach ($file in @('src/CMakeLists.txt','src/Makefile','tools/make/windows.ps1'
         throw "Old SDK test directory in $file"
     }
 }
-foreach ($fixture in @('bytecode_tests.cpp','axi_provider.axi','aot_stdlib.ax')) {
+foreach ($fixture in @('axi_provider.axi','aot_stdlib.ax')) {
     if (-not (Test-Path (Join-Path $source "tool/tests/$fixture"))) { throw "Missing relocated fixture: $fixture" }
 }
-& git -C $Root check-ignore --no-index src/tool/tests/bytecode_tests.cpp *> $null
+& git -C $Root check-ignore --no-index src/src/cpp/tests/bytecode_tests.cpp *> $null
 if ($LASTEXITCODE -eq 0) { throw 'Relocated test sources are ignored by Git' }
+if (-not (Test-Path (Join-Path $source 'src/cpp/tests/bytecode_tests.cpp'))) { throw 'Missing relocated native test' }
+if (@(Get-ChildItem (Join-Path $source 'tool/tests') -File | Where-Object Extension -in '.cpp','.c','.h','.hpp').Count) { throw 'Native tests remain under tool/tests' }
 # Each native implementation belongs to exactly one subsystem and build manifest.
 $cpp = Join-Path $source 'src/cpp'
 $cmake = Get-Content (Join-Path $source 'CMakeLists.txt') -Raw
-foreach ($group in @('language','vm','jit','aot','bytecode','debug','runtime')) {
+foreach ($group in @('language','vm','jit','aot','bytecode','debug','runtime','tests')) {
     if (-not (Test-Path (Join-Path $cpp $group) -PathType Container)) { throw "Missing C++ module: $group" }
 }
 if (@(Get-ChildItem $cpp -File).Count) { throw 'Unclassified first-party C++ implementation' }
-$native = @(Get-ChildItem $cpp -Recurse -Filter '*.cpp' -File)
+$native = @(Get-ChildItem $cpp -Recurse -Filter '*.cpp' -File | Where-Object DirectoryName -ne (Join-Path $cpp 'tests'))
 foreach ($unit in $native) {
     $relative = [IO.Path]::GetRelativePath($source, $unit.FullName).Replace('\','/')
     if (-not $cmake.Contains($relative)) { throw "CMake is missing $relative" }
@@ -41,7 +43,7 @@ foreach ($name in @('class','function','type','library','lto','lexer','parser','
     if (-not (Test-Path (Join-Path $cpp "language/$name.cpp"))) { throw "Missing independent language unit: $name" }
 }
 # New first-party core modules and public interfaces must document their responsibility.
-$commented = @(Get-ChildItem $cpp -Recurse -File | Where-Object Extension -in '.cpp','.hpp')
+$commented = @(Get-ChildItem $cpp -Recurse -File | Where-Object { $_.Extension -in '.cpp','.hpp' -and $_.DirectoryName -ne (Join-Path $cpp 'tests') })
 $commented += @(Get-ChildItem (Join-Path $source 'include/axiom') -File | Where-Object Extension -in '.h','.hpp')
 foreach ($unit in $commented) {
     $content = Get-Content $unit.FullName -Raw

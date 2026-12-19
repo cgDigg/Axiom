@@ -93,7 +93,7 @@ struct Token {
     TokenKind kind{};
     std::string text;
     std::uint32_t line{}, column{};
-    std::int64_t integer_value{};
+    std::uint64_t integer_value{};
 };
 
 /*
@@ -664,7 +664,7 @@ struct FunctionValue {
 
 using Value =
     std::variant<std::monostate, bool, std::int64_t, double, std::string,
-                 std::shared_ptr<ArrayValue>, std::shared_ptr<ObjectValue>, FunctionValue>;
+                 std::shared_ptr<ArrayValue>, std::shared_ptr<ObjectValue>, FunctionValue, std::uint64_t>;
 
 /*
  * Shared runtime sequence storage used by array values.

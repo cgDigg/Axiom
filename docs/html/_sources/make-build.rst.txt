@@ -119,9 +119,9 @@ Axiom 源码标准库 ``src/std`` 仍在原生工具完成后编译并打包。
 SDK 工具源码
 ------------------------------------------------------------
 
-SDK 工具的 C++ 源码位于 ``src/tool/``，测试程序、脚本和语言实验输入位于
-``src/tool/tests/``。CMake、GNU Make、NMake、源码格式检查和诊断文档生成器
-均使用这一目录；根目录 ``tools/`` 继续存放构建及维护脚本。
+SDK 工具的 C++ 源码位于 ``src/tool/``，原生 C/C++ 测试位于 ``src/src/cpp/tests/``，
+脚本和语言实验输入位于 ``src/tool/tests/``。CMake、GNU Make、NMake、源码格式检查和
+诊断文档生成器均使用新的目录布局；根目录 ``tools/`` 继续存放构建及维护脚本。
 安装后的辅助汇编器、链接器仍位于 ``bin/tools/``，不要把源码目录改名与安装布局混淆。
 迁移不会改变测试执行方式，``--notest`` 仍控制测试程序的编译与执行。
 
@@ -131,7 +131,7 @@ SDK 工具的 C++ 源码位于 ``src/tool/``，测试程序、脚本和语言实
 ``--help`` 显示构建用法并退出。构建成功后默认清理缓存；
 加上 ``--save-cache`` 可保留所选配置及 Release 的引导缓存。
 
-SDK 构建格式版本记录在 ``tools/build-cache-version.txt`` 中，当前为 2。
+SDK 构建格式版本记录在 ``tools/build-cache-version.txt`` 中，当前为 3。
 每个配置和引导缓存保存自己的 ``.axiom-build-version`` 文件。
 PowerShell、Bash、GNU Make、NMake 和 CI 会在实际构建前检查版本。
 缺少有效标记或版本低于当前值时，仅重新创建相应的缓存目录；
@@ -282,3 +282,6 @@ PowerShell 和 Bash 构建入口保留编译器、汇编器、链接器及测试
 失败摘要显示阶段、工具退出码、执行目录、完整参数以及保留的构建缓存路径。
 CMake、GNU Make 和 NMake 自举与正式构建均使用此诊断。失败后停止后续安装，
 可根据摘要重新执行命令并检查缓存中的中间产物。WiX 各阶段也报告失败命令。
+
+原生 C/C++ 测试源码统一放在 src/src/cpp/tests/，Axiom 测试输入和脚本保留在 src/tool/tests/。
+CMake、GNU Make 和 NMake 均从新目录编译测试。构建缓存格式升级到 3。

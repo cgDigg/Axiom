@@ -154,8 +154,10 @@ int main(int argc, char **argv) {
         }
         invalid(vm, "decode_int", {});
         invalid(vm, "decode_int", Bytes(9));
-        invalid(vm, "decode_int", axiom::detail::encode_word(UINT64_C(4294967297)));
-        invalid(vm, "decode_int", Bytes(8, 128));
+        require(std::get<std::int64_t>(vm.call("decode_int", {array(axiom::detail::encode_word(UINT64_C(4294967297)))})) == 4294967297LL,
+                "wide binary integer decoding failed");
+        require(std::get<std::int64_t>(vm.call("decode_int", {array(axiom::detail::encode_word(UINT64_C(0x8000000000000000)))})) == INT64_MIN,
+                "minimum binary integer decoding failed");
         invalid(vm, "decode_float", Bytes(7));
         invalid(vm, "decode_bool", {2});
         invalid(vm, "decode_bool", {0, 1});
@@ -220,7 +222,7 @@ int main(int argc, char **argv) {
                 const auto *body :
                 {"value b:List<byte>; value x:int = (int)(b);",
                  "value b:List<byte>; b.new(2); value x:bool = (bool)(b);",
-                 "value b:List<byte>; value i:int = 0; while i < 8; { if i == 4; { b.new(2); } else { b.new(0); } i++; } value x:int = (int)(b);"}) {
+                 "value b:List<byte>; value i:int = 0; while i < 7; { if i == 4; { b.new(2); } else { b.new(0); } i++; } value x:int = (int)(b);"}) {
                 auto source = std::string("import std; func main:int() { ") + body + " return 0; }";
                 axiom::bytecode::write_file(axiom::compile_source(source), binary);
                 axiom::build_aot(binary, assembly, object, executable, tools);

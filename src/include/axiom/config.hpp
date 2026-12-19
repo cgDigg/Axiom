@@ -72,4 +72,6 @@
 #define OPLSHR 67
 #define OPPUSH_LOCAL 68
 #define OPPOP_LOCAL 69
-#define VERSION "1.30.0"
+#define OPCHECKED_UNSIGNED 70
+#define OPSUBTRACT 71
+#define VERSION "1.31.0"

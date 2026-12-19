@@ -18,3 +18,7 @@ project=counter.axproj
 [Error]
 project=Error.axproj
 deps=stdlib
+
+[hash]
+project=hash.axproj
+

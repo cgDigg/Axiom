@@ -567,7 +567,9 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             using bytecode::OpCode;
             out.code.push_back({OpCode::checked_unsigned, 0, 0,
                                 static_cast<std::uint32_t>(unsigned_opcode(binary.op)),
-                                binary.inferred == Type::unsigned_floating ? 1u : 0u});
+                                binary.left->inferred == Type::unsigned_integer
+                                    ? (binary.op == "/" ? 2u : 0u)
+                                    : binary.inferred == Type::unsigned_floating ? 1u : 0u});
         };
         expr = [&](Expr &e) {
             if (auto *read = dynamic_cast<NullableReadExpr *>(&e)) {
@@ -639,8 +641,7 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 } else if (calculation.overloaded) {
                     emit_call(lookup_function(calculation.resolved_symbol), 2);
                 } else if (calculation.op == "-") {
-                    out.code.push_back({bytecode::OpCode::negate});
-                    out.code.push_back({bytecode::OpCode::ADD});
+                    out.code.push_back({bytecode::OpCode::subtract});
                 } else {
                     static const std::unordered_map<std::string, bytecode::OpCode> operations{
                         {"+", bytecode::OpCode::ADD},
@@ -763,7 +764,8 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
                 if (x->name == "$unsigned_int" || x->name == "$unsigned_float") {
                     expr(*x->arguments.front());
                     out.code.push_back({bytecode::OpCode::checked_unsigned, 0, 0, 0,
-                                        x->name == "$unsigned_float" ? 1u : 0u});
+                                        x->name == "$unsigned_float" ? 1u :
+                                            x->arguments.front()->inferred == Type::unsigned_integer ? 0u : 3u});
                     return;
                 }
                 if (x->name == "$interpolate" && x->arguments.at(0)->inferred == Type::string) {
@@ -1264,13 +1266,14 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
             }
             expr(*cast_114->left);
             expr(*cast_114->right);
-            if (e.inferred.is_unsigned_numeric()) {
+            if (e.inferred.is_unsigned_numeric() ||
+                (cast_114->left->inferred == Type::unsigned_integer &&
+                 cast_114->right->inferred == Type::unsigned_integer)) {
                 emit_unsigned_binary(*cast_114);
                 return;
             }
             if (cast_114->op == "-") {
-                out.code.push_back({bytecode::OpCode::negate});
-                out.code.push_back({bytecode::OpCode::ADD});
+                out.code.push_back({bytecode::OpCode::subtract});
                 return;
             }
             static const std::unordered_map<std::string, bytecode::OpCode> ops{
@@ -1879,17 +1882,19 @@ bytecode::Program Compiler::compile(ModuleAst &module, bool executable) {
         out.minor = 10;
     if (std::any_of(out.code.begin(), out.code.end(),
                     [](const auto &instruction) {
-                        return instruction.opcode == bytecode::OpCode::checked_unsigned;
+                        return instruction.opcode == bytecode::OpCode::checked_unsigned ||
+                               instruction.opcode == bytecode::OpCode::subtract;
                     }) ||
         std::any_of(out.constants.begin(), out.constants.end(),
                     [](const auto &constant) {
-                        const auto *integer = std::get_if<std::int64_t>(&constant);
-                        return integer && *integer > axiom_int_max;
+                        if (const auto *integer = std::get_if<std::int64_t>(&constant))
+                            return *integer < -4294967296LL || *integer > 4294967296LL;
+                        return std::holds_alternative<std::uint64_t>(constant);
                     }) ||
         std::any_of(out.functions.begin(), out.functions.end(), [](const auto &function) {
             return function.symbol.find("__axiom_unsigned_") != std::string::npos;
         }))
-        out.minor = 11;
+        out.minor = 13;
     const bool debug_requested =
         !out.debug_records.empty() ||
         std::any_of(units.begin(), units.end(), [](const FunctionAst *fn) {

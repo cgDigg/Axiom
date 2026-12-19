@@ -201,8 +201,7 @@ func main:int() {
 <p><code class="docutils literal notranslate"><span class="pre">&amp;</span></code> 为按位和，<code class="docutils literal notranslate"><span class="pre">|</span></code> 为按位或，<code class="docutils literal notranslate"><span class="pre">^</span></code> 为按位异或。内置操作数只能是
 <code class="docutils literal notranslate"><span class="pre">int</span></code> 或 <code class="docutils literal notranslate"><span class="pre">byte</span></code>，两个 <code class="docutils literal notranslate"><span class="pre">byte</span></code> 返回 <code class="docutils literal notranslate"><span class="pre">byte</span></code>，其余组合返回 <code class="docutils literal notranslate"><span class="pre">int</span></code>。
 位运算不短路，左右操作数从左到右各求值一次。
-<code class="docutils literal notranslate"><span class="pre">int</span></code> 按 64 位二进制补码位模式计算，但结果仍必须位于
-<code class="docutils literal notranslate"><span class="pre">-4294967296..4294967296</span></code>，越界报错，不回绕、不截断；
+<code class="docutils literal notranslate"><span class="pre">int</span></code> 按完整的 64 位二进制补码位模式计算；
 <code class="docutils literal notranslate"><span class="pre">byte</span></code> 的有效数值为 0～255。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func main:int() {
     value a:int = 12;
@@ -215,8 +214,7 @@ func main:int() {
 </pre></div>
 </div>
 <p>上例三个结果分别是 8、14、6。负数示例：<code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">&amp;</span> <span class="pre">255</span></code> 为 255，
-<code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">^</span> <span class="pre">255</span></code> 为 -256；<code class="docutils literal notranslate"><span class="pre">4294967296</span> <span class="pre">|</span> <span class="pre">1</span></code> 超出 <code class="docutils literal notranslate"><span class="pre">int</span></code> 范围，运行时报告错误，
-在必须编译期求值的 <code class="docutils literal notranslate"><span class="pre">const</span></code> / <code class="docutils literal notranslate"><span class="pre">compif</span></code> 中报告编译错误。</p>
+<code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">^</span> <span class="pre">255</span></code> 为 -256；<code class="docutils literal notranslate"><span class="pre">4294967296</span> <span class="pre">|</span> <span class="pre">1</span></code> 为 4294967297。</p>
 <section id="id9">
 <h3>分组顺序从强到弱<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
 <p>括号先确定表达式边界；算术（乘除、加减）强于位运算，位运算强于逻辑判断。
@@ -311,9 +309,9 @@ VM、编译期求值和汇编 AOT 行为一致；AOT 使用真实的 <code class
 <section id="id12">
 <h2>单目位取反 !（1.5.0）<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">!</span></code> 已改为位运算符，不再是逻辑 <code class="docutils literal notranslate"><span class="pre">not</span></code> 的别名。内置 <code class="docutils literal notranslate"><span class="pre">!int</span></code> 返回 <code class="docutils literal notranslate"><span class="pre">int</span></code>，
-按 64 位补码翻转每一位，继续检查 <code class="docutils literal notranslate"><span class="pre">int</span></code> 的 <code class="docutils literal notranslate"><span class="pre">-4294967296..4294967296</span></code> 范围。
+按 64 位补码翻转每一位，结果总是有效的 int。
 例如 <code class="docutils literal notranslate"><span class="pre">!0</span></code> 为 -1、<code class="docutils literal notranslate"><span class="pre">!1</span></code> 为 -2、<code class="docutils literal notranslate"><span class="pre">!-1</span></code> 为 0、<code class="docutils literal notranslate"><span class="pre">!!42</span></code> 为 42。
-<code class="docutils literal notranslate"><span class="pre">!4294967296</span></code> 的结果为 -4294967297，越界时运行时或编译期求值报错。</p>
+<code class="docutils literal notranslate"><span class="pre">!4294967296</span></code> 的结果为 -4294967297。</p>
 <p><code class="docutils literal notranslate"><span class="pre">!byte</span></code> 只翻转 8 位并返回 <code class="docutils literal notranslate"><span class="pre">byte</span></code>：0→255、255→0、213→42，不会生成负值。
 <code class="docutils literal notranslate"><span class="pre">bool</span></code>、<code class="docutils literal notranslate"><span class="pre">float</span></code> 等类型必须自行提供重载，否则拒绝；逻辑取反写 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">flag</span></code>。
 旧源码的 <code class="docutils literal notranslate"><span class="pre">!flag</span></code> 或 <code class="docutils literal notranslate"><span class="pre">!value</span></code> 调用 <code class="docutils literal notranslate"><span class="pre">not</span></code> 重载的用法应迁移为 <code class="docutils literal notranslate"><span class="pre">not</span> <span class="pre">flag</span></code>、
@@ -388,8 +386,8 @@ AOT 的 int 版本使用真实 <code class="docutils literal notranslate"><span 
 <p>计数大于等于位宽时，结果全部为零；<code class="docutils literal notranslate"><span class="pre">str</span></code> 保留当前移位宽度的零字节。
 例如 <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;&lt;</span> <span class="pre">64</span></code> 为 0，<code class="docutils literal notranslate"><span class="pre">true</span> <span class="pre">&lt;&lt;</span> <span class="pre">1</span></code> 为 true，<code class="docutils literal notranslate"><span class="pre">true</span> <span class="pre">&gt;&gt;</span> <span class="pre">1</span></code> 为 false。
 布尔结果每次都会归一化，连续移位不是保留一个隐藏的原始字节。
-整数采用无符号位模式移动后解释回有符号整数，<code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">&gt;&gt;</span> <span class="pre">1</span></code> 会超出当前 int 范围并报错；
-<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;&lt;</span> <span class="pre">33</span></code> 同样报错，不改变已有的 <code class="docutils literal notranslate"><span class="pre">-4294967296..4294967296</span></code> 值域。</p>
+整数采用无符号位模式移动后解释回有符号整数，<code class="docutils literal notranslate"><span class="pre">-1</span> <span class="pre">&gt;&gt;</span> <span class="pre">1</span></code> 为 9223372036854775807；
+<code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;&lt;</span> <span class="pre">33</span></code> 为 8589934592。</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func move:int(value:int, count:int) {
     return value &lt;&lt; count;
 }

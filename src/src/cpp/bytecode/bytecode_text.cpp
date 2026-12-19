@@ -174,6 +174,8 @@ std::string format_assembly(const Program &program) {
             out << "bool " << (*boolean ? 1 : 0);
         else if (const auto *integer = std::get_if<std::int64_t>(&constant))
             out << "int " << *integer;
+        else if (const auto *unsigned_value = std::get_if<std::uint64_t>(&constant))
+            out << "uint " << *unsigned_value;
         else if (const auto *floating = std::get_if<double>(&constant))
             out << "float " << std::bit_cast<std::uint64_t>(*floating);
         else
@@ -283,7 +285,7 @@ Program parse_assembly(std::string_view source) {
     std::string scope;
     std::vector<Fixup> fixups;
     std::map<std::string, OpCode> opcodes;
-    for (unsigned value = 0; value <= static_cast<unsigned>(OpCode::checked_unsigned); ++value) {
+    for (unsigned value = 0; value <= static_cast<unsigned>(OpCode::subtract); ++value) {
         const auto opcode = static_cast<OpCode>(value);
         opcodes.emplace(upper(opcode_name(opcode)), opcode);
     }
@@ -331,6 +333,8 @@ Program parse_assembly(std::string_view source) {
                     program.constants.emplace_back(value != 0);
                 } else if (kind == "int")
                     program.constants.emplace_back(number<std::int64_t>(row, line));
+                else if (kind == "uint")
+                    program.constants.emplace_back(number<std::uint64_t>(row, line));
                 else if (kind == "float")
                     program.constants.emplace_back(
                         std::bit_cast<double>(number<std::uint64_t>(row, line)));

@@ -226,7 +226,7 @@ func main:int() {
                    7);
     integer_result(R"(
 func main:int() {
-    value number:int = 4294967296;
+    value number:int = 9223372036854775807;
     try {
         number++;
     } catch(Error) {

@@ -263,15 +263,14 @@ std::vector<Token> Lexer::scan() {
             const bool octal = !hex && s.size() > 1 && s.front() == '0';
             const int base = hex ? 16 : octal ? 8 : 10;
             const auto end = s.data() + s.size();
-            std::int64_t value{};
+            std::uint64_t value{};
             const auto result = std::from_chars(s.data() + (hex ? 2 : 0), end, value, base);
             if (result.ptr != end || result.ec == std::errc::invalid_argument) {
                 if (hex)
                     throw SourceError("invalid hexadecimal integer literal: " + s, line, column);
                 throw SourceError("invalid octal integer literal: " + s, line, column);
             }
-            if (result.ec == std::errc::result_out_of_range ||
-                value > bytecode::unsigned_integer_max)
+            if (result.ec == std::errc::result_out_of_range)
                 throw SourceError("int literal out of range: " + s, line, column);
             out.push_back({TokenKind::integer, std::move(s), line, column, value});
             continue;

@@ -114,9 +114,6 @@ struct ExecutionEngine::Impl {
                 break;
             case O::constant:
                 if (std::holds_alternative<std::int64_t>(program.constants[i.a])) {
-                    auto value = std::get<std::int64_t>(program.constants[i.a]);
-                    if (value < -4294967296ll || value > 4294967296ll)
-                        return nullptr;
                     stack.push_back(1);
                 } else if (std::holds_alternative<bool>(program.constants[i.a]))
                     stack.push_back(2);
@@ -145,6 +142,7 @@ struct ExecutionEngine::Impl {
                     return nullptr;
                 break;
             case O::ADD:
+            case O::subtract:
             case O::multiply:
                 if (pop() != 1 || pop() != 1)
                     return nullptr;
@@ -265,12 +263,6 @@ struct ExecutionEngine::Impl {
         };
         auto bounds = [&]() {
             a.jo(failed);
-            a.mov(x86::r9, 4294967296ll);
-            a.cmp(x86::rax, x86::r9);
-            a.jg(failed);
-            a.neg(x86::r9);
-            a.cmp(x86::rax, x86::r9);
-            a.jl(failed);
         };
         auto compare = [&](O op) {
             a.cmp(x86::rax, x86::r8);
@@ -291,7 +283,7 @@ struct ExecutionEngine::Impl {
         auto arithmetic = [&](O op) {
             if (op == O::ADD || op == O::LADD)
                 a.add(x86::rax, x86::r8);
-            else if (op == O::LSUB)
+            else if (op == O::LSUB || op == O::subtract)
                 a.sub(x86::rax, x86::r8);
             else
                 a.imul(x86::rax, x86::r8);
@@ -382,6 +374,7 @@ struct ExecutionEngine::Impl {
                 a.sub(x86::r10, 8);
                 break;
             case O::ADD:
+            case O::subtract:
             case O::multiply:
                 load(x86::r8);
                 load(x86::rax);
