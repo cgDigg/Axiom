@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="源码实验：从错误到修复" href="source-labs.html" />
     <link rel="prev" title="开始使用" href="getting-started.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>源码交互模式<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>运行 <code class="docutils literal notranslate"><span class="pre">axiom</span> <span class="pre">--code</span></code> 进入源码 REPL，无需先生成 AXBIN 文件。
@@ -104,11 +104,15 @@ value: "hello"
 长会话的编译成本会随历史长度增长；需要稳定启动性能或原生产物时，
 应保存为普通 .ax 文件，使用 axiomc 和 AOT 工具链。</p>
 </section>
+<section id="id3">
+<h2>警告去重<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<p>同一处源码的同一条编译警告在会话中只显示一次。新增定义可能改变合成源码中历史语句的绝对行号，REPL 使用语句在会话中的位置识别旧警告。另一条产生相同警告的新语句仍会报告。执行 :reset 会清空警告记录。</p>
+</section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -138,6 +142,7 @@ value: "hello"
 <li class="toctree-l1 current"><a class="current reference internal" href="#">源码交互模式</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#repl-dir">REPL 专用查询 dir</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">会话命令与错误恢复</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id3">警告去重</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
@@ -232,18 +237,18 @@ value: "hello"
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/source-repl.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

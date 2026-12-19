@@ -384,9 +384,11 @@ bool expression_is_pure(const Expr &expression) {
         return true;
     if (dynamic_cast<const NullExpr *>(&expression))
         return false;
-    if (auto *cast_51 = dynamic_cast<const BinaryExpr *>(&expression))
-        return !cast_51->overloaded && expression_is_pure(*cast_51->left) &&
-               expression_is_pure(*cast_51->right);
+    if (auto *cast_51 = dynamic_cast<const BinaryExpr *>(&expression)) {
+        // An unused checked unsigned result can still raise an exception.
+        return !cast_51->inferred.is_unsigned_numeric() && !cast_51->overloaded &&
+               expression_is_pure(*cast_51->left) && expression_is_pure(*cast_51->right);
+    }
     if (auto *cast_52 = dynamic_cast<const HandleExpr *>(&expression))
         return expression_is_pure(*cast_52->value);
     if (auto *cast_53 = dynamic_cast<const DerefExpr *>(&expression))

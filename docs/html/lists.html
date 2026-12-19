@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="container 动态值容器" href="containers.html" />
     <link rel="prev" title="显式转换与赋值重载" href="casts-and-assignment.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="list-t">
 <h1>动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code><a class="headerlink" href="#list-t" title="Link to this heading">¶</a></h1>
 <p>本章说明 List 的元素类型、长度变化与下标访问。实验 C15 和 R02 分别验证类型层级限制与运行时边界，二者不能相互替代。</p>
@@ -139,11 +139,29 @@ func main:int() {
 </pre></div>
 </div>
 </section>
+<section id="id8">
+<h2>列表字面量<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h2>
+<p>方括号中的逗号分隔表达式直接创建动态列表。元素按源码顺序求值，列表可以使用普通的下标、new、delete 和 size 操作，无需导入任何库。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func empty:List&lt;int&gt;() { return []; }
+
+func main:int() {
+    value numbers:List&lt;int&gt; = [20, 22];
+    value names:auto = ["Alice", "Bob"];
+    value bytes:List&lt;byte&gt; = [0, 255];
+    numbers.new([]);
+    value copy:List&lt;int&gt; = empty();
+    copy.new(numbers);
+    return copy[0] + copy[1];
+}
+</pre></div>
+</div>
+<p>非空字面量可以推导出统一的元素类型，例如 [20, 22] 为 List&lt;int&gt;。声明、赋值、返回值或已确定的 List 形参可提供元素类型，空字面量 [] 必须有这样的上下文。多个不同 List 类型的重载都能接受空列表时报告二义性。元素必须符合列表的元素类型，嵌套 List 仍然禁止。固定长度数组使用花括号初始化。</p>
+</section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -196,6 +214,7 @@ func main:int() {
 <li class="toctree-l2"><a class="reference internal" href="#id5">删除元素</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id6">下标访问与修改</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id7">存储对象</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id8">列表字面量</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
@@ -272,18 +291,18 @@ func main:int() {
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/lists.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

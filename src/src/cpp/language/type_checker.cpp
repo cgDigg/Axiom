@@ -342,7 +342,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             for (std::size_t n = 1; n < array->values.size(); ++n)
                 if (initializer_type(*array->values[n]) != element)
                     throw SourceError("initializer array type mismatch");
-            return e.inferred =
+            return e.inferred = array->list_literal ? Type::list(element) :
                        Type::array(element, static_cast<std::uint32_t>(array->values.size()));
         }
         if (auto *binary = dynamic_cast<BinaryExpr *>(&e)) {
@@ -356,6 +356,33 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 return e.inferred = Type::string;
         }
         throw SourceError("initializer must be a self-contained expression");
+    };
+    // A declared List provides an element type even for an empty literal.
+    auto contextual_initializer = [&](const Type &target, Expr &source) {
+        if (unsigned_literal(target, source))
+            return target;
+        const auto expected = target.is_nullable() ? target.element_type() : target;
+        if (auto *array = dynamic_cast<ArrayLiteralExpr *>(&source);
+            array && array->list_literal && expected.is_list()) {
+            const auto element = expected.element_type();
+            for (auto &item : array->values) {
+                if (unsigned_literal(element, *item))
+                    continue;
+                const auto actual = initializer_type(*item);
+                if (actual == element)
+                    continue;
+                if (element == Type::byte && actual == Type::integer)
+                    if (auto *literal = dynamic_cast<LiteralExpr *>(item.get()))
+                        if (auto *value = std::get_if<std::int64_t>(&literal->value);
+                            value && *value >= 0 && *value <= 255) {
+                            item->inferred = Type::byte;
+                            continue;
+                        }
+                throw SourceError("List initializer element type mismatch");
+            }
+            return source.inferred = expected;
+        }
+        return initializer_type(source);
     };
     auto container_accepts_concrete = [](const Type &target, const Type &actual) {
         if (target.is_nullable())
@@ -381,9 +408,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             throw SourceError("enum value must be an integer literal");
                         member.initializer->inferred = member.type;
                     } else {
-                        auto actual = unsigned_literal(member.type, *member.initializer)
-                                          ? member.type
-                                          : initializer_type(*member.initializer);
+                        auto actual = contextual_initializer(member.type, *member.initializer);
                         if (member.type.is_generic()) {
                             if (!generic_accepts(member.type, actual))
                                 throw SourceError("auto member type is outside its allowed set: " +
@@ -430,9 +455,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             throw SourceError("global const requires initializer: " + global.name, global.line,
                               global.column);
         try {
-            auto actual = unsigned_literal(global.type, *global.initializer)
-                              ? global.type
-                              : initializer_type(*global.initializer);
+            auto actual = contextual_initializer(global.type, *global.initializer);
             if (global.type.is_generic()) {
                 if (!generic_accepts(global.type, actual))
                     throw SourceError("auto global type is outside its allowed set: " +
@@ -941,6 +964,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                    std::find(expected.allowed_types.begin(), expected.allowed_types.end(),
                              actual.display()) != expected.allowed_types.end();
         };
+        auto empty_list_literal = [](Expr *expression) {
+            const auto *array = dynamic_cast<ArrayLiteralExpr *>(expression);
+            return array && array->list_literal && array->values.empty();
+        };
         auto match_arguments = [&](FunctionAst &candidate, std::vector<ExprPtr> &arguments,
                                    GenericBindings &bindings,
                                    const Type *explicit_binding = nullptr) {
@@ -958,6 +985,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (!null_value->explicit_type)
                         continue;
                     actual = *null_value->explicit_type;
+                } else if (empty_list_literal(arguments[n].get())) {
+                    // Resolve the empty List after other parameters have bound
+                    // the explicitly named template argument, if any.
+                    continue;
                 } else if (auto *literal = dynamic_cast<LiteralExpr *>(arguments[n].get());
                            literal && !literal->wide_integer_spelling.empty()) {
                     const auto &parameter = candidate.parameters[n].type;
@@ -992,6 +1023,23 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             if (candidate.generic_template && !bindings.primary)
                 return false;
+            for (std::size_t n = 0; n < arguments.size(); ++n) {
+                if (!empty_list_literal(arguments[n].get()))
+                    continue;
+                if (candidate.generic_template &&
+                    contains_generic(candidate.parameters[n].type) && !bindings.parameters[n]) {
+                    if (candidate.model_parameter.empty())
+                        return false;
+                    bindings.parameters[n] = bindings.primary;
+                }
+                auto parameter = candidate.generic_template
+                                     ? specialized_parameter(candidate, n, bindings)
+                                     : candidate.parameters[n].type;
+                if (parameter.is_nullable())
+                    parameter = parameter.element_type();
+                if (!parameter.is_list() || contains_generic(parameter))
+                    return false;
+            }
             for (std::size_t n = 0; n < arguments.size(); ++n)
                 if (auto *null_value = dynamic_cast<NullExpr *>(arguments[n].get());
                     null_value && !null_value->explicit_type) {
@@ -1010,7 +1058,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 for (std::size_t n = 0; n < arguments.size(); ++n)
                     if (!dynamic_cast<NullExpr *>(arguments[n].get()) &&
                         candidate.parameters[n].type.is_nullable() &&
-                        expr(*arguments[n]) == candidate.parameters[n].type.element_type())
+                        (empty_list_literal(arguments[n].get()) ||
+                         expr(*arguments[n]) == candidate.parameters[n].type.element_type()))
                         lifted = true;
                 if (lifted) {
                     auto exact = [&](const FunctionAst &other) {
@@ -1018,10 +1067,16 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             other.origin != candidate.origin || other.generic_template ||
                             other.parameters.size() != arguments.size())
                             return false;
-                        for (std::size_t n = 0; n < arguments.size(); ++n)
-                            if (dynamic_cast<NullExpr *>(arguments[n].get()) ||
-                                other.parameters[n].type != expr(*arguments[n]))
+                        for (std::size_t n = 0; n < arguments.size(); ++n) {
+                            if (empty_list_literal(arguments[n].get())) {
+                                const auto &parameter = candidate.parameters[n].type;
+                                const auto expected = parameter.is_nullable() ? parameter.element_type() : parameter;
+                                if (other.parameters[n].type != expected)
+                                    return false;
+                            } else if (dynamic_cast<NullExpr *>(arguments[n].get()) ||
+                                       other.parameters[n].type != expr(*arguments[n]))
                                 return false;
+                        }
                         return true;
                     };
                     const auto &family = candidate.owner.empty()
@@ -1044,6 +1099,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (auto *null_value = dynamic_cast<NullExpr *>(arguments[i].get()))
                     message << (null_value->explicit_type ? null_value->explicit_type->display()
                                                           : "null");
+                else if (empty_list_literal(arguments[i].get()))
+                    message << "[]";
                 else
                     message << expr(*arguments[i]).display();
             }
@@ -1081,6 +1138,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     expected = expected.element_type();
                 if (auto *null_value = dynamic_cast<NullExpr *>(arguments[n].get()))
                     resolve_null(*null_value, expected);
+                else if (empty_list_literal(arguments[n].get()))
+                    arguments[n]->inferred = expected;
                 else if (auto *literal = dynamic_cast<LiteralExpr *>(arguments[n].get());
                          literal && !literal->wide_integer_spelling.empty())
                     (void)unsigned_literal(expected, *literal);
@@ -1572,6 +1631,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             resolve_address(*address, &expected);
                         else if (auto *null_value = dynamic_cast<NullExpr *>(x->arguments[n].get()))
                             resolve_null(*null_value, expected);
+                        else if (empty_list_literal(x->arguments[n].get()) &&
+                                 (expected.is_list() ||
+                                  (expected.is_nullable() && expected.element_type().is_list())))
+                            x->arguments[n]->inferred = expected.is_nullable()
+                                                           ? expected.element_type() : expected;
                         else if (!accepts_type(expected, expr(*x->arguments[n])))
                             throw SourceError("fhandle.call argument type mismatch at parameter " +
                                               std::to_string(n + 1) + ": expected " +
@@ -1594,6 +1658,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 if (owner.is_list() && !x->scope_access && x->name == "new" &&
                     x->arguments.size() == 1) {
                     mutable_list();
+                    if (empty_list_literal(x->arguments.front().get())) {
+                        x->arguments.front()->inferred = owner;
+                        x->resolved_symbol = "$list.extend";
+                        return e.inferred = Type::integer;
+                    }
                     auto actual = expr(*x->arguments.front()), element = owner.element_type();
                     if (actual == owner) {
                         x->resolved_symbol = "$list.extend";
@@ -1723,7 +1792,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (value_type != element)
                         throw SourceError("array elements must have one type");
                 }
-                return e.inferred =
+                return e.inferred = cast_17->list_literal ? Type::list(element) :
                            Type::array(element, static_cast<std::uint32_t>(cast_17->values.size()));
             }
             if (auto *slice = dynamic_cast<SliceExpr *>(&e)) {
@@ -2379,6 +2448,18 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             if (unsigned_literal(target.is_nullable() ? target.element_type() : target, source))
                 return true;
+            if (auto *array = dynamic_cast<ArrayLiteralExpr *>(&source); array && array->list_literal) {
+                const auto expected = target.is_nullable() ? target.element_type() : target;
+                if (expected.is_list()) {
+                    for (auto &value : array->values)
+                        if (!assignable(expected.element_type(), *value))
+                            return false;
+                    source.inferred = expected;
+                    return true;
+                }
+                if (expected.is_array())
+                    return false;
+            }
             const auto actual = expr(source);
             if (actual == target)
                 return true;

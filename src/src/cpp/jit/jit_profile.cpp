@@ -7,6 +7,7 @@
 #include "axiom/register_allocation.hpp"
 #include "jit_local_registers.hpp"
 #include "jit_superinstructions.hpp"
+#include "jit_scalar.hpp"
 #include <algorithm>
 #include <array>
 #include <mutex>
@@ -21,13 +22,6 @@ namespace {
 using O = bytecode::OpCode;
 using Time = std::chrono::steady_clock::time_point;
 
-int scalar_type(const Value &value) {
-    if (std::holds_alternative<std::int64_t>(value))
-        return 1;
-    if (std::holds_alternative<bool>(value))
-        return 2;
-    return 0;
-}
 
 /*
  * The two vectors describe the scalar kinds expected at entry and at each
@@ -441,22 +435,6 @@ struct AdaptiveJit::Impl {
         auto operand = [&](std::size_t n) {
             return x86::qword_ptr(stack_base, static_cast<int>(n * 8));
         };
-        auto compare = [&](O op) {
-            a.cmp(x86::rax, x86::r8);
-            if (op == O::equal || op == O::LEQ)
-                a.sete(x86::al);
-            else if (op == O::not_equal || op == O::LNE)
-                a.setne(x86::al);
-            else if (op == O::less || op == O::LLT)
-                a.setl(x86::al);
-            else if (op == O::less_equal || op == O::LLE)
-                a.setle(x86::al);
-            else if (op == O::greater || op == O::LGT)
-                a.setg(x86::al);
-            else
-                a.setge(x86::al);
-            a.movzx(x86::eax, x86::al);
-        };
         auto bounds = [&](const Label &failed) {
             a.jo(failed);
         };
@@ -503,7 +481,7 @@ struct AdaptiveJit::Impl {
                         a.imul(x86::rax, x86::r8);
                     bounds(failed);
                 } else {
-                    compare(fused->operation);
+                    jit_detail::emit_comparison(a, fused->operation, state.locals[fused->left]);
                 }
                 registers.store(local(fused->destination), x86::rax);
                 state.locals[fused->destination] = fused->arithmetic() ? 1 : 2;
@@ -514,6 +492,17 @@ struct AdaptiveJit::Impl {
                 continue;
             }
             const bool binary = i.opcode == O::ADD || i.opcode == O::subtract || i.opcode == O::multiply;
+            const bool checked = i.opcode == O::checked_unsigned;
+            const auto consumed = i.a == 0 ? 1u : 2u;
+            int checked_kind{};
+            if (checked) {
+                if (depth < consumed)
+                    break;
+                checked_kind = jit_detail::unsigned_result(
+                    i, state.stack[depth - consumed], state.stack.back());
+                if (!checked_kind)
+                    break;
+            }
             const bool cmp = i.opcode == O::equal || i.opcode == O::not_equal ||
                              i.opcode == O::less || i.opcode == O::less_equal ||
                              i.opcode == O::greater || i.opcode == O::greater_equal;
@@ -541,9 +530,7 @@ struct AdaptiveJit::Impl {
                 break;
             if (i.opcode == O::negate && state.stack.back() != 1)
                 break;
-            if (i.opcode == O::constant &&
-                (!std::holds_alternative<std::int64_t>(program.constants[i.a]) &&
-                 !std::holds_alternative<bool>(program.constants[i.a])))
+            if (i.opcode == O::constant && !jit_detail::scalar_kind(program.constants[i.a]))
                 break;
             // A nested backedge is compiled as its own loop, so each loop keeps
             // its own iteration budget and entry counters.
@@ -554,7 +541,7 @@ struct AdaptiveJit::Impl {
                  (i.opcode == O::LIFJUMP && i.a < state.locals.size() && state.locals[i.a] == 2));
             if (i.opcode != O::nop && i.opcode != O::constant && i.opcode != O::LLCL &&
                 i.opcode != O::SLCL && i.opcode != O::pop && i.opcode != O::negate && !binary &&
-                !cmp && !slot_binary && !slot_cmp && !loop_jump && !loop_branch)
+                !cmp && !checked && !slot_binary && !slot_cmp && !loop_jump && !loop_branch)
                 break;
             auto failed = a.new_label();
             failures.emplace_back(failed, pc);
@@ -588,12 +575,20 @@ struct AdaptiveJit::Impl {
                 transfer(i.opcode == O::BR ? i.a : i.b);
             } else if (i.opcode == O::constant) {
                 const auto &value = program.constants[i.a];
-                const bool boolean = std::holds_alternative<bool>(value);
-                const auto scalar = boolean ? static_cast<std::int64_t>(std::get<bool>(value))
-                                            : std::get<std::int64_t>(value);
-                a.mov(x86::rax, scalar);
+                a.mov(x86::rax, jit_detail::scalar_bits(value));
                 a.mov(operand(depth), x86::rax);
-                state.stack.push_back(boolean ? 2 : 1);
+                state.stack.push_back(jit_detail::scalar_kind(value));
+            } else if (checked) {
+                // Do not commit a result or change the resume shape until
+                // every guard emitted for this instruction has passed.
+                a.mov(x86::rax, operand(depth - consumed));
+                if (consumed == 2)
+                    a.mov(x86::r8, operand(depth - 1));
+                jit_detail::emit_unsigned(a, i, state.stack[depth - consumed],
+                                          state.stack.back(), failed);
+                a.mov(operand(depth - consumed), x86::rax);
+                state.stack.resize(depth - consumed + 1);
+                state.stack.back() = checked_kind;
             } else if (i.opcode == O::LLCL) {
                 registers.load(x86::rax, local(i.a));
                 a.mov(operand(depth), x86::rax);
@@ -615,7 +610,7 @@ struct AdaptiveJit::Impl {
                 a.mov(x86::rax, operand(depth - 2));
                 a.mov(x86::r8, operand(depth - 1));
                 if (cmp)
-                    compare(i.opcode);
+                    jit_detail::emit_comparison(a, i.opcode, state.stack[depth - 2]);
                 else {
                     if (i.opcode == O::ADD)
                         a.add(x86::rax, x86::r8);
@@ -632,7 +627,7 @@ struct AdaptiveJit::Impl {
                 registers.load(x86::rax, local(i.a));
                 registers.load(x86::r8, local(i.b));
                 if (slot_cmp)
-                    compare(i.opcode);
+                    jit_detail::emit_comparison(a, i.opcode, state.locals[i.a]);
                 else {
                     if (i.opcode == O::LADD)
                         a.add(x86::rax, x86::r8);
@@ -743,9 +738,9 @@ struct AdaptiveJit::Impl {
         auto &site = sites[*owner];
         Shape shape;
         for (const auto &v : locals)
-            shape.locals.push_back(scalar_type(v));
+            shape.locals.push_back(jit_detail::scalar_kind(v));
         for (const auto &v : stack)
-            shape.stack.push_back(scalar_type(v));
+            shape.stack.push_back(jit_detail::scalar_kind(v));
         auto found = std::find_if(site.regions.begin(), site.regions.end(), [&](const auto &r) {
             return r.start == pc && r.input == shape;
         });
@@ -798,11 +793,9 @@ struct AdaptiveJit::Impl {
         std::array<std::int64_t, 64> raw_stack{};
         for (std::size_t n = 0; n < locals.size(); ++n)
             if (shape.locals[n])
-                raw_locals[n] = shape.locals[n] == 1 ? std::get<std::int64_t>(locals[n])
-                                                     : std::get<bool>(locals[n]);
+                raw_locals[n] = jit_detail::scalar_bits(locals[n]);
         for (std::size_t n = 0; n < stack.size(); ++n)
-            raw_stack[n] =
-                shape.stack[n] == 1 ? std::get<std::int64_t>(stack[n]) : std::get<bool>(stack[n]);
+            raw_stack[n] = jit_detail::scalar_bits(stack[n]);
         ++site.active;
         std::array<std::uint64_t, 512> branch_counts{};
         const auto next = found->native(raw_locals.data(), raw_stack.data(), branch_counts.data());
@@ -837,11 +830,10 @@ struct AdaptiveJit::Impl {
         // has not changed its operands; VM resumes there, not at the region entry.
         for (std::size_t n = 0; n < locals.size(); ++n)
             if (output.locals[n])
-                locals[n] =
-                    output.locals[n] == 1 ? Value{raw_locals[n]} : Value{raw_locals[n] != 0};
+                locals[n] = jit_detail::scalar_value(output.locals[n], raw_locals[n]);
         stack.resize(output.stack.size());
         for (std::size_t n = 0; n < stack.size(); ++n)
-            stack[n] = output.stack[n] == 1 ? Value{raw_stack[n]} : Value{raw_stack[n] != 0};
+            stack[n] = jit_detail::scalar_value(output.stack[n], raw_stack[n]);
         pc = next;
     }
 };

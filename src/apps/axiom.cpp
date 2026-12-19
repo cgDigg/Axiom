@@ -11,6 +11,7 @@
 #include <sstream>
 #include <set>
 #include <map>
+#include <tuple>
 
 namespace {
 std::string show_value(const axiom::bytecode::Program &program, const axiom::Value &value) {
@@ -119,6 +120,11 @@ int repl(bool silent) {
     std::string body, pending, line;
     std::vector<Value> saved;
     std::vector<std::string> saved_symbols;
+    const auto virtual_source = std::filesystem::current_path() / "__axiom_repl__.ax";
+    // Definition lines remain stable. The synthetic main body moves whenever
+    // a declaration is appended, so use body-relative positions for its warnings.
+    std::set<std::tuple<std::string, bool, std::uint32_t, std::uint32_t, std::string>>
+        reported_warnings;
     if (!silent)
         std::cout << "Axiom source REPL. :quit, :reset, :help\n";
     while (true) {
@@ -144,6 +150,7 @@ int repl(bool silent) {
             body.clear();
             saved.clear();
             saved_symbols.clear();
+            reported_warnings.clear();
             continue;
         }
         pending += line + '\n';
@@ -246,10 +253,19 @@ int repl(bool silent) {
                     directory += entry + '\n';
             };
             auto program =
-                compile_source_at(source, std::filesystem::current_path() / "__axiom_repl__.ax",
-                                  libraries, &warnings, inspect);
-            for (const auto &warning : warnings)
-                std::cerr << "warning: " << warning.message << '\n';
+                compile_source_at(source, virtual_source, libraries, &warnings, inspect);
+            const auto prefix_lines =
+                static_cast<std::uint32_t>(std::count(prefix.begin(), prefix.end(), '\n'));
+            for (const auto &warning : warnings) {
+                const bool local = warning.path.empty() ||
+                    std::filesystem::path(warning.path).lexically_normal() ==
+                        virtual_source.lexically_normal();
+                const bool in_body = local && warning.line > prefix_lines;
+                const auto line_number = in_body ? warning.line - prefix_lines : warning.line;
+                if (reported_warnings.emplace(warning.path, in_body, line_number,
+                                              warning.column, warning.message).second)
+                    std::cerr << "warning: " << warning.message << '\n';
+            }
             std::uint32_t main_index = 0, boundary_index = 0;
             std::vector<std::string> symbols;
             for (std::uint32_t n = 0; n < program.functions.size(); ++n) {

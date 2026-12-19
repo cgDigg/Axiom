@@ -7,6 +7,7 @@
 #include "axiom/register_allocation.hpp"
 #include "jit_local_registers.hpp"
 #include "jit_superinstructions.hpp"
+#include "jit_scalar.hpp"
 #include <algorithm>
 #include <unordered_map>
 #include <set>
@@ -53,7 +54,8 @@ struct ExecutionEngine::Impl {
         const auto &f = program.functions[index];
         if (f.flags || f.parameter_count || !f.code_count || f.local_count > 128 ||
             (f.return_type != static_cast<unsigned>(TypeKind::integer) &&
-             f.return_type != static_cast<unsigned>(TypeKind::boolean)))
+             f.return_type != static_cast<unsigned>(TypeKind::boolean) &&
+             f.return_type != static_cast<unsigned>(TypeKind::floating)))
             return nullptr;
         if (std::find(program.strings.begin(), program.strings.end(),
                       "@axiom.hint|" + f.symbol + "|unhot") != program.strings.end())
@@ -81,6 +83,7 @@ struct ExecutionEngine::Impl {
         leaders.insert(branch_targets.begin(), branch_targets.end());
         // Validate the scalar subset before generating code. Everything else is a VM fallback.
         std::vector<int> locals(f.local_count), stack;
+        std::vector<std::pair<int, int>> operand_kinds(f.code_count);
         std::vector<int> protection;
         const auto protection_depth = bytecode::protection_depths(program, f);
         std::uint32_t protection_slots{};
@@ -91,7 +94,31 @@ struct ExecutionEngine::Impl {
             stack.pop_back();
             return type;
         };
+        // Validate operand types at control-flow joins, including the two
+        // paths of short-circuit expressions. Local slots retain a single kind.
+        using Shape = std::pair<std::vector<int>, std::vector<int>>;
+        std::vector<std::optional<Shape>> entries(f.code_count);
+        auto merge = [&](std::uint32_t target) {
+            auto &entry = entries[target - f.code_offset];
+            Shape shape{stack, protection};
+            if (entry)
+                return *entry == shape;
+            entry = std::move(shape);
+            return true;
+        };
+        bool fallthrough = true;
         for (auto pc = f.code_offset; pc < end; ++pc) {
+            auto &entry = entries[pc - f.code_offset];
+            if (!fallthrough && entry) {
+                stack = entry->first;
+                protection = entry->second;
+            } else if (!fallthrough) {
+                stack.clear();
+                protection.clear();
+            }
+            if (!merge(pc))
+                return nullptr;
+            fallthrough = true;
             const auto &i = program.code[pc];
             if ((i.opcode == O::push_local || i.opcode == O::pop_local) &&
                 protection_depth[pc - f.code_offset] != protection.size())
@@ -112,15 +139,23 @@ struct ExecutionEngine::Impl {
                 break;
             case O::nop:
                 break;
-            case O::constant:
-                if (std::holds_alternative<std::int64_t>(program.constants[i.a])) {
-                    stack.push_back(1);
-                } else if (std::holds_alternative<bool>(program.constants[i.a]))
-                    stack.push_back(2);
-                else {
+            case O::constant: {
+                const auto kind = jit_detail::scalar_kind(program.constants[i.a]);
+                if (!kind)
                     return nullptr;
-                }
+                stack.push_back(kind);
                 break;
+            }
+            case O::checked_unsigned: {
+                const auto right = pop();
+                const auto left = i.a == 0 ? right : pop();
+                const auto result = jit_detail::unsigned_result(i, left, right);
+                if (!result)
+                    return nullptr;
+                operand_kinds[pc - f.code_offset] = {left, right};
+                stack.push_back(result);
+                break;
+            }
             case O::LLCL:
                 if (!locals[i.a])
                     return nullptr;
@@ -162,13 +197,15 @@ struct ExecutionEngine::Impl {
                 auto right = pop(), left = pop();
                 if (!right || right != left)
                     return nullptr;
+                operand_kinds[pc - f.code_offset] = {left, right};
                 stack.push_back(2);
                 break;
             }
             case O::LADD:
             case O::LSUB:
             case O::LMUL:
-                if (locals[i.a] != 1 || locals[i.b] != 1) {
+                if (locals[i.a] != 1 || locals[i.b] != 1 ||
+                    (locals[i.c] && locals[i.c] != 1)) {
                     return nullptr;
                 }
                 locals[i.c] = 1;
@@ -179,31 +216,42 @@ struct ExecutionEngine::Impl {
             case O::LLE:
             case O::LGT:
             case O::LGE:
-                if (!locals[i.a] || locals[i.a] != locals[i.b]) {
+                if (!locals[i.a] || locals[i.a] != locals[i.b] ||
+                    (locals[i.c] && locals[i.c] != 2)) {
                     return nullptr;
                 }
                 locals[i.c] = 2;
                 break;
             case O::BR:
                 if (pop() != 2 || i.a < f.code_offset || i.a >= end || i.b < f.code_offset ||
-                    i.b >= end)
+                    i.b >= end || !merge(i.a) || !merge(i.b))
                     return nullptr;
+                fallthrough = false;
                 break;
             case O::LIFJUMP:
                 if (locals[i.a] != 2 || i.b < f.code_offset || i.b >= end || i.c < f.code_offset ||
-                    i.c >= end)
+                    i.c >= end || !merge(i.b) || !merge(i.c))
                     return nullptr;
+                fallthrough = false;
                 break;
             case O::jump:
-                if (i.a < f.code_offset || i.a >= end)
+                if (i.a < f.code_offset || i.a >= end || !merge(i.a))
                     return nullptr;
+                fallthrough = false;
                 break;
-            case O::RET:
-                if (i.a != 1 ||
-                    pop() != (f.return_type == static_cast<unsigned>(TypeKind::integer) ? 1 : 2) ||
-                    !stack.empty())
+            case O::RET: {
+                const auto kind = pop();
+                const bool valid =
+                    f.return_type == static_cast<unsigned>(TypeKind::integer)
+                        ? kind == jit_detail::integer || kind == jit_detail::unsigned_integer
+                        : f.return_type == static_cast<unsigned>(TypeKind::boolean)
+                            ? kind == jit_detail::boolean : kind == jit_detail::floating;
+                if (i.a != 1 || !valid || !stack.empty())
                     return nullptr;
+                operand_kinds[pc - f.code_offset] = {kind, 0};
+                fallthrough = false;
                 break;
+            }
             default:
                 return nullptr;
             }
@@ -264,22 +312,6 @@ struct ExecutionEngine::Impl {
         auto bounds = [&]() {
             a.jo(failed);
         };
-        auto compare = [&](O op) {
-            a.cmp(x86::rax, x86::r8);
-            if (op == O::equal || op == O::LEQ)
-                a.sete(x86::al);
-            else if (op == O::not_equal || op == O::LNE)
-                a.setne(x86::al);
-            else if (op == O::less || op == O::LLT)
-                a.setl(x86::al);
-            else if (op == O::less_equal || op == O::LLE)
-                a.setle(x86::al);
-            else if (op == O::greater || op == O::LGT)
-                a.setg(x86::al);
-            else
-                a.setge(x86::al);
-            a.movzx(x86::eax, x86::al);
-        };
         auto arithmetic = [&](O op) {
             if (op == O::ADD || op == O::LADD)
                 a.add(x86::rax, x86::r8);
@@ -303,7 +335,7 @@ struct ExecutionEngine::Impl {
             if (fused->arithmetic())
                 arithmetic(fused->operation);
             else
-                compare(fused->operation);
+                jit_detail::emit_comparison(a, fused->operation, locals[fused->left]);
             registers.store(slot(fused->destination), x86::rax);
             for (unsigned offset = 1; offset <= 3; ++offset)
                 a.bind(labels[pc + offset - f.code_offset]);
@@ -339,9 +371,16 @@ struct ExecutionEngine::Impl {
                 break;
             case O::constant: {
                 const auto &v = program.constants[i.a];
-                a.mov(x86::rax, std::holds_alternative<bool>(v)
-                                    ? static_cast<std::int64_t>(std::get<bool>(v))
-                                    : std::get<std::int64_t>(v));
+                a.mov(x86::rax, jit_detail::scalar_bits(v));
+                push();
+                break;
+            }
+            case O::checked_unsigned: {
+                const auto [left, right] = operand_kinds[pc - f.code_offset];
+                if (i.a != 0)
+                    load(x86::r8);
+                load(x86::rax);
+                jit_detail::emit_unsigned(a, i, left, right, failed);
                 push();
                 break;
             }
@@ -395,7 +434,7 @@ struct ExecutionEngine::Impl {
             case O::greater_equal:
                 load(x86::r8);
                 load(x86::rax);
-                compare(i.opcode);
+                jit_detail::emit_comparison(a, i.opcode, operand_kinds[pc - f.code_offset].first);
                 push();
                 break;
             case O::LADD:
@@ -414,7 +453,7 @@ struct ExecutionEngine::Impl {
             case O::LGE:
                 registers.load(x86::rax, slot(i.a));
                 registers.load(x86::r8, slot(i.b));
-                compare(i.opcode);
+                jit_detail::emit_comparison(a, i.opcode, locals[i.a]);
                 registers.store(slot(i.c), x86::rax);
                 break;
             case O::jump:
@@ -450,7 +489,7 @@ struct ExecutionEngine::Impl {
 #else
                 a.mov(x86::qword_ptr(x86::rdi), x86::rax);
 #endif
-                a.mov(x86::eax, 1);
+                a.mov(x86::eax, operand_kinds[pc - f.code_offset].first);
                 a.jmp(done);
                 break;
             default:
@@ -521,12 +560,12 @@ Value ExecutionEngine::call(std::string_view name, const std::vector<Value> &arg
         if (inserted)
             entry->second = impl_->compile(index);
         std::int64_t result{};
-        if (entry->second && entry->second(&result)) {
-            impl_->native = true;
-            if (it->return_type == static_cast<unsigned>(TypeKind::boolean)) {
-                return result != 0;
+        if (entry->second) {
+            const auto kind = entry->second(&result);
+            if (kind) {
+                impl_->native = true;
+                return jit_detail::scalar_value(kind, result);
             }
-            return result;
         }
     }
     if (impl_->jit_only)

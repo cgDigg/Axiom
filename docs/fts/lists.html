@@ -82,5 +82,19 @@ func main:int() {
     if jobs[0].state == State::Ready; { return 42; }
     return 0;
 }</code></pre>
+<h3>列表字面量</h3>
+<p>方括号中的逗号分隔表达式直接创建动态列表。元素按源码顺序求值，列表可以使用普通的下标、new、delete 和 size 操作，无需导入任何库。</p>
+<pre><code>func empty:List&lt;int&gt;() { return []; }
+
+func main:int() {
+    value numbers:List&lt;int&gt; = [20, 22];
+    value names:auto = ["Alice", "Bob"];
+    value bytes:List&lt;byte&gt; = [0, 255];
+    numbers.new([]);
+    value copy:List&lt;int&gt; = empty();
+    copy.new(numbers);
+    return copy[0] + copy[1];
+}</code></pre>
+<p>非空字面量可以推导出统一的元素类型，例如 [20, 22] 为 List&lt;int&gt;。声明、赋值、返回值或已确定的 List 形参可提供元素类型，空字面量 [] 必须有这样的上下文。多个不同 List 类型的重载都能接受空列表时报告二义性。元素必须符合列表的元素类型，嵌套 List 仍然禁止。固定长度数组使用花括号初始化。</p>
 </body>
 </html>

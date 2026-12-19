@@ -123,3 +123,24 @@ string 元素按文本比较；自定义类元素可以注册 ``==``。
        if jobs[0].state == State::Ready; { return 42; }
        return 0;
    }
+
+列表字面量
+----------
+
+方括号中的逗号分隔表达式直接创建动态列表。元素按源码顺序求值，列表可以使用普通的下标、new、delete 和 size 操作，无需导入任何库。
+
+.. code-block:: text
+
+   func empty:List<int>() { return []; }
+
+   func main:int() {
+       value numbers:List<int> = [20, 22];
+       value names:auto = ["Alice", "Bob"];
+       value bytes:List<byte> = [0, 255];
+       numbers.new([]);
+       value copy:List<int> = empty();
+       copy.new(numbers);
+       return copy[0] + copy[1];
+   }
+
+非空字面量可以推导出统一的元素类型，例如 [20, 22] 为 List<int>。声明、赋值、返回值或已确定的 List 形参可提供元素类型，空字面量 [] 必须有这样的上下文。多个不同 List 类型的重载都能接受空列表时报告二义性。元素必须符合列表的元素类型，嵌套 List 仍然禁止。固定长度数组使用花括号初始化。

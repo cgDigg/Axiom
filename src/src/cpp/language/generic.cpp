@@ -163,6 +163,7 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete,
         result = std::move(node);
     } else if (auto *array = dynamic_cast<const ArrayLiteralExpr *>(source)) {
         auto node = std::make_unique<ArrayLiteralExpr>();
+        node->list_literal = array->list_literal;
         for (const auto &value : array->values)
             node->values.push_back(clone_expression(value.get(), concrete));
         result = std::move(node);

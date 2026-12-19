@@ -34,6 +34,7 @@ public:
         ExprPtr result;
         if (const auto* array = std::get_if<std::shared_ptr<ArrayValue>>(&value)) {
             auto items = std::make_unique<ArrayLiteralExpr>();
+            items->list_literal = type.is_list();
             for (const auto& item : (*array)->elements) {
                 items->values.push_back(literal(item, type.element_type(), location));
             }

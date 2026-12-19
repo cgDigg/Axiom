@@ -321,6 +321,7 @@ struct InitListExpr : Expr {
 };
 
 struct ArrayLiteralExpr : Expr {
+    bool list_literal{};
     std::vector<ExprPtr> values;
 };
 

@@ -99,6 +99,15 @@ int main(int argc, char **argv) {
     if (argc == 3)
         tools = axiom::AotToolchain{argv[1], argv[2], axiom::AotToolchainFlavor::system};
     try {
+        check(R"AX(func main:int(){value a:List<int>=[20,22];value b:List<int>=[];
+            b.new(a);b.new([]);return b[0]+b[1];})AX");
+        check(R"AX(func main:int(){value a:auto=[40,2];return a[0]+a[1];})AX");
+        check(R"AX(import std;func empty:List<int>(){return [];}
+            func count:int(a:List<int>){return a.size();}
+            func main:int(){value a:List<byte>=[40,2];return (int)a[0]+(int)a[1]+count([])+empty().size();})AX");
+        reject("func main:int(){value a:auto=[1,true];return 0;}", "one type");
+        reject("func main:int(){value a:auto=[];return 0;}", "cannot infer empty");
+        reject("func main:int(){value a:auto=[[1],[2]];return 0;}", "nested List");
         check(R"AX(import std;func main:int(){value b:byte=(byte)42;return (int)b;})AX");
         check(R"AX(import std;func main:int(){value n:float=(float)42;return (int)n;})AX");
         check(R"AX(import std;func main:int(){value text:string=(string)42;return (int)text;})AX");

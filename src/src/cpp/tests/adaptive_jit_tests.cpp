@@ -198,6 +198,117 @@ func main:int(n:int){
         require(std::get<std::int64_t>(strict_long.call("main")) == 1000005 &&
                     strict_long.last_call_native(),
                 "strict JIT rejected a valid long-running loop");
+        const auto wide = axiom::compile_source(R"AX(
+func main:int(){
+    value a:unsigned int=18446744073709551615;
+    value b:unsigned int=2;
+    value c:unsigned int=0;
+    c=a-b; c+=b; c//=b; c*=b; c+=1;
+    c=c& a; c=c^b; c=c|b;
+    value f:unsigned float=a/b;
+    if c==a and a>b and b<a and a>=c and c<=a and a!=b and f>1.0;{return 42;}
+    return 0;
+}
+func wide:unsigned int(){value a:unsigned int=18446744073709551615;return a;}
+)AX");
+        axiom::ExecutionEngine strict_wide(wide, dir, {}, true);
+        axiom::VirtualMachine wide_vm(wide, dir);
+        require(std::get<std::int64_t>(strict_wide.call("main")) == std::get<std::int64_t>(wide_vm.call("main")) &&
+                    std::get<std::int64_t>(strict_wide.call("main")) == 42 &&
+                    strict_wide.last_call_native(), "strict unsigned scalar operation mismatch");
+        require(std::get<std::uint64_t>(strict_wide.call("wide")) == UINT64_MAX &&
+                    strict_wide.last_call_native(), "strict JIT lost the unsigned high bit");
+        auto wide_loop = compile(R"AX(
+func main:int(n:int){
+    value u:unsigned int=9223372036854775808;
+    value one:unsigned int=1;
+    value two:unsigned int=2;
+    value p:unsigned int=0;
+    value r:unsigned int=0;
+    value f:unsigned float=0.0;
+    value i:int=0;
+    while i<n;{
+        p=u|one; p=p^one; p=p&u;
+        p+=two; p-=two; r=p%two; p//=two; p*=two;
+        f=u/two; u+=two; i++;
+    }
+    if p==9223372036854776006 and r==0 and f>1.0 and u==9223372036854776008;{return 42;}
+    return 0;
+}
+)AX");
+        axiom::ExecutionEngine wide_regions(wide_loop, dir, {}, false, clock);
+        require(call(wide_regions, "main", 100) == 42, "regional unsigned result mismatch");
+        require(loop_profile(wide_regions).native_entries > 0 &&
+                    loop_profile(wide_regions).native_entries < 10 &&
+                    loop_profile(wide_regions).failures == 0,
+                "unsigned operations prevented whole-loop compilation");
+        auto wide_guard = compile(R"AX(
+func main:int(n:int){
+    value a:unsigned int=18446744073709551584;
+    value i:int=0;
+    try {while i<n;{i++;a++;}}catch(Error){
+        if i==32 and a==18446744073709551615;{return 42;}
+    }
+    return 0;
+}
+)AX");
+        axiom::ExecutionEngine wide_guards(wide_guard, dir, {}, false, clock);
+        require(call(wide_guards, "main", 40) == 42, "unsigned overflow fallback lost state");
+        require(loop_profile(wide_guards).failures > 0, "unsigned native overflow guard not used");
+        auto zero_loop = compile(R"AX(
+func main:int(n:int){
+    value a:unsigned int=18446744073709551615;
+    value b:unsigned int=32;
+    value result:unsigned int=0;
+    value i:int=0;
+    try {while i<n;{b--;result=a;result//=b;i++;}}catch(Error){
+        if i==31 and b==0 and result==a;{return 42;}
+    }
+    return 0;
+}
+)AX");
+        axiom::ExecutionEngine zero_regions(zero_loop, dir, {}, false, clock);
+        require(call(zero_regions, "main", 40) == 42, "native division fallback corrupted state");
+        require(loop_profile(zero_regions).failures > 0, "regional divide-by-zero guard not used");
+
+        auto wide_branch = compile(R"AX(
+func choose:int(n:unsigned int){
+    if n>9223372036854775807;{
+        value b:unsigned int=n;b//=2;
+        if b==9223372036854775807;{return 42;}
+    }
+    return 0;
+}
+)AX");
+        axiom::ExecutionEngine wide_branches(wide_branch, dir, {}, false, clock);
+        for (int n = 0; n < 8; ++n)
+            require(std::get<std::int64_t>(wide_branches.call("choose", {UINT64_MAX})) == 42,
+                    "unsigned branch result mismatch");
+        require(side_profile(wide_branches, true).native_entries > 0,
+                "unsigned branch did not execute native code");
+
+        for (const auto *operation : {"a+=1;", "b-=1;", "a*=2;", "a//=b;", "a=a%b;", "value f:unsigned float=a/b;"}) {
+            auto bad = axiom::compile_source(std::string(
+                "func main:int(){value a:unsigned int=18446744073709551615;value b:unsigned int=0;") +
+                operation + "return 0;}");
+            axiom::ExecutionEngine checked(bad, dir, {}, true);
+            axiom::VirtualMachine checked_vm(bad, dir);
+            bool vm_rejected = false;
+            try {
+                (void)checked_vm.call("main");
+            } catch (const axiom::SourceError &) {
+                vm_rejected = true;
+            }
+            require(vm_rejected, "VM missed unsigned guard");
+            bool rejected = false;
+            try {
+                (void)checked.call("main");
+            } catch (const axiom::SourceError &) {
+                rejected = true;
+            }
+            if (!rejected)
+                throw std::runtime_error(std::string("strict JIT missed unsigned guard: ") + operation);
+        }
         std::cout << "adaptive loop/branch JIT, expiry and precise fallback tests passed\n";
         return 0;
     } catch (const std::exception &error) {

@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="JIT 和 AOT 的局部寄存器优化" href="register-allocation.html" />
     <link rel="prev" title="注解、调试映射与 AsmJit" href="annotations-and-jit.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="jit-1-8-0">
 <h1>自适应热点 JIT（1.8.0）<a class="headerlink" href="#jit-1-8-0" title="Link to this heading">¶</a></h1>
 <p>本章说明热点统计、后台编译、回退和回收之间的关系。先理解 VM 与混合执行的区别，再根据统计数据判断一段代码是否真正进入机器码。</p>
@@ -125,11 +125,16 @@
 原生迭代统计、预算恢复、冷函数，以及带异常和对象操作的混合执行。
 速度数据见 <a class="reference internal" href="performance-adaptive-jit-20261014.html"><span class="doc">自适应 JIT 性能分析（2026-10-14）</span></a>，不覆盖旧报告。</p>
 </section>
+<section id="id7">
+<h2>64 位无符号指令<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h2>
+<p>完整 JIT 和区域 JIT 均支持 64 位 unsigned int 的加减乘、整除赋值、余数、比较及按位与、或、异或。普通除法将无符号操作数转换为 binary64，返回 unsigned float。原生比较采用无符号条件码，乘除采用无符号机器指令。加减检查进位和借位，乘法检查高位溢出，整除、余数、普通除法均检查零除数。即使计算结果未被使用，编译器也保留可能抛出异常的无符号算术。</p>
+<p>混合模式区域的保护检查失败时，从对应失败指令继续由 VM 执行并保留原有 catch 语义。完整 JIT 的严格运行模式会报告保护失败。</p>
+</section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -210,6 +215,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#vm">安全检查和 VM 恢复</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">运行模式参数</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id6">测试和观测</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id7">64 位无符号指令</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
@@ -258,18 +264,18 @@
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/adaptive-jit.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

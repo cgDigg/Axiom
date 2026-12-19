@@ -824,13 +824,15 @@ ExprPtr Parser::primary() {
         return result;
     }
     ExprPtr result;
-    if (accept("{")) {
+    if (accept("{") || accept("[")) {
         auto array = std::make_unique<ArrayLiteralExpr>();
-        if (!accept("}")) {
+        array->list_literal = tokens_[current_ - 1].text == "[";
+        const auto close = array->list_literal ? "]" : "}";
+        if (!accept(close)) {
             do {
                 array->values.push_back(expression());
             } while (accept(","));
-            expect("}");
+            expect(close);
         }
         result = std::move(array);
     } else {

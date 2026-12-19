@@ -138,6 +138,19 @@ h[0];
 :quit
 '@
     Require ($once.Code -eq 0 -and $once.Err -eq '' -and $once.Out.Replace("`r`n","`n") -eq "int 1 | hex 0x0000000000000001`nint 1 | hex 0x0000000000000001`ntype: int`nmembers: (none)`nvalue: int 2 | hex 0x0000000000000002`nint 2 | hex 0x0000000000000002`n") "REPL evaluated an expression twice: $($once.Out) $($once.Err)"
+    $warnings = Invoke-Tool $Runtime @('--code','--silent') @'
+value old:int=1<<65;
+pass;
+func after:int(){return 0;}
+pass;
+value again:int=1<<65;
+pass;
+:reset
+value fresh:int=1<<65;
+pass;
+:quit
+'@
+    Require ($warnings.Code -eq 0 -and ([regex]::Matches($warnings.Err, 'warning: shift count 65 exceeds 64-bit width of int')).Count -eq 3 -and -not $warnings.Err.Contains('error:')) "REPL repeated or lost a warning: $($warnings.Err)"
     Require (-not (Test-Path (Join-Path $directory '__axiom_repl__.ax'))) 'REPL wrote its virtual source to disk'
     $source = Join-Path $directory 'main.ax'
     $binary = Join-Path $directory 'main.axbin'

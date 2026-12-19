@@ -84,7 +84,7 @@ func main:int() {
 <p>两个相同无符号类型支持加减乘除和比较，除法结果为 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">float</span></code>。
 <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">int</span></code> 还支持余数 <code class="docutils literal notranslate"><span class="pre">%</span></code>、整除赋值 <code class="docutils literal notranslate"><span class="pre">//=</span></code> 以及 <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>、<code class="docutils literal notranslate"><span class="pre">|</span></code>、<code class="docutils literal notranslate"><span class="pre">^</span></code>。
 产生负值、整数溢出、浮点非有限值或除零会在运行时报错。
-AOT 的 <code class="docutils literal notranslate"><span class="pre">-O</span></code> 仍执行无符号范围检查，混合 JIT 可回退到 VM 执行无符号指令。</p>
+AOT 的 <code class="docutils literal notranslate"><span class="pre">-O</span></code> 仍执行无符号范围检查，完整 JIT 和区域 JIT 直接执行上述无符号算术、比较及位运算，并保留溢出、下溢和除零检查。</p>
 <p><code class="docutils literal notranslate"><span class="pre">class</span> <span class="pre">unsigned</span> <span class="pre">Counter</span></code> 将类标记为 unsigned。字段仍按各自声明的
 类型检查，类可以在自己的方法中实现额外的取值约束。</p>
 </section>
