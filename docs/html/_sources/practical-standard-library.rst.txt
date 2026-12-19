@@ -1,7 +1,7 @@
 实用标准库与进程扩展
 ====================
 
-本章是可选接口与进程扩展的参考资料。当前默认模块清单不包含 collections、process，且对应可选测试处于禁用状态；只有补齐配套源码和扩展后，相关示例才可运行。当前实用模块见 :doc:`utility-libraries`。
+本章是可选接口与进程扩展的参考资料。本章所述历史模块组合需要 text、numbers、process 源码及进程扩展，相关可选测试仍禁用。当前 collections 提供 std::collections::Deque<T> 与 Counter，见 Python 风格实用标准库教程。当前实用模块见 :doc:`utility-libraries`。
 
 本章介绍 ``src/std/`` 中新增的 ``text.ax``、``numbers.ax``、
 ``collections.ax`` 和 ``process.ax``。所有公开包装都位于

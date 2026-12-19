@@ -1,0 +1,81 @@
+export;
+namespace std {
+    namespace collections {
+        model<T> public class Deque {
+            value items:private List<T>=[];
+            func init:public void(){}
+            func append:public void(item:T){self.items.new(item);}
+            func extend:public void(items:List<T>){self.items.new(items);}
+            func size:public int(){return self.items.size();}
+            func empty:public bool(){return self.items.size()==0;}
+            func pop:public T(){
+                if self.empty();{throw Error("pop from empty deque");}
+                value last:int=self.items.size() - 1;
+                value result:T=self.items[last];
+                self.items.delete(last);
+                return result;
+            }
+            func popleft:public T(){
+                if self.empty();{throw Error("pop from empty deque");}
+                value result:T=self.items[0];
+                self.items.delete(0);
+                return result;
+            }
+            func appendleft:public void(item:T){
+                value replacement:List<T>=[item];
+                replacement.new(self.items);
+                self.items=replacement;
+            }
+            func clear:public void(){self.items=[];}
+            func to_list:public List<T>(){
+                value result:List<T>=[];
+                result.new(self.items);
+                return result;
+            }
+        }
+
+        public class Counter {
+            value keys:private List<str>=[];
+            value counts:private List<int>=[];
+            func init:public void(){}
+            func get:public int(key:str){
+                value i:int=0;
+                while i<self.keys.size();{
+                    if self.keys[i]==key;{return self.counts[i];}
+                    i++;
+                }
+                return 0;
+            }
+            func add:public void(key:str,amount:int){
+                value i:int=0;
+                while i<self.keys.size();{
+                    if self.keys[i]==key;{
+                        self.counts[i]+=amount;
+                        return;
+                    }
+                    i++;
+                }
+                self.keys.new(key);
+                self.counts.new(amount);
+            }
+            func update:public void(items:List<str>){
+                value i:int=0;
+                while i<items.size();{
+                    self.add(items[i],1);
+                    i++;
+                }
+            }
+            func total:public int(){
+                value result:int=0;
+                value i:int=0;
+                while i<self.counts.size();{
+                    result+=self.counts[i];
+                    i++;
+                }
+                return result;
+            }
+            func unique:public int(){return self.keys.size();}
+            func clear:public void(){self.keys=[];self.counts=[];}
+        }
+    }
+}

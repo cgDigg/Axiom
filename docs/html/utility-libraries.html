@@ -14,7 +14,7 @@
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="路径标准库 pathlib" href="pathlib.html" />
+    <link rel="next" title="Python 风格实用标准库（第一批）" href="python-style-stdlib.html" />
     <link rel="prev" title="内置动态字符串 str" href="string.html" />
 
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -35,7 +35,7 @@
 
   <section id="id1">
 <h1>实用标准库（1.13.0）<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
-<p>本章列出当前默认打包的实用模块及其输入边界。先阅读函数约定，再确认导入的源码、字节码、符号表和本机共享库版本一致。</p>
+<p>本章保留 SDK 1.13.0 的历史接口说明。当前默认打包模块的接口请参阅 Python 风格实用标准库教程。先阅读函数约定，再确认导入的源码、字节码、符号表和本机共享库版本一致。</p>
 <p>四个模块均用 Axiom 实现，位于 std 命名空间。pathlib 的系统功能放在唯一的 AxiomStd
 动态库中。Debug/Release 总构建和安装包含每个模块的 .ax、.axbin、.symbol，
 不需额外执行脚本，支持 VM、混合 JIT 和原生 AOT。
@@ -180,6 +180,7 @@ func main:int(){
 <li class="toctree-l2"><a class="reference internal" href="#id2">性能与部署</a></li>
 </ul>
 </li>
+<li class="toctree-l1"><a class="reference internal" href="python-style-stdlib.html">Python 风格实用标准库（第一批）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
@@ -222,7 +223,7 @@ func main:int(){
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
       <li>Previous: <a href="string.html" title="previous chapter">内置动态字符串 str</a></li>
-      <li>Next: <a href="pathlib.html" title="next chapter">路径标准库 pathlib</a></li>
+      <li>Next: <a href="python-style-stdlib.html" title="next chapter">Python 风格实用标准库（第一批）</a></li>
   </ul></li>
 </ul>
 </div>

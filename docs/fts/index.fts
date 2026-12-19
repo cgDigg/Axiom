@@ -72,6 +72,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
 [ 标准库与 C++ 包装 & standard-library.html ]
 [ 内置动态字符串 str & string.html ]
 [ 实用标准库（1.13.0） & utility-libraries.html ]
+[ Python 风格实用标准库（第一批） & python-style-stdlib.html ]
 [ 路径标准库 pathlib & pathlib.html ]
 [ ` os ` 操作系统库 & os-library.html ]
 [ 跨平台系统标准库（1.10.0） & system-library.html ]

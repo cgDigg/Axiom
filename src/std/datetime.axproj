@@ -1,0 +1,3 @@
+source=datetime.ax
+output=build/datetime.axbin
+arg=--library

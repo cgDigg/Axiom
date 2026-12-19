@@ -116,6 +116,9 @@ if ($Action -eq 'Test') {
             '-Aot',"$bin/axiom-aot.exe")
         Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/type_alias_import_test.ps1",
             '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe")
+        Run 'pwsh' @('-NoProfile','-File',"$source/tool/tests/portable_stdlib_test.ps1",
+            '-Compiler',"$bin/axiomc.exe",'-Runtime',"$bin/axiom.exe",
+            '-StdDirectory',"$bin/std",'-SourceStd',"$source/std",'-Work',"$testDirectory/portable-stdlib")
         Run 'pwsh' @('-NoProfile','-File',"$PSScriptRoot/test.ps1",'-Build',$buildPath)
     } finally { Set-Location $previous }
     Write-Host 'NMake native, AOT, CLI, icon and package regression suite passed'
@@ -154,6 +157,8 @@ if ($Rewrite -eq 1) { $flags += ' /DAXIOM_RUNTIME_REWRITE=1' }
 $nativeFlags = ' /DAXIOM_NATIVE_STDLIB_PATH=\"' + $std + '\" /DAXIOM_NATIVE_STDLIB_LINK=\"' + "$bin/AxiomStd.lib" + '\"'
 $core = @(Words 'CORE_SOURCES')
 $entity = @(Words 'STDLIB_SOURCES')
+$entityC = @(Words 'STDLIB_C_SOURCES')
+$cFlags = $flags.Replace('/std:c++20', '/std:c11').Replace('/EHsc ', '').Replace('/permissive- ', '').Replace('/bigobj ', '')
 $jit = @(Get-ChildItem "$source/libs/asmjit" -Recurse -Filter '*.cpp' | Where-Object { $_.Name -notmatch '(_test|_bench)\.cpp$' } | Sort-Object FullName | ForEach-Object { $_.FullName.Replace('\','/') })
 if (@($jit | Group-Object { [IO.Path]::GetFileNameWithoutExtension($_) } | Where-Object Count -gt 1).Count) { throw 'AsmJit object basenames collide' }
 $utf8 = [Text.UTF8Encoding]::new($false)
@@ -165,11 +170,12 @@ Save 'flags.txt' "$flags $nativeFlags $RuntimeObject pdb=$Pdb lto=$Lto"
 Save 'core.rsp' (($core | ForEach-Object { '"' + "$source/$_" + '"' }) -join "`n")
 Save 'jit.rsp' (($jit | ForEach-Object { '"' + $_ + '"' }) -join "`n")
 Save 'stdlib.rsp' (($entity | ForEach-Object { '"' + "$source/$_" + '"' }) -join "`n")
+Save 'stdlib-c.rsp' (($entityC | ForEach-Object { '"' + "$source/$_" + '"' }) -join "`n")
 $coreObjects = @($core | ForEach-Object { "$buildPath/obj/core/$([IO.Path]::GetFileNameWithoutExtension($_)).obj" })
 if ($Rewrite -eq 1) { $coreObjects += [IO.Path]::GetFullPath($RuntimeObject).Replace('\','/') }
 Save 'core-objects.rsp' (($coreObjects | ForEach-Object { '"' + $_ + '"' }) -join "`n")
 Save 'jit-objects.rsp' (($jit | ForEach-Object { '"' + "$buildPath/obj/jit/$([IO.Path]::GetFileNameWithoutExtension($_)).obj" + '"' }) -join "`n")
-Save 'stdlib-objects.rsp' (($entity | ForEach-Object { '"' + "$buildPath/obj/stdlib/$([IO.Path]::GetFileNameWithoutExtension($_)).obj" + '"' }) -join "`n")
+Save 'stdlib-objects.rsp' ((($entity + $entityC) | ForEach-Object { '"' + "$buildPath/obj/stdlib/$([IO.Path]::GetFileNameWithoutExtension($_)).obj" + '"' }) -join "`n")
 $headers = @(Get-ChildItem "$source/include","$source/Clib/include" -Recurse -File | ForEach-Object { '"' + $_.FullName.Replace('\','/') + '"' }) -join ' '
 $headers += ' ' + ((Get-ChildItem "$source/src/cpp" -Filter '*.hpp' -Recurse -File | ForEach-Object { '"' + $_.FullName.Replace('\','/') + '"' }) -join ' ')
 $headers += " `"$buildPath/flags.txt`""
@@ -189,7 +195,7 @@ $rules.Add("stdlib: native`n`tpwsh -NoProfile -File `"$root/tools/compile-stdlib
 $rules.Add("test: stdlib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Test -Build `"$buildPath`" -Mode $Mode")
 $rules.Add("install: `$(INSTALL_CHECK)`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Install -Build `"$buildPath`" -Pdb $Pdb -Prefix `"`$(PREFIX)`"")
 $rules.Add("clean:`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Clean -Build `"$buildPath`"")
-$rules.Add("`"$std`": " + (($entity | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags /MP$Jobs /DAXIOM_STDLIB_BUILD /c /Fo`"$buildPath/obj/stdlib/`" @`"$buildPath/stdlib.rsp`"`n`tlink /nologo /DLL$(LinkPdb $std) /OUT:`"$std`" /IMPLIB:`"$bin/AxiomStd.lib`" @`"$buildPath/stdlib-objects.rsp`" user32.lib shell32.lib kernel32.lib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
+$rules.Add("`"$std`": " + ((($entity + $entityC) | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags /MP$Jobs /DAXIOM_STDLIB_BUILD /c /Fo`"$buildPath/obj/stdlib/`" @`"$buildPath/stdlib.rsp`"`n`tcl $cFlags /MP$Jobs /DAXIOM_STDLIB_BUILD /c /Fo`"$buildPath/obj/stdlib/`" @`"$buildPath/stdlib-c.rsp`"`n`tlink /nologo /DLL$(LinkPdb $std) /OUT:`"$std`" /IMPLIB:`"$bin/AxiomStd.lib`" @`"$buildPath/stdlib-objects.rsp`" user32.lib shell32.lib kernel32.lib`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")
 $rules.Add("`"$jitLib`": `"$buildPath/flags.txt`" " + (($jit | ForEach-Object { '"' + $_ + '"' }) -join ' ') + "`n`tcl $($flags.Replace('/W4 /WX','/W0')) /MP$Jobs /c /Fo`"$buildPath/obj/jit/`" @`"$buildPath/jit.rsp`"`n`tlib /nologo /OUT:`"$jitLib`" @`"$buildPath/jit-objects.rsp`"")
 $rules.Add("`"$coreLib`": `"$std`"$runtimeDependency " + (($core | ForEach-Object { '"' + "$source/$_" + '"' }) -join ' ') + " $headers`n`tcl $flags $nativeFlags /MP$Jobs /c /Fo`"$buildPath/obj/core/`" @`"$buildPath/core.rsp`"`n`tlib /nologo /OUT:`"$coreLib`" @`"$buildPath/core-objects.rsp`"")
 $rules.Add("`"$bin/include/AxiomStd.hpp`": `"$source/Clib/include/AxiomStd.hpp`"`n`tpwsh -NoProfile -File `"$PSScriptRoot/windows.ps1`" -Action Headers -Build `"$buildPath`"")

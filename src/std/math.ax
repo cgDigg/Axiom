@@ -1,0 +1,167 @@
+export;
+import AxiomStd;
+
+namespace std {
+    namespace math {
+        func pi:public float(){return 3.141592653589793;}
+        func e:public float(){return 2.718281828459045;}
+        func tau:public float(){return 6.283185307179586;}
+
+        func checked:static float(x:float){
+            if x!=x;{throw Error("math domain error");}
+            if not AxiomStd::axmath_isfinite(x);{
+                throw Error("math range error");
+            }
+            return x;
+        }
+
+        func sqrt:public float(x:float){
+            return checked(AxiomStd::axmath_sqrt(x));
+        }
+        func exp:public float(x:float){
+            return checked(AxiomStd::axmath_exp(x));
+        }
+        func expm1:public float(x:float){
+            return checked(AxiomStd::axmath_expm1(x));
+        }
+        func log:public float(x:float){
+            return checked(AxiomStd::axmath_log(x));
+        }
+        func log10:public float(x:float){
+            return checked(AxiomStd::axmath_log10(x));
+        }
+        func log2:public float(x:float){
+            return checked(AxiomStd::axmath_log2(x));
+        }
+        func log1p:public float(x:float){
+            return checked(AxiomStd::axmath_log1p(x));
+        }
+        func sin:public float(x:float){
+            return checked(AxiomStd::axmath_sin(x));
+        }
+        func cos:public float(x:float){
+            return checked(AxiomStd::axmath_cos(x));
+        }
+        func tan:public float(x:float){
+            return checked(AxiomStd::axmath_tan(x));
+        }
+        func asin:public float(x:float){
+            return checked(AxiomStd::axmath_asin(x));
+        }
+        func acos:public float(x:float){
+            return checked(AxiomStd::axmath_acos(x));
+        }
+        func atan:public float(x:float){
+            return checked(AxiomStd::axmath_atan(x));
+        }
+        func sinh:public float(x:float){
+            return checked(AxiomStd::axmath_sinh(x));
+        }
+        func cosh:public float(x:float){
+            return checked(AxiomStd::axmath_cosh(x));
+        }
+        func tanh:public float(x:float){
+            return checked(AxiomStd::axmath_tanh(x));
+        }
+        func asinh:public float(x:float){
+            return checked(AxiomStd::axmath_asinh(x));
+        }
+        func acosh:public float(x:float){
+            return checked(AxiomStd::axmath_acosh(x));
+        }
+        func atanh:public float(x:float){
+            return checked(AxiomStd::axmath_atanh(x));
+        }
+        func floor:public float(x:float){
+            return checked(AxiomStd::axmath_floor(x));
+        }
+        func ceil:public float(x:float){
+            return checked(AxiomStd::axmath_ceil(x));
+        }
+        func trunc:public float(x:float){
+            return checked(AxiomStd::axmath_trunc(x));
+        }
+        func fabs:public float(x:float){
+            return checked(AxiomStd::axmath_fabs(x));
+        }
+        func erf:public float(x:float){
+            return checked(AxiomStd::axmath_erf(x));
+        }
+        func erfc:public float(x:float){
+            return checked(AxiomStd::axmath_erfc(x));
+        }
+        func gamma:public float(x:float){
+            return checked(AxiomStd::axmath_gamma(x));
+        }
+        func lgamma:public float(x:float){
+            return checked(AxiomStd::axmath_lgamma(x));
+        }
+        func cbrt:public float(x:float){
+            return checked(AxiomStd::axmath_cbrt(x));
+        }
+
+        func pow:public float(x:float,y:float){
+            return checked(AxiomStd::axmath_pow(x,y));
+        }
+        func atan2:public float(x:float,y:float){
+            return checked(AxiomStd::axmath_atan2(x,y));
+        }
+        func hypot:public float(x:float,y:float){
+            return checked(AxiomStd::axmath_hypot(x,y));
+        }
+        func fmod:public float(x:float,y:float){
+            return checked(AxiomStd::axmath_fmod(x,y));
+        }
+        func copysign:public float(x:float,y:float){
+            return checked(AxiomStd::axmath_copysign(x,y));
+        }
+        func remainder:public float(x:float,y:float){
+            return checked(AxiomStd::axmath_remainder(x,y));
+        }
+
+        func isfinite:public bool(x:float){
+            return AxiomStd::axmath_isfinite(x);
+        }
+        func isnan:public bool(x:float){return x!=x;}
+        func isinf:public bool(x:float){return not isfinite(x) and not isnan(x);}
+        func isclose:public bool(a:float,b:float,relative:float,absolute:float){
+            if relative<0.0 or absolute<0.0;{throw Error("invalid tolerance");}
+            if a==b;{return true;}
+            if not isfinite(a) or not isfinite(b);{return false;}
+            value scale:float=fabs(a);
+            if fabs(b)>scale;{scale=fabs(b);}
+            return fabs(a - b)<=relative*scale or fabs(a - b)<=absolute;
+        }
+        func isclose:public bool(a:float,b:float){return isclose(a,b,0.000000001,0.0);}
+        func radians:public float(x:float){return x*pi()/180.0;}
+        func degrees:public float(x:float){return x*180.0/pi();}
+        func gcd:public int(a:int,b:int){
+            if a<0;{a=-a;}
+            if b<0;{b=-b;}
+            while b!=0;{
+                value next:int=a%b;
+                a=b;
+                b=next;
+            }
+            return a;
+        }
+        func factorial:public int(n:int){
+            if n<0;{throw Error("factorial requires a non-negative integer");}
+            value result:int=1;
+            value i:int=2;
+            while i<=n;{
+                result*=i;
+                i++;
+            }
+            return result;
+        }
+        func lcm:public int(a:int,b:int){
+            if a==0 or b==0;{return 0;}
+            value divisor:int=gcd(a,b);
+            a//=divisor;
+            value result:int=a*b;
+            if result<0;{return -result;}
+            return result;
+        }
+    }
+}

@@ -1,0 +1,3 @@
+source=pathlib.ax
+output=build/pathlib.axbin
+arg=--library

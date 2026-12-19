@@ -1,0 +1,3 @@
+source=json.ax
+output=build/json.axbin
+arg=--library

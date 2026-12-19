@@ -1599,7 +1599,7 @@
     {
       "id": "DX-095090E30E",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2544,
+      "line": 2557,
       "emitter": "fail",
       "expression": "\"invalid dynamic function signature\"",
       "pattern": "invalid dynamic function signature",
@@ -1610,7 +1610,7 @@
     {
       "id": "DX-89E10B613D",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2559,
+      "line": 2572,
       "emitter": "throw SourceError",
       "expression": "error . what ( )",
       "pattern": "",
@@ -1621,7 +1621,7 @@
     {
       "id": "DX-F5F3D46FA4",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2563,
+      "line": 2576,
       "emitter": "throw SourceError",
       "expression": "\"native AOT requires a function\"",
       "pattern": "native AOT requires a function",
@@ -1632,7 +1632,7 @@
     {
       "id": "DX-38D47F8B56",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2587,
+      "line": 2600,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native export symbol: \" + symbol",
       "pattern": "unsupported native export symbol:",
@@ -1643,7 +1643,7 @@
     {
       "id": "DX-75FB14B4AD",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2604,
+      "line": 2617,
       "emitter": "fail",
       "expression": "\"native/external library function is not yet supported by native AOT\"",
       "pattern": "native/external library function is not yet supported by native AOT",
@@ -1654,7 +1654,7 @@
     {
       "id": "DX-B47ED498CE",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2608,
+      "line": 2621,
       "emitter": "fail",
       "expression": "\"invalid or excessive native local slot count\"",
       "pattern": "invalid or excessive native local slot count",
@@ -1665,7 +1665,7 @@
     {
       "id": "DX-7762DE08EA",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2616,
+      "line": 2629,
       "emitter": "fail",
       "expression": "\"local slot is outside function frame\"",
       "pattern": "local slot is outside function frame",
@@ -1676,7 +1676,7 @@
     {
       "id": "DX-413A0ED539",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2633,
+      "line": 2646,
       "emitter": "fail",
       "expression": "\"native static slot limit exceeded\"",
       "pattern": "native static slot limit exceeded",
@@ -1687,7 +1687,7 @@
     {
       "id": "DX-1D3D06C3D2",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2637,
+      "line": 2650,
       "emitter": "fail",
       "expression": "\"native member slot limit exceeded\"",
       "pattern": "native member slot limit exceeded",
@@ -1698,7 +1698,7 @@
     {
       "id": "DX-6099214EDC",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2782,
+      "line": 2795,
       "emitter": "throw SourceError",
       "expression": "\"native gc does not support calls into the native standard library\"",
       "pattern": "native gc does not support calls into the native standard library",
@@ -1709,7 +1709,7 @@
     {
       "id": "DX-733053B28A",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2939,
+      "line": 2952,
       "emitter": "fail",
       "expression": "\"executable main must take no parameters and return int or void\"",
       "pattern": "executable main must take no parameters and return int or void",
@@ -4393,7 +4393,7 @@
     {
       "id": "DX-AD4A4F0925",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 506,
+      "line": 508,
       "emitter": "throw SourceError",
       "expression": "\"cannot open source file: \" + path . string ( )",
       "pattern": "cannot open source file:",
@@ -4404,7 +4404,7 @@
     {
       "id": "DX-06CD794A04",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 532,
+      "line": 534,
       "emitter": "throw SourceError",
       "expression": "\"circular import detected at: \" + key",
       "pattern": "circular import detected at:",
@@ -4415,7 +4415,7 @@
     {
       "id": "DX-4C9E3321E8",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 542,
+      "line": 544,
       "emitter": "throw SourceError",
       "expression": "\"imported library does not begin with export: \" + key",
       "pattern": "imported library does not begin with export:",
@@ -4426,7 +4426,7 @@
     {
       "id": "DX-6492DAFBA9",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 581,
+      "line": 583,
       "emitter": "throw SourceError",
       "expression": "\"linked source file not found: \" + linked . string ( )",
       "pattern": "linked source file not found:",
@@ -4437,7 +4437,7 @@
     {
       "id": "DX-120941CE1E",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 601,
+      "line": 603,
       "emitter": "throw SourceError",
       "expression": "format_source_diagnostic ( read ( declaration_file ) , error , declaration_file . string ( ) )",
       "pattern": "",
@@ -4448,7 +4448,7 @@
     {
       "id": "DX-8C29954F1B",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 636,
+      "line": 638,
       "emitter": "throw SourceError",
       "expression": "\"inline/const library requires source body: \" + body . string ( )",
       "pattern": "inline/const library requires source body:",
@@ -4459,7 +4459,7 @@
     {
       "id": "DX-C62EF2FCD4",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 641,
+      "line": 643,
       "emitter": "throw SourceError",
       "expression": "\"library binary missing beside symbol file: \" + binary . string ( )",
       "pattern": "library binary missing beside symbol file:",
@@ -4470,7 +4470,7 @@
     {
       "id": "DX-73FDEDCE30",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 674,
+      "line": 676,
       "emitter": "throw SourceError",
       "expression": "\"C extension dynamic library missing for import: \" + name",
       "pattern": "C extension dynamic library missing for import:",
@@ -4481,7 +4481,7 @@
     {
       "id": "DX-D8A0500CDA",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 677,
+      "line": 679,
       "emitter": "throw SourceError",
       "expression": "\"C extension header missing for import: \" + name",
       "pattern": "C extension header missing for import:",
@@ -4490,9 +4490,20 @@
       "fix": "核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。"
     },
     {
+      "id": "DX-F3F0D4E1D4",
+      "source": "src/src/cpp/language/library.cpp",
+      "line": 686,
+      "emitter": "throw SourceError",
+      "expression": "\"conflicting C extension imports: \" + name",
+      "pattern": "conflicting C extension imports:",
+      "category": "原生接口输入",
+      "reason": "宿主参数、扩展链接或运行时值布局不符合接口的输入契约。",
+      "fix": "核对 C ABI 签名、参数标签、指针与生命周期；标量扩展最多四个参数，保留具体加载错误；合法源码仍触发时记录完整产物。"
+    },
+    {
       "id": "DX-1C353D6207",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 718,
+      "line": 728,
       "emitter": "throw SourceError",
       "expression": "( item . source = = ImportSource :: standard ? \"standard library not found: \" : item . source = = ImportSource :: local ? \"local library not found: \" : \"library not found: \" ) + name",
       "pattern": "standard library not found:  … local library not found:  … library not found:",
@@ -4503,7 +4514,7 @@
     {
       "id": "DX-69CB3E5568",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 965,
+      "line": 975,
       "emitter": "throw SourceError",
       "expression": "\"library source must begin with export\"",
       "pattern": "library source must begin with export",
@@ -4514,7 +4525,7 @@
     {
       "id": "DX-AC21B0B2FA",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1001,
+      "line": 1011,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature parameter count mismatch: \" + function . name",
       "pattern": "assembly signature parameter count mismatch:",
@@ -4525,7 +4536,7 @@
     {
       "id": "DX-D7F66468A9",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1013,
+      "line": 1023,
       "emitter": "throw SourceError",
       "expression": "\"invalid assembly function signature\"",
       "pattern": "invalid assembly function signature",
@@ -4536,7 +4547,7 @@
     {
       "id": "DX-06358573DC",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1018,
+      "line": 1028,
       "emitter": "throw SourceError",
       "expression": "\"assembly signature does not match .function: \" + function . name",
       "pattern": "assembly signature does not match .function:",
@@ -4547,7 +4558,7 @@
     {
       "id": "DX-CFA2AB61CB",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1021,
+      "line": 1031,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires concrete non-void parameters\"",
       "pattern": "assembly export requires concrete non-void parameters",
@@ -4558,7 +4569,7 @@
     {
       "id": "DX-360BC7FA76",
       "source": "src/src/cpp/language/library.cpp",
-      "line": 1023,
+      "line": 1033,
       "emitter": "throw SourceError",
       "expression": "\"assembly export requires a concrete return type\"",
       "pattern": "assembly export requires a concrete return type",
@@ -8164,6 +8175,72 @@
       "fix": "检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。"
     },
     {
+      "id": "DX-EFD158B779",
+      "source": "src/src/cpp/runtime/native_json.cpp",
+      "line": 26,
+      "emitter": "throw std::runtime_error",
+      "expression": "\"invalid JSON\"",
+      "pattern": "invalid JSON",
+      "category": "语法与约定",
+      "reason": "输入不符合诊断中明确指出的语法、名称或接口约定。",
+      "fix": "逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。"
+    },
+    {
+      "id": "DX-178056539D",
+      "source": "src/src/cpp/runtime/native_json.cpp",
+      "line": 90,
+      "emitter": "require",
+      "expression": "'\"'",
+      "pattern": "",
+      "category": "传播与动态消息",
+      "reason": "此处接收上游生成的错误文本，而不是一条固定消息。",
+      "fix": "沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。"
+    },
+    {
+      "id": "DX-1622B8226D",
+      "source": "src/src/cpp/runtime/native_json.cpp",
+      "line": 162,
+      "emitter": "require",
+      "expression": "'\\\\'",
+      "pattern": "",
+      "category": "传播与动态消息",
+      "reason": "此处接收上游生成的错误文本，而不是一条固定消息。",
+      "fix": "沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。"
+    },
+    {
+      "id": "DX-FD0102C67B",
+      "source": "src/src/cpp/runtime/native_json.cpp",
+      "line": 163,
+      "emitter": "require",
+      "expression": "'u'",
+      "pattern": "",
+      "category": "传播与动态消息",
+      "reason": "此处接收上游生成的错误文本，而不是一条固定消息。",
+      "fix": "沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。"
+    },
+    {
+      "id": "DX-90E3716D86",
+      "source": "src/src/cpp/runtime/native_json.cpp",
+      "line": 229,
+      "emitter": "require",
+      "expression": "':'",
+      "pattern": "",
+      "category": "传播与动态消息",
+      "reason": "此处接收上游生成的错误文本，而不是一条固定消息。",
+      "fix": "沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。"
+    },
+    {
+      "id": "DX-E1173374DD",
+      "source": "src/src/cpp/runtime/native_json.cpp",
+      "line": 234,
+      "emitter": "require",
+      "expression": "close",
+      "pattern": "",
+      "category": "传播与动态消息",
+      "reason": "此处接收上游生成的错误文本，而不是一条固定消息。",
+      "fix": "沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。"
+    },
+    {
       "id": "DX-B8789E913B",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
       "line": 117,
@@ -8485,7 +8562,7 @@
     {
       "id": "DX-2815EB9D50",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 421,
+      "line": 442,
       "emitter": "require",
       "expression": "\"import() alias must be an identifier\"",
       "pattern": "import() alias must be an identifier",
@@ -8496,7 +8573,7 @@
     {
       "id": "DX-0976CA6034",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 454,
+      "line": 475,
       "emitter": "require",
       "expression": "\"dynamic import alias is already bound to another library: \" + alias",
       "pattern": "dynamic import alias is already bound to another library:",
@@ -8507,7 +8584,7 @@
     {
       "id": "DX-3A0986683E",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 458,
+      "line": 479,
       "emitter": "require",
       "expression": "\"native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first\"",
       "pattern": "native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first",
@@ -8518,7 +8595,7 @@
     {
       "id": "DX-FEB783A1C4",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 461,
+      "line": 482,
       "emitter": "require",
       "expression": "\"dynamic library not found: \" + path . string ( )",
       "pattern": "dynamic library not found:",
@@ -8529,7 +8606,7 @@
     {
       "id": "DX-1976B0A435",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 469,
+      "line": 490,
       "emitter": "require",
       "expression": "\"cannot load dynamic library: \" + path . string ( )",
       "pattern": "cannot load dynamic library:",
@@ -8540,7 +8617,7 @@
     {
       "id": "DX-9129EB30EB",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 481,
+      "line": 502,
       "emitter": "require",
       "expression": "\"dynamic bool argument required\"",
       "pattern": "dynamic bool argument required",
@@ -8551,7 +8628,7 @@
     {
       "id": "DX-7408D20652",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 499,
+      "line": 520,
       "emitter": "require",
       "expression": "\"dynamic function returned a null str pointer\"",
       "pattern": "dynamic function returned a null str pointer",
@@ -8562,7 +8639,7 @@
     {
       "id": "DX-A9B8F3A4CC",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 503,
+      "line": 524,
       "emitter": "require",
       "expression": "\"dynamic str result exceeds allocation limit\"",
       "pattern": "dynamic str result exceeds allocation limit",
@@ -8573,7 +8650,7 @@
     {
       "id": "DX-095FB6BFE1",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 534,
+      "line": 555,
       "emitter": "throw std::runtime_error",
       "expression": "\"invalid dynamic native signature\"",
       "pattern": "invalid dynamic native signature",
@@ -8584,7 +8661,7 @@
     {
       "id": "DX-98FABC1A23",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 557,
+      "line": 578,
       "emitter": "require",
       "expression": "\"invalid dynamic native signature\"",
       "pattern": "invalid dynamic native signature",
@@ -8595,7 +8672,7 @@
     {
       "id": "DX-5169566CFE",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 567,
+      "line": 588,
       "emitter": "require",
       "expression": "\"dynamic shorthand symbol is not exported: \" + symbol",
       "pattern": "dynamic shorthand symbol is not exported:",
@@ -8606,7 +8683,7 @@
     {
       "id": "DX-C8855C67DD",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 586,
+      "line": 607,
       "emitter": "throw std::runtime_error",
       "expression": "\"invalid dynamic native result signature\"",
       "pattern": "invalid dynamic native result signature",
@@ -8617,7 +8694,7 @@
     {
       "id": "DX-628C49A11E",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 594,
+      "line": 615,
       "emitter": "require",
       "expression": "\"string index out of bounds\"",
       "pattern": "string index out of bounds",
@@ -8628,7 +8705,7 @@
     {
       "id": "DX-F92E7A5016",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 615,
+      "line": 636,
       "emitter": "require",
       "expression": "\"file object has no path storage\"",
       "pattern": "file object has no path storage",
@@ -8639,7 +8716,7 @@
     {
       "id": "DX-97CEDB39AB",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 618,
+      "line": 639,
       "emitter": "require",
       "expression": "\"cannot initialize file\"",
       "pattern": "cannot initialize file",
@@ -8650,7 +8727,7 @@
     {
       "id": "DX-5505949396",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 683,
+      "line": 704,
       "emitter": "require",
       "expression": "\"output failed\"",
       "pattern": "output failed",
@@ -8661,7 +8738,7 @@
     {
       "id": "DX-D72E529AB8",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 694,
+      "line": 715,
       "emitter": "require",
       "expression": "\"input failed\"",
       "pattern": "input failed",
@@ -8672,7 +8749,7 @@
     {
       "id": "DX-0792B4E7CF",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 702,
+      "line": 723,
       "emitter": "require",
       "expression": "\"int value out of range\"",
       "pattern": "int value out of range",
@@ -8683,7 +8760,7 @@
     {
       "id": "DX-C7673F5ADC",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 965,
+      "line": 986,
       "emitter": "require",
       "expression": "\"string.cut separator must contain exactly one character\"",
       "pattern": "string.cut separator must contain exactly one character",
@@ -8694,7 +8771,7 @@
     {
       "id": "DX-13BE0211EE",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1041,
+      "line": 1062,
       "emitter": "require",
       "expression": "\"string.bytes exceeds List<byte> capacity of 65536\"",
       "pattern": "string.bytes exceeds List<byte> capacity of 65536",
@@ -8705,7 +8782,7 @@
     {
       "id": "DX-DE6C02C687",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1059,
+      "line": 1080,
       "emitter": "require",
       "expression": "\"binary float argument required\"",
       "pattern": "binary float argument required",
@@ -8716,7 +8793,7 @@
     {
       "id": "DX-10AC484248",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1063,
+      "line": 1084,
       "emitter": "require",
       "expression": "\"binary bool must be 0 or 1\"",
       "pattern": "binary bool must be 0 or 1",
@@ -8727,7 +8804,7 @@
     {
       "id": "DX-B370A5F306",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1069,
+      "line": 1090,
       "emitter": "require",
       "expression": "\"byte value outside 0..255\"",
       "pattern": "byte value outside 0..255",
@@ -8738,7 +8815,7 @@
     {
       "id": "DX-751EC2BC93",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1171,
+      "line": 1192,
       "emitter": "require",
       "expression": "\"bool argument required\"",
       "pattern": "bool argument required",
@@ -8749,7 +8826,7 @@
     {
       "id": "DX-95D37FA7D5",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1286,
+      "line": 1307,
       "emitter": "fputs",
       "expression": "\"NullReferenceException: cannot use None as a value\\n\"",
       "pattern": "NullReferenceException: cannot use None as a value",
@@ -8760,7 +8837,7 @@
     {
       "id": "DX-8B3666A967",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1344,
+      "line": 1365,
       "emitter": "require",
       "expression": "\"native string object has no text member\"",
       "pattern": "native string object has no text member",
@@ -8771,7 +8848,7 @@
     {
       "id": "DX-AFF30CCDE5",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1387,
+      "line": 1408,
       "emitter": "require",
       "expression": "\"str.cut separator must contain exactly one character\"",
       "pattern": "str.cut separator must contain exactly one character",
@@ -8782,7 +8859,7 @@
     {
       "id": "DX-CB88297E46",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1423,
+      "line": 1444,
       "emitter": "require",
       "expression": "\"str index out of bounds\"",
       "pattern": "str index out of bounds",
@@ -8969,7 +9046,7 @@
     {
       "id": "DX-B5999520B8",
       "source": "src/src/cpp/runtime/native_system_abi.cpp",
-      "line": 18,
+      "line": 20,
       "emitter": "throw axiom::native_system::Error",
       "expression": "\"null text argument\"",
       "pattern": "null text argument",
@@ -8980,7 +9057,7 @@
     {
       "id": "DX-9989BE12F0",
       "source": "src/src/cpp/runtime/native_system_abi.cpp",
-      "line": 29,
+      "line": 31,
       "emitter": "error_text assignment",
       "expression": "error . what ( )",
       "pattern": "",
@@ -8991,7 +9068,7 @@
     {
       "id": "DX-2AE72F561B",
       "source": "src/src/cpp/runtime/native_system_abi.cpp",
-      "line": 35,
+      "line": 37,
       "emitter": "error_text assignment",
       "expression": "\"unknown system library error\"",
       "pattern": "unknown system library error",
@@ -9002,7 +9079,7 @@
     {
       "id": "DX-9F69B9A081",
       "source": "src/src/cpp/runtime/native_system_abi.cpp",
-      "line": 72,
+      "line": 74,
       "emitter": "error_text assignment",
       "expression": "\"invalid MessageBox kind\"",
       "pattern": "invalid MessageBox kind",
@@ -9013,7 +9090,7 @@
     {
       "id": "DX-4789358C2D",
       "source": "src/src/cpp/runtime/native_system_abi.cpp",
-      "line": 78,
+      "line": 80,
       "emitter": "error_text assignment",
       "expression": "result = = - 1 ? \"no graphical session or dialog backend available\" : \"MessageBox failed\"",
       "pattern": "no graphical session or dialog backend available … MessageBox failed",
@@ -9024,13 +9101,35 @@
     {
       "id": "DX-B845BEAFA6",
       "source": "src/src/cpp/runtime/native_system_abi.cpp",
-      "line": 96,
+      "line": 98,
       "emitter": "throw axiom::native_system::Error",
       "expression": "error . message ( )",
       "pattern": "",
       "category": "传播与动态消息",
       "reason": "此处接收上游生成的错误文本，而不是一条固定消息。",
       "fix": "沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。"
+    },
+    {
+      "id": "DX-6B5830C3B5",
+      "source": "src/src/cpp/runtime/native_system_abi.cpp",
+      "line": 345,
+      "emitter": "throw axiom::native_system::Error",
+      "expression": "\"cannot encode directory entry\"",
+      "pattern": "cannot encode directory entry",
+      "category": "文件与系统资源",
+      "reason": "路径、访问权限、输入格式或外部资源状态不能满足请求。",
+      "fix": "检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。"
+    },
+    {
+      "id": "DX-FDA2820F79",
+      "source": "src/src/cpp/runtime/native_system_abi.cpp",
+      "line": 360,
+      "emitter": "throw axiom::native_system::Error",
+      "expression": "\"cannot read environment variable\"",
+      "pattern": "cannot read environment variable",
+      "category": "文件与系统资源",
+      "reason": "路径、访问权限、输入格式或外部资源状态不能满足请求。",
+      "fix": "检查工作目录、绝对路径、权限和资源是否存在；通过最小输入重试，保留操作系统返回的具体原因。"
     },
     {
       "id": "DX-FF89E4696E",

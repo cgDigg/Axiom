@@ -496,6 +496,8 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
     };
     std::unordered_map<std::string, Visit> visits;
     std::unordered_set<std::string> imported_interfaces;
+    std::unordered_map<std::string, std::pair<std::filesystem::path, std::filesystem::path>>
+        imported_c_headers;
     LoadedModule result;
     auto read = [&](const std::filesystem::path &path) {
         if (root_source &&
@@ -675,7 +677,15 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
                                               name);
                         if (header.empty())
                             throw SourceError("C extension header missing for import: " + name);
-                        import_c_header(header, binary.filename().string(), name, result.module);
+                        // Multiple source modules commonly share the same native
+                        // standard-library dependency. Import its type space once.
+                        const auto identity = std::pair{std::filesystem::weakly_canonical(header),
+                                                        std::filesystem::weakly_canonical(binary)};
+                        const auto [entry, inserted] = imported_c_headers.emplace(name, identity);
+                        if (!inserted && entry->second != identity)
+                            throw SourceError("conflicting C extension imports: " + name);
+                        if (inserted)
+                            import_c_header(header, binary.filename().string(), name, result.module);
                         return true;
                     }
                 }

@@ -1,0 +1,30 @@
+export;
+import AxiomStd;
+import os;
+import json;
+
+namespace std {
+    namespace os {
+        func getcwd:public str(){return AxiomStd::path_absolute(".");}
+        func getenv:public str(name:str,fallback:str){return AxiomStd::axos_getenv(name,fallback);}
+        func getenv:public str(name:str){return getenv(name,"");}
+        func mkdir:public bool(path:str){return AxiomStd::axos_mkdir(path);}
+        func makedirs:public bool(path:str){return AxiomStd::axos_makedirs(path);}
+        func remove:public bool(path:str){return AxiomStd::axos_remove(path);}
+        func rename:public bool(source:str,destination:str){return AxiomStd::axos_rename(source,destination);}
+        func exists:public bool(path:str){return AxiomStd::path_exists(path);}
+        func error:public str(){return AxiomStd::system_error();}
+        func listdir:public List<str>(path:str){
+            value document:std::json::Document=std::json::loads(AxiomStd::axos_listdir(path));
+            value files:List<str>=[];
+            value i:int=0;
+            while i<document.size();{
+                files.new(document.at(i).as_str());
+                i++;
+            }
+            return files;
+        }
+        func platform:public str(){return os::platform();}
+        func argv:public List<str>(){return os::argv();}
+    }
+}

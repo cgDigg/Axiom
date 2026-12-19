@@ -1,0 +1,3 @@
+source=os_tools.ax
+output=build/os_tools.axbin
+arg=--library

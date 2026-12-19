@@ -1,0 +1,3 @@
+source=csv.ax
+output=build/csv.axbin
+arg=--library

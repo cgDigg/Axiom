@@ -26,7 +26,7 @@ find_package(Threads REQUIRED)
 include(cmake/AsmJit.cmake)
 include(cmake/Testing.cmake)
 # Native support is part of the SDK, independent of the retired entity library.
-add_library(AxiomStd SHARED src/cpp/runtime/native_stdlib.cpp src/cpp/runtime/native_system.cpp src/cpp/runtime/native_system_abi.cpp)
+add_library(AxiomStd SHARED src/cpp/runtime/native_stdlib.cpp src/cpp/runtime/native_regex.cpp src/cpp/runtime/native_json.cpp src/cpp/runtime/native_system.cpp src/cpp/runtime/native_system_abi.cpp src/cpp/runtime/portable_stdlib.c)
 target_include_directories(AxiomStd PRIVATE include PUBLIC Clib/include)
 target_compile_definitions(AxiomStd PRIVATE AXIOM_STDLIB_BUILD)
 target_link_libraries(AxiomStd PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
@@ -34,9 +34,11 @@ if(WIN32)
     target_link_libraries(AxiomStd PRIVATE user32 shell32)
 endif()
 if(MSVC)
-    target_compile_options(AxiomStd PRIVATE /W4 /utf-8 /permissive-)
+    target_compile_options(AxiomStd PRIVATE /W4 /utf-8 "$<$<COMPILE_LANGUAGE:CXX>:/permissive->")
+    set_property(TARGET AxiomStd PROPERTY C_STANDARD 11)
 else()
     target_compile_options(AxiomStd PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(AxiomStd PRIVATE m)
 endif()
 add_custom_command(TARGET AxiomStd POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:AxiomStd>/include"
@@ -220,6 +222,13 @@ install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/std/$<CONFIG>/" DESTINATION bin/s
     FILES_MATCHING PATTERN "*.axbin" PATTERN "*.symbol" PATTERN "*.axdb"
     PATTERN ".stdlib-stage-*" EXCLUDE)
 add_custom_target(axiom_pathlib_library DEPENDS axiom_system_library)
+axiom_add_test(NAME python_style_standard_library COMMAND "${CMAKE_COMMAND}"
+    "-DCOMPILER=$<TARGET_FILE:axiomc>" "-DRUNTIME=$<TARGET_FILE:axiom>"
+    "-DSTD_DIR=${CMAKE_CURRENT_BINARY_DIR}/std/$<CONFIG>"
+    "-DSOURCE_STD=${CMAKE_CURRENT_SOURCE_DIR}/std"
+    "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/portable_stdlib.ax"
+    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/portable-stdlib-test/$<CONFIG>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/portable_stdlib_test.cmake")
 axiom_add_test(NAME axbuild_stdlib_workspace COMMAND "${CMAKE_COMMAND}"
     "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/.." "-DBUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
     "-DCOMPILER=$<TARGET_FILE:axiomc>" "-DRUNTIME=$<TARGET_FILE:axiom>"
@@ -439,6 +448,17 @@ endif()
 if(AXIOM_NATIVE_ASSEMBLER AND AXIOM_NATIVE_LINKER AND
         ((WIN32 AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "MASM") OR
          (UNIX AND AXIOM_AOT_ASSEMBLY_SYNTAX STREQUAL "GAS")))
+    axiom_add_test(NAME python_style_standard_library_native COMMAND "${CMAKE_COMMAND}"
+        "-DCOMPILER=$<TARGET_FILE:axiomc>" "-DRUNTIME=$<TARGET_FILE:axiom>"
+        "-DAOT=$<TARGET_FILE:axiom-aot>" "-DASSEMBLER=${AXIOM_NATIVE_ASSEMBLER}"
+        "-DLINKER=${AXIOM_NATIVE_LINKER}" "-DSTD_DIR=${CMAKE_CURRENT_BINARY_DIR}/std/$<CONFIG>"
+        "-DSOURCE_STD=${CMAKE_CURRENT_SOURCE_DIR}/std"
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/portable_stdlib_aot.ax"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/portable-stdlib-native/$<CONFIG>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tool/tests/portable_stdlib_test.cmake")
+    if(WIN32 AND AXIOM_NATIVE_LIB_DIR)
+        axiom_set_tests_properties(python_style_standard_library_native PROPERTIES ENVIRONMENT "LIB=${AXIOM_NATIVE_LIB_DIR}")
+    endif()
     if(TARGET system_language_tests)
     axiom_add_test(NAME system_language_aot COMMAND system_language_tests
         "$<TARGET_FILE:AxiomStd>" "${CMAKE_CURRENT_BINARY_DIR}/std/$<CONFIG>/system.axbin"

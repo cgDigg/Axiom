@@ -16,26 +16,26 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="轻量 INI 配置封装" href="ini-library.html" />
     <link rel="prev" title="实体标准库教程" href="entity-standard-library.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>实用标准库与进程扩展<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
-<p>本章是可选接口与进程扩展的参考资料。当前默认模块清单不包含 collections、process，且对应可选测试处于禁用状态；只有补齐配套源码和扩展后，相关示例才可运行。当前实用模块见 <a class="reference internal" href="utility-libraries.html"><span class="doc">实用标准库（1.13.0）</span></a>。</p>
+<p>本章是可选接口与进程扩展的参考资料。本章所述历史模块组合需要 text、numbers、process 源码及进程扩展，相关可选测试仍禁用。当前 collections 提供 std::collections::Deque&lt;T&gt; 与 Counter，见 Python 风格实用标准库教程。当前实用模块见 <a class="reference internal" href="utility-libraries.html"><span class="doc">实用标准库（1.13.0）</span></a>。</p>
 <p>本章介绍 <code class="docutils literal notranslate"><span class="pre">src/std/</span></code> 中新增的 <code class="docutils literal notranslate"><span class="pre">text.ax</span></code>、<code class="docutils literal notranslate"><span class="pre">numbers.ax</span></code>、
 <code class="docutils literal notranslate"><span class="pre">collections.ax</span></code> 和 <code class="docutils literal notranslate"><span class="pre">process.ax</span></code>。所有公开包装都位于
 <code class="docutils literal notranslate"><span class="pre">std</span></code> 命名空间。前三个模块用 Axiom 编写，可以由 VM 或原生汇编 AOT
@@ -217,7 +217,7 @@ Windows 还运行 <code class="docutils literal notranslate"><span class="pre">s
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -277,6 +277,7 @@ Windows 还运行 <code class="docutils literal notranslate"><span class="pre">s
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-style-stdlib.html">Python 风格实用标准库（第一批）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
@@ -348,18 +349,18 @@ Windows 还运行 <code class="docutils literal notranslate"><span class="pre">s
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/practical-standard-library.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html lang="cn" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Python 风格实用标准库（第一批） &#8212; Axiom  documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=210c1e71"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="路径标准库 pathlib" href="pathlib.html" />
+    <link rel="prev" title="实用标准库（1.13.0）" href="utility-libraries.html" />
+
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
+
+  </head><body>
+
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+
+
+          <div class="body" role="main">
+
+  <section id="python">
+<h1>Python 风格实用标准库（第一批）<a class="headerlink" href="#python" title="Link to this heading">¶</a></h1>
+<p>本批模块参考 Python 3.13 标准库常用接口，采用 Axiom 静态类型、List、类和 std 命名空间。
+源码与符号表随 SDK 分发。数值、集合、CSV、二进制打包和哈希封装使用 Axiom；
+需要原生数学、文件系统、正则或 JSON 解析的部分由 AxiomStd 的 C ABI 提供。
+运行程序不需要安装 Python。</p>
+<section id="id1">
+<h2>导入与使用<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h2>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import math;
+from std import json;
+from std import csv;
+
+func main:int() {
+    value doc:std::json::Document = std::json::loads("{\"answer\":42}");
+    value row:List&lt;str&gt; = std::csv::parse("a,\"b,c\"");
+    if std::math::sqrt(81.0) == 9.0 and row.size() == 2; {
+        return doc.get("answer").as_int();
+    }
+    return 0;
+}
+</pre></div>
+</div>
+<p>预期退出码为 42。用 axiomc 编译，再用 axiom --vm 或默认运行模式执行。
+原生 AOT 可以通过 axiomc --source-first --lto 合并源实现，再生成真实机器码。
+原生错误处理继续采用 SDK 已有的保护机制；VM 与混合 JIT 支持 catch。</p>
+</section>
+<section id="math">
+<h2>math<a class="headerlink" href="#math" title="Link to this heading">¶</a></h2>
+<p>位于 std::math。pi()、e()、tau() 返回数学常量。以下函数输入 float 并返回 float。</p>
+<ul class="simple">
+<li><p>sqrt、cbrt、exp、expm1、log、log10、log2、log1p。</p></li>
+<li><p>sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、asinh、acosh、atanh。</p></li>
+<li><p>floor、ceil、trunc、fabs、erf、erfc、gamma、lgamma、radians、degrees。</p></li>
+<li><p>pow、atan2、hypot、fmod、copysign、remainder 接收两个 float。</p></li>
+<li><p>isfinite、isnan、isinf 返回 bool；isclose 支持相对和绝对容差，默认相对容差 1e-9。</p></li>
+</ul>
+<p>gcd(a:int,b:int)、lcm(a:int,b:int)、factorial(n:int) 返回 int，遵循 Axiom 的
+64 位有符号范围检查。域错误和非有限计算结果抛出 Error。floor、ceil、trunc
+在本接口保留 float 返回类型。</p>
+</section>
+<section id="pathlib-os-tools">
+<h2>pathlib 与 os_tools<a class="headerlink" href="#pathlib-os-tools" title="Link to this heading">¶</a></h2>
+<p>from std import pathlib 提供 std::pathlib 的 exists、is_file、is_dir、filename、
+parent、join、extension、stem、absolute、is_absolute 和 error。Path 类支持
+name、suffix、stem、parent、joinpath、absolute、exists、is_file、is_dir、
+read_text、write_text、as_str 和 is_absolute。</p>
+<p>原有 import os 保留虚拟库接口。from std import os_tools 提供 std::os 的
+getcwd、getenv（可传默认值）、mkdir、makedirs、remove、rename、exists、
+listdir、error、platform 和 argv。listdir 返回排序后的 List&lt;str&gt;；
+remove 一次删除一个文件或空目录，相对路径以当前工作目录为准。
+系统操作失败时可读取 error()，路径及环境变量遵循宿主平台的编码和权限规则。</p>
+</section>
+<section id="datetime">
+<h2>datetime<a class="headerlink" href="#datetime" title="Link to this heading">¶</a></h2>
+<p>std::datetime::timestamp() 返回 Unix 时间戳秒数。isleap(year) 和
+days_in_month(year,month) 使用公历。Date(year,month,day) 校验 1 至 9999
+年之间的有效日期，提供 get_year、get_month、get_day、toordinal、
+weekday、isoformat。weekday 从周一的 0 开始。</p>
+</section>
+<section id="collections">
+<h2>collections<a class="headerlink" href="#collections" title="Link to this heading">¶</a></h2>
+<p>std::collections::Deque&lt;T&gt; 支持 append、appendleft、extend、pop、popleft、
+size、empty、clear 和 to_list，所有元素使用一致的 T。to_list 创建独立列表，
+appendleft、popleft 的时间成本随元素数增长。
+std::collections::Counter 接收 str 键，支持 add(key,amount)、update(List&lt;str&gt;)、
+get(key)、total、unique、clear；缺少的键返回零。空双端队列的删除操作抛出 Error。</p>
+</section>
+<section id="csv">
+<h2>csv<a class="headerlink" href="#csv" title="Link to this heading">¶</a></h2>
+<p>std::csv::parse(record:str[,delimiter:str]) 返回单条记录的 List&lt;str&gt;，
+std::csv::format(fields:List&lt;str&gt;[,delimiter:str]) 返回对应记录文本。
+默认逗号分隔，支持双引号、引号内的逗号和换行、双引号转义以及末尾空字段。
+未闭合的引号、未加引号的换行和非法分隔符抛出 Error。批量文件可由应用逐记录读取。</p>
+</section>
+<section id="struct">
+<h2>struct<a class="headerlink" href="#struct" title="Link to this heading">¶</a></h2>
+<p>std::struct::pack_uint(number:int,width:int,little_endian:bool) 与
+pack_int(...) 返回 List&lt;byte&gt;；unpack_uint(bytes:List&lt;byte&gt;,little_endian:bool)
+与 unpack_int(...) 返回 int。width 为 1 至 8 字节，按显式字节序处理，
+有符号使用补码；无符号输入和解码结果目前限定于非负 int 范围。
+超出指定宽度或 int 范围时抛出 Error。</p>
+</section>
+<section id="hashlib">
+<h2>hashlib<a class="headerlink" href="#hashlib" title="Link to this heading">¶</a></h2>
+<p>std::hashlib 提供 md5、sha1、sha256、sha512，每种函数接收 str 或 List&lt;byte&gt;，
+返回小写十六进制摘要。复用 hash 模块，适合完整性校验和现有格式兼容。
+密码存储需使用专门的带盐密码派生算法。</p>
+</section>
+<section id="re">
+<h2>re<a class="headerlink" href="#re" title="Link to this heading">¶</a></h2>
+<p>std::re::valid(pattern) 检查表达式；search(pattern,text) 返回首个匹配的
+字节下标（无匹配返回 -1）；match 和 fullmatch 返回 bool。
+findall 返回匹配文本列表，sub(pattern,replacement,text) 替换所有匹配。
+后端使用 C++ ECMAScript 正则语法，替换中的捕获组采用美元符号编号。
+无效正则由包装函数报告 Error；正则语法和 Unicode 行为遵循该后端。</p>
+</section>
+<section id="json">
+<h2>json<a class="headerlink" href="#json" title="Link to this heading">¶</a></h2>
+<p>std::json::loads(text) 创建 Document，valid(text) 校验 JSON 文档。
+Document.kind() 返回 string、number、bool、null、array 或 object。
+get(key) 和 at(index) 返回子 Document；size() 返回数组元素或对象成员数。
+as_str、as_int、as_float、as_bool 根据显式类型读取值；is_null 检查 null。
+dumps 支持 Document、str、int、bool；Document 保留原始数值拼写及内部空白。
+支持标准 JSON 数字、字符串转义、UTF-8、Unicode 代理对、嵌套数组和对象，
+最大嵌套深度 128。对象重复键检索使用最后一次出现的值。
+C 文本 ABI 的解码结果必须没有内嵌 NUL。查询通过解析验证文档，
+复杂文档反复查询时可将所需子值保存在局部变量。</p>
+</section>
+<section id="id2">
+<h2>构建与部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
+<p>AXFILE 列出模块和项目依赖，标准库由 axbuild 在全部 SDK 原生工具构建后统一编译。
+CMake、GNU Make、NMake 均编译 portable_stdlib.c 并链接同一个 AxiomStd 的
+DLL、so 或 dylib；JSON、正则及平台操作同样在该动态库中。
+源文件、AXBIN、符号表和 C ABI 头文件纳入 SDK 安装。
+运行 VM、混合 JIT 和原生 AOT 均需要部署相应的 AxiomStd。</p>
+<p>这一批覆盖常用基础操作；后续批次可以继续添加日期时间时区、CSV 文件迭代、
+struct 格式串、JSON 对象构造、正则捕获分组、网络、并发及压缩接口。</p>
+</section>
+</section>
+
+
+          </div>
+
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">Axiom</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="reading-guide.html">阅读指南与实验方法</a></li>
+<li class="toctree-l1"><a class="reference internal" href="getting-started.html">开始使用</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-repl.html">源码交互模式</a></li>
+<li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>
+<li class="toctree-l1"><a class="reference internal" href="editor-plugins.html">编辑器插件</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="values-and-types.html">值、类型与数组</a></li>
+<li class="toctree-l1"><a class="reference internal" href="control-flow.html">条件与控制流</a></li>
+<li class="toctree-l1"><a class="reference internal" href="functions.html">函数</a></li>
+<li class="toctree-l1"><a class="reference internal" href="declaration-moves.html">编译期复用声明实现</a></li>
+<li class="toctree-l1"><a class="reference internal" href="inline-and-const.html">inline 与 const 函数教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="classes.html">类、成员与继承</a></li>
+<li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
+<li class="toctree-l1"><a class="reference internal" href="caller-qualifiers.html">调用者限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="type-qualifiers.html">类型限定符</a></li>
+<li class="toctree-l1"><a class="reference internal" href="enums.html">枚举</a></li>
+<li class="toctree-l1"><a class="reference internal" href="generics.html">泛型与编译期分支</a></li>
+<li class="toctree-l1"><a class="reference internal" href="operator-overloading.html">操作符重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="casts-and-assignment.html">显式转换与赋值重载</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lists.html">动态列表 <code class="docutils literal notranslate"><span class="pre">List&lt;T&gt;</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="containers.html">container 动态值容器</a></li>
+<li class="toctree-l1"><a class="reference internal" href="handles.html">受控引用 <code class="docutils literal notranslate"><span class="pre">handle</span></code></a></li>
+<li class="toctree-l1"><a class="reference internal" href="null.html"><code class="docutils literal notranslate"><span class="pre">null</span></code> 空值生成</a></li>
+<li class="toctree-l1"><a class="reference internal" href="nullable.html">可空类型与 None</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string-interpolation.html">字符串内插</a></li>
+<li class="toctree-l1"><a class="reference internal" href="errors.html">错误与异常</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diagnostic-reference.html">编译与运行诊断逐条索引</a></li>
+</ul>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="libraries.html">创建和使用库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
+<li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Python 风格实用标准库（第一批）</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#id1">导入与使用</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#math">math</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#pathlib-os-tools">pathlib 与 os_tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#datetime">datetime</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#collections">collections</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#csv">csv</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#struct">struct</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#hashlib">hashlib</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#re">re</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#json">json</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id2">构建与部署</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
+<li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="entity-standard-library.html">实体标准库教程</a></li>
+<li class="toctree-l1"><a class="reference internal" href="practical-standard-library.html">实用标准库与进程扩展</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ini-library.html">轻量 INI 配置封装</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-and-aot.html">字节码、反汇编与 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="language-lto.html">Axiom 库合并与 LTO</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bytecode-assembly.html">字节码汇编与内联 asm</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection-and-cpp-aot.html">保护栈与 C++ 原生 AOT</a></li>
+<li class="toctree-l1"><a class="reference internal" href="annotations-and-jit.html">注解、调试映射与 AsmJit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adaptive-jit.html">自适应热点 JIT（1.8.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="register-allocation.html">JIT 和 AOT 的局部寄存器优化</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic-library.html">AxiomCore 动态链接库</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="ci-cd.html">GitHub 与 GitLab CI/CD</a></li>
+<li class="toctree-l1"><a class="reference internal" href="make-build.html">独立 Make 构建与安装</a></li>
+<li class="toctree-l1"><a class="reference internal" href="runtime-build.html">运行时源码与分阶段构建</a></li>
+<li class="toctree-l1"><a class="reference internal" href="standard-library-build.html">独立编译标准库</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cpp-style.html">C++ 源码格式</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="performance.html">Axiom 汇编 AOT 性能测试与分析</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-vm-aot-jit-20261011.html">VM、AOT 与 JIT 性能比较（2026-10-11）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-adaptive-jit-20261014.html">自适应 JIT 性能分析（2026-10-14）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-background-jit-20261016.html">后台 JIT 与 xn 循环分析（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-register-allocation-20261016.html">寄存器优化性能对照（2026-10-16）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-runtime-kernels-20261024.html">运行时内核筛选（2026-10-24）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="performance-toolchain-20261124.html">工具链吞吐量测试（2026-11-24）</a></li>
+</ul>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="license.html">许可证与分发</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="utility-libraries.html" title="previous chapter">实用标准库（1.13.0）</a></li>
+      <li>Next: <a href="pathlib.html" title="next chapter">路径标准库 pathlib</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, LEM.
+
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+
+      |
+      <a href="_sources/python-style-stdlib.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+
+
+
+  </body>
+</html>

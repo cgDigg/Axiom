@@ -1,0 +1,15 @@
+export;
+import hash;
+
+namespace std {
+    namespace hashlib {
+        func md5:public str(data:List<byte>){return lib_hash$md5(data);}
+        func sha1:public str(data:List<byte>){return lib_hash$sha1(data);}
+        func sha256:public str(data:List<byte>){return lib_hash$sha256(data);}
+        func sha512:public str(data:List<byte>){return lib_hash$sha512(data);}
+        func md5:public str(text:str){return lib_hash$md5_text(text);}
+        func sha1:public str(text:str){return lib_hash$sha1_text(text);}
+        func sha256:public str(text:str){return lib_hash$sha256_text(text);}
+        func sha512:public str(text:str){return lib_hash$sha512_text(text);}
+    }
+}

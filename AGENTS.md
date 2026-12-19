@@ -18,6 +18,8 @@ Axiom是一种强安全性的静态类型语言，它的*SDK*非常轻量，适�
 
 ## 内容
 
+- Python 风格标准库首批：新增 std::math、pathlib、datetime、collections、csv、struct、hashlib、re、json、os（os_tools），提供强类型源码包装与 AxiomStd C/C++ ABI，统一 CMake、GNU Make、NMake 和 AXFILE 构建打包；共享 C 头文件导入去重，扩展 AOT 原生标量 ABI 调用。覆盖源码/符号查找、VM/混合 JIT、原生 AOT、文件和错误边界，同步教程，不更新版本号或创建标签。
+
 - x86-64 完整 JIT 和热点区域 JIT 直接执行 uint64 全范围算术、比较、位运算及无符号浮点除法，保留溢出、下溢、零除数检查及精确 VM 恢复；保留未使用结果的检查。新增 List 方括号字面量，支持同型元素推导、上下文空列表、赋值、返回、调用及嵌套限制；REPL 按会话源码位置去重警告并在 reset 清空。新增 VM/JIT/AOT 与 CLI 回归，同步教程，不创建标签。
 
 - 1.31.0：int 和 unsigned int 使用完整 64 位范围，新增 AXBIN 1.13 uint64 常量标签与 subtract 栈指令；统一 VM、编译期计算、JIT 和 AOT 的溢出与位运算行为，无符号 JIT 可回退 VM。原生 C/C++ 测试迁移至 src/src/cpp/tests/，更新三种构建后端及缓存格式 3，补齐边界和原生执行回归。

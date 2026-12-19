@@ -2536,9 +2536,22 @@ AotArtifacts lower_native_aot(const bytecode::Program &input, bool library_mode,
     for (std::size_t index = 0; index < program.functions.size(); ++index) {
         const auto &function = program.functions[index];
         const auto dependency = function.flags & 0x1fffffffu;
-        if ((function.flags & 0x40000000u) != 0 && dependency < program.dependencies.size() &&
-            detail::is_dynamic_import(program.dependencies[dependency])) {
-            const auto spec = detail::parse_dynamic_import(program.dependencies[dependency]);
+        if (dependency >= program.dependencies.size())
+            continue;
+        const auto &dependency_name = program.dependencies[dependency];
+        const bool dynamic = (function.flags & 0x40000000u) != 0 &&
+                             detail::is_dynamic_import(dependency_name);
+        // SDK C extensions are already linked through AxiomStd. Reuse the
+        // scalar native ABI bridge for the additional exported signatures.
+        const bool standard = (function.flags & 0xe0000000u) == 0x20000000u &&
+                              !supported_builtin(function) &&
+                              function.symbol.starts_with("_NI_CAxiomStd_____F") &&
+                              (dependency_name == "AxiomStd.dll" ||
+                               dependency_name == "libAxiomStd.so" ||
+                               dependency_name == "libAxiomStd.dylib");
+        if (dynamic || standard) {
+            const auto spec = dynamic ? detail::parse_dynamic_import(dependency_name)
+                                      : detail::DynamicImportSpec{"__axiom_stdlib", dependency_name};
             const auto marker = function.symbol.rfind("_F" + function.name);
             if (marker == std::string::npos)
                 fail(function, 0, "invalid dynamic function signature");

@@ -31,6 +31,17 @@ run "$bin/axbin-dump" "$build_dir/dump_program.axbin" --list --file "$work/dump 
 cmp "$build_dir/dump_program.h" "$work/dump file.h"
 run "$bin/dynamic_import_tests" "$bin/libdynamic_import_probe.$([[ $(uname -s) == Darwin ]] && echo dylib || echo so)"
 run "$bin/native_system_tests"
+mkdir -p "$work/portable-stdlib/std"
+cp "$source_dir"/std/*.ax "$work/portable-stdlib/std/"
+cp "$bin"/std/*.axbin "$bin"/std/*.symbol "$work/portable-stdlib/std/"
+for priority in source-first symbol-first; do
+    run "$bin/axiomc" "$source_dir/tool/tests/portable_stdlib.ax" -I "$work/portable-stdlib/std" "--$priority" -o "$work/portable-stdlib/$priority.axbin"
+    for runtime_mode in --vm --silent; do
+        if "$bin/axiom" "$runtime_mode" "$work/portable-stdlib/$priority.axbin" "$work/portable-stdlib"; then status=0; else status=$?; fi
+        [[ "$status" == 42 ]] || { printf 'Portable standard library returned %s\n' "$status" >&2; exit 1; }
+    done
+done
+
 suffix=so
 [[ "$(uname -s)" != Darwin ]] || suffix=dylib
 run "$bin/aot_native_tests" "$(command -v as)" "$(command -v ld)" --executables

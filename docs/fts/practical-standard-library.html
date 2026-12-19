@@ -8,7 +8,7 @@
 </head>
 <body>
 <h2>实用标准库与进程扩展</h2>
-<p>本章是可选接口与进程扩展的参考资料。当前默认模块清单不包含 collections、process，且对应可选测试处于禁用状态；只有补齐配套源码和扩展后，相关示例才可运行。当前实用模块见 <a href="utility-libraries.html">utility-libraries</a>。</p>
+<p>本章是可选接口与进程扩展的参考资料。本章所述历史模块组合需要 text、numbers、process 源码及进程扩展，相关可选测试仍禁用。当前 collections 提供 std::collections::Deque&lt;T&gt; 与 Counter，见 Python 风格实用标准库教程。当前实用模块见 <a href="utility-libraries.html">utility-libraries</a>。</p>
 <p>本章介绍 <code>src/std/</code> 中新增的 <code>text.ax</code>、<code>numbers.ax</code>、<br>
 <code>collections.ax</code> 和 <code>process.ax</code>。所有公开包装都位于<br>
 <code>std</code> 命名空间。前三个模块用 Axiom 编写，可以由 VM 或原生汇编 AOT<br>

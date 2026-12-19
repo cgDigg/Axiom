@@ -1,0 +1,64 @@
+from std import math;
+from std import pathlib;
+from std import datetime;
+from std import collections;
+from std import csv;
+from std import struct;
+from std import hashlib;
+from std import re;
+from std import json;
+from std import os_tools;
+
+func main:int(){
+    if std::math::sqrt(81.0)!=9.0 or std::math::factorial(5)!=120;{return 1;}
+    if std::math::gcd(84,30)!=6 or std::math::lcm(21,6)!=42;{return 2;}
+    if not std::math::isclose(std::math::sin(std::math::pi()/2.0),1.0);{return 3;}
+    try {value bad:float=std::math::sqrt(-1.0);return 4;}catch(Error){pass;}
+    value date:std::datetime::Date=std::datetime::Date(2024,2,29);
+    if date.isoformat()!="2024-02-29" or date.weekday()!=3;{return 5;}
+    if std::datetime::days_in_month(1900,2)!=28 or std::datetime::timestamp()<=0;{return 6;}
+    try {value invalid:std::datetime::Date=std::datetime::Date(2023,2,29);return 7;}catch(Error){pass;}
+    value deque:std::collections::Deque<int>=std::collections::Deque<int>();
+    deque.append(20);
+    deque.appendleft(22);
+    if deque.pop()!=20 or deque.popleft()!=22;{return 8;}
+    value counter:std::collections::Counter=std::collections::Counter();
+    counter.update(["a","a","b"]);
+    if counter.get("a")!=2 or counter.total()!=3 or counter.get("none")!=0;{return 9;}
+    value fields:List<str>=std::csv::parse("a,\"b,c\",\"d\"\"e\",");
+    if fields.size()!=4 or fields[1]!="b,c" or fields[2]!="d\"e";{return 10;}
+    if std::csv::format(fields)!="a,\"b,c\",\"d\"\"e\",";{return 11;}
+    try {value invalid:List<str>=std::csv::parse("\"bad");return 12;}catch(Error){pass;}
+    value bytes:List<byte>=std::struct::pack_int(-32768,2,true);
+    if std::struct::unpack_int(bytes,true)!=-32768;{return 13;}
+    if std::struct::unpack_uint(std::struct::pack_uint(305419896,4,false),false)!=305419896;{return 14;}
+    if std::hashlib::md5("abc")!="900150983cd24fb0d6963f7d28e17f72";{return 15;}
+    if std::hashlib::sha1("abc")!="a9993e364706816aba3e25717850c26c9cd0d89d";{return 32;}
+    if std::hashlib::sha512("abc")!="ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f";{return 33;}
+    if std::hashlib::sha256("abc")!="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";{return 16;}
+    if not std::re::fullmatch("[a-z]+","abc") or std::re::search("[0-9]+","abc42")!=3;{return 17;}
+    value matches:List<str>=std::re::findall("[0-9]+","a12b34");
+    if matches.size()!=2 or matches[0]!="12" or matches[1]!="34";{return 18;}
+    if std::re::sub("[0-9]+","X","a12b34")!="aXbX" or std::re::valid("[");{return 19;}
+    value doc:std::json::Document=std::json::loads(" {\"x\":[42,true,null],\"s\":\"\\u4e2d\\u6587\",\"v\":1.25} ");
+    if doc.size()!=3 or doc.get("x").at(0).as_int()!=42;{return 20;}
+    if not doc.get("x").at(1).as_bool() or not doc.get("x").at(2).is_null();{return 21;}
+    if doc.get("s").as_str()!="中文" or doc.get("v").as_float()!=1.25;{return 22;}
+    if std::json::valid("[1,]") or std::json::valid("01") or std::json::valid("\"\\ud800\"");{return 23;}
+    if std::json::loads(std::json::dumps("a\nb\"")).as_str()!="a\nb\"";{return 24;}
+    if not std::json::loads(" true ").as_bool();{return 25;}
+    value arguments:List<str>=std::os::argv();
+    if arguments.size()!=1 or std::os::platform()=="";{return 26;}
+    value root:str=arguments[0];
+    value folder:str=std::pathlib::join(root,"testdir");
+    if not std::os::mkdir(folder);{return 27;}
+    value path:std::pathlib::Path=std::pathlib::Path(folder).joinpath("note.txt");
+    path.write_text("axiom");
+    if not path.is_file() or path.read_text()!="axiom" or path.suffix()!=".txt";{return 28;}
+    value listing:List<str>=std::os::listdir(folder);
+    if listing.size()!=1 or listing[0]!="note.txt";{return 29;}
+    value renamed:str=std::pathlib::join(folder,"new.txt");
+    if not std::os::rename(path.as_str(),renamed) or not std::os::remove(renamed);{return 30;}
+    if not std::os::remove(folder) or std::os::exists(folder);{return 31;}
+    return 42;
+}

@@ -1,0 +1,39 @@
+export;
+import AxiomStd;
+
+namespace std {
+    namespace re {
+        func valid:public bool(pattern:str){return AxiomStd::axre_valid(pattern);}
+        func bound:static int(pattern:str,text:str,offset:int,end:bool){
+            value result:int=AxiomStd::axre_bound(pattern,text,offset,end);
+            if result== -2;{throw Error("invalid regular expression");}
+            return result;
+        }
+        func search:public int(pattern:str,text:str){return bound(pattern,text,0,false);}
+        func match:public bool(pattern:str,text:str){return search(pattern,text)==0;}
+        func fullmatch:public bool(pattern:str,text:str){
+            if not valid(pattern);{throw Error("invalid regular expression");}
+            return AxiomStd::axre_fullmatch(pattern,text);
+        }
+        func sub:public str(pattern:str,replacement:str,text:str){
+            if not valid(pattern);{throw Error("invalid regular expression");}
+            return AxiomStd::axre_sub(pattern,replacement,text);
+        }
+        func findall:public List<str>(pattern:str,text:str){
+            value results:List<str>=[];
+            value offset:int=0;
+            while offset<=text.size();{
+                value start:int=bound(pattern,text,offset,false);
+                if start<0;{break;}
+                value end:int=bound(pattern,text,offset,true);
+                value result:str="";
+                value i:int=start;
+                while i<end;{result=result+text[i];i++;}
+                results.new(result);
+                offset=end;
+                if start==end;{offset++;}
+            }
+            return results;
+        }
+    }
+}

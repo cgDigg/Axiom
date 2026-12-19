@@ -1,0 +1,3 @@
+source=math.ax
+output=build/math.axbin
+arg=--library

@@ -1,0 +1,11 @@
+from std import math;
+from std import pathlib;
+from std import re;
+from std import json;
+func main:int(){
+    if std::math::sqrt(36.0)!=6.0;{return 1;}
+    if std::pathlib::filename("a/b")!="b";{return 2;}
+    if not std::re::fullmatch("[a-z]+","abc");{return 3;}
+    if std::json::loads("42").as_int()!=42;{return 4;}
+    return 42;
+}

@@ -7,6 +7,8 @@
 #include "native_system.hpp"
 #include <mutex>
 #include <algorithm>
+#include <cstdlib>
+#include <memory>
 
 namespace {
 thread_local std::string error_text;
@@ -304,4 +306,75 @@ Axiom::Bool _Fconfig_hassssb(Axiom::Str a, Axiom::Str b, Axiom::Str c) {
 
 Axiom::Bool _Fconfig_erasesssb(Axiom::Str a, Axiom::Str b, Axiom::Str c) {
     return config_erase(a, b, c);
+}
+
+// OS service extensions share the existing thread-local error state.
+Axiom::Bool axos_mkdir(Axiom::Str path) {
+    return guard(false, [&] { return std::filesystem::create_directory(utf8Path(path)); });
+}
+
+Axiom::Bool axos_makedirs(Axiom::Str path) {
+    return guard(false, [&] { return std::filesystem::create_directories(utf8Path(path)); });
+}
+
+Axiom::Bool axos_remove(Axiom::Str path) {
+    return guard(false, [&] { return std::filesystem::remove(utf8Path(path)); });
+}
+
+Axiom::Bool axos_rename(Axiom::Str source, Axiom::Str destination) {
+    return guard(false, [&] {
+        std::filesystem::rename(utf8Path(source), utf8Path(destination));
+        return true;
+    });
+}
+
+Axiom::Str axos_listdir(Axiom::Str path) {
+    return guard<Axiom::Str>(nullptr, [&]() -> Axiom::Str {
+        std::vector<std::string> names;
+        for (const auto &entry : std::filesystem::directory_iterator(utf8Path(path))) {
+            const auto encoded = entry.path().filename().u8string();
+            names.emplace_back(encoded.begin(), encoded.end());
+        }
+        std::sort(names.begin(), names.end());
+        std::string output = "[";
+        for (const auto &name : names) {
+            if (output.size() > 1)
+                output += ',';
+            const auto *encoded = axjson_quote(name.c_str());
+            if (!encoded)
+                throw axiom::native_system::Error("cannot encode directory entry");
+            output += encoded;
+        }
+        output += ']';
+        returned_text = std::move(output);
+        return returned_text.c_str();
+    });
+}
+
+Axiom::Str axos_getenv(Axiom::Str name, Axiom::Str fallback) {
+    return guard<Axiom::Str>(nullptr, [&]() -> Axiom::Str {
+#ifdef _WIN32
+        char *value = nullptr;
+        std::size_t length{};
+        if (_dupenv_s(&value, &length, name) != 0)
+            throw axiom::native_system::Error("cannot read environment variable");
+        std::unique_ptr<char, decltype(&std::free)> storage(value, std::free);
+        returned_text = value ? value : fallback;
+#else
+        const auto *value = std::getenv(name);
+        returned_text = value ? value : fallback;
+#endif
+        return returned_text.c_str();
+    });
+}
+
+Axiom::Bool _Faxos_mkdirsb(Axiom::Str path) { return axos_mkdir(path); }
+Axiom::Bool _Faxos_makedirssb(Axiom::Str path) { return axos_makedirs(path); }
+Axiom::Bool _Faxos_removesb(Axiom::Str path) { return axos_remove(path); }
+Axiom::Bool _Faxos_renamessb(Axiom::Str source, Axiom::Str destination) {
+    return axos_rename(source, destination);
+}
+Axiom::Str _Faxos_listdirss(Axiom::Str path) { return axos_listdir(path); }
+Axiom::Str _Faxos_getenvsss(Axiom::Str name, Axiom::Str fallback) {
+    return axos_getenv(name, fallback);
 }

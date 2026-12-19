@@ -1,0 +1,81 @@
+export;
+namespace std {
+    namespace csv {
+        // Parse one RFC 4180-style record. Quoted fields may contain newlines.
+        func parse:public List<str>(record:str,delimiter:str){
+            if delimiter.size()!=1 or delimiter=="\"" or delimiter=="\n" or delimiter=="\r";{
+                throw Error("invalid CSV delimiter");
+            }
+            value fields:List<str>=[];
+            value field:str="";
+            value quoted:bool=false;
+            value closed:bool=false;
+            value i:int=0;
+            while i<record.size();{
+                value ch:str=record[i];
+                if quoted;{
+                    if ch=="\"";{
+                        if i+1<record.size() and record[i+1]=="\"";{
+                            field=field+"\"";
+                            i+=2;
+                            continue;
+                        }
+                        quoted=false;
+                        closed=true;
+                    }else{field=field+ch;}
+                }else{
+                    if ch==delimiter;{
+                        fields.new(field);
+                        field="";
+                        closed=false;
+                    }else{
+                        if closed;{throw Error("unexpected data after closing CSV quote");}
+                        if ch=="\"";{
+                            if field.size()!=0;{throw Error("unexpected CSV quote");}
+                            quoted=true;
+                        }else{
+                            if ch=="\n" or ch=="\r";{throw Error("unquoted CSV newline");}
+                            field=field+ch;
+                        }
+                    }
+                }
+                i++;
+            }
+            if quoted;{throw Error("unterminated CSV quote");}
+            fields.new(field);
+            return fields;
+        }
+        func parse:public List<str>(record:str){return parse(record,",");}
+
+        func format:public str(fields:List<str>,delimiter:str){
+            if delimiter.size()!=1 or delimiter=="\"" or delimiter=="\n" or delimiter=="\r";{
+                throw Error("invalid CSV delimiter");
+            }
+            value result:str="";
+            value i:int=0;
+            while i<fields.size();{
+                if i>0;{result=result+delimiter;}
+                value text:str=fields[i];
+                value quoted:bool=false;
+                value escaped:str="";
+                value j:int=0;
+                while j<text.size();{
+                    value ch:str=text[j];
+                    if ch=="\"";{
+                        quoted=true;
+                        escaped=escaped+"\"\"";
+                    }else{
+                        if ch==delimiter or ch=="\n" or ch=="\r";{quoted=true;}
+                        escaped=escaped+ch;
+                    }
+                    j++;
+                }
+                if quoted;{result=result+"\""+escaped+"\"";}
+                else{result=result+escaped;}
+                i++;
+            }
+            return result;
+        }
+        func format:public str(fields:List<str>){return format(fields,",");}
+    }
+}

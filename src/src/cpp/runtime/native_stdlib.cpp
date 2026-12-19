@@ -413,13 +413,34 @@ DynamicLibrary &load_dynamic_library(const std::string &name, std::string alias,
     require(!name.empty() && name.find('\0') == name.npos,
             "import() requires a non-empty library path without NUL bytes");
     std::filesystem::path path(name);
+    // An AOT program already links AxiomStd. Locate that exact binary for
+    // its extended C ABI, including SDKs found through the system loader.
+    const bool standard_library = !explicit_load && alias == "__axiom_stdlib" &&
+        (name == "AxiomStd.dll" || name == "libAxiomStd.so" || name == "libAxiomStd.dylib");
+    if (standard_library) {
+#ifdef _WIN32
+        HMODULE module{};
+        if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                  GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                              reinterpret_cast<LPCWSTR>(&allocation_mutex), &module)) {
+            std::vector<wchar_t> buffer(32768);
+            const auto size = GetModuleFileNameW(module, buffer.data(), static_cast<DWORD>(buffer.size()));
+            if (size && size < buffer.size())
+                path = std::wstring(buffer.data(), size);
+        }
+#else
+        Dl_info info{};
+        if (dladdr(&allocation_mutex, &info) && info.dli_fname)
+            path = info.dli_fname;
+#endif
+    }
     if (alias.empty()) {
         alias = path.stem().string();
         if ((path.extension() == ".so" || path.extension() == ".dylib") && alias.starts_with("lib"))
             alias.erase(0, 3);
     }
     require(axiom::detail::valid_dynamic_alias(alias), "import() alias must be an identifier");
-    if (!explicit_load && dynamic_libraries.contains(alias))
+    if (!explicit_load && !standard_library && dynamic_libraries.contains(alias))
         return *dynamic_libraries.at(alias);
     if (!path.is_absolute() && !std::filesystem::is_regular_file(path)) {
         std::filesystem::path executable;

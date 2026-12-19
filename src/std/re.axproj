@@ -1,0 +1,3 @@
+source=re.ax
+output=build/re.axbin
+arg=--library

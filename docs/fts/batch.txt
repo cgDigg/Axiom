@@ -56,5 +56,6 @@ string-interpolation.fts
 string.fts
 system-library.fts
 type-qualifiers.fts
+python-style-stdlib.fts
 utility-libraries.fts
 values-and-types.fts

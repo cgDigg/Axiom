@@ -1,0 +1,3 @@
+source=collections.ax
+output=build/collections.axbin
+arg=--library

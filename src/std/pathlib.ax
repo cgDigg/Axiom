@@ -1,0 +1,36 @@
+export;
+import AxiomStd;
+import std;
+
+namespace std {
+    namespace pathlib {
+        func exists:public bool(path:str){return AxiomStd::path_exists(path);}
+        func is_file:public bool(path:str){return AxiomStd::path_is_file(path);}
+        func is_dir:public bool(path:str){return AxiomStd::path_is_dir(path);}
+        func filename:public str(path:str){return AxiomStd::path_filename(path);}
+        func parent:public str(path:str){return AxiomStd::path_parent(path);}
+        func join:public str(left:str,right:str){return AxiomStd::path_join(left,right);}
+        func extension:public str(path:str){return AxiomStd::path_extension(path);}
+        func stem:public str(path:str){return AxiomStd::path_stem(path);}
+        func absolute:public str(path:str){return AxiomStd::path_absolute(path);}
+        func is_absolute:public bool(path:str){return AxiomStd::path_is_absolute(path);}
+        func error:public str(){return AxiomStd::system_error();}
+        public class Path {
+            value path:private str;
+            func init:public void(path:str){self.path=path;}
+            func as_str:public str(){return self.path;}
+            func exists:public bool(){return AxiomStd::path_exists(self.path);}
+            func is_file:public bool(){return AxiomStd::path_is_file(self.path);}
+            func is_dir:public bool(){return AxiomStd::path_is_dir(self.path);}
+            func name:public str(){return AxiomStd::path_filename(self.path);}
+            func suffix:public str(){return AxiomStd::path_extension(self.path);}
+            func stem:public str(){return AxiomStd::path_stem(self.path);}
+            func parent:public std::pathlib::Path(){return std::pathlib::Path(AxiomStd::path_parent(self.path));}
+            func joinpath:public std::pathlib::Path(other:str){return std::pathlib::Path(AxiomStd::path_join(self.path,other));}
+            func absolute:public std::pathlib::Path(){return std::pathlib::Path(AxiomStd::path_absolute(self.path));}
+            func is_absolute:public bool(){return AxiomStd::path_is_absolute(self.path);}
+            func read_text:public str(){value input:file=file(self.path);return input.read();}
+            func write_text:public int(data:str){value output:file=file(self.path);return output.overwrite(data);}
+        }
+    }
+}

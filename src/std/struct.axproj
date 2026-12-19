@@ -1,0 +1,3 @@
+source=struct.ax
+output=build/struct.axbin
+arg=--library

@@ -15,24 +15,24 @@
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="os 操作系统库" href="os-library.html" />
-    <link rel="prev" title="实用标准库（1.13.0）" href="utility-libraries.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
+    <link rel="prev" title="Python 风格实用标准库（第一批）" href="python-style-stdlib.html" />
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="pathlib">
 <h1>路径标准库 pathlib<a class="headerlink" href="#pathlib" title="Link to this heading">¶</a></h1>
 <p>本章说明路径文本操作与文件系统存在检查的区别。路径拼接成功并不表示目标存在；部署时同时核对 Axiom 包装和 AxiomStd 依赖。</p>
@@ -72,7 +72,7 @@ absolute 的词法消除 .. 不解析符号链接，不等价于 realpath，也�
 <p>路径使用 UTF-8，不再施加 512 字节文本限制，实际路径长度受操作系统约束；
 不支持内嵌 NUL。相对路径基于进程当前工作目录。Windows 支持系统的反斜杠与正斜杠，
 Linux/macOS 的反斜杠是普通字符。大小写、符号链接和权限规则由文件系统决定。
-此库不创建、删除、移动文件，也不执行 shell 命令。</p>
+路径查询函数不修改文件系统。Path 类还提供 read_text 与 write_text；目录创建、删除及重命名由 std::os 提供。</p>
 </section>
 <section id="id2">
 <h2>构建和部署<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
@@ -104,7 +104,7 @@ Windows 的导入库也按现有 SDK 安装规则分发。VM/混合 JIT 和原�
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -164,6 +164,7 @@ Windows 的导入库也按现有 SDK 安装规则分发。VM/混合 JIT 和原�
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-style-stdlib.html">Python 风格实用标准库（第一批）</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">路径标准库 pathlib</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#id1">接口</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">构建和部署</a></li>
@@ -209,7 +210,7 @@ Windows 的导入库也按现有 SDK 安装规则分发。VM/混合 JIT 和原�
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
-      <li>Previous: <a href="utility-libraries.html" title="previous chapter">实用标准库（1.13.0）</a></li>
+      <li>Previous: <a href="python-style-stdlib.html" title="previous chapter">Python 风格实用标准库（第一批）</a></li>
       <li>Next: <a href="os-library.html" title="next chapter"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
   </ul></li>
 </ul>
@@ -228,18 +229,18 @@ Windows 的导入库也按现有 SDK 安装规则分发。VM/混合 JIT 和原�
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/pathlib.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

@@ -1,0 +1,65 @@
+export;
+import AxiomStd;
+
+namespace std {
+    namespace datetime {
+        func timestamp:public int(){return AxiomStd::axdatetime_time();}
+        func isleap:public bool(year:int){
+            return year%4==0 and (year%100!=0 or year%400==0);
+        }
+        func days_in_month:public int(year:int,month:int){
+            if year<1 or year>9999 or month<1 or month>12;{
+                throw Error("invalid year or month");
+            }
+            if month==2;{
+                if isleap(year);{return 29;}
+                return 28;
+            }
+            if month==4 or month==6 or month==9 or month==11;{return 30;}
+            return 31;
+        }
+        public class Date {
+            value year:private int;
+            value month:private int;
+            value day:private int;
+            func init:public void(year:int,month:int,day:int){
+                if day<1 or day>days_in_month(year,month);{
+                    throw Error("invalid day");
+                }
+                self.year=year;
+                self.month=month;
+                self.day=day;
+            }
+            func get_year:public int(){return self.year;}
+            func get_month:public int(){return self.month;}
+            func get_day:public int(){return self.day;}
+            // Gregorian ordinal, where 0001 - 01 - 01 is 1.
+            func toordinal:public int(){
+                value y:int=self.year - 1;
+                value leap4:int=y;
+                value leap100:int=y;
+                value leap400:int=y;
+                leap4//=4;
+                leap100//=100;
+                leap400//=400;
+                value ordinal:int=y*365+leap4 - leap100+leap400+self.day;
+                value m:int=1;
+                while m<self.month;{
+                    ordinal+=days_in_month(self.year,m);
+                    m++;
+                }
+                return ordinal;
+            }
+            func weekday:public int(){return (self.toordinal() - 1)%7;}
+            func isoformat:public str(){
+                value year:str=(str)self.year;
+                value month:str=(str)self.month;
+                value day:str=(str)self.day;
+                while year.size()<4;{year="0"+year;}
+                if month.size()<2;{month="0"+month;}
+                if day.size()<2;{day="0"+day;}
+                return year+"-"+month+"-"+day;
+            }
+        }
+    }
+}

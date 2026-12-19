@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FTS document</title>
+<style>body{max-width:880px;margin:40px auto;padding:0 20px;font:16px/1.7 system-ui,sans-serif;color:#202124}pre{padding:16px;overflow:auto;background:#f5f7f9;border-radius:8px}code{padding:.1em .35em;background:#f1f3f4;border-radius:4px}pre code{padding:0;background:none}.fts-resource{display:block;max-width:100%;height:auto;margin:1em 0}.fts-audio{width:100%}math{margin:1em 0}.fts-box{margin:1em 0;padding:16px 20px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc}.fts-box>:first-child{margin-top:0}.fts-box>:last-child{margin-bottom:0}</style>
+</head>
+<body>
+<p>Python 风格实用标准库（第一批）<br>
+---------------</p>
+<p>本批模块参考 Python 3.13 标准库常用接口，采用 Axiom 静态类型、List、类和 std 命名空间。<br>
+源码与符号表随 SDK 分发。数值、集合、CSV、二进制打包和哈希封装使用 Axiom；<br>
+需要原生数学、文件系统、正则或 JSON 解析的部分由 AxiomStd 的 C ABI 提供。<br>
+运行程序不需要安装 Python。</p>
+<p>导入与使用<br>
++++++++</p>
+<pre><code>from std import math;
+from std import json;
+from std import csv;
+
+func main:int() {
+    value doc:std::json::Document = std::json::loads("{\"answer\":42}");
+    value row:List&lt;str&gt; = std::csv::parse("a,\"b,c\"");
+    if std::math::sqrt(81.0) == 9.0 and row.size() == 2; {
+        return doc.get("answer").as_int();
+    }
+    return 0;
+}
+</code></pre>
+<p>预期退出码为 42。用 axiomc 编译，再用 axiom --vm 或默认运行模式执行。<br>
+原生 AOT 可以通过 axiomc --source-first --lto 合并源实现，再生成真实机器码。<br>
+原生错误处理继续采用 SDK 已有的保护机制；VM 与混合 JIT 支持 catch。</p>
+<p>math<br>
++++++++</p>
+<p>位于 std::math。pi()、e()、tau() 返回数学常量。以下函数输入 float 并返回 float。</p>
+<p>sqrt、cbrt、exp、expm1、log、log10、log2、log1p。<br>
+sin、cos、tan、asin、acos、atan、sinh、cosh、tanh、asinh、acosh、atanh。<br>
+floor、ceil、trunc、fabs、erf、erfc、gamma、lgamma、radians、degrees。<br>
+pow、atan2、hypot、fmod、copysign、remainder 接收两个 float。<br>
+isfinite、isnan、isinf 返回 bool；isclose 支持相对和绝对容差，默认相对容差 1e-9。</p>
+<p>gcd(a:int,b:int)、lcm(a:int,b:int)、factorial(n:int) 返回 int，遵循 Axiom 的<br>
+64 位有符号范围检查。域错误和非有限计算结果抛出 Error。floor、ceil、trunc<br>
+在本接口保留 float 返回类型。</p>
+<p>pathlib 与 os_tools<br>
++++++++</p>
+<p>from std import pathlib 提供 std::pathlib 的 exists、is_file、is_dir、filename、<br>
+parent、join、extension、stem、absolute、is_absolute 和 error。Path 类支持<br>
+name、suffix、stem、parent、joinpath、absolute、exists、is_file、is_dir、<br>
+read_text、write_text、as_str 和 is_absolute。</p>
+<p>原有 import os 保留虚拟库接口。from std import os_tools 提供 std::os 的<br>
+getcwd、getenv（可传默认值）、mkdir、makedirs、remove、rename、exists、<br>
+listdir、error、platform 和 argv。listdir 返回排序后的 List&lt;str&gt;；<br>
+remove 一次删除一个文件或空目录，相对路径以当前工作目录为准。<br>
+系统操作失败时可读取 error()，路径及环境变量遵循宿主平台的编码和权限规则。</p>
+<p>datetime<br>
++++++++</p>
+<p>std::datetime::timestamp() 返回 Unix 时间戳秒数。isleap(year) 和<br>
+days_in_month(year,month) 使用公历。Date(year,month,day) 校验 1 至 9999<br>
+年之间的有效日期，提供 get_year、get_month、get_day、toordinal、<br>
+weekday、isoformat。weekday 从周一的 0 开始。</p>
+<p>collections<br>
++++++++</p>
+<p>std::collections::Deque&lt;T&gt; 支持 append、appendleft、extend、pop、popleft、<br>
+size、empty、clear 和 to_list，所有元素使用一致的 T。to_list 创建独立列表，<br>
+appendleft、popleft 的时间成本随元素数增长。<br>
+std::collections::Counter 接收 str 键，支持 add(key,amount)、update(List&lt;str&gt;)、<br>
+get(key)、total、unique、clear；缺少的键返回零。空双端队列的删除操作抛出 Error。</p>
+<p>csv<br>
++++++++</p>
+<p>std::csv::parse(record:str[,delimiter:str]) 返回单条记录的 List&lt;str&gt;，<br>
+std::csv::format(fields:List&lt;str&gt;[,delimiter:str]) 返回对应记录文本。<br>
+默认逗号分隔，支持双引号、引号内的逗号和换行、双引号转义以及末尾空字段。<br>
+未闭合的引号、未加引号的换行和非法分隔符抛出 Error。批量文件可由应用逐记录读取。</p>
+<p>struct<br>
++++++++</p>
+<p>std::struct::pack_uint(number:int,width:int,little_endian:bool) 与<br>
+pack_int(...) 返回 List&lt;byte&gt;；unpack_uint(bytes:List&lt;byte&gt;,little_endian:bool)<br>
+与 unpack_int(...) 返回 int。width 为 1 至 8 字节，按显式字节序处理，<br>
+有符号使用补码；无符号输入和解码结果目前限定于非负 int 范围。<br>
+超出指定宽度或 int 范围时抛出 Error。</p>
+<h3>hashlib</h3>
+<p>std::hashlib 提供 md5、sha1、sha256、sha512，每种函数接收 str 或 List&lt;byte&gt;，<br>
+返回小写十六进制摘要。复用 hash 模块，适合完整性校验和现有格式兼容。<br>
+密码存储需使用专门的带盐密码派生算法。</p>
+<p>re<br>
++++++++</p>
+<p>std::re::valid(pattern) 检查表达式；search(pattern,text) 返回首个匹配的<br>
+字节下标（无匹配返回 -1）；match 和 fullmatch 返回 bool。<br>
+findall 返回匹配文本列表，sub(pattern,replacement,text) 替换所有匹配。<br>
+后端使用 C++ ECMAScript 正则语法，替换中的捕获组采用美元符号编号。<br>
+无效正则由包装函数报告 Error；正则语法和 Unicode 行为遵循该后端。</p>
+<p>json<br>
++++++++</p>
+<p>std::json::loads(text) 创建 Document，valid(text) 校验 JSON 文档。<br>
+Document.kind() 返回 string、number、bool、null、array 或 object。<br>
+get(key) 和 at(index) 返回子 Document；size() 返回数组元素或对象成员数。<br>
+as_str、as_int、as_float、as_bool 根据显式类型读取值；is_null 检查 null。<br>
+dumps 支持 Document、str、int、bool；Document 保留原始数值拼写及内部空白。<br>
+支持标准 JSON 数字、字符串转义、UTF-8、Unicode 代理对、嵌套数组和对象，<br>
+最大嵌套深度 128。对象重复键检索使用最后一次出现的值。<br>
+C 文本 ABI 的解码结果必须没有内嵌 NUL。查询通过解析验证文档，<br>
+复杂文档反复查询时可将所需子值保存在局部变量。</p>
+<p>构建与部署<br>
++++++++</p>
+<p>AXFILE 列出模块和项目依赖，标准库由 axbuild 在全部 SDK 原生工具构建后统一编译。<br>
+CMake、GNU Make、NMake 均编译 portable_stdlib.c 并链接同一个 AxiomStd 的<br>
+DLL、so 或 dylib；JSON、正则及平台操作同样在该动态库中。<br>
+源文件、AXBIN、符号表和 C ABI 头文件纳入 SDK 安装。<br>
+运行 VM、混合 JIT 和原生 AOT 均需要部署相应的 AxiomStd。</p>
+<p>这一批覆盖常用基础操作；后续批次可以继续添加日期时间时区、CSV 文件迭代、<br>
+struct 格式串、JSON 对象构造、正则捕获分组、网络、并发及压缩接口。</p>
+</body>
+</html>

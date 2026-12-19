@@ -1,0 +1,65 @@
+export;
+import std;
+
+namespace std {
+    namespace struct {
+        // Explicit byte order and word width, independent of the host ABI.
+        func pack_uint:public List<byte>(number:int,width:int,little_endian:bool){
+            if width<1 or width>8 or number<0;{throw Error("invalid unsigned packing input");}
+            if width<8 and (number>>(width*8))!=0;{throw Error("value does not fit packed width");}
+            value bytes:List<byte>=[];
+            value i:int=0;
+            while i<width;{
+                value shift:int=i*8;
+                if not little_endian;{shift=width - 1 - i;shift*=8;}
+                bytes.new((byte)((number>>shift)&255));
+                i++;
+            }
+            return bytes;
+        }
+        func unpack_uint:public int(bytes:List<byte>,little_endian:bool){
+            if bytes.size()<1 or bytes.size()>8;{throw Error("invalid packed width");}
+            value result:int=0;
+            value i:int=0;
+            while i<bytes.size();{
+                value index:int=i;
+                if little_endian;{index=bytes.size() - 1 - i;}
+                if result>36028797018963967;{throw Error("packed integer exceeds signed int range");}
+                result=result*256+(int)bytes[index];
+                i++;
+            }
+            return result;
+        }
+        func pack_int:public List<byte>(number:int,width:int,little_endian:bool){
+            if width<1 or width>8;{throw Error("invalid packed width");}
+            if width<8;{
+                value limit:int=1<<(width*8 - 1);
+                if number< -limit or number>=limit;{throw Error("signed value does not fit packed width");}
+            }
+            value bytes:List<byte>=[];
+            value i:int=0;
+            while i<width;{
+                value shift:int=i*8;
+                if not little_endian;{shift=width - 1 - i;shift*=8;}
+                bytes.new((byte)((number>>shift)&255));
+                i++;
+            }
+            return bytes;
+        }
+        func unpack_int:public int(bytes:List<byte>,little_endian:bool){
+            if bytes.size()<1 or bytes.size()>8;{throw Error("invalid packed width");}
+            value high:int=0;
+            if little_endian;{high=bytes.size() - 1;}
+            value result:int=(int)bytes[high];
+            if result>=128;{result-=256;}
+            value i:int=1;
+            while i<bytes.size();{
+                value index:int=i;
+                if little_endian;{index=bytes.size() - 1 - i;}
+                result=result*256+(int)bytes[index];
+                i++;
+            }
+            return result;
+        }
+    }
+}

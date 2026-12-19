@@ -1,0 +1,68 @@
+export;
+import std;
+import AxiomStd;
+
+namespace std {
+    namespace json {
+        public class Document {
+            value raw:private str;
+            func init:public void(text:str){
+                if not std::json::valid(text);{throw Error("invalid JSON");}
+                self.raw=AxiomStd::axjson_root(text);
+            }
+            func dumps:public str(){return self.raw;}
+            func kind:public str(){
+                value kind:int=AxiomStd::axjson_kind(self.raw);
+                if kind==115;{return "string";}
+                if kind==110;{return "number";}
+                if kind==98;{return "bool";}
+                if kind==123;{return "object";}
+                if kind==91;{return "array";}
+                return "null";
+            }
+            func size:public int(){
+                value size:int=AxiomStd::axjson_size(self.raw);
+                if size<0;{throw Error("JSON value is not an array or object");}
+                return size;
+            }
+            func get:public std::json::Document(key:str){
+                return std::json::Document(AxiomStd::axjson_get(self.raw,key));
+            }
+            func at:public std::json::Document(index:int){
+                return std::json::Document(AxiomStd::axjson_at(self.raw,index));
+            }
+            func as_str:public str(){return AxiomStd::axjson_decode(self.raw);}
+            func as_int:public int(){
+                if self.kind()!="number";{throw Error("JSON value is not a number");}
+                value i:int=0;
+                while i<self.raw.size();{
+                    value ch:str=self.raw[i];
+                    if ch=="." or ch=="e" or ch=="E";{throw Error("JSON number is not an integer");}
+                    i++;
+                }
+                return (int)self.raw;
+            }
+            func as_float:public float(){
+                if self.kind()!="number";{throw Error("JSON value is not a number");}
+                return (float)self.raw;
+            }
+            func as_bool:public bool(){
+                if self.kind()!="bool";{throw Error("JSON value is not bool");}
+                return self.raw=="true";
+            }
+            func is_null:public bool(){return self.kind()=="null";}
+        }
+        func loads:public std::json::Document(text:str){return std::json::Document(text);}
+        func valid:public bool(text:str){return text.size()==AxiomStd::axjson_length(text) and AxiomStd::axjson_valid(text);}
+        func dumps:public str(text:str){
+            if text.size()!=AxiomStd::axjson_length(text);{throw Error("JSON string contains an embedded NUL");}
+            return AxiomStd::axjson_quote(text);
+        }
+        func dumps:public str(number:int){return (str)number;}
+        func dumps:public str(flag:bool){
+            if flag;{return "true";}
+            return "false";
+        }
+        func dumps:public str(document:std::json::Document){return document.dumps();}
+    }
+}

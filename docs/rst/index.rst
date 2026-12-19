@@ -64,6 +64,7 @@ Axiom 是静态类型语言，源文件使用 .ax 扩展名。SDK 可以执行�
    standard-library
    string
    utility-libraries
+   python-style-stdlib
    pathlib
    os-library
    system-library
