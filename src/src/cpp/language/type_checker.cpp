@@ -15,6 +15,26 @@ using namespace language_detail;
  * expressions and statements before bytecode emission.
  */
 void TypeChecker::check(ModuleAst &module, bool require_main) {
+    // Validate the source contract before copying or specializing declarations.
+    auto validate_conversion = [](const FunctionAst &function) {
+        if (!function.conversion_target)
+            return;
+        const auto &target = *function.conversion_target;
+        if (target == Type::void_type || contains_generic(target))
+            throw SourceError("conversion operator requires a concrete value result type",
+                              function.line, function.column);
+        if (target != function.result)
+            throw SourceError("conversion target type must match the return type",
+                              function.line, function.column);
+    };
+    for (const auto &function : module.functions)
+        validate_conversion(function);
+    for (const auto &space : module.spaces)
+        for (const auto &method : space.methods)
+            validate_conversion(method);
+    for (const auto &model : module.models)
+        for (const auto &method : model.methods)
+            validate_conversion(method);
     apply_declaration_moves(module);
     ModelClasses models(module);
     models.scan();
@@ -2220,6 +2240,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 cast_20->resolved_symbol = ast_function_symbol(*selected);
                 return e.inferred = selected->result;
             }
+            if (cast_20->op == "->")
+                return binary_error("no matching operator overload for ->: " + l.display() +
+                                    " and " + r.display());
             if (l.is_unsigned_numeric() || r.is_unsigned_numeric()) {
                 const auto &op = cast_20->op;
                 if (equality)

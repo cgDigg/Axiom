@@ -329,7 +329,7 @@ std::vector<Token> Lexer::scan() {
         if (position_ < source_.size()) {
             std::string two = s + source_[position_];
             if (two == "<<" || two == ">>" || two == "==" || two == "!=" || two == "<=" ||
-                two == ">=" || two == "=<" || two == "=>" || two == "::" || two == "++" ||
+                two == ">=" || two == "=<" || two == "=>" || two == "->" || two == "::" || two == "++" ||
                 two == "--" || two == "+=" || two == "-=" || two == "*=" || two == "/=") {
                 s += advance();
             }

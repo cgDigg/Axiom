@@ -4,7 +4,7 @@
 学习目标
 ------------------------------------------------------------
 
-掌握 ``(目标类型)值`` 的转换写法，使用 ``()`` 注册自定义转换，
+掌握 ``(目标类型)值`` 的转换写法，使用 ``(目标类型)`` 注册自定义转换，
 并区分对象初始化、引用赋值和 ``=`` 成员重载。从 SDK 1.27.0 开始提供这些功能。
 
 显式转换
@@ -46,7 +46,9 @@ SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换
 注册转换函数
 ------------------------------------------------------------
 
-转换函数名写作 ``()``，返回类型必须包含 ``operator``，且不能返回 void。
+转换函数名写作 ``(目标类型)``，返回类型必须包含 ``operator``，且与括号内的已知具体类型相同。
+不能使用 void 或 auto 作为目标类型。旧源码声明 ``func ()`` 需要改为明确目标类型；
+字节码和符号表中的内部转换名称仍为 ``()``。
 自由函数接收一个有类型的参数；成员转换只接收 self：
 
 .. code-block:: text
@@ -54,7 +56,7 @@ SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换
    class Box {
        value number:private int;
        func init:public void(n:int){self.number=n;}
-       func ():public operator int(self){return self.number;}
+       func (int):public operator int(self){return self.number;}
    }
    func main:int(){
        value box:Box=Box(42);
@@ -65,7 +67,7 @@ SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换
 
 .. code-block:: text
 
-   func ():operator int(value:bool){
+   func (int):operator int(value:bool){
        if value;{return 42;}
        return 0;
    }

@@ -128,13 +128,16 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
     f.column = start.column;
     static const std::unordered_set<std::string> operator_names{
         "+",  "-",  "*",  "/", "%", "==", "!=", "<",  ">",  "<=",
-        ">=", "=<", "=>", "&", "|", "^",  "!",  "<<", ">>", "="};
+        ">=", "=<", "=>", "&", "|", "^",  "!",  "<<", ">>", "=", "->"};
     if (tokens_[current_].kind == TokenKind::identifier)
         f.name = identifier();
     else if (accept("[")) {
         expect("]");
         f.name = "[]";
     } else if (accept("(")) {
+        if (tokens_[current_].text == ")")
+            error("conversion operator requires a target type in its name");
+        f.conversion_target = type();
         expect(")");
         f.name = "()";
     } else if (operator_names.contains(tokens_[current_].text))

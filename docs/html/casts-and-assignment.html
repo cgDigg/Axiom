@@ -16,28 +16,28 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="动态列表 List&lt;T&gt;" href="lists.html" />
     <link rel="prev" title="操作符重载" href="operator-overloading.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>显式转换与赋值重载<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <section id="id2">
 <h2>学习目标<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h2>
-<p>掌握 <code class="docutils literal notranslate"><span class="pre">(目标类型)值</span></code> 的转换写法，使用 <code class="docutils literal notranslate"><span class="pre">()</span></code> 注册自定义转换，
+<p>掌握 <code class="docutils literal notranslate"><span class="pre">(目标类型)值</span></code> 的转换写法，使用 <code class="docutils literal notranslate"><span class="pre">(目标类型)</span></code> 注册自定义转换，
 并区分对象初始化、引用赋值和 <code class="docutils literal notranslate"><span class="pre">=</span></code> 成员重载。从 SDK 1.27.0 开始提供这些功能。</p>
 </section>
 <section id="id3">
@@ -73,12 +73,14 @@ SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换
 </section>
 <section id="id4">
 <h2>注册转换函数<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h2>
-<p>转换函数名写作 <code class="docutils literal notranslate"><span class="pre">()</span></code>，返回类型必须包含 <code class="docutils literal notranslate"><span class="pre">operator</span></code>，且不能返回 void。
+<p>转换函数名写作 <code class="docutils literal notranslate"><span class="pre">(目标类型)</span></code>，返回类型必须包含 <code class="docutils literal notranslate"><span class="pre">operator</span></code>，且与括号内的已知具体类型相同。
+不能使用 void 或 auto 作为目标类型。旧源码声明 <code class="docutils literal notranslate"><span class="pre">func</span> <span class="pre">()</span></code> 需要改为明确目标类型；
+字节码和符号表中的内部转换名称仍为 <code class="docutils literal notranslate"><span class="pre">()</span></code>。
 自由函数接收一个有类型的参数；成员转换只接收 self：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class Box {
     value number:private int;
     func init:public void(n:int){self.number=n;}
-    func ():public operator int(self){return self.number;}
+    func (int):public operator int(self){return self.number;}
 }
 func main:int(){
     value box:Box=Box(42);
@@ -87,7 +89,7 @@ func main:int(){
 </pre></div>
 </div>
 <p>也可以在文件或命名空间中注册自由转换：</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func ():operator int(value:bool){
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>func (int):operator int(value:bool){
     if value;{return 42;}
     return 0;
 }
@@ -149,7 +151,7 @@ func main:int(){
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -276,18 +278,18 @@ func main:int(){
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/casts-and-assignment.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

@@ -1128,7 +1128,7 @@ ExprPtr Parser::expression(int minimum) {
     auto left = primary();
     static const std::unordered_map<std::string, int> precedence{
         {"or", 1}, {"and", 1}, {"==", 3}, {"!=", 3}, {"<", 3}, {">", 3}, {"<=", 3},
-        {">=", 3}, {"=<", 3},  {"=>", 3}, {"&", 4},  {"|", 4}, {"^", 4}, {"<<", 4},
+        {">=", 3}, {"=<", 3},  {"=>", 3}, {"->", 3}, {"&", 4},  {"|", 4}, {"^", 4}, {"<<", 4},
         {">>", 4}, {"+", 7},   {"-", 7},  {"*", 8},  {"/", 8}, {"%", 8}};
     while (true) {
         const auto found = precedence.find(tokens_[current_].text);

@@ -108,12 +108,12 @@ int main(int argc, char **argv) {
             R"AX(import std;func main:int(){value b:List<byte>=(List<byte>)"42"S;value s:string=(string)b;return (int)s;})AX");
         check(R"AX(func main:int(){value a:int=40;return (a)+2;})AX");
         check(
-            R"AX(import std;class Box{value n:public int;func init:void(x:int){self.n=x;}func ():operator int(self){return self.n;}
-            func ():operator str(self){return "42";}}
+            R"AX(import std;class Box{value n:public int;func init:void(x:int){self.n=x;}func (int):operator int(self){return self.n;}
+            func (str):operator str(self){return "42";}}
             func main:int(){value b:Box=Box(42);return (int)b;})AX");
         check(R"AX(import std;class Box{value n:public int;func init:void(x:int){self.n=x;}}
-            func ():operator int(b:Box){return b.n;}
-            func ():operator str(b:Box){return "42";}
+            func (int):operator int(b:Box){return b.n;}
+            func (str):operator str(b:Box){return "42";}
             func main:int(){value b:Box=Box(42);return (int)b;})AX");
         check(R"AX(import std;class Box{value n:public int;func init:void(x:int){self.n=x;}
             func =:operator void(self,x:int){self.n=x;}}
@@ -140,7 +140,7 @@ int main(int argc, char **argv) {
             func main:int(){value a:List<Box>=List<Box>();value b:List<Box>=List<Box>();
             a.new(Box(42));b.new(Box(42));if a==b;{return 42;}return 0;})AX");
         check(R"AX(func main:int(){return (int)null+42;})AX");
-        check(R"AX(func ():const operator int(x:bool){if x;{return 42;}return 0;}
+        check(R"AX(func (int):const operator int(x:bool){if x;{return 42;}return 0;}
             func main:int(){return (int)true;})AX");
         check(R"AX(import std;func identity:int(x:auto){return (int)x;}
             func main:int(){return identity((byte)42);})AX");
@@ -157,7 +157,7 @@ int main(int argc, char **argv) {
         {
             std::ofstream out(librarySource);
             out << "export;class Box{value n:public int;func init:void(x:int){self.n=x;}"
-                   "func ():public operator int(self){return self.n;}func =:public operator void(self,x:int){self.n=x;}}";
+                   "func (int):public operator int(self){return self.n;}func =:public operator void(self,x:int){self.n=x;}}";
         }
         const auto library = axiom::compile_library_file(librarySource);
         axiom::bytecode::write_file(library.program, directory / "boxed.axbin");
@@ -204,7 +204,17 @@ int main(int argc, char **argv) {
         reject(
             "import cpp;func main:int(){value a:List<int>=List<int>();value b:List<bool>=List<bool>();a.new(b);return 0;}",
             "type mismatch");
-        reject("func ():operator void(x:int){}func main:int(){return 0;}", "value result");
+        reject("func (void):operator void(x:int){}func main:int(){return 0;}", "value result");
+        reject("func ():operator int(x:bool){return 1;}func main:int(){return 0;}",
+               "target type in its name");
+        reject("func (int):operator str(x:bool){return \"x\";}func main:int(){return 0;}",
+               "target type must match");
+        reject("func (Missing):operator Missing(x:int){return x;}func main:int(){return 0;}",
+               "unknown function result type");
+        check(R"AX(rmtype Number = int;
+func (Number):operator int(x:bool){if x;{return 42;}return 0;}
+func main:int(){return (Number)true;})AX");
+
         reject(
             "import cpp;func main:int(){const a:List<int>=List<int>();value b:List<int>=List<int>();a.new(b);return 0;}",
             "const List");

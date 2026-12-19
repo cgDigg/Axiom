@@ -487,6 +487,8 @@ struct FunctionAst {
     std::vector<Annotation> annotations;
     std::string name;
     Type result;
+    // Source-level conversion target; the canonical ABI name remains ().
+    std::optional<Type> conversion_target;
     std::vector<Parameter> parameters;
     std::vector<StmtPtr> body;
     std::string owner;

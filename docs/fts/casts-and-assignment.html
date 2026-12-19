@@ -9,7 +9,7 @@
 <body>
 <h2>显式转换与赋值重载</h2>
 <h3>学习目标</h3>
-<p>掌握 <code>(目标类型)值</code> 的转换写法，使用 <code>()</code> 注册自定义转换，<br>
+<p>掌握 <code>(目标类型)值</code> 的转换写法，使用 <code>(目标类型)</code> 注册自定义转换，<br>
 并区分对象初始化、引用赋值和 <code>=</code> 成员重载。从 SDK 1.27.0 开始提供这些功能。</p>
 <h3>显式转换</h3>
 <pre><code>import std;
@@ -39,19 +39,21 @@ func main:int(){
 <code>(List&lt;byte&gt;)"42"S</code> 则得到文本的 UTF-8 字节。<br>
 SDK 1.28.0 移除 object 转换空间；string 构造函数继续可用。转换统一使用此语法。</p>
 <h3>注册转换函数</h3>
-<p>转换函数名写作 <code>()</code>，返回类型必须包含 <code>operator</code>，且不能返回 void。<br>
+<p>转换函数名写作 <code>(目标类型)</code>，返回类型必须包含 <code>operator</code>，且与括号内的已知具体类型相同。<br>
+不能使用 void 或 auto 作为目标类型。旧源码声明 <code>func ()</code> 需要改为明确目标类型；<br>
+字节码和符号表中的内部转换名称仍为 <code>()</code>。<br>
 自由函数接收一个有类型的参数；成员转换只接收 self：</p>
 <pre><code>class Box {
     value number:private int;
     func init:public void(n:int){self.number=n;}
-    func ():public operator int(self){return self.number;}
+    func (int):public operator int(self){return self.number;}
 }
 func main:int(){
     value box:Box=Box(42);
     return (int)box;
 }</code></pre>
 <p>也可以在文件或命名空间中注册自由转换：</p>
-<pre><code>func ():operator int(value:bool){
+<pre><code>func (int):operator int(value:bool){
     if value;{return 42;}
     return 0;
 }</code></pre>

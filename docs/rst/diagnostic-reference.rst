@@ -8,7 +8,7 @@
 动态名称、数值和路径在实际输出中会变化，``…`` 表示消息由多段文本或表达式组成。
 ``DX-`` 是本教程的稳定索引编号，不是 SDK 已实现的错误码。
 
-当前索引包含 972 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、
+当前索引包含 976 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、
 字节码/汇编工具、公开 SDK 头文件和实体标准库中的 throw、error、binary_error、fail、require、write_error，
 系统 C ABI 的 error_text 赋值，
 以及直接输出的原生错误文本；重复的同文件、同发出方式和同消息表达式合并。
@@ -694,7 +694,7 @@
 
    type alias target is a non-type namespace:
 
-来源：``src/src/cpp/language/type_checker.cpp:194``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:214``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -706,7 +706,7 @@
 
    @agree target must be a function accepting  … :
 
-来源：``src/src/cpp/language/type_checker.cpp:580``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:600``（``throw SourceError``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -718,7 +718,7 @@
 
    unsigned values cannot be negated
 
-来源：``src/src/cpp/language/type_checker.cpp:2076``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2096``（``binary_error``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -730,7 +730,7 @@
 
    operation is unavailable for unsigned operands
 
-来源：``src/src/cpp/language/type_checker.cpp:2236``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2259``（``binary_error``）。
 
 原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。
 
@@ -907,13 +907,25 @@
 
 处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
 
+**DX-337B513011**
+
+.. code-block:: text
+
+   conversion target type must match the return type
+
+来源：``src/src/cpp/language/type_checker.cpp:27``（``throw SourceError``）。
+
+原因：入口、返回路径、返回类型或进程退出值不符合要求。
+
+处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。
+
 **DX-43F540B125**
 
 .. code-block:: text
 
    main cannot be const
 
-来源：``src/src/cpp/language/type_checker.cpp:31``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:51``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -925,7 +937,7 @@
 
    missing main function
 
-来源：``src/src/cpp/language/type_checker.cpp:519``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:539``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -937,7 +949,7 @@
 
    void function cannot return a value:
 
-来源：``src/src/cpp/language/type_checker.cpp:2796``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2819``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -949,7 +961,7 @@
 
    return type mismatch:
 
-来源：``src/src/cpp/language/type_checker.cpp:2799``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2822``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -961,7 +973,7 @@
 
    function requires return:
 
-来源：``src/src/cpp/language/type_checker.cpp:3027``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:3050``（``throw SourceError``）。
 
 原因：入口、返回路径、返回类型或进程退出值不符合要求。
 
@@ -1831,7 +1843,7 @@
 
    invalid conversion target:
 
-来源：``src/src/cpp/language/type_checker.cpp:2000``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2020``（``binary_error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -1843,7 +1855,7 @@
 
    no matching conversion from  …  to
 
-来源：``src/src/cpp/language/type_checker.cpp:2071``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2091``（``binary_error``）。
 
 原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。
 
@@ -3463,7 +3475,7 @@
 
    byte literal is out of range:
 
-来源：``src/src/cpp/language/type_checker.cpp:2392``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2415``（``throw SourceError``）。
 
 原因：输入不能表示为一个有效字节。
 
@@ -3928,7 +3940,7 @@
 
    ! operand must be int or byte or have a matching overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2086``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2106``（``binary_error``）。
 
 原因：位取反输入不是已初始化的整数或 byte。
 
@@ -3940,7 +3952,7 @@
 
    shift count must be int or byte
 
-来源：``src/src/cpp/language/type_checker.cpp:2246``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2269``（``binary_error``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3952,7 +3964,7 @@
 
    shift operand must be int, byte, float, bool or str
 
-来源：``src/src/cpp/language/type_checker.cpp:2249``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2272``（``binary_error``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -3964,7 +3976,7 @@
 
    shift count cannot be negative
 
-来源：``src/src/cpp/language/type_checker.cpp:2260``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2283``（``binary_error``）。
 
 原因：操作数类别、位宽标记或移位计数不符合指令约定。
 
@@ -4492,7 +4504,7 @@
 
    List.delete index must be int
 
-来源：``src/src/cpp/language/type_checker.cpp:1586``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1606``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4504,7 +4516,7 @@
 
    slice bounds must be int
 
-来源：``src/src/cpp/language/type_checker.cpp:1699``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1719``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4516,7 +4528,7 @@
 
    index must be int
 
-来源：``src/src/cpp/language/type_checker.cpp:1781``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1801``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4528,7 +4540,7 @@
 
    index update requires an array or List
 
-来源：``src/src/cpp/language/type_checker.cpp:2456``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2479``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4540,7 +4552,7 @@
 
    index assignment requires an array
 
-来源：``src/src/cpp/language/type_checker.cpp:2689``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2712``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4552,7 +4564,7 @@
 
    array index must be int
 
-来源：``src/src/cpp/language/type_checker.cpp:2696``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2719``（``throw SourceError``）。
 
 原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。
 
@@ -4759,7 +4771,7 @@
 
    operator overload requires exactly one self parameter and one value parameter:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:244``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:264``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4771,7 +4783,7 @@
 
    auto member requires an initializer:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:350``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:370``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4783,7 +4795,7 @@
 
    auto member type is outside its allowed set:
 
-来源：``src/src/cpp/language/type_checker.cpp:367``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:387``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4795,7 +4807,7 @@
 
    auto global type is outside its allowed set:
 
-来源：``src/src/cpp/language/type_checker.cpp:416``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:436``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4807,7 +4819,7 @@
 
    free operator overload requires exactly two typed value parameters:
 
-来源：``src/src/cpp/language/type_checker.cpp:460``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:480``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4819,7 +4831,7 @@
 
    operator marker and self parameter are only valid for operator overloads:
 
-来源：``src/src/cpp/language/type_checker.cpp:474``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:494``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4831,7 +4843,7 @@
 
    duplicate function overload:
 
-来源：``src/src/cpp/language/type_checker.cpp:510``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:530``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4843,7 +4855,7 @@
 
    main must have exactly one zero-parameter overload
 
-来源：``src/src/cpp/language/type_checker.cpp:521``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:541``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4855,7 +4867,7 @@
 
    ambiguous variable reference:
 
-来源：``src/src/cpp/language/type_checker.cpp:754``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:774``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4867,7 +4879,7 @@
 
    ambiguous generic null operator for type:
 
-来源：``src/src/cpp/language/type_checker.cpp:805``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:825``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4879,7 +4891,7 @@
 
    ambiguous null operator for type:
 
-来源：``src/src/cpp/language/type_checker.cpp:812``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:832``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4891,7 +4903,7 @@
 
    ambiguous function reference:
 
-来源：``src/src/cpp/language/type_checker.cpp:1249``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1269``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4903,7 +4915,7 @@
 
    ambiguous generic init overload:
 
-来源：``src/src/cpp/language/type_checker.cpp:1286``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1306``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4915,7 +4927,7 @@
 
    ambiguous init overload:
 
-来源：``src/src/cpp/language/type_checker.cpp:1292``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1312``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4927,7 +4939,7 @@
 
    ambiguous generic function reference:
 
-来源：``src/src/cpp/language/type_checker.cpp:1344``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1364``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4939,7 +4951,7 @@
 
    ambiguous generic method call:
 
-来源：``src/src/cpp/language/type_checker.cpp:1408``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1428``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4951,7 +4963,7 @@
 
    ambiguous method call:
 
-来源：``src/src/cpp/language/type_checker.cpp:1414``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1434``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4963,7 +4975,7 @@
 
    ambiguous generic method call:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1620``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1640``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4975,7 +4987,7 @@
 
    ambiguous method call:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1627``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1647``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4987,7 +4999,7 @@
 
    ambiguous index operator overload
 
-来源：``src/src/cpp/language/type_checker.cpp:1740``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1760``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -4999,7 +5011,7 @@
 
    indexing requires an array, List, string, or matching [] overload
 
-来源：``src/src/cpp/language/type_checker.cpp:1778``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1798``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5011,7 +5023,7 @@
 
    ambiguous  …  operator overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2053``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2073``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5023,7 +5035,7 @@
 
    sign operand must be int, float or byte or have a matching overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2080``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2100``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5035,7 +5047,7 @@
 
    not operand must be bool or have a matching overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2091``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2111``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5047,7 +5059,7 @@
 
    ambiguous operator overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2128``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2148``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5059,7 +5071,7 @@
 
    ambiguous operator overload between a member and a free function
 
-来源：``src/src/cpp/language/type_checker.cpp:2182``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2202``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5071,7 +5083,7 @@
 
    ambiguous generic operator overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2191``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2211``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5083,7 +5095,19 @@
 
    ambiguous generic operator overload between a member and a free function
 
-来源：``src/src/cpp/language/type_checker.cpp:2193``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2213``（``binary_error``）。
+
+原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
+
+处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。
+
+**DX-2A2DE26428**
+
+.. code-block:: text
+
+   no matching operator overload for ->:  …  and
+
+来源：``src/src/cpp/language/type_checker.cpp:2244``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5095,7 +5119,7 @@
 
    logical operands must be bool or have a matching overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2240``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2263``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5107,7 +5131,7 @@
 
    bitwise operands must be int or byte, or have a matching overload
 
-来源：``src/src/cpp/language/type_checker.cpp:2299``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2322``（``binary_error``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5119,7 +5143,7 @@
 
    auto variable requires an initializer:
 
-来源：``src/src/cpp/language/type_checker.cpp:2568``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2591``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5131,7 +5155,7 @@
 
    auto variable type is outside its allowed set:
 
-来源：``src/src/cpp/language/type_checker.cpp:2576``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2599``（``throw SourceError``）。
 
 原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。
 
@@ -5434,7 +5458,7 @@
 
    in function  … ,  … unary … binary …  instruction ' … ':
 
-来源：``src/src/cpp/language/type_checker.cpp:1979``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1999``（``throw SourceError``）。
 
 原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。
 
@@ -5515,13 +5539,25 @@
 
 处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。
 
+**DX-A88C3C6E36**
+
+.. code-block:: text
+
+   conversion operator requires a target type in its name
+
+来源：``src/src/cpp/language/function.cpp:139``（``error``）。
+
+原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
+
+处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。
+
 **DX-3E42954F77**
 
 .. code-block:: text
 
    expected function name or operator
 
-来源：``src/src/cpp/language/function.cpp:143``（``error``）。
+来源：``src/src/cpp/language/function.cpp:146``（``error``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5533,7 +5569,19 @@
 
    operator may contain only one self parameter
 
-来源：``src/src/cpp/language/function.cpp:199``（``error``）。
+来源：``src/src/cpp/language/function.cpp:202``（``error``）。
+
+原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
+
+处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。
+
+**DX-80D3D2A9F0**
+
+.. code-block:: text
+
+   conversion operator requires a concrete value result type
+
+来源：``src/src/cpp/language/type_checker.cpp:24``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5545,7 +5593,7 @@
 
    conversion operator requires a value result
 
-来源：``src/src/cpp/language/type_checker.cpp:24``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:44``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5557,7 +5605,7 @@
 
    operator return type must include the operator marker:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:214``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:234``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5569,7 +5617,7 @@
 
    operator method requires only self
 
-来源：``src/src/cpp/language/type_checker.cpp:219``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:239``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5581,7 +5629,7 @@
 
    operator must be an instance method:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:222``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:242``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5593,7 +5641,7 @@
 
    null operator method requires operator, no parameters and a value result; self is forbidden
 
-来源：``src/src/cpp/language/type_checker.cpp:232``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:252``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5605,7 +5653,7 @@
 
    index operator requires self as its first parameter:  … .[]
 
-来源：``src/src/cpp/language/type_checker.cpp:249``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:269``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5617,7 +5665,7 @@
 
    assignment operator requires self first and void result
 
-来源：``src/src/cpp/language/type_checker.cpp:254``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:274``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5629,7 +5677,7 @@
 
    operator marker and self parameter are only valid for operator methods:
 
-来源：``src/src/cpp/language/type_checker.cpp:262``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:282``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5641,7 +5689,7 @@
 
    assignment operator must be a class instance method
 
-来源：``src/src/cpp/language/type_checker.cpp:438``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:458``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5653,7 +5701,7 @@
 
    null return type must include the operator marker
 
-来源：``src/src/cpp/language/type_checker.cpp:445``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:465``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5665,7 +5713,7 @@
 
    null operator must be a zero-parameter function with a value result
 
-来源：``src/src/cpp/language/type_checker.cpp:449``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:469``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5677,7 +5725,7 @@
 
    operator return type must include the operator marker:
 
-来源：``src/src/cpp/language/type_checker.cpp:456``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:476``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5689,7 +5737,7 @@
 
    free  …  operator requires exactly one typed parameter
 
-来源：``src/src/cpp/language/type_checker.cpp:470``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:490``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -5701,7 +5749,7 @@
 
    no null operator for type:
 
-来源：``src/src/cpp/language/type_checker.cpp:829``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:849``（``throw SourceError``）。
 
 原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。
 
@@ -6103,7 +6151,7 @@
 
    use of uninitialized variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:748``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:768``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6115,7 +6163,7 @@
 
    undefined variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:762``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:782``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6127,7 +6175,7 @@
 
    use of uninitialized array element:  … [ … ]
 
-来源：``src/src/cpp/language/type_checker.cpp:1790``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1810``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6139,7 +6187,7 @@
 
    array may contain uninitialized elements:
 
-来源：``src/src/cpp/language/type_checker.cpp:1795``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1815``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6151,7 +6199,7 @@
 
    cannot free undefined variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:2652``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2675``（``throw SourceError``）。
 
 原因：当前作用域没有可用、已初始化且尚未释放的值。
 
@@ -6286,7 +6334,7 @@
 
    ambiguous function address: ::
 
-来源：``src/src/cpp/language/type_checker.cpp:884``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:904``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6298,7 +6346,7 @@
 
    fhandle only supports .call()
 
-来源：``src/src/cpp/language/type_checker.cpp:1530``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1550``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6310,7 +6358,7 @@
 
    fhandle.call argument type mismatch at parameter  … : expected
 
-来源：``src/src/cpp/language/type_checker.cpp:1541``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1561``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6322,7 +6370,7 @@
 
    function address requires fhandle type
 
-来源：``src/src/cpp/language/type_checker.cpp:2334``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2357``（``throw SourceError``）。
 
 原因：函数地址、完整签名、参数或目标索引不匹配。
 
@@ -6817,7 +6865,7 @@
 
    unknown caller qualifier:
 
-来源：``src/src/cpp/language/type_checker.cpp:735``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:755``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6829,7 +6877,7 @@
 
    typed null does not match contextual type: expected  … , got
 
-来源：``src/src/cpp/language/type_checker.cpp:790``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:810``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6841,7 +6889,7 @@
 
    increment/decrement requires int or float
 
-来源：``src/src/cpp/language/type_checker.cpp:1096``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1116``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6853,7 +6901,7 @@
 
    class$ requires a class:
 
-来源：``src/src/cpp/language/type_checker.cpp:1264``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1284``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6865,7 +6913,7 @@
 
    class$ requires a class:
 
-来源：``src/src/cpp/language/type_checker.cpp:1382``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1402``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6877,7 +6925,7 @@
 
    @withobj method requires an object:
 
-来源：``src/src/cpp/language/type_checker.cpp:1421``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1441``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6889,7 +6937,7 @@
 
    str.init requires one value
 
-来源：``src/src/cpp/language/type_checker.cpp:1472``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1492``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6901,7 +6949,7 @@
 
    str.init requires str or int
 
-来源：``src/src/cpp/language/type_checker.cpp:1475``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1495``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6913,7 +6961,7 @@
 
    unknown str member:
 
-来源：``src/src/cpp/language/type_checker.cpp:1490``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1510``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6925,7 +6973,7 @@
 
    unknown handle member:
 
-来源：``src/src/cpp/language/type_checker.cpp:1526``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1546``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6937,7 +6985,7 @@
 
    method call requires a space object
 
-来源：``src/src/cpp/language/type_checker.cpp:1594``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1614``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6949,7 +6997,7 @@
 
    @withobj method requires an object:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1652``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1672``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6961,7 +7009,7 @@
 
    class$ requires a class:
 
-来源：``src/src/cpp/language/type_checker.cpp:1860``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1880``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6973,7 +7021,7 @@
 
    update requires an assignable target
 
-来源：``src/src/cpp/language/type_checker.cpp:2468``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2491``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6985,7 +7033,7 @@
 
    unknown caller qualifier:
 
-来源：``src/src/cpp/language/type_checker.cpp:2647``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2670``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -6997,7 +7045,7 @@
 
    invalid assignment target
 
-来源：``src/src/cpp/language/type_checker.cpp:2699``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2722``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7009,7 +7057,7 @@
 
    delayed initialization requires a space variable
 
-来源：``src/src/cpp/language/type_checker.cpp:2723``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2746``（``throw SourceError``）。
 
 原因：输入不符合诊断中明确指出的语法、名称或接口约定。
 
@@ -7444,7 +7492,7 @@
 
    List requires import cpp and a known element type
 
-来源：``src/src/cpp/language/type_checker.cpp:313``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:333``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7456,7 +7504,7 @@
 
    cannot infer empty initializer array
 
-来源：``src/src/cpp/language/type_checker.cpp:318``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:338``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7468,7 +7516,7 @@
 
    initializer array type mismatch
 
-来源：``src/src/cpp/language/type_checker.cpp:322``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:342``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7480,7 +7528,7 @@
 
    List.new element type mismatch
 
-来源：``src/src/cpp/language/type_checker.cpp:1578``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1598``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7492,7 +7540,7 @@
 
    cannot infer empty array type
 
-来源：``src/src/cpp/language/type_checker.cpp:1680``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1700``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7504,7 +7552,7 @@
 
    array elements must have one type
 
-来源：``src/src/cpp/language/type_checker.cpp:1689``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1709``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7516,7 +7564,7 @@
 
    slice requires a List or array
 
-来源：``src/src/cpp/language/type_checker.cpp:1697``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1717``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7528,7 +7576,7 @@
 
    size() requires an array
 
-来源：``src/src/cpp/language/type_checker.cpp:1803``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1823``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7540,7 +7588,7 @@
 
    unknown container member:
 
-来源：``src/src/cpp/language/type_checker.cpp:1843``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1863``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7552,7 +7600,7 @@
 
    caller qualifier cannot select container.type
 
-来源：``src/src/cpp/language/type_checker.cpp:1845``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1865``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7564,7 +7612,7 @@
 
    gc requires a class, array or List variable
 
-来源：``src/src/cpp/language/type_checker.cpp:2589``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2612``（``throw SourceError``）。
 
 原因：元素类型、初始化状态、长度或容器存储方式不符合约定。
 
@@ -7747,7 +7795,7 @@
 
    Error.message is only available inside catch
 
-来源：``src/src/cpp/language/type_checker.cpp:1811``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1831``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7759,7 +7807,7 @@
 
    throw expression must be Error or a derived type
 
-来源：``src/src/cpp/language/type_checker.cpp:2804``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2827``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7771,7 +7819,7 @@
 
    unknown catch error type:
 
-来源：``src/src/cpp/language/type_checker.cpp:2824``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2847``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7783,7 +7831,7 @@
 
    catch type must be Error or a derived type:
 
-来源：``src/src/cpp/language/type_checker.cpp:2828``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2851``（``throw SourceError``）。
 
 原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。
 
@@ -7882,7 +7930,7 @@
 
    str method argument count mismatch:
 
-来源：``src/src/cpp/language/type_checker.cpp:1494``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1514``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -7894,7 +7942,7 @@
 
    fhandle.call argument count mismatch
 
-来源：``src/src/cpp/language/type_checker.cpp:1532``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1552``（``throw SourceError``）。
 
 原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。
 
@@ -8113,7 +8161,7 @@
 
    [动态消息] overload_message ( source_name , x - > arguments , named_candidates )
 
-来源：``src/src/cpp/language/type_checker.cpp:1372``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1392``（``throw SourceError``）。
 
 原因：此处接收上游生成的错误文本，而不是一条固定消息。
 
@@ -8407,7 +8455,7 @@
 
    duplicate space:
 
-来源：``src/src/cpp/language/type_checker.cpp:39``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:59``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8419,7 +8467,7 @@
 
    duplicate member:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:52``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:72``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8431,7 +8479,7 @@
 
    duplicate method:
 
-来源：``src/src/cpp/language/type_checker.cpp:67``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:87``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8443,7 +8491,7 @@
 
    duplicate type alias or class:
 
-来源：``src/src/cpp/language/type_checker.cpp:187``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:207``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8455,7 +8503,7 @@
 
    duplicate global variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:385``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:405``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8467,7 +8515,7 @@
 
    global variable conflicts with space:
 
-来源：``src/src/cpp/language/type_checker.cpp:388``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:408``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8479,7 +8527,7 @@
 
    duplicate parameter:
 
-来源：``src/src/cpp/language/type_checker.cpp:686``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:706``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8491,7 +8539,7 @@
 
    duplicate variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:2561``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2584``（``throw SourceError``）。
 
 原因：同一位置出现重复或相互冲突的声明、标志或名称。
 
@@ -8638,7 +8686,7 @@
 
    duplicate friend declaration in
 
-来源：``src/src/cpp/language/type_checker.cpp:45``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:65``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8650,7 +8698,7 @@
 
    no matching accessible init:
 
-来源：``src/src/cpp/language/type_checker.cpp:1301``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1321``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8662,7 +8710,7 @@
 
    private method access:
 
-来源：``src/src/cpp/language/type_checker.cpp:1427``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1447``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8674,7 +8722,7 @@
 
    null … null operator cannot access self or instance members … member$ requires an instance space method
 
-来源：``src/src/cpp/language/type_checker.cpp:1452``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1472``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8686,7 +8734,7 @@
 
    str method requires the correct instance or type access
 
-来源：``src/src/cpp/language/type_checker.cpp:1486``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1506``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8698,7 +8746,7 @@
 
    space access requires '::' … instance access requires '.'
 
-来源：``src/src/cpp/language/type_checker.cpp:1591``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1611``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8710,7 +8758,7 @@
 
    private method access:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1656``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1676``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8722,7 +8770,7 @@
 
    instance method requires an object:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1660``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1680``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8734,7 +8782,7 @@
 
    static or non-type method requires space access:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1663``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1683``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8746,7 +8794,7 @@
 
    private index operator access:  … .[]
 
-来源：``src/src/cpp/language/type_checker.cpp:1764``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1784``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8758,7 +8806,7 @@
 
    container.type requires instance access
 
-来源：``src/src/cpp/language/type_checker.cpp:1841``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1861``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8770,7 +8818,7 @@
 
    member access requires a space object
 
-来源：``src/src/cpp/language/type_checker.cpp:1853``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1873``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8782,7 +8830,7 @@
 
    private member access:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1872``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1892``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8794,7 +8842,7 @@
 
    instance member requires an object:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1874``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1894``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8806,7 +8854,7 @@
 
    static member requires space access:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1877``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1897``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8818,7 +8866,7 @@
 
    private operator access:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:2059``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2079``（``binary_error``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8830,7 +8878,7 @@
 
    private operator access:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:2209``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2229``（``binary_error``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8842,7 +8890,7 @@
 
    no matching accessible init:
 
-来源：``src/src/cpp/language/type_checker.cpp:2754``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2777``（``throw SourceError``）。
 
 原因：可见性、实例/静态访问方式或友元声明与目标不匹配。
 
@@ -8941,7 +8989,7 @@
 
    class$ requires a class type:
 
-来源：``src/src/cpp/language/type_checker.cpp:175``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:195``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -8953,7 +9001,7 @@
 
    unknown type alias target:
 
-来源：``src/src/cpp/language/type_checker.cpp:190``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:210``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -8965,7 +9013,7 @@
 
    unknown member type:
 
-来源：``src/src/cpp/language/type_checker.cpp:207``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:227``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -8977,7 +9025,7 @@
 
    unknown method result type:
 
-来源：``src/src/cpp/language/type_checker.cpp:270``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:290``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -8989,7 +9037,7 @@
 
    unknown parameter type:
 
-来源：``src/src/cpp/language/type_checker.cpp:277``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:297``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9001,7 +9049,7 @@
 
    member initializer type mismatch:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:372``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:392``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9013,7 +9061,7 @@
 
    unknown global variable type:
 
-来源：``src/src/cpp/language/type_checker.cpp:400``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:420``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9025,7 +9073,7 @@
 
    unknown function result type:
 
-来源：``src/src/cpp/language/type_checker.cpp:482``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:502``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9037,7 +9085,7 @@
 
    null requires a concrete contextual type or null:<type>
 
-来源：``src/src/cpp/language/type_checker.cpp:793``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:813``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9049,7 +9097,7 @@
 
    null requires a contextual type or null:<type>
 
-来源：``src/src/cpp/language/type_checker.cpp:1125``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1145``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9061,7 +9109,7 @@
 
    unsigned conversion requires the corresponding numeric type
 
-来源：``src/src/cpp/language/type_checker.cpp:1171``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1191``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9073,7 +9121,7 @@
 
    str method argument type mismatch:
 
-来源：``src/src/cpp/language/type_checker.cpp:1498``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1518``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9085,7 +9133,7 @@
 
    unknown space type:
 
-来源：``src/src/cpp/language/type_checker.cpp:1597``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1617``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9097,7 +9145,7 @@
 
    unknown member:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:1867``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1887``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9109,7 +9157,7 @@
 
    unsigned arithmetic requires matching operand types
 
-来源：``src/src/cpp/language/type_checker.cpp:2228``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2251``（``binary_error``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9121,7 +9169,7 @@
 
    invalid operand types:  …  and
 
-来源：``src/src/cpp/language/type_checker.cpp:2326``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2349``（``binary_error``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9133,7 +9181,7 @@
 
    unknown variable type:
 
-来源：``src/src/cpp/language/type_checker.cpp:2565``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2588``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9145,7 +9193,7 @@
 
    initializer type mismatch:
 
-来源：``src/src/cpp/language/type_checker.cpp:2598``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2621``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9157,7 +9205,7 @@
 
    assignment type mismatch
 
-来源：``src/src/cpp/language/type_checker.cpp:2763``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2786``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9169,7 +9217,7 @@
 
    switch case type mismatch
 
-来源：``src/src/cpp/language/type_checker.cpp:3005``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:3028``（``throw SourceError``）。
 
 原因：名称、参数、赋值或运算的实际类型与声明不一致。
 
@@ -9307,7 +9355,7 @@
 
    checked read requires nullable type
 
-来源：``src/src/cpp/language/type_checker.cpp:1086``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1106``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9319,7 +9367,7 @@
 
    nullable equality requires matching value types
 
-来源：``src/src/cpp/language/type_checker.cpp:1924``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1944``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9331,7 +9379,7 @@
 
    nullable properties are read-only
 
-来源：``src/src/cpp/language/type_checker.cpp:2446``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2469``（``throw SourceError``）。
 
 原因：空值上下文、可空赋值方向或空值读取不合法。
 
@@ -9493,7 +9541,7 @@ JIT 后端
 
    interpolation requires exactly one expression
 
-来源：``src/src/cpp/language/type_checker.cpp:289``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:309``（``throw SourceError``）。
 
 原因：内插的表达式、花括号或文本容量不符合要求。
 
@@ -9505,7 +9553,7 @@ JIT 后端
 
    unsupported interpolation value type:
 
-来源：``src/src/cpp/language/type_checker.cpp:294``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:314``（``throw SourceError``）。
 
 原因：内插的表达式、花括号或文本容量不符合要求。
 
@@ -9556,7 +9604,7 @@ JIT 后端
 
    unknown base space:
 
-来源：``src/src/cpp/language/type_checker.cpp:72``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:92``（``throw SourceError``）。
 
 原因：继承结构、基类或初始化方法不符合类模型。
 
@@ -9568,7 +9616,7 @@ JIT 后端
 
    circular space inheritance:
 
-来源：``src/src/cpp/language/type_checker.cpp:82``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:102``（``throw SourceError``）。
 
 原因：继承结构、基类或初始化方法不符合类模型。
 
@@ -9580,7 +9628,7 @@ JIT 后端
 
    init method cannot be inherited:  … .init
 
-来源：``src/src/cpp/language/type_checker.cpp:227``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:247``（``throw SourceError``）。
 
 原因：继承结构、基类或初始化方法不符合类模型。
 
@@ -9619,7 +9667,7 @@ JIT 后端
 
    enum cannot be inherited:
 
-来源：``src/src/cpp/language/type_checker.cpp:75``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:95``（``throw SourceError``）。
 
 原因：枚举取值、比较类型或继承方式不符合枚举规则。
 
@@ -9631,7 +9679,7 @@ JIT 后端
 
    enum value must be an integer literal
 
-来源：``src/src/cpp/language/type_checker.cpp:359``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:379``（``throw SourceError``）。
 
 原因：枚举取值、比较类型或继承方式不符合枚举规则。
 
@@ -9643,7 +9691,7 @@ JIT 后端
 
    enum operands must have the same type
 
-来源：``src/src/cpp/language/type_checker.cpp:2307``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2330``（``binary_error``）。
 
 原因：枚举取值、比较类型或继承方式不符合枚举规则。
 
@@ -9655,7 +9703,7 @@ JIT 后端
 
    enum values only support comparison
 
-来源：``src/src/cpp/language/type_checker.cpp:2312``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2335``（``binary_error``）。
 
 原因：枚举取值、比较类型或继承方式不符合枚举规则。
 
@@ -10042,7 +10090,7 @@ JIT 后端
 
    init cannot be const
 
-来源：``src/src/cpp/language/type_checker.cpp:27``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:47``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -10054,7 +10102,7 @@ JIT 后端
 
    const function cannot modify str storage
 
-来源：``src/src/cpp/language/type_checker.cpp:1477``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1497``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -10066,7 +10114,7 @@ JIT 后端
 
    cannot assign const member:
 
-来源：``src/src/cpp/language/type_checker.cpp:2449``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2472``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -10078,7 +10126,7 @@ JIT 后端
 
    inline asm is not allowed in const functions
 
-来源：``src/src/cpp/language/type_checker.cpp:2616``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2639``（``throw SourceError``）。
 
 原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。
 
@@ -10090,7 +10138,7 @@ JIT 后端
 
    cannot assign const member:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:2684``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2707``（``throw SourceError``）。
 
 原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。
 
@@ -10129,7 +10177,7 @@ JIT 后端
 
    floor division requires int operands
 
-来源：``src/src/cpp/language/type_checker.cpp:1989``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2009``（``binary_error``）。
 
 原因：除数为零，或整除/余数操作数不符合数值要求。
 
@@ -10267,7 +10315,7 @@ JIT 后端
 
    initializer must be a self-contained expression
 
-来源：``src/src/cpp/language/type_checker.cpp:336``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:356``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10279,7 +10327,7 @@ JIT 后端
 
    global variable must be const:
 
-来源：``src/src/cpp/language/type_checker.cpp:391``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:411``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10291,7 +10339,7 @@ JIT 后端
 
    global const requires initializer:
 
-来源：``src/src/cpp/language/type_checker.cpp:408``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:428``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10303,7 +10351,7 @@ JIT 后端
 
    global initializer type mismatch:
 
-来源：``src/src/cpp/language/type_checker.cpp:428``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:448``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10315,7 +10363,7 @@ JIT 后端
 
    cannot assign global const:
 
-来源：``src/src/cpp/language/type_checker.cpp:2430``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2453``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10327,7 +10375,7 @@ JIT 后端
 
    cannot free global const:
 
-来源：``src/src/cpp/language/type_checker.cpp:2644``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2667``（``throw SourceError``）。
 
 原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。
 
@@ -10402,7 +10450,7 @@ JIT 后端
 
    handle cannot be stored as a member:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:203``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:223``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10414,7 +10462,7 @@ JIT 后端
 
    handle cannot be a method return type:
 
-来源：``src/src/cpp/language/type_checker.cpp:267``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:287``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10426,7 +10474,7 @@ JIT 后端
 
    handle cannot be stored as a global:
 
-来源：``src/src/cpp/language/type_checker.cpp:397``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:417``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10438,7 +10486,7 @@ JIT 后端
 
    handle cannot be a function return type:
 
-来源：``src/src/cpp/language/type_checker.cpp:479``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:499``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10450,7 +10498,7 @@ JIT 后端
 
    @agree requires an owned local handle declaration
 
-来源：``src/src/cpp/language/type_checker.cpp:559``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:579``（``throw SourceError``）。
 
 原因：局部引用的创建或释放位置不符合生命周期约束。
 
@@ -10462,7 +10510,7 @@ JIT 后端
 
    handle requires a known target type
 
-来源：``src/src/cpp/language/type_checker.cpp:1143``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1163``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10474,7 +10522,7 @@ JIT 后端
 
    handle target type mismatch: expected
 
-来源：``src/src/cpp/language/type_checker.cpp:1145``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1165``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10486,7 +10534,7 @@ JIT 后端
 
    dereference requires a handle
 
-来源：``src/src/cpp/language/type_checker.cpp:1152``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1172``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10498,7 +10546,7 @@ JIT 后端
 
    is restricted to the handle operator
 
-来源：``src/src/cpp/language/type_checker.cpp:1507``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1527``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10510,7 +10558,7 @@ JIT 后端
 
    handle.agree was removed; use @agree(function) before the handle declaration
 
-来源：``src/src/cpp/language/type_checker.cpp:1509``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1529``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10522,7 +10570,7 @@ JIT 后端
 
    handle.free takes no arguments
 
-来源：``src/src/cpp/language/type_checker.cpp:1514``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1534``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10534,7 +10582,7 @@ JIT 后端
 
    handle.point requires one object
 
-来源：``src/src/cpp/language/type_checker.cpp:1520``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1540``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10546,7 +10594,7 @@ JIT 后端
 
    handle.point target type mismatch
 
-来源：``src/src/cpp/language/type_checker.cpp:1522``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1542``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10558,7 +10606,7 @@ JIT 后端
 
    function is not allowed to write through handle:
 
-来源：``src/src/cpp/language/type_checker.cpp:2425``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2448``（``throw SourceError``）。
 
 原因：handle 的目标、操作者、写授权或存储位置违反引用规则。
 
@@ -10570,7 +10618,7 @@ JIT 后端
 
    local handle must be created with handle<T>(value):
 
-来源：``src/src/cpp/language/type_checker.cpp:2593``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2616``（``throw SourceError``）。
 
 原因：局部引用的创建或释放位置不符合生命周期约束。
 
@@ -10582,7 +10630,7 @@ JIT 后端
 
    cannot free a member variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:2641``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2664``（``throw SourceError``）。
 
 原因：局部引用的创建或释放位置不符合生命周期约束。
 
@@ -10672,7 +10720,7 @@ JIT 后端
 
    duplicate or conflicting function visibility:
 
-来源：``src/src/cpp/language/function.cpp:164``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:167``（``throw SourceError``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -10684,7 +10732,7 @@ JIT 后端
 
    duplicate function modifier:
 
-来源：``src/src/cpp/language/function.cpp:174``（``throw SourceError``）。
+来源：``src/src/cpp/language/function.cpp:177``（``throw SourceError``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -10696,7 +10744,7 @@ JIT 后端
 
    expected a function modifier or '(' after return type
 
-来源：``src/src/cpp/language/function.cpp:180``（``error``）。
+来源：``src/src/cpp/language/function.cpp:183``（``error``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -10708,7 +10756,7 @@ JIT 后端
 
    function return type is required after ':'
 
-来源：``src/src/cpp/language/function.cpp:186``（``error``）。
+来源：``src/src/cpp/language/function.cpp:189``（``error``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -10720,7 +10768,7 @@ JIT 后端
 
    static cannot be combined with private or override
 
-来源：``src/src/cpp/language/function.cpp:188``（``error``）。
+来源：``src/src/cpp/language/function.cpp:191``（``error``）。
 
 原因：函数头缺少唯一返回类型，或存在重复/互斥修饰符。
 
@@ -11209,7 +11257,7 @@ JIT 后端
 
    type$ requires a built-in type:
 
-来源：``src/src/cpp/language/type_checker.cpp:171``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:191``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11221,7 +11269,7 @@ JIT 后端
 
    enum$ requires an enum type:
 
-来源：``src/src/cpp/language/type_checker.cpp:179``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:199``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11233,7 +11281,7 @@ JIT 后端
 
    unknown type qualifier:
 
-来源：``src/src/cpp/language/type_checker.cpp:181``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:201``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11245,7 +11293,7 @@ JIT 后端
 
    member cannot have void type:  … .
 
-来源：``src/src/cpp/language/type_checker.cpp:200``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:220``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11257,7 +11305,7 @@ JIT 后端
 
    parameter cannot have void type:
 
-来源：``src/src/cpp/language/type_checker.cpp:274``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:294``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11269,7 +11317,7 @@ JIT 后端
 
    global variable cannot have void type:
 
-来源：``src/src/cpp/language/type_checker.cpp:394``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:414``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11281,7 +11329,7 @@ JIT 后端
 
    non-type space cannot be used as a global value type:
 
-来源：``src/src/cpp/language/type_checker.cpp:404``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:424``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11293,7 +11341,7 @@ JIT 后端
 
    type$ names a type and cannot be called:
 
-来源：``src/src/cpp/language/type_checker.cpp:1203``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1223``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11305,7 +11353,7 @@ JIT 后端
 
    enum$ names an enum and cannot be called:
 
-来源：``src/src/cpp/language/type_checker.cpp:1205``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1225``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11317,7 +11365,7 @@ JIT 后端
 
    space is not a constructible type:
 
-来源：``src/src/cpp/language/type_checker.cpp:1266``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1286``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11329,7 +11377,7 @@ JIT 后端
 
    array element cannot have void type
 
-来源：``src/src/cpp/language/type_checker.cpp:1683``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1703``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11341,7 +11389,7 @@ JIT 后端
 
    type$ cannot select a member:
 
-来源：``src/src/cpp/language/type_checker.cpp:1858``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1878``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11353,7 +11401,7 @@ JIT 后端
 
    enum$ requires an enum:
 
-来源：``src/src/cpp/language/type_checker.cpp:1862``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1882``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11365,7 +11413,7 @@ JIT 后端
 
    unknown type qualifier:
 
-来源：``src/src/cpp/language/type_checker.cpp:1864``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1884``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11377,7 +11425,7 @@ JIT 后端
 
    void expression cannot be used as an operand
 
-来源：``src/src/cpp/language/type_checker.cpp:1994``（``binary_error``）。
+来源：``src/src/cpp/language/type_checker.cpp:2014``（``binary_error``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11389,7 +11437,7 @@ JIT 后端
 
    variable cannot have void type:
 
-来源：``src/src/cpp/language/type_checker.cpp:2563``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2586``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11401,7 +11449,7 @@ JIT 后端
 
    void expression cannot initialize auto variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:2572``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2595``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11413,7 +11461,7 @@ JIT 后端
 
    non-type space cannot be used as a value type:
 
-来源：``src/src/cpp/language/type_checker.cpp:2583``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2606``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11425,7 +11473,7 @@ JIT 后端
 
    switch value cannot be void
 
-来源：``src/src/cpp/language/type_checker.cpp:2967``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2990``（``throw SourceError``）。
 
 原因：void、非类型空间或类型限定符被用于不合适的位置。
 
@@ -11440,7 +11488,7 @@ JIT 后端
 
    $ does not name a  … argv … parameter:  … local variable:
 
-来源：``src/src/cpp/language/type_checker.cpp:743``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:763``（``throw SourceError``）。
 
 原因：限定符选择的名称不属于所指定的参数表、局部、成员或库范围。
 
@@ -11452,7 +11500,7 @@ JIT 后端
 
    $ cannot select a function:
 
-来源：``src/src/cpp/language/type_checker.cpp:1209``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1229``（``throw SourceError``）。
 
 原因：限定符选择的名称不属于所指定的参数表、局部、成员或库范围。
 
@@ -11467,7 +11515,7 @@ JIT 后端
 
    no matching function address: :: …  for  …
 
-来源：``src/src/cpp/language/type_checker.cpp:889``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:909``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11479,7 +11527,7 @@ JIT 后端
 
    $ … no matching function for qualifier
 
-来源：``src/src/cpp/language/type_checker.cpp:1251``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1271``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11491,7 +11539,7 @@ JIT 后端
 
    no matching method:
 
-来源：``src/src/cpp/language/type_checker.cpp:1423``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1443``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11503,7 +11551,7 @@ JIT 后端
 
    undefined function:
 
-来源：``src/src/cpp/language/type_checker.cpp:1445``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1465``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11515,7 +11563,7 @@ JIT 后端
 
    . … no matching method:
 
-来源：``src/src/cpp/language/type_checker.cpp:1645``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1665``（``throw SourceError``）。
 
 原因：当前作用域或限定空间中没有匹配的函数/方法签名。
 
@@ -11542,7 +11590,7 @@ JIT 后端
 
    compound update result must match target type:
 
-来源：``src/src/cpp/language/type_checker.cpp:1107``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1127``（``throw SourceError``）。
 
 原因：运算的实际值类别或复合赋值结果与目标类型不一致。
 
@@ -11593,7 +11641,7 @@ JIT 后端
 
    cannot mutate const List:
 
-来源：``src/src/cpp/language/type_checker.cpp:1557``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:1577``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11605,7 +11653,7 @@ JIT 后端
 
    cannot assign const:
 
-来源：``src/src/cpp/language/type_checker.cpp:2433``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2456``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11617,7 +11665,7 @@ JIT 后端
 
    Error.message is read-only inside catch
 
-来源：``src/src/cpp/language/type_checker.cpp:2440``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2463``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11629,7 +11677,7 @@ JIT 后端
 
    container.type is read-only
 
-来源：``src/src/cpp/language/type_checker.cpp:2443``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2466``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11641,7 +11689,7 @@ JIT 后端
 
    cannot modify const array:
 
-来源：``src/src/cpp/language/type_checker.cpp:2461``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2484``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11653,7 +11701,7 @@ JIT 后端
 
    cannot modify const array:
 
-来源：``src/src/cpp/language/type_checker.cpp:2694``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2717``（``throw SourceError``）。
 
 原因：代码尝试修改只读变量、属性或受保护状态。
 
@@ -11668,7 +11716,7 @@ JIT 后端
 
    compif condition is not compile-time computable
 
-来源：``src/src/cpp/language/type_checker.cpp:2553``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2576``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11680,7 +11728,7 @@ JIT 后端
 
    compif condition must be bool
 
-来源：``src/src/cpp/language/type_checker.cpp:2888``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2911``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11692,7 +11740,7 @@ JIT 后端
 
    if condition must be bool
 
-来源：``src/src/cpp/language/type_checker.cpp:2919``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2942``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11704,7 +11752,7 @@ JIT 后端
 
    while condition must be bool
 
-来源：``src/src/cpp/language/type_checker.cpp:2942``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2965``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11716,7 +11764,7 @@ JIT 后端
 
    break outside loop or switch
 
-来源：``src/src/cpp/language/type_checker.cpp:2960``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2983``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 
@@ -11728,7 +11776,7 @@ JIT 后端
 
    continue outside loop
 
-来源：``src/src/cpp/language/type_checker.cpp:2963``（``throw SourceError``）。
+来源：``src/src/cpp/language/type_checker.cpp:2986``（``throw SourceError``）。
 
 原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。
 

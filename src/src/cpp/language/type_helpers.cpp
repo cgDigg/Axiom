@@ -15,9 +15,9 @@ bool contains_generic(const Type &type) {
 }
 
 std::optional<std::string_view> binary_operator_spelling(std::string_view name) {
-    static constexpr std::array<std::string_view, 25> names{
+    static constexpr std::array<std::string_view, 26> names{
         "+",  "-",   "*",  "/",   "%", "==", "!=", "<", ">",  "<=", ">=", "=<", "=>",
-        "[]", "and", "or", "not", "&", "|",  "^",  "!", "<<", ">>", "()", "="};
+        "[]", "and", "or", "not", "&", "|",  "^",  "!", "<<", ">>", "()", "=", "->"};
     for (auto candidate : names)
         if (name == candidate ||
             (name.starts_with("nsp_") && name.size() > candidate.size() &&

@@ -399,6 +399,40 @@ func main:int() {
         reject(
             "class X { func init:void() { return; } func not:operator bool(self) { return true; } } func not:operator bool(x:X) { return false; } func main:int() { value x:X = X(); if not x; { return 1; } return 0; }",
             "ambiguous not");
+        const std::string arrow = R"(
+func ->:operator int(left:int,right:int){return left*2+right;}
+func main:int(){return 1+2->1->2;}
+)";
+        check(arrow, 16);
+        require(std::get<std::int64_t>(
+                    axiom::ExecutionEngine(axiom::compile_source(arrow), directory).call("main")) ==
+                    16,
+                "arrow JIT result mismatch");
+        check(R"(
+class Receiver {
+    value number:private int;
+    func init:void(x:int){member$number=x;}
+    func ->:public operator int(self,right:int){return member$number+right;}
+}
+func main:int(){value x:Receiver=Receiver(40);return x->2;}
+)");
+        check(R"(
+class Receiver {
+    value number:private int;
+    func init:void(x:int){member$number=x;}
+    func ->:public operator int(left:int,self){return left+member$number;}
+}
+func main:int(){value x:Receiver=Receiver(40);return 2->x;}
+)");
+        check(R"(
+func ->:const operator int(left:int,right:int){return left+right;}
+func main:int(){return 40->2;}
+)");
+        reject("func main:int(){return 1->2;}", "no matching operator overload for ->");
+        reject("func ->:int(a:int,b:int){return a+b;} func main:int(){return 0;}",
+               "operator marker");
+        reject("func ->:operator int(a:int){return a;} func main:int(){return 0;}",
+               "exactly two");
         // Binary library import must preserve unary arity and operator metadata.
         auto library = directory / "logic.ax";
         std::ofstream(library) << "export; func not:operator int(value:int) { return value + 1; }";
@@ -423,6 +457,18 @@ func main:int() {
         require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
                     42,
                 "binary unary sign import failed");
+        std::ofstream(library) << "export; func ->:operator int(a:int,b:int){return a+b;}";
+        artifacts = axiom::compile_library_file(library);
+        require(artifacts.symbols.find("->|free_operator|") != std::string::npos,
+                "arrow operator metadata lost");
+        std::ofstream(directory / "logic.symbol") << artifacts.symbols;
+        axiom::bytecode::write_file(artifacts.program, directory / "logic.axbin");
+        std::ofstream(directory / "main.ax")
+            << "from local import logic; func main:int(){return 40->2;}";
+        imported = axiom::compile_file(directory / "main.ax");
+        require(std::get<std::int64_t>(axiom::VirtualMachine(imported, directory).call("main")) ==
+                    42,
+                "binary arrow operator import failed");
         std::filesystem::remove_all(directory);
         std::cout << "logical operator overload regression passed\n";
         return 0;
