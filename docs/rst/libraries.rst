@@ -122,6 +122,7 @@ A 内部调用 B 仍正常执行；编译器保留必要依赖，剔除未引用
 .. code-block:: text
 
    <name>|<kind>|<symbol>|<type>|<metadata>
+   std|namespace||void|
    add|function|_Faddiii|int|int,int
    nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
    nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List<string>|private,0
@@ -136,6 +137,8 @@ A 内部调用 B 仍正常执行；编译器保留必要依赖，剔除未引用
 
    * - ``kind``
      - ``type`` 与 ``metadata``
+   * - ``namespace``
+     - 完整命名空间名称，类型为 void，简记符号及 metadata 为空。
    * - ``function``、``free_operator``
      - 返回类型与逗号分隔的形参类型。
    * - ``global``
@@ -167,3 +170,22 @@ VM 与 AOT 后端按函数简记符号的 ``_F...`` 部分调用动态库。例�
 ``sample::add(int,int):int`` 对应导出名 ``_Faddiii``。动态库可以继续额外导出 ``add``
 供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 ``_F...`` ABI 声明不会被
 重复导入为语言函数。
+
+省略库与命名空间前缀
+----------------------
+
+先通过 import 或 from std import 取得库的声明，再使用 using。使用 std 可以省略 std:: 前缀，使用 std::math 可以直接调用 math 中的公开函数；使用 C 库名同样可省略 C 库限定名。
+
+.. code-block:: text
+
+   from std import math;
+   import AxiomStd;
+   using std::math;
+   using AxiomStd;
+
+   func main:int() {
+       if sqrt(81.0)==axmath_sqrt(81.0); { return 42; }
+       return 0;
+   }
+
+using 是当前源码的名称查找设置。导入的源库使用自己的指令，因此不会将 using 传递给调用方，也不会把依赖库的声明转导出。符号表包含 namespace 记录（名称、namespace、空简记符号、void、空元数据），保留真实命名空间名称；旧符号表仍可读取。

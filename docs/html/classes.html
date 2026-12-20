@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="全局常量" href="global-constants.html" />
     <link rel="prev" title="inline 与 const 函数教程" href="inline-and-const.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>类、成员与继承<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>本章说明实例、成员权限、初始化与继承的边界。先运行 <a class="reference internal" href="source-labs.html"><span class="doc">源码实验：从错误到修复</span></a> 的 C10，比较直接访问私有成员和通过公开方法访问的区别。</p>
@@ -158,11 +158,31 @@ value answer:int = math::add(20, 22);
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">main</span></code> 必须位于全局作用域。</p>
 </section>
+<section id="using">
+<h2>using 名称引用<a class="headerlink" href="#using" title="Link to this heading">¶</a></h2>
+<p>using 在编译期开放一个已声明的命名空间或已导入的 C 动态库名称。可省略该名称前缀来引用函数、类及其静态成员。文件级指令影响后续声明；命名空间级指令在该命名空间及其子空间生效；函数级指令写在函数体开头，作用到该函数体结束。指令不执行库加载，也不修改名字编码。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>namespace tools {
+    func add:int(a:int,b:int) { return a+b; }
+    class Box {
+        value number:public int;
+        func init:void(n:int) { self.number=n; }
+    }
+}
+using tools;
+
+func main:int() {
+    value item:Box = Box(20);
+    return add(item.number,22);
+}
+</pre></div>
+</div>
+<p>如果两个 using 引入同名函数或类型，编译器列出冲突的限定名称和对应 using 指令。可以继续使用完整限定名称解决二义性。调用签名错误时，诊断显示原函数名、候选签名和 using 展开提示。普通类及枚举不能作为 using 的目标。</p>
+</section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -205,6 +225,7 @@ value answer:int = math::add(20, 22);
 <li class="toctree-l2"><a class="reference internal" href="#id4">友元</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id5">继承</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id6">命名空间</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#using">using 名称引用</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="global-constants.html">全局常量</a></li>
@@ -229,6 +250,7 @@ value answer:int = math::add(20, 22);
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-style-stdlib.html">Python 风格实用标准库（第一批）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
@@ -289,18 +311,18 @@ value answer:int = math::add(20, 22);
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/classes.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

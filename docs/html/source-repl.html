@@ -108,6 +108,17 @@ value: "hello"
 <h2>警告去重<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
 <p>同一处源码的同一条编译警告在会话中只显示一次。新增定义可能改变合成源码中历史语句的绝对行号，REPL 使用语句在会话中的位置识别旧警告。另一条产生相同警告的新语句仍会报告。执行 :reset 会清空警告记录。</p>
 </section>
+<section id="using">
+<h2>批量声明和 using<a class="headerlink" href="#using" title="Link to this heading">¶</a></h2>
+<p>交互模式可以保留 using 指令，并在后续输入中使用缩短的名称。批量声明创建多个独立的会话变量。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&gt;&gt;&gt; namespace tools { func add:int(a:int,b:int){return a+b;} }
+&gt;&gt;&gt; using tools;
+&gt;&gt;&gt; value a,b:int=20,22;
+&gt;&gt;&gt; add(a,b);
+int 42 | hex 0x000000000000002a
+</pre></div>
+</div>
+</section>
 </section>
 
 
@@ -143,6 +154,7 @@ value: "hello"
 <li class="toctree-l2"><a class="reference internal" href="#repl-dir">REPL 专用查询 dir</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id2">会话命令与错误恢复</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id3">警告去重</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#using">批量声明和 using</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="source-labs.html">源码实验：从错误到修复</a></li>

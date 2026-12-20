@@ -243,6 +243,7 @@ struct Expr {
     Type inferred{Type::void_type};
     std::uint32_t line{}, column{};
     std::optional<Type> model_type;
+    std::string using_hint;
 };
 
 using ExprPtr = std::unique_ptr<Expr>;
@@ -484,7 +485,13 @@ struct FriendAst {
  * imported declarations, native implementations and concrete generic
  * instances.
  */
+struct UsingAst {
+    std::string target, scope, origin;
+    std::uint32_t line{}, column{};
+};
+
 struct FunctionAst {
+    std::vector<UsingAst> using_directives;
     std::vector<Annotation> annotations;
     std::string name;
     Type result;
@@ -588,7 +595,9 @@ struct ModuleAst {
      * this boundary for name visibility.
      */
     std::unordered_map<std::string, std::unordered_set<std::string>> direct_imports;
-    bool restrict_imports{};
+    bool restrict_imports{}, using_resolved{};
+    std::vector<UsingAst> using_directives;
+    std::vector<std::pair<std::string, std::string>> namespaces;
     bool exported{};
     std::vector<ImportAst> imports;
     std::vector<GlobalAst> globals;
@@ -607,6 +616,9 @@ class Parser {
 
   private:
     std::vector<Token> tokens_;
+    std::vector<StmtPtr> pending_declarations_;
+    std::vector<Token> declaration_names();
+    std::vector<ExprPtr> declaration_initializers(std::size_t count);
     /*
      * Journal of token changes during speculative parsing, allowing combined
      * closing operators to be restored on failure.
@@ -629,7 +641,8 @@ class Parser {
     Type type();
     FunctionAst function(bool declaration = false, bool class_member = false);
     FunctionAst dynamic_function(const std::string &owner, const std::string &dependency);
-    std::vector<StmtPtr> block();
+    std::vector<StmtPtr> block(std::vector<UsingAst> *directives = nullptr);
+    UsingAst using_directive();
     StmtPtr statement();
     SpaceAst space(Visibility visibility = Visibility::public_access,
                    std::string model_parameter = {}, bool allow_bodyless = false);

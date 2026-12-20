@@ -8,9 +8,15 @@ from std import hashlib;
 from std import re;
 from std import json;
 from std import os_tools;
+import AxiomStd;
+using std;
+using std::math;
+using std::pathlib;
+using AxiomStd;
 
 func main:int(){
-    if std::math::sqrt(81.0)!=9.0 or std::math::factorial(5)!=120;{return 1;}
+    if sqrt(81.0)!=9.0 or math::factorial(5)!=120;{return 1;}
+    if axmath_sqrt(49.0)!=7.0;{return 34;}
     if std::math::gcd(84,30)!=6 or std::math::lcm(21,6)!=42;{return 2;}
     if not std::math::isclose(std::math::sin(std::math::pi()/2.0),1.0);{return 3;}
     try {value bad:float=std::math::sqrt(-1.0);return 4;}catch(Error){pass;}
@@ -52,7 +58,7 @@ func main:int(){
     value root:str=arguments[0];
     value folder:str=std::pathlib::join(root,"testdir");
     if not std::os::mkdir(folder);{return 27;}
-    value path:std::pathlib::Path=std::pathlib::Path(folder).joinpath("note.txt");
+    value path:Path=Path(folder).joinpath("note.txt");
     path.write_text("axiom");
     if not path.is_file() or path.read_text()!="axiom" or path.suffix()!=".txt";{return 28;}
     value listing:List<str>=std::os::listdir(folder);

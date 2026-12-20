@@ -151,6 +151,14 @@ pass;
 :quit
 '@
     Require ($warnings.Code -eq 0 -and ([regex]::Matches($warnings.Err, 'warning: shift count 65 exceeds 64-bit width of int')).Count -eq 3 -and -not $warnings.Err.Contains('error:')) "REPL repeated or lost a warning: $($warnings.Err)"
+    $usingBatch = Invoke-Tool $Runtime @('--code','--silent') @'
+namespace tools {func add:int(a:int,b:int){return a+b;}}
+using tools;
+value a,b:int=20,22;
+add(a,b);
+:quit
+'@
+    Require ($usingBatch.Code -eq 0 -and $usingBatch.Err -eq '' -and $usingBatch.Out.Trim() -eq 'int 42 | hex 0x000000000000002a') "REPL using/batch declarations failed: $($usingBatch.Out) $($usingBatch.Err)"
     Require (-not (Test-Path (Join-Path $directory '__axiom_repl__.ax'))) 'REPL wrote its virtual source to disk'
     $source = Join-Path $directory 'main.ax'
     $binary = Join-Path $directory 'main.axbin'

@@ -5,6 +5,7 @@
 
 #include "language_internal.hpp"
 #include "compile_time.hpp"
+#include "using_namespaces.hpp"
 
 namespace axiom {
 using namespace language_detail;
@@ -220,6 +221,10 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         const bool withobj = kind.ends_with(withobj_suffix);
         if (withobj)
             kind.remove_suffix(withobj_suffix.size());
+        if (kind == "namespace") {
+            module.namespaces.emplace_back(fields[0], origin);
+            continue;
+        }
         if (kind == "alias") {
             module.aliases.push_back({fields[0], symbol_type(fields[3]), 0, 0, origin});
             continue;
@@ -273,6 +278,7 @@ void import_symbols(const std::filesystem::path &path, const std::string &librar
         if (kind == "class" || kind == "enum") {
             SpaceAst space;
             space.name = fields[0];
+            space.origin = origin;
             space.unsigned_class = fields[4].starts_with("unsigned,");
             space.base_name = space.unsigned_class ? fields[4].substr(9) : fields[4];
             space.visibility = Visibility::public_access;
@@ -448,6 +454,7 @@ void import_c_header(const std::filesystem::path &header, const std::string &lib
     text = std::regex_replace(text, std::regex(R"(/\*[\s\S]*?\*/|//[^\r\n]*)"), "");
     SpaceAst space;
     space.name = owner;
+    space.origin = owner;
     space.non_type = true;
     space.visibility = Visibility::public_access;
     const std::regex declaration(
@@ -754,6 +761,14 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
             alias.origin = origin;
             result.module.aliases.push_back(std::move(alias));
         }
+        for (auto &directive : module.using_directives) {
+            directive.origin = origin;
+            result.module.using_directives.push_back(std::move(directive));
+        }
+        for (auto &item : module.namespaces) {
+            item.second = origin;
+            result.module.namespaces.push_back(std::move(item));
+        }
         const bool include_all = root || file_link;
         for (auto &global : module.globals)
             result.module.globals.push_back(std::move(global));
@@ -769,16 +784,21 @@ LoadedModule load_linked_module(const std::filesystem::path &source,
     };
     load(source, true, "__root", false);
     result.module.restrict_imports = true;
+    install_core(result.module);
+    resolve_using(result.module);
     apply_declaration_moves(result.module);
     if (result.root_exported)
         result.root_symbols = symbol_text(result.module, "__root");
-    install_core(result.module);
     return result;
 }
 
 std::string symbol_text(ModuleAst &module, std::string_view origin) {
     prepare_compile_time_globals(module);
     std::ostringstream output;
+    std::unordered_set<std::string> namespaces;
+    for (const auto &[name, declared_origin] : module.namespaces)
+        if ((origin.empty() || declared_origin == origin) && namespaces.insert(name).second)
+            output << detail::encode_symbol_field(name) << "|namespace||void|\n";
     for (const auto &alias : module.aliases)
         if (origin.empty() || alias.origin == origin)
             output << alias.name << "|alias||" << alias.type.display() << "|\n";

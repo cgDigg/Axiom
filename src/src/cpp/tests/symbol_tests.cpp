@@ -188,7 +188,8 @@ void test_exported_tags(const std::string &symbols) {
                         }),
             "symbol output must contain only ASCII, including encoded string constants");
 
-    const std::set<std::string> allowed{"function",
+    const std::set<std::string> allowed{"namespace",
+                                        "function",
                                         "global",
                                         "class",
                                         "enum",

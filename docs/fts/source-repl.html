@@ -71,5 +71,12 @@ value: "hello"</code></pre>
 应保存为普通 .ax 文件，使用 axiomc 和 AOT 工具链。</p>
 <h3>警告去重</h3>
 <p>同一处源码的同一条编译警告在会话中只显示一次。新增定义可能改变合成源码中历史语句的绝对行号，REPL 使用语句在会话中的位置识别旧警告。另一条产生相同警告的新语句仍会报告。执行 :reset 会清空警告记录。</p>
+<h3>批量声明和 using</h3>
+<p>交互模式可以保留 using 指令，并在后续输入中使用缩短的名称。批量声明创建多个独立的会话变量。</p>
+<pre><code>&gt;&gt;&gt; namespace tools { func add:int(a:int,b:int){return a+b;} }
+&gt;&gt;&gt; using tools;
+&gt;&gt;&gt; value a,b:int=20,22;
+&gt;&gt;&gt; add(a,b);
+int 42 | hex 0x000000000000002a</code></pre>
 </body>
 </html>

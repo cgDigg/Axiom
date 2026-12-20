@@ -80,6 +80,7 @@ from file import helpers;</code></pre>
 <p><code>.symbol</code> 每行包含五个以 <code>|</code> 分隔的字段。符号种类统一使用英文 ASCII 标签，<br>
 不会输出中文标签；名称与简记符号的编码规则不变：</p>
 <pre><code>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
+std|namespace||void|
 add|function|_Faddiii|int|int,int
 nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
 nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List&lt;string&gt;|private,0
@@ -88,6 +89,7 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|</code></pre>
 <p>符号种类与补充信息：</p>
 <ul>
 <li><code>kind</code> | <code>type</code> 与 <code>metadata</code></li>
+<li><code>namespace</code> | 完整命名空间名称，类型为 void，简记符号及 metadata 为空。</li>
 <li><code>function</code>、<code>free_operator</code> | 返回类型与逗号分隔的形参类型。</li>
 <li><code>global</code> | 常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码。</li>
 <li><code>class</code>、<code>enum</code> | 类或枚举自身的类型名与基类名（没有基类时为空）。</li>
@@ -108,5 +110,17 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|</code></pre>
 <code>sample::add(int,int):int</code> 对应导出名 <code>_Faddiii</code>。动态库可以继续额外导出 <code>add</code><br>
 供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 <code>_F...</code> ABI 声明不会被<br>
 重复导入为语言函数。</p>
+<h3>省略库与命名空间前缀</h3>
+<p>先通过 import 或 from std import 取得库的声明，再使用 using。使用 std 可以省略 std:: 前缀，使用 std::math 可以直接调用 math 中的公开函数；使用 C 库名同样可省略 C 库限定名。</p>
+<pre><code>from std import math;
+import AxiomStd;
+using std::math;
+using AxiomStd;
+
+func main:int() {
+    if sqrt(81.0)==axmath_sqrt(81.0); { return 42; }
+    return 0;
+}</code></pre>
+<p>using 是当前源码的名称查找设置。导入的源库使用自己的指令，因此不会将 using 传递给调用方，也不会把依赖库的声明转导出。符号表包含 namespace 记录（名称、namespace、空简记符号、void、空元数据），保留真实命名空间名称；旧符号表仍可读取。</p>
 </body>
 </html>

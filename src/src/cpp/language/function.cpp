@@ -228,7 +228,7 @@ FunctionAst Parser::function(bool declaration, bool class_member) {
     if (declaration)
         expect(";");
     else if (!allow_bodyless || !accept(";"))
-        f.body = block();
+        f.body = block(&f.using_directives);
     f.generic_template =
         !f.model_parameter.empty() || contains_generic(f.result) ||
         std::any_of(f.parameters.begin(), f.parameters.end(), [](const Parameter &parameter) {

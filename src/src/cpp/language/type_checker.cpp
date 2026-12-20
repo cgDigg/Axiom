@@ -6,6 +6,7 @@
 #include "language_internal.hpp"
 #include "compile_time.hpp"
 #include "model_classes.hpp"
+#include "using_namespaces.hpp"
 
 namespace axiom {
 using namespace language_detail;
@@ -15,6 +16,7 @@ using namespace language_detail;
  * expressions and statements before bytecode emission.
  */
 void TypeChecker::check(ModuleAst &module, bool require_main) {
+    resolve_using(module);
     // Validate the source contract before copying or specializing declarations.
     auto validate_conversion = [](const FunctionAst &function) {
         if (!function.conversion_target)
@@ -1169,7 +1171,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             }
             return nullptr;
         };
-        expr = [&](Expr &e) -> Type {
+        const auto check_expression = [&](Expr &e) -> Type {
             if (dynamic_cast<NoneExpr *>(&e))
                 return e.inferred = Type::custom("$None");
             if (auto *read = dynamic_cast<NullableReadExpr *>(&e)) {
@@ -2431,6 +2433,17 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                ? Type::floating
                                : Type::integer;
             return binary_error("invalid operand types: " + l.display() + " and " + r.display());
+        };
+        expr = [&](Expr &e) -> Type {
+            try {
+                return check_expression(e);
+            } catch (const SourceError &error) {
+                if (e.using_hint.empty())
+                    throw;
+                throw SourceError(error.message() + "\n  " + e.using_hint,
+                                  error.has_location() ? error.line() : e.line,
+                                  error.has_location() ? error.column() : e.column);
+            }
         };
         std::function<bool(const Type &, Expr &)> assignable = [&](const Type &target,
                                                                    Expr &source) {

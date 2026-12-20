@@ -5,47 +5,39 @@ import std;
 //  hash.ax —— 纯 Axiom 实现的散列库
 //  提供 CRC-32 / MD5 / SHA-1 / SHA-256 / SHA-512
 //
-//  32 位值一律用 int 表示，值域 [0, 2^32)。int 的加法、移位在
-//  结果超出语言值域上限 2^32 时会运行时报错，因此本库用分段
-//  技巧避免溢出：
-//    * add32  —— 拆成两段 16 位加法实现 32 位模加法
-//    * rotr32 —— 先取低 n 位再左移，避免左移高位溢出
-//  64 位值用两个 int (hi, lo) 表示，见 SHA-512 部分。
+//  Axiom 的 int 是完整的有符号 64 位整数（-2^63 .. 2^63-1），
+//  位运算（>> << & | ^ !）按 64 位全宽、逐位进行，且右移为逻辑
+//  右移（补 0）、移位不检查溢出；但加减乘除等算术运算在结果
+//  溢出时会运行时报错。因此：
+//    * 32 位算法：所有中间值都落在 [0, 2^32)，任意两个相加
+//      也不超过 2^33，直接 (a + b) & 0xFFFFFFFF 即可，无需
+//      分段技巧。
+//    * 64 位算法（SHA-512）：中间值为无符号 64 位，可能超过
+//      2^63（在 int 里表现为负数）。位运算直接复用 int 的
+//      64 位运算；只有加法需要专门的 u64_add，把操作数拆成
+//      高、低两个 32 位分量分别相加再合并，避免算术溢出报错。
 // ============================================================
 
 // ---------- 32 位运算原语 ----------
 
 // 32 位无符号加法：(a + b) mod 2^32，a、b 均在 [0, 2^32)
 func add32:public int(a:int, b:int) {
-    value alo:int = a & 0xFFFF;
-    value ahi:int = (a >> 16) & 0xFFFF;
-    value blo:int = b & 0xFFFF;
-    value bhi:int = (b >> 16) & 0xFFFF;
-    value lo:int = alo + blo;
-    value carry:int = lo >> 16;
-    value lo16:int = lo & 0xFFFF;
-    value hi:int = ahi + bhi + carry;
-    value hi16:int = hi & 0xFFFF;
-    return (hi16 << 16) | lo16;
+    return (a + b) & 0xFFFFFFFF;
 }
 
-// 循环右移 n 位（n 在 [0, 32)），x 在 [0, 2^32)
+// 32 位循环右移 n 位（n 在 [0, 32)），x 在 [0, 2^32)
 func rotr32:public int(x:int, n:int) {
     if n == 0; { return x; }
-    value mask:int = (1 << n) - 1;
-    value low:int = x & mask;
-    value left:int = low << (32 - n);
-    value right:int = x >> n;
-    return left | right;
+    return ((x >> n) | (x << (32 - n))) & 0xFFFFFFFF;
 }
 
-// 循环左移 n 位，等价于循环右移 32-n 位
+// 32 位循环左移 n 位
 func rotl32:public int(x:int, n:int) {
     if n == 0; { return x; }
-    return rotr32(x, 32 - n);
+    return ((x << n) | (x >> (32 - n))) & 0xFFFFFFFF;
 }
 
-// 普通 32 位右移（逻辑右移）
+// 32 位逻辑右移
 func shr32:public int(x:int, n:int) {
     return x >> n;
 }
@@ -509,89 +501,51 @@ func sha256_text:public str(text:str) {
 //  标准向量："abc" -> ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a
 //                    2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f
 //
-//  64 位值用两个 int (hi, lo) 表示，hi 为高 32 位，lo 为低 32 位，
-//  均在 [0, 2^32)。以下为 64 位运算原语。
+//  64 位值直接用单个 int 表示（可能为负，负值表示无符号值的高位
+//  为 1）。位运算复用 int 的 64 位运算，只有加法用 u64_add 拆成
+//  高、低 32 位分量，规避算术溢出报错。
 // ============================================================
 
-// 64 位无符号整数的双字表示
-class U64 {
-    value hi:public int;
-    value lo:public int;
-    func init:public void(h:int, l:int) {
-        self.hi = h;
-        self.lo = l;
-    }
-}
-
-// 64 位加法 (a + b) mod 2^64
-func u64_add:static U64(a:U64, b:U64) {
-    value lo:int = add32(a.lo, b.lo);
-    value carry:int = 0;
-    if a.lo > 0xFFFFFFFF - b.lo; { carry = 1; }
-    value hi:int = add32(add32(a.hi, b.hi), carry);
-    return U64(hi, lo);
+// 64 位无符号加法：(a + b) mod 2^64。a、b 为 64 位值的 int 表示。
+func u64_add:static int(a:int, b:int) {
+    value alo:int = a & 0xFFFFFFFF;
+    value ahi:int = (a >> 32) & 0xFFFFFFFF;
+    value blo:int = b & 0xFFFFFFFF;
+    value bhi:int = (b >> 32) & 0xFFFFFFFF;
+    value lo:int = alo + blo;
+    value carry:int = lo >> 32;
+    value lo32:int = lo & 0xFFFFFFFF;
+    value hi:int = ahi + bhi + carry;
+    value hi32:int = hi & 0xFFFFFFFF;
+    return (hi32 << 32) | lo32;
 }
 
 // 64 位循环右移
-func u64_rotr:static U64(a:U64, n:int) {
-    if n == 0; { return a; }
-    if n == 32; { return U64(a.lo, a.hi); }
-    if n < 32; {
-        value mask:int = (1 << n) - 1;
-        // new_lo = (lo >> n) | (hi 低 n 位 << (32-n))
-        value lo_low:int = a.lo >> n;
-        value lo_hi:int = (a.hi & mask) << (32 - n);
-        value new_lo:int = lo_low | lo_hi;
-        // new_hi = (hi >> n) | (lo 低 n 位 << (32-n))
-        value hi_low:int = a.hi >> n;
-        value hi_hi:int = (a.lo & mask) << (32 - n);
-        value new_hi:int = hi_low | hi_hi;
-        return U64(new_hi, new_lo);
-    }
-    return u64_rotr(U64(a.lo, a.hi), n - 32);
+func u64_rotr:static int(x:int, n:int) {
+    if n == 0; { return x; }
+    return (x >> n) | (x << (64 - n));
 }
 
 // 64 位逻辑右移
-func u64_shr:static U64(a:U64, n:int) {
-    if n == 0; { return a; }
-    if n >= 32; { return U64(0, a.hi >> (n - 32)); }
-    value mask:int = (1 << n) - 1;
-    value low_part:int = a.lo >> n;
-    value high_part:int = (a.hi & mask) << (32 - n);
-    value new_lo:int = low_part | high_part;
-    value new_hi:int = a.hi >> n;
-    return U64(new_hi, new_lo);
-}
-
-// 64 位逐分量按位运算
-func u64_xor:static U64(a:U64, b:U64) {
-    return U64(a.hi ^ b.hi, a.lo ^ b.lo);
-}
-func u64_and:static U64(a:U64, b:U64) {
-    return U64(a.hi & b.hi, a.lo & b.lo);
-}
-func u64_or:static U64(a:U64, b:U64) {
-    return U64(a.hi | b.hi, a.lo | b.lo);
-}
-func u64_not:static U64(a:U64) {
-    return U64(!a.hi, !a.lo);
+func u64_shr:static int(x:int, n:int) {
+    return x >> n;
 }
 
 // 大端序 64 位字（越界按 0 处理）
-func be64_at:static U64(data:List<byte>, i:int) {
+func be64_at:static int(data:List<byte>, i:int) {
     value hi:int = be32_at(data, i);
     value lo:int = be32_at(data, i + 4);
-    return U64(hi, lo);
+    return (hi << 32) | lo;
 }
 
 // 把 64 位字拆成大端序八个字节
-func push_be64:static void(out:List<byte>, w:U64) {
-    push_be32(out, w.hi);
-    push_be32(out, w.lo);
+func push_be64:static void(out:List<byte>, w:int) {
+    push_be32(out, (w >> 32) & 0xFFFFFFFF);
+    push_be32(out, w & 0xFFFFFFFF);
 }
 
 func sha512:public str(data:List<byte>) {
-    // SHA-512 常量 K[0..79] 的 hi 分量
+    // SHA-512 常量 K[0..79] 的高、低 32 位分量
     const K_HI:int[80] = {
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5,
         0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -614,7 +568,6 @@ func sha512:public str(data:List<byte>) {
         0x28db77f5, 0x32caab7b, 0x3c9ebe0a, 0x431d67c4,
         0x4cc5d4be, 0x597f299c, 0x5fcb6fab, 0x6c44198c
     };
-    // SHA-512 常量 K[0..79] 的 lo 分量
     const K_LO:int[80] = {
         0xd728ae22, 0x23ef65cd, 0xec4d3b2f, 0x8189dbbc,
         0xf348b538, 0xb605d019, 0xaf194f9b, 0xda6d8118,
@@ -638,15 +591,15 @@ func sha512:public str(data:List<byte>) {
         0xcb3e42b6, 0xfc657e2a, 0x3ad6faec, 0x4a475817
     };
 
-    // 8 个初始散列值（hi, lo）
-    value h0:U64 = U64(0x6a09e667, 0xf3bcc908);
-    value h1:U64 = U64(0xbb67ae85, 0x84caa73b);
-    value h2:U64 = U64(0x3c6ef372, 0xfe94f82b);
-    value h3:U64 = U64(0xa54ff53a, 0x5f1d36f1);
-    value h4:U64 = U64(0x510e527f, 0xade682d1);
-    value h5:U64 = U64(0x9b05688c, 0x2b3e6c1f);
-    value h6:U64 = U64(0x1f83d9ab, 0xfb41bd6b);
-    value h7:U64 = U64(0x5be0cd19, 0x137e2179);
+    // 8 个初始散列值（64 位）
+    value h0:int = (0x6a09e667 << 32) | 0xf3bcc908;
+    value h1:int = (0xbb67ae85 << 32) | 0x84caa73b;
+    value h2:int = (0x3c6ef372 << 32) | 0xfe94f82b;
+    value h3:int = (0xa54ff53a << 32) | 0x5f1d36f1;
+    value h4:int = (0x510e527f << 32) | 0xade682d1;
+    value h5:int = (0x9b05688c << 32) | 0x2b3e6c1f;
+    value h6:int = (0x1f83d9ab << 32) | 0xfb41bd6b;
+    value h7:int = (0x5be0cd19 << 32) | 0x137e2179;
 
     // 构造填充后的消息（128 位大端序长度）
     value msg:List<byte> = List<byte>();
@@ -657,7 +610,7 @@ func sha512:public str(data:List<byte>) {
     while (msg.size() % 128) != 112; {
         msg.new((byte)(0));
     }
-    // 128 位长度：高 64 位为 0（消息长度受 int 值域限制），低 64 位为 bitlen
+    // 128 位长度：高 64 位为 0，低 64 位为 bitlen
     value i8:int = 0;
     while i8 < 8; {
         msg.new((byte)(0));
@@ -676,38 +629,37 @@ func sha512:public str(data:List<byte>) {
 
     value off:int = 0;
     while off < msg.size(); {
-        value w:List<U64> = List<U64>();
+        value w:List<int> = List<int>();
         value t:int = 0;
         while t < 16; {
             w.new(be64_at(msg, off + t * 8));
             t++;
         }
         while t < 80; {
-            value s0:U64 = u64_xor(u64_xor(u64_rotr(w[t - 15], 1), u64_rotr(w[t - 15], 8)), u64_shr(w[t - 15], 7));
-            value s1:U64 = u64_xor(u64_xor(u64_rotr(w[t - 2], 19), u64_rotr(w[t - 2], 61)), u64_shr(w[t - 2], 6));
-            value sum1:U64 = u64_add(u64_add(w[t - 16], s0), u64_add(w[t - 7], s1));
-            w.new(sum1);
+            value s0:int = u64_rotr(w[t - 15], 1) ^ u64_rotr(w[t - 15], 8) ^ u64_shr(w[t - 15], 7);
+            value s1:int = u64_rotr(w[t - 2], 19) ^ u64_rotr(w[t - 2], 61) ^ u64_shr(w[t - 2], 6);
+            w.new(u64_add(u64_add(w[t - 16], s0), u64_add(w[t - 7], s1)));
             t++;
         }
 
-        value a:U64 = h0;
-        value b:U64 = h1;
-        value c:U64 = h2;
-        value d:U64 = h3;
-        value e:U64 = h4;
-        value f:U64 = h5;
-        value g:U64 = h6;
-        value h:U64 = h7;
+        value a:int = h0;
+        value b:int = h1;
+        value c:int = h2;
+        value d:int = h3;
+        value e:int = h4;
+        value f:int = h5;
+        value g:int = h6;
+        value h:int = h7;
 
         value k:int = 0;
         while k < 80; {
-            value S1:U64 = u64_xor(u64_xor(u64_rotr(e, 14), u64_rotr(e, 18)), u64_rotr(e, 41));
-            value ch:U64 = u64_xor(u64_and(e, f), u64_and(u64_not(e), g));
-            value kconst:U64 = U64(K_HI[k], K_LO[k]);
-            value temp1:U64 = u64_add(u64_add(u64_add(u64_add(h, S1), ch), kconst), w[k]);
-            value S0:U64 = u64_xor(u64_xor(u64_rotr(a, 28), u64_rotr(a, 34)), u64_rotr(a, 39));
-            value maj:U64 = u64_xor(u64_xor(u64_and(a, b), u64_and(a, c)), u64_and(b, c));
-            value temp2:U64 = u64_add(S0, maj);
+            value S1:int = u64_rotr(e, 14) ^ u64_rotr(e, 18) ^ u64_rotr(e, 41);
+            value ch:int = (e & f) ^ ((!e) & g);
+            value kconst:int = (K_HI[k] << 32) | K_LO[k];
+            value temp1:int = u64_add(u64_add(u64_add(u64_add(h, S1), ch), kconst), w[k]);
+            value S0:int = u64_rotr(a, 28) ^ u64_rotr(a, 34) ^ u64_rotr(a, 39);
+            value maj:int = (a & b) ^ (a & c) ^ (b & c);
+            value temp2:int = u64_add(S0, maj);
             h = g;
             g = f;
             f = e;

@@ -213,6 +213,7 @@ ExprPtr clone_expression(const Expr *source, const Type *concrete,
         result->model_type = concrete
                                  ? substitute_generic(*source->model_type, *concrete, generic_name)
                                  : *source->model_type;
+    result->using_hint = source->using_hint;
     result->line = source->line;
     result->column = source->column;
     return result;

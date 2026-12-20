@@ -16,23 +16,23 @@
     <link rel="search" title="Search" href="search.html" />
     <link rel="next" title="动态导入与显式签名" href="dynamic-import.html" />
     <link rel="prev" title="编译与运行诊断逐条索引" href="diagnostic-reference.html" />
-   
-  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
-  
 
-  
-  
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+
+
+
+
 
   </head><body>
-  
+
 
     <div class="document">
       <div class="documentwrapper">
         <div class="bodywrapper">
-          
+
 
           <div class="body" role="main">
-            
+
   <section id="id1">
 <h1>创建和使用库<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h1>
 <p>需要把库文件检查延迟到运行时，或从程序参数取得库路径时，见 <a class="reference internal" href="dynamic-import.html"><span class="doc">动态导入与显式签名</span></a>。</p>
@@ -132,6 +132,7 @@ from file import helpers;
 <p><code class="docutils literal notranslate"><span class="pre">.symbol</span></code> 每行包含五个以 <code class="docutils literal notranslate"><span class="pre">|</span></code> 分隔的字段。符号种类统一使用英文 ASCII 标签，
 不会输出中文标签；名称与简记符号的编码规则不变：</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>&lt;name&gt;|&lt;kind&gt;|&lt;symbol&gt;|&lt;type&gt;|&lt;metadata&gt;
+std|namespace||void|
 add|function|_Faddiii|int|int,int
 nsp_std_Group|class|_Cnsp_std_Group|nsp_std_Group|
 nsp_std_Group.key|member|_Cnsp_std_Group_____Vkey|List&lt;string&gt;|private,0
@@ -151,25 +152,28 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">function</span></code>、<code class="docutils literal notranslate"><span class="pre">free_operator</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">namespace</span></code></p></td>
+<td><p>完整命名空间名称，类型为 void，简记符号及 metadata 为空。</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">function</span></code>、<code class="docutils literal notranslate"><span class="pre">free_operator</span></code></p></td>
 <td><p>返回类型与逗号分隔的形参类型。</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">global</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">global</span></code></p></td>
 <td><p>常量类型与命名空间、已编码字面值；字符串内容使用十六进制编码。</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">class</span></code>、<code class="docutils literal notranslate"><span class="pre">enum</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">class</span></code>、<code class="docutils literal notranslate"><span class="pre">enum</span></code></p></td>
 <td><p>类或枚举自身的类型名与基类名（没有基类时为空）。</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">member</span></code>、<code class="docutils literal notranslate"><span class="pre">override_member</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">member</span></code>、<code class="docutils literal notranslate"><span class="pre">override_member</span></code></p></td>
 <td><p>成员类型与访问级别、const 标志；枚举成员另带整数值。</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">method</span></code>、<code class="docutils literal notranslate"><span class="pre">static_method</span></code>、<code class="docutils literal notranslate"><span class="pre">private_method</span></code>、<code class="docutils literal notranslate"><span class="pre">private_static_method</span></code>、<code class="docutils literal notranslate"><span class="pre">override_method</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">method</span></code>、<code class="docutils literal notranslate"><span class="pre">static_method</span></code>、<code class="docutils literal notranslate"><span class="pre">private_method</span></code>、<code class="docutils literal notranslate"><span class="pre">private_static_method</span></code>、<code class="docutils literal notranslate"><span class="pre">override_method</span></code></p></td>
 <td><p>返回类型与逗号分隔的形参类型。</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">operator_left</span></code>、<code class="docutils literal notranslate"><span class="pre">operator_right</span></code>、<code class="docutils literal notranslate"><span class="pre">private_operator_left</span></code>、<code class="docutils literal notranslate"><span class="pre">private_operator_right</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">operator_left</span></code>、<code class="docutils literal notranslate"><span class="pre">operator_right</span></code>、<code class="docutils literal notranslate"><span class="pre">private_operator_left</span></code>、<code class="docutils literal notranslate"><span class="pre">private_operator_right</span></code></p></td>
 <td><p>操作符返回类型与形参类型；left/right 表示隐式 self 的位置。</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">friend_function</span></code>、<code class="docutils literal notranslate"><span class="pre">friend_class</span></code>、<code class="docutils literal notranslate"><span class="pre">friend_method</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">friend_function</span></code>、<code class="docutils literal notranslate"><span class="pre">friend_class</span></code>、<code class="docutils literal notranslate"><span class="pre">friend_method</span></code></p></td>
 <td><p>类型字段为 <code class="docutils literal notranslate"><span class="pre">void</span></code>，简记符号字段为空，补充信息为友元绝对目标的规范化名称。</p></td>
 </tr>
 </tbody>
@@ -189,11 +193,27 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 供旧调用方使用，但 Axiom 不再依赖原始函数名。头文件中的 <code class="docutils literal notranslate"><span class="pre">_F...</span></code> ABI 声明不会被
 重复导入为语言函数。</p>
 </section>
+<section id="id9">
+<h2>省略库与命名空间前缀<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h2>
+<p>先通过 import 或 from std import 取得库的声明，再使用 using。使用 std 可以省略 std:: 前缀，使用 std::math 可以直接调用 math 中的公开函数；使用 C 库名同样可省略 C 库限定名。</p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>from std import math;
+import AxiomStd;
+using std::math;
+using AxiomStd;
+
+func main:int() {
+    if sqrt(81.0)==axmath_sqrt(81.0); { return 42; }
+    return 0;
+}
+</pre></div>
+</div>
+<p>using 是当前源码的名称查找设置。导入的源库使用自己的指令，因此不会将 using 传递给调用方，也不会把依赖库的声明转导出。符号表包含 namespace 记录（名称、namespace、空简记符号、void、空元数据），保留真实命名空间名称；旧符号表仍可读取。</p>
+</section>
 </section>
 
 
           </div>
-          
+
         </div>
       </div>
       <div class="sphinxsidebar" role="navigation" aria-label="Main">
@@ -257,12 +277,14 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
 <li class="toctree-l2"><a class="reference internal" href="#id7">公开接口</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#id8">符号表格式</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#c">C 扩展</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#id9">省略库与命名空间前缀</a></li>
 </ul>
 </li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic-import.html">动态导入与显式签名</a></li>
 <li class="toctree-l1"><a class="reference internal" href="standard-library.html">标准库与 C++ 包装</a></li>
 <li class="toctree-l1"><a class="reference internal" href="string.html">内置动态字符串 str</a></li>
 <li class="toctree-l1"><a class="reference internal" href="utility-libraries.html">实用标准库（1.13.0）</a></li>
+<li class="toctree-l1"><a class="reference internal" href="python-style-stdlib.html">Python 风格实用标准库（第一批）</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pathlib.html">路径标准库 pathlib</a></li>
 <li class="toctree-l1"><a class="reference internal" href="os-library.html"><code class="docutils literal notranslate"><span class="pre">os</span></code> 操作系统库</a></li>
 <li class="toctree-l1"><a class="reference internal" href="system-library.html">跨平台系统标准库（1.10.0）</a></li>
@@ -323,18 +345,18 @@ Tools::answer|static_method|_NI_CTools_____Fansweri|int|
     </div>
     <div class="footer">
       &#169;2026, LEM.
-      
+
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.0.4</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
-      
+
       |
       <a href="_sources/libraries.rst.txt"
           rel="nofollow">Page source</a>
     </div>
 
-    
 
-    
+
+
   </body>
 </html>

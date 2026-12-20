@@ -107,5 +107,21 @@ class Child {
 
 value answer:int = math::add(20, 22);</code></pre>
 <p><code>main</code> 必须位于全局作用域。</p>
+<h3>using 名称引用</h3>
+<p>using 在编译期开放一个已声明的命名空间或已导入的 C 动态库名称。可省略该名称前缀来引用函数、类及其静态成员。文件级指令影响后续声明；命名空间级指令在该命名空间及其子空间生效；函数级指令写在函数体开头，作用到该函数体结束。指令不执行库加载，也不修改名字编码。</p>
+<pre><code>namespace tools {
+    func add:int(a:int,b:int) { return a+b; }
+    class Box {
+        value number:public int;
+        func init:void(n:int) { self.number=n; }
+    }
+}
+using tools;
+
+func main:int() {
+    value item:Box = Box(20);
+    return add(item.number,22);
+}</code></pre>
+<p>如果两个 using 引入同名函数或类型，编译器列出冲突的限定名称和对应 using 指令。可以继续使用完整限定名称解决二义性。调用签名错误时，诊断显示原函数名、候选签名和 using 展开提示。普通类及枚举不能作为 using 的目标。</p>
 </body>
 </html>

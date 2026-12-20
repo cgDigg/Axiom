@@ -79,7 +79,7 @@ std::string Parser::identifier() {
     if (tokens_[current_].kind != TokenKind::identifier)
         error("expected identifier");
     if (tokens_[current_].text == "None" || tokens_[current_].text == "unsigned" ||
-        tokens_[current_].text == "rmtype" ||
+        tokens_[current_].text == "rmtype" || tokens_[current_].text == "using" ||
         tokens_[current_].text.starts_with("__axiom_nullable_") ||
         tokens_[current_].text.starts_with("__axiom_unsigned_"))
         error("reserved identifier");
@@ -337,6 +337,10 @@ ModuleAst Parser::parse() {
     std::function<void(std::string)> declarations = [&](std::string prefix) {
         while (tokens_[current_].kind != TokenKind::end && tokens_[current_].text != "}") {
             namespace_prefix_ = prefix;
+            if (tokens_[current_].text == "using") {
+                m.using_directives.push_back(using_directive());
+                continue;
+            }
             const auto declaration_start = current_;
             auto declaration_attributes = annotations();
             std::string class_model;
@@ -406,6 +410,7 @@ ModuleAst Parser::parse() {
             if (accept("namespace")) {
                 auto name = identifier();
                 expect("{");
+                m.namespaces.emplace_back(prefix + name, std::string{});
                 declarations(prefix + name + "::");
                 expect("}");
                 continue;
@@ -415,23 +420,27 @@ ModuleAst Parser::parse() {
                 const bool prefix_const = accept("const");
                 if (!prefix_const)
                     expect("value");
-                GlobalAst global;
-                global.line = start.line;
-                global.column = start.column;
-                global.name = identifier();
+                const auto names = declaration_names();
                 expect(":");
-                global.constant = prefix_const || accept("const");
-                if (!global.constant)
+                const bool constant = prefix_const || accept("const");
+                if (!constant)
                     error("global variable must be const");
-                global.type = type();
-                if (!accept("="))
-                    error("global const requires initializer");
-                global.initializer = expression();
-                expect(";");
-                global.namespace_name =
-                    prefix.empty() ? std::string{} : prefix.substr(0, prefix.size() - 2);
-                global.name = lower_namespace_name(prefix + global.name);
-                m.globals.push_back(std::move(global));
+                const auto declared = type();
+                auto values = declaration_initializers(names.size());
+                for (std::size_t index = 0; index < names.size(); ++index) {
+                    if (!values[index])
+                        throw SourceError("global const requires initializer", start.line, start.column);
+                    GlobalAst global;
+                    global.line = names[index].line;
+                    global.column = names[index].column;
+                    global.constant = constant;
+                    global.type = declared;
+                    global.initializer = std::move(values[index]);
+                    global.namespace_name =
+                        prefix.empty() ? std::string{} : prefix.substr(0, prefix.size() - 2);
+                    global.name = lower_namespace_name(prefix + names[index].text);
+                    m.globals.push_back(std::move(global));
+                }
                 continue;
             }
             const bool bodyless_class = std::any_of(
@@ -439,6 +448,7 @@ ModuleAst Parser::parse() {
                 [](const Annotation &attribute) { return attribute.name == "datamove"; });
             if (tokens_[current_].text == "enum") {
                 auto item = enumeration();
+                item.namespace_name = prefix.empty() ? std::string{} : prefix.substr(0, prefix.size() - 2);
                 item.name = lower_namespace_name(prefix + item.name);
                 aliases_.try_emplace(item.name, Type::custom(item.name));
                 for (auto &member : item.members)
@@ -447,6 +457,7 @@ ModuleAst Parser::parse() {
             } else if (tokens_[current_].text == "class") {
                 auto item = space(Visibility::public_access, class_model, bodyless_class);
                 item.annotations = declaration_attributes;
+                item.namespace_name = prefix.empty() ? std::string{} : prefix.substr(0, prefix.size() - 2);
                 item.name = lower_namespace_name(prefix + item.name);
                 aliases_.try_emplace(item.name, Type::custom(item.name));
                 for (auto &method : item.methods) {
@@ -464,6 +475,7 @@ ModuleAst Parser::parse() {
                 auto access = visibility();
                 auto item = space(access, class_model, bodyless_class);
                 item.annotations = declaration_attributes;
+                item.namespace_name = prefix.empty() ? std::string{} : prefix.substr(0, prefix.size() - 2);
                 item.name = lower_namespace_name(prefix + item.name);
                 for (auto &method : item.methods) {
                     method.owner = item.name;
@@ -526,13 +538,30 @@ std::vector<Annotation> Parser::annotations() {
     return result;
 }
 
-std::vector<StmtPtr> Parser::block() {
+UsingAst Parser::using_directive() {
+    const auto start = expect("using");
+    auto target = identifier();
+    while (accept("::"))
+        target += "::" + identifier();
+    expect(";");
+    return {std::move(target), namespace_prefix_.empty() ? std::string{} :
+            namespace_prefix_.substr(0, namespace_prefix_.size() - 2), {}, start.line, start.column};
+}
+
+std::vector<StmtPtr> Parser::block(std::vector<UsingAst> *directives) {
     expect("{");
     std::vector<StmtPtr> b;
+    while (directives && tokens_[current_].text == "using")
+        directives->push_back(using_directive());
     while (!accept("}")) {
         if (tokens_[current_].kind == TokenKind::end)
             error("unterminated block");
+        if (tokens_[current_].text == "using")
+            error("function using declarations must precede statements");
         b.push_back(statement());
+        for (auto &declaration : pending_declarations_)
+            b.push_back(std::move(declaration));
+        pending_declarations_.clear();
     }
     return b;
 }
@@ -541,6 +570,35 @@ std::vector<StmtPtr> Parser::block() {
  * Select the statement grammar from its leading token and retain nested blocks
  * as owned syntax.
  */
+std::vector<Token> Parser::declaration_names() {
+    std::vector<Token> names;
+    do {
+        const auto token = tokens_[current_];
+        (void)identifier();
+        if (std::any_of(names.begin(), names.end(), [&](const Token &name) {
+                return name.text == token.text;
+            }))
+            throw SourceError("duplicate variable in declaration: " + token.text,
+                              token.line, token.column);
+        names.push_back(token);
+    } while (accept(","));
+    return names;
+}
+
+std::vector<ExprPtr> Parser::declaration_initializers(std::size_t count) {
+    std::vector<ExprPtr> values;
+    if (accept("=")) {
+        do {
+            values.push_back(expression());
+        } while (accept(","));
+        if (values.size() != count)
+            error("variable declaration initializer count must match name count");
+    } else
+        values.resize(count);
+    expect(";");
+    return values;
+}
+
 StmtPtr Parser::statement() {
     auto attributes = annotations();
     const auto start = tokens_[current_];
@@ -599,16 +657,30 @@ StmtPtr Parser::statement() {
     }
     const bool prefix_const = accept("const");
     if (prefix_const || accept("value")) {
-        auto s = std::make_unique<VariableStmt>();
-        s->name = identifier();
+        const auto names = declaration_names();
         expect(":");
-        s->constant = prefix_const || accept("const");
-        s->managed = accept("gc");
-        s->type = type();
-        if (accept("="))
-            s->initializer = expression();
-        expect(";");
-        return located(std::move(s));
+        const bool constant = prefix_const || accept("const");
+        const bool managed = accept("gc");
+        const auto declared = type();
+        auto values = declaration_initializers(names.size());
+        StmtPtr first;
+        for (std::size_t index = 0; index < names.size(); ++index) {
+            auto variable = std::make_unique<VariableStmt>();
+            variable->name = names[index].text;
+            variable->type = declared;
+            variable->constant = constant;
+            variable->managed = managed;
+            variable->initializer = std::move(values[index]);
+            auto statement = located(std::move(variable));
+            if (index == 0)
+                first = std::move(statement);
+            else {
+                statement->line = names[index].line;
+                statement->column = names[index].column;
+                pending_declarations_.push_back(std::move(statement));
+            }
+        }
+        return first;
     }
     if (accept("free")) {
         auto s = std::make_unique<FreeStmt>();

@@ -172,7 +172,7 @@ int repl(bool silent) {
                 pending.replace(offset, 3, "__axiom_repl_dir");
             }
             const bool declaration =
-                first == "func" || first == "class" || first == "model" || first == "namespace" ||
+                first == "using" || first == "func" || first == "class" || first == "model" || first == "namespace" ||
                 first == "enum" || first == "rmtype" ||
                 (first == "import" && (tokens.size() < 2 || tokens[1].text != "(")) ||
                 first == "from" || first == "dimport" ||

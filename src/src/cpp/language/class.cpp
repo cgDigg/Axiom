@@ -98,26 +98,30 @@ SpaceAst Parser::space(Visibility access, std::string model, bool allow_bodyless
             continue;
         }
         if (tokens_[current_].text == "value" || tokens_[current_].text == "const") {
-            const auto member_start = tokens_[current_];
             const bool prefix_const = accept("const");
             if (!prefix_const)
                 expect("value");
-            SpaceMember member;
-            member.line = member_start.line;
-            member.column = member_start.column;
-            member.name = identifier();
+            const auto names = declaration_names();
             expect(":");
+            auto member_access = Visibility::private_access;
             if (tokens_[current_].text == "public" || tokens_[current_].text == "private" ||
                 tokens_[current_].text == "static" || tokens_[current_].text == "override") {
-                member.visibility = visibility();
+                member_access = visibility();
             }
-            member.constant = prefix_const || accept("const");
-            member.type = type();
-            if (accept("=")) {
-                member.initializer = expression();
+            const bool constant = prefix_const || accept("const");
+            const auto declared = type();
+            auto values = declaration_initializers(names.size());
+            for (std::size_t index = 0; index < names.size(); ++index) {
+                SpaceMember member;
+                member.line = names[index].line;
+                member.column = names[index].column;
+                member.name = names[index].text;
+                member.visibility = member_access;
+                member.constant = constant;
+                member.type = declared;
+                member.initializer = std::move(values[index]);
+                result.members.push_back(std::move(member));
             }
-            expect(";");
-            result.members.push_back(std::move(member));
         } else {
             auto method = function(false, true);
             method.owner = result.name;

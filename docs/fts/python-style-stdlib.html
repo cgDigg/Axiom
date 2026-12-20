@@ -82,6 +82,8 @@ pack_int(...) 返回 List&lt;byte&gt;；unpack_uint(bytes:List&lt;byte&gt;,littl
 <h3>hashlib</h3>
 <p>std::hashlib 提供 md5、sha1、sha256、sha512，每种函数接收 str 或 List&lt;byte&gt;，<br>
 返回小写十六进制摘要。复用 hash 模块，适合完整性校验和现有格式兼容。<br>
+底层 32 位散列运算使用 64 位 int 保存中间值，SHA-512 的循环移位使用原生<br>
+64 位位运算，模加法按两个 32 位分量处理并避免有符号溢出。<br>
 密码存储需使用专门的带盐密码派生算法。</p>
 <p>re<br>
 +++++++</p>
