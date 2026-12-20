@@ -4,6 +4,7 @@
  */
 
 #include "aot_native.hpp"
+#include "axiom/math_intrinsics.hpp"
 #include "axiom/language.hpp"
 #include "axiom/register_allocation.hpp"
 #include "axiom/dynamic_import.hpp"
@@ -157,6 +158,16 @@ bool supported_builtin(const bytecode::Function &function) {
         return false;
     }
     const auto id = function.flags & 0x7fffffffu;
+#define MATCH_UNARY(name, libm_function, native_id, runtime_id) \
+    if (id == native_id) return function.symbol == "_NI_Ccpp_____F" #name "ff";
+    AXIOM_MATH_UNARY_INTRINSICS(MATCH_UNARY)
+#undef MATCH_UNARY
+#define MATCH_BINARY(name, libm_function, native_id, runtime_id) \
+    if (id == native_id) return function.symbol == "_NI_Ccpp_____F" #name "fff";
+    AXIOM_MATH_BINARY_INTRINSICS(MATCH_BINARY)
+#undef MATCH_BINARY
+    if (id == AXIOM_CLOCK_NATIVE_ID)
+        return function.symbol == "_NI_Cos_____Ftimestampi";
     if (id == 81)
         return (function.symbol == "_Fimportsv" && function.parameter_count == 1) ||
                (function.symbol == "_Fimportssv" && function.parameter_count == 2);

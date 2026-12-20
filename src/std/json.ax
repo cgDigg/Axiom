@@ -1,39 +1,353 @@
 export;
 import std;
-import AxiomStd;
 
 namespace std {
     namespace json {
+        // Byte-oriented JSON scanner. The explicit container stack bounds
+        // nesting without consuming the VM or native call stack.
+        public class Reader {
+            value data:private List<byte>;
+            value cursor,length:private int=0,0;
+            value ok:private bool=true;
+            value root_begin,root_end,root_kind:private int=0,0,0;
+            value starts,ends:private List<int>=[],[];
+            value keys:private List<str>=[];
+            value decoded:private str="";
+
+            func init:public void(text:str){
+                self.data=text.bytes();
+                self.length=self.data.size();
+                self.starts=[];
+                self.ends=[];
+                self.keys=[];
+                self.cursor=0;
+                self.ok=true;
+            }
+            func peek:private int(){
+                if self.cursor>=self.length;{return -1;}
+                return (int)self.data[self.cursor];
+            }
+            func accept:private bool(ch:int){
+                if self.peek()!=ch;{return false;}
+                self.cursor++;
+                return true;
+            }
+            func require:private bool(ch:int){
+                if self.accept(ch);{return true;}
+                self.ok=false;
+                return false;
+            }
+            func whitespace:private void(){
+                while self.cursor<self.length;{
+                    value ch:int=self.peek();
+                    if ch!=32 and ch!=9 and ch!=10 and ch!=13;{break;}
+                    self.cursor++;
+                }
+            }
+            func digit:private bool(ch:int){return ch>=48 and ch<=57;}
+            func digits:private void(){
+                value start:int=self.cursor;
+                while self.digit(self.peek());{self.cursor++;}
+                if start==self.cursor;{self.ok=false;}
+            }
+            func number:private void(){
+                self.accept(45);
+                if not self.accept(48);{self.digits();}
+                if self.accept(46);{self.digits();}
+                if self.accept(101) or self.accept(69);{
+                    if not self.accept(43);{self.accept(45);}
+                    self.digits();
+                }
+            }
+            func word:private void(word:str){
+                value expected:List<byte>=word.bytes();
+                value i:int=0;
+                while i<expected.size();{
+                    if not self.require((int)expected[i]);{return;}
+                    i++;
+                }
+            }
+            func hex4:private int(){
+                value result:int=0;
+                value i:int=0;
+                while i<4;{
+                    value ch:int=self.peek();
+                    if ch>=48 and ch<=57;{ch-=48;}
+                    else {
+                        if ch>=65 and ch<=70;{ch-=55;}
+                        else {
+                            if ch>=97 and ch<=102;{ch-=87;}
+                            else {self.ok=false;return 0;}
+                        }
+                    }
+                    result=result*16+ch;
+                    self.cursor++;
+                    i++;
+                }
+                return result;
+            }
+            func append_utf8:private void(output:List<byte>,cp:int){
+                if cp<=127;{output.new(cp);return;}
+                if cp<=2047;{
+                    output.new(192|(cp>>6));
+                    output.new(128|(cp&63));
+                    return;
+                }
+                if cp<=65535;{
+                    output.new(224|(cp>>12));
+                    output.new(128|((cp>>6)&63));
+                    output.new(128|(cp&63));
+                    return;
+                }
+                output.new(240|(cp>>18));
+                output.new(128|((cp>>12)&63));
+                output.new(128|((cp>>6)&63));
+                output.new(128|(cp&63));
+            }
+            func raw_utf8:private void(output:List<byte>,ch:int,decode:bool){
+                value extra,cp,minimum:int=0,0,0;
+                if ch>=194 and ch<=223;{extra=1;cp=ch&31;minimum=128;}
+                else {
+                    if ch>=224 and ch<=239;{extra=2;cp=ch&15;minimum=2048;}
+                    else {
+                        if ch>=240 and ch<=244;{extra=3;cp=ch&7;minimum=65536;}
+                        else {self.ok=false;return;}
+                    }
+                }
+                if decode;{output.new(ch);}
+                value i:int=0;
+                while i<extra;{
+                    value next:int=self.peek();
+                    if next<128 or next>191;{self.ok=false;return;}
+                    self.cursor++;
+                    cp=cp<<6;
+                    value low:int=next&63;
+                    cp=cp|low;
+                    if decode;{output.new(next);}
+                    i++;
+                }
+                if cp<minimum or cp>1114111 or (cp>=55296 and cp<=57343);{
+                    self.ok=false;
+                }
+            }
+            func escape:private void(output:List<byte>,decode:bool){
+                value ch:int=self.peek();
+                if ch==-1;{self.ok=false;return;}
+                self.cursor++;
+                if ch==117;{
+                    value cp:int=self.hex4();
+                    if not self.ok;{return;}
+                    if cp>=55296 and cp<=56319;{
+                        if not self.require(92) or not self.require(117);{return;}
+                        value low:int=self.hex4();
+                        if not self.ok or low<56320 or low>57343;{self.ok=false;return;}
+                        value high:int=cp - 55296;
+                        high=high<<10;
+                        cp=65536+high+low - 56320;
+                    }else{
+                        if cp>=56320 and cp<=57343;{self.ok=false;return;}
+                    }
+                    if decode;{self.append_utf8(output,cp);}
+                    return;
+                }
+                if ch==98;{ch=8;}
+                else {
+                    if ch==102;{ch=12;}
+                    else {
+                        if ch==110;{ch=10;}
+                        else {
+                            if ch==114;{ch=13;}
+                            else {
+                                if ch==116;{ch=9;}
+                                else {
+                                    if ch!=34 and ch!=47 and ch!=92;{self.ok=false;return;}
+                                }
+                            }
+                        }
+                    }
+                }
+                if decode;{output.new(ch);}
+            }
+            func read_string:private str(decode:bool){
+                value output:List<byte>=[];
+                if not self.require(34);{return "";}
+                while self.cursor<self.length and self.ok;{
+                    value ch:int=self.peek();
+                    self.cursor++;
+                    if ch==34;{
+                        if decode;{return (str)output;}
+                        return "";
+                    }
+                    if ch<32;{self.ok=false;return "";}
+                    if ch==92;{self.escape(output,decode);}
+                    else {
+                        if ch>=128;{self.raw_utf8(output,ch,decode);}
+                        else {
+                            if decode;{output.new(ch);}
+                        }
+                    }
+                }
+                self.ok=false;
+                return "";
+            }
+            // Return the kind and consume a scalar or a container's opener.
+            func token:private int(decode:bool){
+                self.whitespace();
+                value ch:int=self.peek();
+                if ch==34;{
+                    value text:str=self.read_string(decode);
+                    if decode;{self.decoded=text;}
+                    return 115;
+                }
+                if ch==123 or ch==91;{self.cursor++;return ch;}
+                if ch==116;{self.word("true");return 98;}
+                if ch==102;{self.word("false");return 98;}
+                if ch==110;{self.word("null");return 48;}
+                if ch==45 or self.digit(ch);{self.number();return 110;}
+                self.ok=false;
+                return 0;
+            }
+            func closing:private int(kind:int){
+                if kind==123;{return 125;}
+                return 93;
+            }
+            func object_key:private str(kind:int,decode:bool){
+                if kind!=123;{return "";}
+                value key:str=self.read_string(decode);
+                self.whitespace();
+                self.require(58);
+                return key;
+            }
+            // Consume nested values without allocating a recursive object tree.
+            func skip_value:private void(){
+                value current:int=self.token(false);
+                if current!=123 and current!=91;{return;}
+                value stack:List<int>=[];
+                while self.ok;{
+                    if current==123 or current==91;{
+                        if stack.size()>=127;{self.ok=false;return;}
+                        stack.new(current);
+                        self.whitespace();
+                        if self.accept(self.closing(current));{stack.delete(stack.size() - 1);}
+                        else {
+                            self.object_key(current,false);
+                            current=self.token(false);
+                            continue;
+                        }
+                    }
+                    value advanced:bool=false;
+                    while stack.size()>0 and self.ok;{
+                        value last:int=stack.size() - 1;
+                        value owner:int=stack[last];
+                        self.whitespace();
+                        if self.accept(self.closing(owner));{stack.delete(last);continue;}
+                        if not self.require(44);{return;}
+                        self.whitespace();
+                        self.object_key(owner,false);
+                        current=self.token(false);
+                        advanced=true;
+                        break;
+                    }
+                    if not advanced;{return;}
+                }
+            }
+            func parse:public bool(collect:bool){
+                self.whitespace();
+                self.root_begin=self.cursor;
+                self.root_kind=self.token(collect);
+                if self.root_kind==123 or self.root_kind==91;{
+                    self.whitespace();
+                    value close:int=self.closing(self.root_kind);
+                    if not self.accept(close);{
+                        while self.ok;{
+                            self.whitespace();
+                            value key:str=self.object_key(self.root_kind,collect);
+                            self.whitespace();
+                            value start:int=self.cursor;
+                            self.skip_value();
+                            if not self.ok;{return false;}
+                            if collect;{
+                                self.starts.new(start);
+                                self.ends.new(self.cursor);
+                                if self.root_kind==123;{self.keys.new(key);}
+                            }
+                            self.whitespace();
+                            if self.accept(close);{break;}
+                            if not self.require(44);{return false;}
+                        }
+                    }
+                }
+                self.root_end=self.cursor;
+                self.whitespace();
+                return self.ok and self.cursor==self.length;
+            }
+            func bytes:public List<byte>(){return self.data;}
+            func start:public int(){return self.root_begin;}
+            func end:public int(){return self.root_end;}
+            func kind:public int(){return self.root_kind;}
+            func child_starts:public List<int>(){return self.starts;}
+            func child_ends:public List<int>(){return self.ends;}
+            func child_keys:public List<str>(){return self.keys;}
+            func string_value:public str(){return self.decoded;}
+        }
+
         public class Document {
             value raw:private str;
+            value source:private List<byte>;
+            value kind_code:private int;
+            value starts,ends:private List<int>;
+            value keys:private List<str>;
+            value decoded:private str;
             func init:public void(text:str){
-                if not std::json::valid(text);{throw Error("invalid JSON");}
-                self.raw=AxiomStd::axjson_root(text);
+                value reader:std::json::Reader=std::json::Reader(text);
+                if not reader.parse(true);{throw Error("invalid JSON");}
+                self.source=reader.bytes();
+                self.raw=self.extract(reader.start(),reader.end());
+                self.kind_code=reader.kind();
+                self.starts=reader.child_starts();
+                self.ends=reader.child_ends();
+                self.keys=reader.child_keys();
+                self.decoded=reader.string_value();
+            }
+            func extract:private str(start:int,end:int){
+                if start==end;{return "";}
+                value bytes:List<byte>=self.source[start:end - 1];
+                return (str)bytes;
             }
             func dumps:public str(){return self.raw;}
             func kind:public str(){
-                value kind:int=AxiomStd::axjson_kind(self.raw);
-                if kind==115;{return "string";}
-                if kind==110;{return "number";}
-                if kind==98;{return "bool";}
-                if kind==123;{return "object";}
-                if kind==91;{return "array";}
+                if self.kind_code==115;{return "string";}
+                if self.kind_code==110;{return "number";}
+                if self.kind_code==98;{return "bool";}
+                if self.kind_code==123;{return "object";}
+                if self.kind_code==91;{return "array";}
                 return "null";
             }
             func size:public int(){
-                value size:int=AxiomStd::axjson_size(self.raw);
-                if size<0;{throw Error("JSON value is not an array or object");}
-                return size;
+                if self.kind_code!=123 and self.kind_code!=91;{throw Error("JSON value is not an array or object");}
+                return self.starts.size();
             }
             func get:public std::json::Document(key:str){
-                return std::json::Document(AxiomStd::axjson_get(self.raw,key));
+                if self.kind_code!=123;{throw Error("JSON value is not an object");}
+                value i:int=self.keys.size();
+                while i>0;{
+                    i--;
+                    if self.keys[i]==key;{return std::json::Document(self.extract(self.starts[i],self.ends[i]));}
+                }
+                throw Error("JSON key not found");
             }
             func at:public std::json::Document(index:int){
-                return std::json::Document(AxiomStd::axjson_at(self.raw,index));
+                if self.kind_code!=91 or index<0 or index>=self.starts.size();{
+                    throw Error("JSON array index out of range");
+                }
+                return std::json::Document(self.extract(self.starts[index],self.ends[index]));
             }
-            func as_str:public str(){return AxiomStd::axjson_decode(self.raw);}
+            func as_str:public str(){
+                if self.kind_code!=115;{throw Error("JSON value is not a string");}
+                return self.decoded;
+            }
             func as_int:public int(){
-                if self.kind()!="number";{throw Error("JSON value is not a number");}
+                if self.kind_code!=110;{throw Error("JSON value is not a number");}
                 value i:int=0;
                 while i<self.raw.size();{
                     value ch:str=self.raw[i];
@@ -43,20 +357,44 @@ namespace std {
                 return (int)self.raw;
             }
             func as_float:public float(){
-                if self.kind()!="number";{throw Error("JSON value is not a number");}
+                if self.kind_code!=110;{throw Error("JSON value is not a number");}
                 return (float)self.raw;
             }
             func as_bool:public bool(){
-                if self.kind()!="bool";{throw Error("JSON value is not bool");}
+                if self.kind_code!=98;{throw Error("JSON value is not bool");}
                 return self.raw=="true";
             }
-            func is_null:public bool(){return self.kind()=="null";}
+            func is_null:public bool(){return self.kind_code==48;}
         }
+
         func loads:public std::json::Document(text:str){return std::json::Document(text);}
-        func valid:public bool(text:str){return text.size()==AxiomStd::axjson_length(text) and AxiomStd::axjson_valid(text);}
+        func valid:public bool(text:str){
+            value reader:std::json::Reader=std::json::Reader(text);
+            return reader.parse(false);
+        }
         func dumps:public str(text:str){
-            if text.size()!=AxiomStd::axjson_length(text);{throw Error("JSON string contains an embedded NUL");}
-            return AxiomStd::axjson_quote(text);
+            value input:List<byte>=text.bytes();
+            value hex:List<byte>="0123456789abcdef".bytes();
+            value output:List<byte>=[34];
+            value i:int=0;
+            while i<input.size();{
+                value ch:int=(int)input[i];
+                if ch==34 or ch==92;{
+                    output.new(92);
+                    output.new(input[i]);
+                }else{
+                    if ch<32;{
+                        output.new([92,117,48,48]);
+                        output.new(hex[ch>>4]);
+                        output.new(hex[ch&15]);
+                    }else{output.new(input[i]);}
+                }
+                i++;
+            }
+            output.new(34);
+            value result:str=(str)output;
+            if not valid(result);{throw Error("invalid UTF-8 JSON string");}
+            return result;
         }
         func dumps:public str(number:int){return (str)number;}
         func dumps:public str(flag:bool){

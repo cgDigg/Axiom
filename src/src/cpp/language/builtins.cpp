@@ -4,6 +4,7 @@
  */
 
 #include "language_internal.hpp"
+#include "axiom/math_intrinsics.hpp"
 
 namespace axiom::language_detail {
 
@@ -49,6 +50,12 @@ const std::vector<std::string> &native_names() {
               "str.from_int", "str.paste", "str.printf", "str.input", "file.read_str",
               "file.write_str", "file.overwrite_str", "str.copy", "str.empty"})
             result.push_back(name);
+        // Append libm primitives without changing existing native IDs.
+#define ADD_MATH(name, function, id, runtime_id) result.push_back("cpp." #name);
+        AXIOM_MATH_UNARY_INTRINSICS(ADD_MATH)
+        AXIOM_MATH_BINARY_INTRINSICS(ADD_MATH)
+#undef ADD_MATH
+        result.push_back("os.timestamp");
         return result;
     }();
     return names;
@@ -265,6 +272,14 @@ void install_cpp(ModuleAst &module) {
     cpp.methods.push_back(method("sin", Type::floating, {Type::integer}, "cpp.sin"));
     cpp.methods.push_back(method("cos", Type::floating, {Type::floating}, "cpp.cos"));
     cpp.methods.push_back(method("cos", Type::floating, {Type::integer}, "cpp.cos"));
+#define ADD_UNARY(name, function, id, runtime_id) \
+    cpp.methods.push_back(method(#name, Type::floating, {Type::floating}, "cpp." #name));
+    AXIOM_MATH_UNARY_INTRINSICS(ADD_UNARY)
+#undef ADD_UNARY
+#define ADD_BINARY(name, function, id, runtime_id) \
+    cpp.methods.push_back(method(#name, Type::floating, {Type::floating, Type::floating}, "cpp." #name));
+    AXIOM_MATH_BINARY_INTRINSICS(ADD_BINARY)
+#undef ADD_BINARY
     module.spaces.push_back(std::move(cpp));
     if (std::none_of(module.spaces.begin(), module.spaces.end(), [](const SpaceAst &space) {
             return space.name == "List";
@@ -297,6 +312,7 @@ void install_os(ModuleAst &module) {
     os.non_type = true;
     os.methods.push_back(method("argv", Type::list(Type::string), "os.argv"));
     os.methods.push_back(method("platform", Type::string, "os.platform"));
+    os.methods.push_back(method("timestamp", Type::integer, "os.timestamp"));
     auto command = method("command", Type::integer, "os.command");
     command.parameters.push_back({"command", Type::string});
     os.methods.push_back(std::move(command));

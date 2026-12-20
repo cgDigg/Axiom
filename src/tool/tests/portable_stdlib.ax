@@ -1,3 +1,4 @@
+import std;
 from std import math;
 from std import pathlib;
 from std import datetime;
@@ -66,5 +67,15 @@ func main:int(){
     value renamed:str=std::pathlib::join(folder,"new.txt");
     if not std::os::rename(path.as_str(),renamed) or not std::os::remove(renamed);{return 30;}
     if not std::os::remove(folder) or std::os::exists(folder);{return 31;}
+    if not math::isfinite(42.0) or math::floor(-1.25)!=-2.0 or math::ceil(-1.25)!=-1.0;{return 35;}
+    if math::trunc(-1.25)!=-1.0 or math::hypot(3.0,4.0)!=5.0 or not math::isclose(math::exp(1.0),math::e());{return 36;}
+    if std::json::loads("{\"x\":1,\"x\":42}").get("x").as_int()!=42;{return 37;}
+    value nul:List<byte>=[0];
+    if (int)std::json::loads(std::json::dumps((str)nul)).as_str().bytes()[0]!=0;{return 38;}
+    if std::json::loads("\"\\ud83d\\ude00\"").as_str()!="😀";{return 39;}
+    value nested:str="0";
+    value depth:int=0;
+    while depth<128;{nested="["+nested+"]";depth++;}
+    if not std::json::valid(nested) or std::json::valid("["+nested+"]");{return 40;}
     return 42;
 }

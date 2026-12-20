@@ -5,6 +5,8 @@
 
 #include "../language/language_internal.hpp"
 #include "vm_internal.hpp"
+#include "axiom/math_intrinsics.hpp"
+#include <ctime>
 
 namespace axiom {
 using namespace language_detail;
@@ -269,6 +271,16 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         return std::sin(number(args.at(0)));
     if (name == "cpp.cos")
         return std::cos(number(args.at(0)));
+#define VM_UNARY(name_id, function, id, runtime_id) \
+    if (name == "cpp." #name_id) return std::function(number(args.at(0)));
+    AXIOM_MATH_UNARY_INTRINSICS(VM_UNARY)
+#undef VM_UNARY
+#define VM_BINARY(name_id, function, id, runtime_id) \
+    if (name == "cpp." #name_id) return std::function(number(args.at(0)), number(args.at(1)));
+    AXIOM_MATH_BINARY_INTRINSICS(VM_BINARY)
+#undef VM_BINARY
+    if (name == "os.timestamp")
+        return static_cast<std::int64_t>(std::time(nullptr));
     if (name == "string.upper" || name == "string.lower") {
         auto result = text(args.at(0));
         for (char &value : result) {
@@ -333,6 +345,8 @@ Value VirtualMachine::execute_native(std::uint32_t id, const std::vector<Value> 
         return std::string("unknown");
 #endif
     }
+    if (name == "object.convert.byte.int")
+        return std::get<std::int64_t>(args.at(0));
     if (name == "object.convert.int.byte") {
         auto *value = std::get_if<std::int64_t>(&args.at(0));
         if (!value || *value < 0 || *value > 255)

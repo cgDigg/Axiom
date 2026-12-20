@@ -98,6 +98,23 @@ ioput::printf((str)counter);
     }
     $incomplete = Invoke-Tool $Runtime @('--code','--silent') "func open:int(){`n"
     Require ($incomplete.Code -eq 1 -and $incomplete.Err.Contains('incomplete')) 'REPL accepted incomplete EOF'
+    $hotSession = @"
+func hot_sum:int(n:int){
+    value total:int=0;
+    value i:int=0;
+    while i<n;{total+=i;i++;}
+    return total;
+}
+value result:int=hot_sum(20000);
+result;
+value counter:int=0;
+while counter<20000;{counter++;}
+counter;
+:quit
+"@
+    $hotVm = Invoke-Tool $Runtime @('--vm','--code','--silent') $hotSession
+    $hotJit = Invoke-Tool $Runtime @('--code','--silent') $hotSession
+    Require ($hotVm.Code -eq 0 -and $hotJit.Code -eq 0 -and $hotVm.Err -eq '' -and $hotJit.Err -eq '' -and $hotJit.Out -eq $hotVm.Out -and $hotJit.Out.Contains('int 199990000') -and $hotJit.Out.Contains('int 20000')) "REPL adaptive state failed: $($hotJit.Out) $($hotJit.Err)"
     $conflict = Invoke-Tool $Runtime @('--code','--just-jit')
     Require ($conflict.Code -ne 0) 'REPL accepted incompatible strict JIT'
     [IO.File]::WriteAllText((Join-Path $directory 'repl_dependency.ax'), 'export;func answer:public int(){return 47;}')
@@ -163,6 +180,29 @@ add(a,b);
     $source = Join-Path $directory 'main.ax'
     $binary = Join-Path $directory 'main.axbin'
     [IO.File]::WriteAllText($source, 'func main:int(){dir();return 0;}')
+    # The source-only SDK intentionally has no AxiomStd header or dynamic library.
+    $pureRoot = Join-Path $directory 'pure-repl'
+    $pureStd = Join-Path $pureRoot 'std'
+    [void][IO.Directory]::CreateDirectory($pureStd)
+    $pureRuntime = Join-Path $pureRoot ([IO.Path]::GetFileName($Runtime))
+    Copy-Item -LiteralPath $Runtime -Destination $pureRuntime
+    foreach ($module in @('math','datetime','json')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../../std/$module.ax") -Destination $pureStd
+    }
+    $pureSession = @"
+from std import math;
+using std::math;
+isfinite(1.0);
+sqrt(9.0);
+exp(0.0);
+from std import datetime;
+from std import json;
+std::datetime::timestamp()>0;
+std::json::loads("42").as_int();
+:quit
+"@
+    $pure = Invoke-Tool $pureRuntime @('--code','--silent') $pureSession $pureRoot
+    Require ($pure.Code -eq 0 -and $pure.Err -eq '' -and $pure.Out.Contains('bool true') -and $pure.Out.Contains('float 3') -and $pure.Out.Contains('float 1') -and $pure.Out.Contains('int 42')) "Source-only math REPL failed: $($pure.Out) $($pure.Err)"
     $ordinaryDir = Invoke-Tool $Compiler @('--silent',$source,'-o',$binary)
     Require ($ordinaryDir.Code -ne 0 -and $ordinaryDir.Err.Contains('undefined function: dir')) 'dir leaked into ordinary source compilation'
     [IO.File]::WriteAllText($source, '@debug func main:int(){value n:int=40;return n+2;}')

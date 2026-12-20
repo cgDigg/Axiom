@@ -3,7 +3,7 @@ Python 风格实用标准库（第一批）
 
 本批模块参考 Python 3.13 标准库常用接口，采用 Axiom 静态类型、List、类和 std 命名空间。
 源码与符号表随 SDK 分发。数值、集合、CSV、二进制打包和哈希封装使用 Axiom；
-需要原生数学、文件系统、正则或 JSON 解析的部分由 AxiomStd 的 C ABI 提供。
+JSON 解析、数学检查及基础算法由 Axiom 源码实现。复杂数学函数和时间戳使用内置 cpp/os 虚拟库，文件系统、系统操作和正则仍使用 AxiomStd 的 C ABI。
 运行程序不需要安装 Python。
 
 导入与使用
@@ -41,7 +41,7 @@ isfinite、isnan、isinf 返回 bool；isclose 支持相对和绝对容差，默
 
 gcd(a:int,b:int)、lcm(a:int,b:int)、factorial(n:int) 返回 int，遵循 Axiom 的
 64 位有符号范围检查。域错误和非有限计算结果抛出 Error。floor、ceil、trunc
-在本接口保留 float 返回类型。
+在本接口保留 float 返回类型。isfinite、isnan、isinf、floor、ceil、trunc、fabs、hypot 由 Axiom 实现；超越函数调用宿主数学内核以保持精度。REPL 可直接导入 math 并调用 isfinite(1.0)，无需 AxiomStd 头文件。
 
 pathlib 与 os_tools
 +++++++
@@ -60,7 +60,7 @@ remove 一次删除一个文件或空目录，相对路径以当前工作目录�
 datetime
 +++++++
 
-std::datetime::timestamp() 返回 Unix 时间戳秒数。isleap(year) 和
+std::datetime::timestamp() 通过虚拟 os::timestamp() 返回 Unix 时间戳秒数。isleap(year) 和
 days_in_month(year,month) 使用公历。Date(year,month,day) 校验 1 至 9999
 年之间的有效日期，提供 get_year、get_month、get_day、toordinal、
 weekday、isoformat。weekday 从周一的 0 开始。
@@ -119,8 +119,8 @@ as_str、as_int、as_float、as_bool 根据显式类型读取值；is_null 检�
 dumps 支持 Document、str、int、bool；Document 保留原始数值拼写及内部空白。
 支持标准 JSON 数字、字符串转义、UTF-8、Unicode 代理对、嵌套数组和对象，
 最大嵌套深度 128。对象重复键检索使用最后一次出现的值。
-C 文本 ABI 的解码结果必须没有内嵌 NUL。查询通过解析验证文档，
-复杂文档反复查询时可将所需子值保存在局部变量。
+JSON 扫描器在 Axiom 中使用显式容器栈，支持转义 NUL，缓存直接子项的字节区间；
+查询子项只解析对应区间。输入受 List<byte> 的 65536 字节容量限制；复杂文档反复查询时可将所需子值保存在局部变量。
 
 构建与部署
 +++++++
@@ -129,7 +129,7 @@ AXFILE 列出模块和项目依赖，标准库由 axbuild 在全部 SDK 原生�
 CMake、GNU Make、NMake 均编译 portable_stdlib.c 并链接同一个 AxiomStd 的
 DLL、so 或 dylib；JSON、正则及平台操作同样在该动态库中。
 源文件、AXBIN、符号表和 C ABI 头文件纳入 SDK 安装。
-运行 VM、混合 JIT 和原生 AOT 均需要部署相应的 AxiomStd。
+仅使用 math、datetime 和 json 的程序在 VM 或混合 JIT 中可直接运行，无需部署 AxiomStd 头文件或动态库。原生 AOT 仍通过 AxiomStd 提供字符串、集合及宿主数学等运行时 ABI。既有 C ABI 继续可用。
 
 这一批覆盖常用基础操作；后续批次可以继续添加日期时间时区、CSV 文件迭代、
 struct 格式串、JSON 对象构造、正则捕获分组、网络、并发及压缩接口。

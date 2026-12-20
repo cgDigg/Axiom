@@ -6,6 +6,7 @@
 #include "axiom/native_abi.h"
 #include "axiom/dynamic_import.hpp"
 #include "AxiomStd.hpp"
+#include "axiom/math_intrinsics.hpp"
 
 #include <algorithm>
 #include <array>
@@ -787,7 +788,9 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_28(const Argument *args) 
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_29(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
-        return convert<AXIOM_NATIVE_INT, true>(args);
+        const auto value = integer(args[0]);
+        require(value >= 0 && value <= 255, "byte value out of range");
+        return integer_result(value);
     });
 }
 
@@ -889,7 +892,7 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_45(const Argument *args) 
 
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_46(const Argument *args) noexcept {
     return guarded([&]() -> std::uint64_t {
-        return convert<AXIOM_NATIVE_INT>(args);
+        return integer_result(integer(args[0]));
     });
 }
 
@@ -1499,5 +1502,31 @@ AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_116(const Argument *args)
 AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_117(const Argument *) noexcept {
     return guarded([&]() -> std::uint64_t {
         return pointer(make_str(""));
+    });
+}
+
+// Libm primitives are native bytecode operations. Keep their existing C
+// exports available to external callers and use the same kernels for AOT.
+#define DEFINE_MATH_UNARY(name, function, id, runtime_id) \
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_##runtime_id(const Argument *args) noexcept { \
+    return guarded([&]() -> std::uint64_t { \
+        return std::bit_cast<std::uint64_t>(axmath_##name(number(args[0]))); \
+    }); \
+}
+AXIOM_MATH_UNARY_INTRINSICS(DEFINE_MATH_UNARY)
+#undef DEFINE_MATH_UNARY
+
+#define DEFINE_MATH_BINARY(name, function, id, runtime_id) \
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_##runtime_id(const Argument *args) noexcept { \
+    return guarded([&]() -> std::uint64_t { \
+        return std::bit_cast<std::uint64_t>(axmath_##name(number(args[0]), number(args[1]))); \
+    }); \
+}
+AXIOM_MATH_BINARY_INTRINSICS(DEFINE_MATH_BINARY)
+#undef DEFINE_MATH_BINARY
+
+AXIOM_NATIVE_EXPORT std::uint64_t axiom_native_builtin_143(const Argument *) noexcept {
+    return guarded([]() -> std::uint64_t {
+        return integer_result(axdatetime_time());
     });
 }

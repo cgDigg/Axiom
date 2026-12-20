@@ -1,9 +1,9 @@
 export;
-import AxiomStd;
+import os;
 
 namespace std {
     namespace datetime {
-        func timestamp:public int(){return AxiomStd::axdatetime_time();}
+        func timestamp:public int(){return os::timestamp();}
         func isleap:public bool(year:int){
             return year%4==0 and (year%100!=0 or year%400==0);
         }

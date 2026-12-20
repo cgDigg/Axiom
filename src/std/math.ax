@@ -1,5 +1,5 @@
 export;
-import AxiomStd;
+import cpp;
 
 namespace std {
     namespace math {
@@ -9,118 +9,151 @@ namespace std {
 
         func checked:static float(x:float){
             if x!=x;{throw Error("math domain error");}
-            if not AxiomStd::axmath_isfinite(x);{
+            if not isfinite(x);{
                 throw Error("math range error");
             }
             return x;
         }
 
         func sqrt:public float(x:float){
-            return checked(AxiomStd::axmath_sqrt(x));
+            return checked(cpp::sqrt(x));
         }
         func exp:public float(x:float){
-            return checked(AxiomStd::axmath_exp(x));
+            return checked(cpp::exp(x));
         }
         func expm1:public float(x:float){
-            return checked(AxiomStd::axmath_expm1(x));
+            return checked(cpp::expm1(x));
         }
         func log:public float(x:float){
-            return checked(AxiomStd::axmath_log(x));
+            return checked(cpp::log(x));
         }
         func log10:public float(x:float){
-            return checked(AxiomStd::axmath_log10(x));
+            return checked(cpp::log10(x));
         }
         func log2:public float(x:float){
-            return checked(AxiomStd::axmath_log2(x));
+            return checked(cpp::log2(x));
         }
         func log1p:public float(x:float){
-            return checked(AxiomStd::axmath_log1p(x));
+            return checked(cpp::log1p(x));
         }
         func sin:public float(x:float){
-            return checked(AxiomStd::axmath_sin(x));
+            return checked(cpp::sin(x));
         }
         func cos:public float(x:float){
-            return checked(AxiomStd::axmath_cos(x));
+            return checked(cpp::cos(x));
         }
         func tan:public float(x:float){
-            return checked(AxiomStd::axmath_tan(x));
+            return checked(cpp::tan(x));
         }
         func asin:public float(x:float){
-            return checked(AxiomStd::axmath_asin(x));
+            return checked(cpp::asin(x));
         }
         func acos:public float(x:float){
-            return checked(AxiomStd::axmath_acos(x));
+            return checked(cpp::acos(x));
         }
         func atan:public float(x:float){
-            return checked(AxiomStd::axmath_atan(x));
+            return checked(cpp::atan(x));
         }
         func sinh:public float(x:float){
-            return checked(AxiomStd::axmath_sinh(x));
+            return checked(cpp::sinh(x));
         }
         func cosh:public float(x:float){
-            return checked(AxiomStd::axmath_cosh(x));
+            return checked(cpp::cosh(x));
         }
         func tanh:public float(x:float){
-            return checked(AxiomStd::axmath_tanh(x));
+            return checked(cpp::tanh(x));
         }
         func asinh:public float(x:float){
-            return checked(AxiomStd::axmath_asinh(x));
+            return checked(cpp::asinh(x));
         }
         func acosh:public float(x:float){
-            return checked(AxiomStd::axmath_acosh(x));
+            return checked(cpp::acosh(x));
         }
         func atanh:public float(x:float){
-            return checked(AxiomStd::axmath_atanh(x));
+            return checked(cpp::atanh(x));
         }
         func floor:public float(x:float){
-            return checked(AxiomStd::axmath_floor(x));
+            value result:float=trunc(x);
+            if result>x;{return result - 1.0;}
+            return result;
         }
         func ceil:public float(x:float){
-            return checked(AxiomStd::axmath_ceil(x));
+            value result:float=trunc(x);
+            if result<x;{return result+1.0;}
+            return result;
         }
         func trunc:public float(x:float){
-            return checked(AxiomStd::axmath_trunc(x));
+            checked(x);
+            if x==0.0;{return x;}
+            value remaining:float=fabs(x);
+            // A binary64 value at or above 2^52 already represents an integer.
+            if remaining>=4503599627370496.0;{return x;}
+            value place:float=1.0;
+            while place<=remaining/2.0;{place*=2.0;}
+            value result:float=0.0;
+            while place>=1.0;{
+                if remaining>=place;{
+                    remaining-=place;
+                    result+=place;
+                }
+                place/=2.0;
+            }
+            if x<0.0;{return -result;}
+            return result;
         }
         func fabs:public float(x:float){
-            return checked(AxiomStd::axmath_fabs(x));
+            checked(x);
+            if x==0.0;{return 0.0;}
+            if x<0.0;{return -x;}
+            return x;
         }
         func erf:public float(x:float){
-            return checked(AxiomStd::axmath_erf(x));
+            return checked(cpp::erf(x));
         }
         func erfc:public float(x:float){
-            return checked(AxiomStd::axmath_erfc(x));
+            return checked(cpp::erfc(x));
         }
         func gamma:public float(x:float){
-            return checked(AxiomStd::axmath_gamma(x));
+            return checked(cpp::gamma(x));
         }
         func lgamma:public float(x:float){
-            return checked(AxiomStd::axmath_lgamma(x));
+            return checked(cpp::lgamma(x));
         }
         func cbrt:public float(x:float){
-            return checked(AxiomStd::axmath_cbrt(x));
+            return checked(cpp::cbrt(x));
         }
 
         func pow:public float(x:float,y:float){
-            return checked(AxiomStd::axmath_pow(x,y));
+            return checked(cpp::pow(x,y));
         }
         func atan2:public float(x:float,y:float){
-            return checked(AxiomStd::axmath_atan2(x,y));
+            return checked(cpp::atan2(x,y));
         }
         func hypot:public float(x:float,y:float){
-            return checked(AxiomStd::axmath_hypot(x,y));
+            value high:float=fabs(x);
+            value low:float=fabs(y);
+            if low>high;{
+                value swap:float=high;
+                high=low;
+                low=swap;
+            }
+            if high==0.0;{return 0.0;}
+            value ratio:float=low/high;
+            return checked(high*cpp::sqrt(1.0+ratio*ratio));
         }
         func fmod:public float(x:float,y:float){
-            return checked(AxiomStd::axmath_fmod(x,y));
+            return checked(cpp::fmod(x,y));
         }
         func copysign:public float(x:float,y:float){
-            return checked(AxiomStd::axmath_copysign(x,y));
+            return checked(cpp::copysign(x,y));
         }
         func remainder:public float(x:float,y:float){
-            return checked(AxiomStd::axmath_remainder(x,y));
+            return checked(cpp::remainder(x,y));
         }
 
         func isfinite:public bool(x:float){
-            return AxiomStd::axmath_isfinite(x);
+            // For finite IEEE 754 values x-x is zero; infinity and NaN yield NaN.
+            return x - x == 0.0;
         }
         func isnan:public bool(x:float){return x!=x;}
         func isinf:public bool(x:float){return not isfinite(x) and not isnan(x);}

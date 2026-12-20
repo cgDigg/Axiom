@@ -4,7 +4,7 @@
     {
       "id": "DX-E0E499069B",
       "source": "src/apps/axiom.cpp",
-      "line": 185,
+      "line": 186,
       "emitter": "throw std::runtime_error",
       "expression": "\"return belongs inside a declared function in --code mode\"",
       "pattern": "return belongs inside a declared function in --code mode",
@@ -15,7 +15,7 @@
     {
       "id": "DX-0E46CE328C",
       "source": "src/apps/axiom.cpp",
-      "line": 285,
+      "line": 286,
       "emitter": "throw std::runtime_error",
       "expression": "\"REPL lost a retained function: \" + symbol",
       "pattern": "REPL lost a retained function:",
@@ -26,7 +26,7 @@
     {
       "id": "DX-F6AAD437DD",
       "source": "src/apps/axiom.cpp",
-      "line": 405,
+      "line": 430,
       "emitter": "throw std::runtime_error",
       "expression": "\"unknown runtime option: \" + arg + \"; runtime options must precede the input file\"",
       "pattern": "unknown runtime option:  … ; runtime options must precede the input file",
@@ -37,7 +37,7 @@
     {
       "id": "DX-0DC6B7714B",
       "source": "src/apps/axiom.cpp",
-      "line": 410,
+      "line": 435,
       "emitter": "throw std::runtime_error",
       "expression": "\"--vm and --jit-only are mutually exclusive\"",
       "pattern": "--vm and --jit-only are mutually exclusive",
@@ -48,7 +48,7 @@
     {
       "id": "DX-A3E55993E5",
       "source": "src/apps/axiom.cpp",
-      "line": 413,
+      "line": 438,
       "emitter": "throw std::runtime_error",
       "expression": "\"--code cannot be combined with an input file or --jit-only\"",
       "pattern": "--code cannot be combined with an input file or --jit-only",
@@ -59,7 +59,7 @@
     {
       "id": "DX-2F7079B4FC",
       "source": "src/apps/axiom.cpp",
-      "line": 423,
+      "line": 448,
       "emitter": "throw std::runtime_error",
       "expression": "\"Axiom requires an .axbin input file\"",
       "pattern": "Axiom requires an .axbin input file",
@@ -70,7 +70,7 @@
     {
       "id": "DX-38EE37E054",
       "source": "src/apps/axiom.cpp",
-      "line": 436,
+      "line": 461,
       "emitter": "throw std::runtime_error",
       "expression": "\"main exit value is outside the process exit-code range\"",
       "pattern": "main exit value is outside the process exit-code range",
@@ -81,7 +81,7 @@
     {
       "id": "DX-4819FB977E",
       "source": "src/apps/axiom.cpp",
-      "line": 439,
+      "line": 464,
       "emitter": "throw std::runtime_error",
       "expression": "\"main must return int, byte, or void\"",
       "pattern": "main must return int, byte, or void",
@@ -994,7 +994,7 @@
     {
       "id": "DX-30ADE5C677",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 286,
+      "line": 297,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: function \" + function . name + \" (\" + function . symbol + \"), instruction \" + std :: to_string ( pc ) + \": \" + reason",
       "pattern": "native AOT: function  …  ( … ), instruction  … :",
@@ -1005,7 +1005,7 @@
     {
       "id": "DX-F27B4EFA83",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 312,
+      "line": 323,
       "emitter": "fail",
       "expression": "\"unsupported native signature\"",
       "pattern": "unsupported native signature",
@@ -1016,7 +1016,7 @@
     {
       "id": "DX-90EC7A7765",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 336,
+      "line": 347,
       "emitter": "fail",
       "expression": "\"invalid class method owner/self parameter\"",
       "pattern": "invalid class method owner/self parameter",
@@ -1027,7 +1027,7 @@
     {
       "id": "DX-86ADB9AFC8",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 444,
+      "line": 455,
       "emitter": "fail",
       "expression": "\"unsupported or ambiguous native type signature\"",
       "pattern": "unsupported or ambiguous native type signature",
@@ -1038,7 +1038,7 @@
     {
       "id": "DX-CFE95682FF",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 469,
+      "line": 480,
       "emitter": "fail",
       "expression": "\"signature and return type disagree\"",
       "pattern": "signature and return type disagree",
@@ -1049,7 +1049,7 @@
     {
       "id": "DX-A61BDED3A3",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 599,
+      "line": 610,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: bitwise operands must be integers\"",
       "pattern": "native AOT: bitwise operands must be integers",
@@ -1060,7 +1060,7 @@
     {
       "id": "DX-E343DB2F01",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 650,
+      "line": 661,
       "emitter": "fail",
       "expression": "\"control flow escapes function\"",
       "pattern": "control flow escapes function",
@@ -1071,7 +1071,7 @@
     {
       "id": "DX-4314CA4754",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 659,
+      "line": 670,
       "emitter": "fail",
       "expression": "\"incompatible operand slots at control-flow merge\"",
       "pattern": "incompatible operand slots at control-flow merge",
@@ -1082,7 +1082,7 @@
     {
       "id": "DX-7E7573A5B1",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 662,
+      "line": 673,
       "emitter": "fail",
       "expression": "\"incompatible protection stack types at control-flow merge\"",
       "pattern": "incompatible protection stack types at control-flow merge",
@@ -1093,7 +1093,7 @@
     {
       "id": "DX-CF428A9C95",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 678,
+      "line": 689,
       "emitter": "fail",
       "expression": "\"incompatible native slot types\"",
       "pattern": "incompatible native slot types",
@@ -1104,7 +1104,7 @@
     {
       "id": "DX-2BFA25C76D",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 698,
+      "line": 709,
       "emitter": "fail",
       "expression": "\"operand stack underflow\"",
       "pattern": "operand stack underflow",
@@ -1115,7 +1115,7 @@
     {
       "id": "DX-F27A069DA5",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 708,
+      "line": 719,
       "emitter": "fail",
       "expression": "\"protection push reads an uninitialized local\"",
       "pattern": "protection push reads an uninitialized local",
@@ -1126,7 +1126,7 @@
     {
       "id": "DX-F764FEAFB5",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 728,
+      "line": 739,
       "emitter": "fail",
       "expression": "\"indirect call argument type mismatch\"",
       "pattern": "indirect call argument type mismatch",
@@ -1137,7 +1137,7 @@
     {
       "id": "DX-B59AF27543",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 732,
+      "line": 743,
       "emitter": "fail",
       "expression": "\"indirect call requires fhandle\"",
       "pattern": "indirect call requires fhandle",
@@ -1148,7 +1148,7 @@
     {
       "id": "DX-2687741A8A",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 753,
+      "line": 764,
       "emitter": "fail",
       "expression": "\"unsupported constant: \" + bytecode :: describe_constant ( constant )",
       "pattern": "unsupported constant:",
@@ -1159,7 +1159,7 @@
     {
       "id": "DX-1E867A9534",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 777,
+      "line": 788,
       "emitter": "fail",
       "expression": "\"native array capacity exceeded\"",
       "pattern": "native array capacity exceeded",
@@ -1170,7 +1170,7 @@
     {
       "id": "DX-6C4F6DEA31",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 796,
+      "line": 807,
       "emitter": "fail",
       "expression": "\"unsupported native array element type: \" + code",
       "pattern": "unsupported native array element type:",
@@ -1181,7 +1181,7 @@
     {
       "id": "DX-DE7077C2E9",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 804,
+      "line": 815,
       "emitter": "fail",
       "expression": "\"native array element type mismatch\"",
       "pattern": "native array element type mismatch",
@@ -1192,7 +1192,7 @@
     {
       "id": "DX-AC8FC94E27",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 812,
+      "line": 823,
       "emitter": "fail",
       "expression": "\"native size requires List/array\"",
       "pattern": "native size requires List/array",
@@ -1203,7 +1203,7 @@
     {
       "id": "DX-9259BD49B9",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 820,
+      "line": 831,
       "emitter": "fail",
       "expression": "\"native indexing requires int\"",
       "pattern": "native indexing requires int",
@@ -1214,7 +1214,7 @@
     {
       "id": "DX-C65DE7411E",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 829,
+      "line": 840,
       "emitter": "fail",
       "expression": "\"native indexing requires List/array or string\"",
       "pattern": "native indexing requires List/array or string",
@@ -1225,7 +1225,7 @@
     {
       "id": "DX-17304E8601",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 842,
+      "line": 853,
       "emitter": "fail",
       "expression": "\"native indexed assignment type mismatch\"",
       "pattern": "native indexed assignment type mismatch",
@@ -1236,7 +1236,7 @@
     {
       "id": "DX-04036189EB",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 853,
+      "line": 864,
       "emitter": "fail",
       "expression": "\"native delete requires List and int\"",
       "pattern": "native delete requires List and int",
@@ -1247,7 +1247,7 @@
     {
       "id": "DX-B39D2AC538",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 863,
+      "line": 874,
       "emitter": "fail",
       "expression": "\"native append element type mismatch\"",
       "pattern": "native append element type mismatch",
@@ -1258,7 +1258,7 @@
     {
       "id": "DX-FA98E0C8CA",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 870,
+      "line": 881,
       "emitter": "fail",
       "expression": "\"native throw requires an Error object\"",
       "pattern": "native throw requires an Error object",
@@ -1269,7 +1269,7 @@
     {
       "id": "DX-855D92CF01",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 875,
+      "line": 886,
       "emitter": "fail",
       "expression": "\"object member count exceeds native arena capacity\"",
       "pattern": "object member count exceeds native arena capacity",
@@ -1280,7 +1280,7 @@
     {
       "id": "DX-4BE11CD310",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 884,
+      "line": 895,
       "emitter": "fail",
       "expression": "\"member store requires an object and initialized value\"",
       "pattern": "member store requires an object and initialized value",
@@ -1291,7 +1291,7 @@
     {
       "id": "DX-FA4BB9F9C0",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 890,
+      "line": 901,
       "emitter": "fail",
       "expression": "\"inconsistent native member type\"",
       "pattern": "inconsistent native member type",
@@ -1302,7 +1302,7 @@
     {
       "id": "DX-28F6DEA5E5",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 900,
+      "line": 911,
       "emitter": "fail",
       "expression": "\"member load requires an object\"",
       "pattern": "member load requires an object",
@@ -1313,7 +1313,7 @@
     {
       "id": "DX-25BE55AE97",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 904,
+      "line": 915,
       "emitter": "fail",
       "expression": "\"native member type cannot be inferred from reachable member stores\"",
       "pattern": "native member type cannot be inferred from reachable member stores",
@@ -1324,7 +1324,7 @@
     {
       "id": "DX-A032D979E4",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 923,
+      "line": 934,
       "emitter": "fail",
       "expression": "\"call argument count does not match native signature\"",
       "pattern": "call argument count does not match native signature",
@@ -1335,7 +1335,7 @@
     {
       "id": "DX-77A2AC0C47",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 928,
+      "line": 939,
       "emitter": "fail",
       "expression": "\"call argument type does not match native signature\"",
       "pattern": "call argument type does not match native signature",
@@ -1346,7 +1346,7 @@
     {
       "id": "DX-EF48926B48",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 944,
+      "line": 955,
       "emitter": "fail",
       "expression": "\"branch requires bool\"",
       "pattern": "branch requires bool",
@@ -1357,7 +1357,7 @@
     {
       "id": "DX-74440E0905",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 952,
+      "line": 963,
       "emitter": "fail",
       "expression": "\"branch requires initialized bool slot\"",
       "pattern": "branch requires initialized bool slot",
@@ -1368,7 +1368,7 @@
     {
       "id": "DX-11C3B3C950",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 960,
+      "line": 971,
       "emitter": "fail",
       "expression": "\"return type does not match native signature\"",
       "pattern": "return type does not match native signature",
@@ -1379,7 +1379,7 @@
     {
       "id": "DX-256EE07E30",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 983,
+      "line": 994,
       "emitter": "fail",
       "expression": "\"shift count must be integer\"",
       "pattern": "shift count must be integer",
@@ -1390,7 +1390,7 @@
     {
       "id": "DX-1791467808",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 985,
+      "line": 996,
       "emitter": "fail",
       "expression": "\"shift input type does not match encoded kind\"",
       "pattern": "shift input type does not match encoded kind",
@@ -1401,7 +1401,7 @@
     {
       "id": "DX-8CC082C84C",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1001,
+      "line": 1012,
       "emitter": "fail",
       "expression": "\"invalid unsigned scalar operands\"",
       "pattern": "invalid unsigned scalar operands",
@@ -1412,7 +1412,7 @@
     {
       "id": "DX-9C4F3E2905",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1013,
+      "line": 1024,
       "emitter": "fail",
       "expression": "\"! operand must be integer\"",
       "pattern": "! operand must be integer",
@@ -1423,7 +1423,7 @@
     {
       "id": "DX-80973787AE",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1036,
+      "line": 1047,
       "emitter": "fail",
       "expression": "\"unsupported opcode \" + bytecode :: opcode_name ( op ) + \"; native AOT never falls back to VM execution\"",
       "pattern": "unsupported opcode  … ; native AOT never falls back to VM execution",
@@ -1434,7 +1434,7 @@
     {
       "id": "DX-39ADA1F47E",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1224,
+      "line": 1235,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: use of uninitialized or void operand\"",
       "pattern": "native AOT: use of uninitialized or void operand",
@@ -1445,7 +1445,7 @@
     {
       "id": "DX-15A1B79B45",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1227,
+      "line": 1238,
       "emitter": "throw SourceError",
       "expression": "\"native string/object arithmetic is not yet supported\"",
       "pattern": "native string/object arithmetic is not yet supported",
@@ -1456,7 +1456,7 @@
     {
       "id": "DX-D750AE801C",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1297,
+      "line": 1308,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: logical operands must be bool\"",
       "pattern": "native AOT: logical operands must be bool",
@@ -1467,7 +1467,7 @@
     {
       "id": "DX-58349C75F5",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1304,
+      "line": 1315,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported bool operands\"",
       "pattern": "native AOT: unsupported bool operands",
@@ -1478,7 +1478,7 @@
     {
       "id": "DX-C694615CAD",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1330,
+      "line": 1341,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported floating operation\"",
       "pattern": "native AOT: unsupported floating operation",
@@ -1489,7 +1489,7 @@
     {
       "id": "DX-DF2094D977",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1389,
+      "line": 1400,
       "emitter": "throw SourceError",
       "expression": "\"native AOT: unsupported integer operation\"",
       "pattern": "native AOT: unsupported integer operation",
@@ -1500,7 +1500,7 @@
     {
       "id": "DX-59E067277F",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1484,
+      "line": 1495,
       "emitter": "fail",
       "expression": "\"native stack frame exceeds 4096 bytes\"",
       "pattern": "native stack frame exceeds 4096 bytes",
@@ -1511,7 +1511,7 @@
     {
       "id": "DX-37AD57F302",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1741,
+      "line": 1752,
       "emitter": "throw SourceError",
       "expression": "\"use of uninitialized local variable\"",
       "pattern": "use of uninitialized local variable",
@@ -1522,7 +1522,7 @@
     {
       "id": "DX-E57FED5BF4",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 1973,
+      "line": 1984,
       "emitter": "throw SourceError",
       "expression": "\"static value has no known initialized native type\"",
       "pattern": "static value has no known initialized native type",
@@ -1533,7 +1533,7 @@
     {
       "id": "DX-BAB69DB383",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2173,
+      "line": 2184,
       "emitter": "throw SourceError",
       "expression": "\"negation requires initialized numeric operand\"",
       "pattern": "negation requires initialized numeric operand",
@@ -1544,7 +1544,7 @@
     {
       "id": "DX-E0688219D2",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2188,
+      "line": 2199,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native str operation\"",
       "pattern": "unsupported native str operation",
@@ -1555,7 +1555,7 @@
     {
       "id": "DX-14653EA46A",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2254,
+      "line": 2265,
       "emitter": "fail",
       "expression": "error . message ( )",
       "pattern": "",
@@ -1566,7 +1566,7 @@
     {
       "id": "DX-2E8C487973",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2389,
+      "line": 2400,
       "emitter": "fail",
       "expression": "\"dynamic imports support at most four scalar parameters\"",
       "pattern": "dynamic imports support at most four scalar parameters",
@@ -1577,7 +1577,7 @@
     {
       "id": "DX-EB0FFFF6D7",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2530,
+      "line": 2541,
       "emitter": "throw SourceError",
       "expression": "\"native AOT currently requires an x86-64 compiler target\"",
       "pattern": "native AOT currently requires an x86-64 compiler target",
@@ -1588,7 +1588,7 @@
     {
       "id": "DX-DEC4B071C3",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2536,
+      "line": 2547,
       "emitter": "throw SourceError",
       "expression": "\"native gc requires a standalone executable without external libraries\"",
       "pattern": "native gc requires a standalone executable without external libraries",
@@ -1599,7 +1599,7 @@
     {
       "id": "DX-095090E30E",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2559,
+      "line": 2570,
       "emitter": "fail",
       "expression": "\"invalid dynamic function signature\"",
       "pattern": "invalid dynamic function signature",
@@ -1610,7 +1610,7 @@
     {
       "id": "DX-89E10B613D",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2574,
+      "line": 2585,
       "emitter": "throw SourceError",
       "expression": "error . what ( )",
       "pattern": "",
@@ -1621,7 +1621,7 @@
     {
       "id": "DX-F5F3D46FA4",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2578,
+      "line": 2589,
       "emitter": "throw SourceError",
       "expression": "\"native AOT requires a function\"",
       "pattern": "native AOT requires a function",
@@ -1632,7 +1632,7 @@
     {
       "id": "DX-38D47F8B56",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2602,
+      "line": 2613,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native export symbol: \" + symbol",
       "pattern": "unsupported native export symbol:",
@@ -1643,7 +1643,7 @@
     {
       "id": "DX-75FB14B4AD",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2619,
+      "line": 2630,
       "emitter": "fail",
       "expression": "\"native/external library function is not yet supported by native AOT\"",
       "pattern": "native/external library function is not yet supported by native AOT",
@@ -1654,7 +1654,7 @@
     {
       "id": "DX-B47ED498CE",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2623,
+      "line": 2634,
       "emitter": "fail",
       "expression": "\"invalid or excessive native local slot count\"",
       "pattern": "invalid or excessive native local slot count",
@@ -1665,7 +1665,7 @@
     {
       "id": "DX-7762DE08EA",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2631,
+      "line": 2642,
       "emitter": "fail",
       "expression": "\"local slot is outside function frame\"",
       "pattern": "local slot is outside function frame",
@@ -1676,7 +1676,7 @@
     {
       "id": "DX-413A0ED539",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2648,
+      "line": 2659,
       "emitter": "fail",
       "expression": "\"native static slot limit exceeded\"",
       "pattern": "native static slot limit exceeded",
@@ -1687,7 +1687,7 @@
     {
       "id": "DX-1D3D06C3D2",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2652,
+      "line": 2663,
       "emitter": "fail",
       "expression": "\"native member slot limit exceeded\"",
       "pattern": "native member slot limit exceeded",
@@ -1698,7 +1698,7 @@
     {
       "id": "DX-6099214EDC",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2797,
+      "line": 2808,
       "emitter": "throw SourceError",
       "expression": "\"native gc does not support calls into the native standard library\"",
       "pattern": "native gc does not support calls into the native standard library",
@@ -1709,7 +1709,7 @@
     {
       "id": "DX-733053B28A",
       "source": "src/src/cpp/aot/aot_native.cpp",
-      "line": 2954,
+      "line": 2965,
       "emitter": "fail",
       "expression": "\"executable main must take no parameters and return int or void\"",
       "pattern": "executable main must take no parameters and return int or void",
@@ -2930,7 +2930,7 @@
     {
       "id": "DX-5CE4D640BA",
       "source": "src/src/cpp/language/builtins.cpp",
-      "line": 60,
+      "line": 67,
       "emitter": "throw SourceError",
       "expression": "\"unknown native function: \" + name",
       "pattern": "unknown native function:",
@@ -2941,7 +2941,7 @@
     {
       "id": "DX-587F639D46",
       "source": "src/src/cpp/language/builtins.cpp",
-      "line": 81,
+      "line": 88,
       "emitter": "throw SourceError",
       "expression": "\"unknown native type\"",
       "pattern": "unknown native type",
@@ -2952,7 +2952,7 @@
     {
       "id": "DX-E51DD55D36",
       "source": "src/src/cpp/language/builtins.cpp",
-      "line": 335,
+      "line": 351,
       "emitter": "throw SourceError",
       "expression": "\"interpolation requires int, float, bool, byte, str or string\"",
       "pattern": "interpolation requires int, float, bool, byte, str or string",
@@ -8320,7 +8320,7 @@
     {
       "id": "DX-B8789E913B",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 117,
+      "line": 118,
       "emitter": "throw std::runtime_error",
       "expression": "message",
       "pattern": "",
@@ -8331,7 +8331,7 @@
     {
       "id": "DX-07D3C1DBA5",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 125,
+      "line": 126,
       "emitter": "require",
       "expression": "\"native allocation is too large\"",
       "pattern": "native allocation is too large",
@@ -8342,7 +8342,7 @@
     {
       "id": "DX-B1ADA69A72",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 127,
+      "line": 128,
       "emitter": "require",
       "expression": "\"native entity allocation limit exceeded\"",
       "pattern": "native entity allocation limit exceeded",
@@ -8353,7 +8353,7 @@
     {
       "id": "DX-DF7597D48C",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 139,
+      "line": 140,
       "emitter": "fprintf",
       "expression": "\"AOT runtime error: %s\\n\"",
       "pattern": "AOT runtime error: %s",
@@ -8364,7 +8364,7 @@
     {
       "id": "DX-9C91517ADC",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 141,
+      "line": 142,
       "emitter": "fputs",
       "expression": "\"AOT runtime error: unknown native failure\\n\"",
       "pattern": "AOT runtime error: unknown native failure",
@@ -8375,7 +8375,7 @@
     {
       "id": "DX-2B84F9BDCA",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 152,
+      "line": 153,
       "emitter": "require",
       "expression": "\"native integer argument required\"",
       "pattern": "native integer argument required",
@@ -8386,7 +8386,7 @@
     {
       "id": "DX-64358F32A7",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 168,
+      "line": 169,
       "emitter": "require",
       "expression": "\"native str is null\"",
       "pattern": "native str is null",
@@ -8397,7 +8397,7 @@
     {
       "id": "DX-009163403C",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 169,
+      "line": 170,
       "emitter": "require",
       "expression": "\"native string length is invalid\"",
       "pattern": "native string length is invalid",
@@ -8408,7 +8408,7 @@
     {
       "id": "DX-0F07876651",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 174,
+      "line": 175,
       "emitter": "require",
       "expression": "\"native str argument required\"",
       "pattern": "native str argument required",
@@ -8419,7 +8419,7 @@
     {
       "id": "DX-46A9659D38",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 179,
+      "line": 180,
       "emitter": "require",
       "expression": "\"native object argument required\"",
       "pattern": "native object argument required",
@@ -8430,7 +8430,7 @@
     {
       "id": "DX-99DC829BD2",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 192,
+      "line": 193,
       "emitter": "require",
       "expression": "\"native string/file object is uninitialized\"",
       "pattern": "native string/file object is uninitialized",
@@ -8441,7 +8441,7 @@
     {
       "id": "DX-F0802D2B35",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 201,
+      "line": 202,
       "emitter": "require",
       "expression": "\"native string is too large\"",
       "pattern": "native string is too large",
@@ -8452,7 +8452,7 @@
     {
       "id": "DX-64115C4B9A",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 218,
+      "line": 219,
       "emitter": "require",
       "expression": "\"native List argument required\"",
       "pattern": "native List argument required",
@@ -8463,7 +8463,7 @@
     {
       "id": "DX-0E5E206F97",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 221,
+      "line": 222,
       "emitter": "require",
       "expression": "\"invalid native List size/capacity\"",
       "pattern": "invalid native List size/capacity",
@@ -8474,7 +8474,7 @@
     {
       "id": "DX-0DF50AAB84",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 223,
+      "line": 224,
       "emitter": "require",
       "expression": "\"native List storage is null\"",
       "pattern": "native List storage is null",
@@ -8485,7 +8485,7 @@
     {
       "id": "DX-2528CB665C",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 231,
+      "line": 232,
       "emitter": "require",
       "expression": "\"native List capacity exceeded\"",
       "pattern": "native List capacity exceeded",
@@ -8496,7 +8496,7 @@
     {
       "id": "DX-04AFA0A11A",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 245,
+      "line": 246,
       "emitter": "require",
       "expression": "\"file path is empty or contains NUL\"",
       "pattern": "file path is empty or contains NUL",
@@ -8507,7 +8507,7 @@
     {
       "id": "DX-934DF18E71",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 252,
+      "line": 253,
       "emitter": "require",
       "expression": "\"cannot read file\"",
       "pattern": "cannot read file",
@@ -8518,7 +8518,7 @@
     {
       "id": "DX-CA5D251B49",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 256,
+      "line": 257,
       "emitter": "require",
       "expression": "\"file exceeds native allocation limit\"",
       "pattern": "file exceeds native allocation limit",
@@ -8529,7 +8529,7 @@
     {
       "id": "DX-52366D2B84",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 260,
+      "line": 261,
       "emitter": "require",
       "expression": "\"file read failed\"",
       "pattern": "file read failed",
@@ -8540,7 +8540,7 @@
     {
       "id": "DX-F50822D6E3",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 270,
+      "line": 271,
       "emitter": "require",
       "expression": "\"byte value out of range\"",
       "pattern": "byte value out of range",
@@ -8551,7 +8551,7 @@
     {
       "id": "DX-9EB4F41B97",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 278,
+      "line": 279,
       "emitter": "require",
       "expression": "\"cannot write file\"",
       "pattern": "cannot write file",
@@ -8562,7 +8562,7 @@
     {
       "id": "DX-C09509BF48",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 281,
+      "line": 282,
       "emitter": "require",
       "expression": "\"file write failed\"",
       "pattern": "file write failed",
@@ -8573,7 +8573,7 @@
     {
       "id": "DX-AB274604D0",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 321,
+      "line": 322,
       "emitter": "throw std::runtime_error",
       "expression": "\"unsupported native conversion source\"",
       "pattern": "unsupported native conversion source",
@@ -8584,7 +8584,7 @@
     {
       "id": "DX-BADA9E78EA",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 347,
+      "line": 348,
       "emitter": "require",
       "expression": "\"cannot read process arguments\"",
       "pattern": "cannot read process arguments",
@@ -8595,7 +8595,7 @@
     {
       "id": "DX-03B3BB1645",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 360,
+      "line": 361,
       "emitter": "require",
       "expression": "\"invalid UTF-16 process argument\"",
       "pattern": "invalid UTF-16 process argument",
@@ -8606,7 +8606,7 @@
     {
       "id": "DX-01EC61D0C4",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 362,
+      "line": 363,
       "emitter": "require",
       "expression": "\"cannot convert process argument\"",
       "pattern": "cannot convert process argument",
@@ -8617,7 +8617,7 @@
     {
       "id": "DX-F514282FAB",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 376,
+      "line": 377,
       "emitter": "require",
       "expression": "\"cannot read process arguments from /proc/self/cmdline\"",
       "pattern": "cannot read process arguments from /proc/self/cmdline",
@@ -8628,7 +8628,7 @@
     {
       "id": "DX-BC1B3AD705",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 413,
+      "line": 414,
       "emitter": "require",
       "expression": "\"import() requires a non-empty library path without NUL bytes\"",
       "pattern": "import() requires a non-empty library path without NUL bytes",
@@ -8639,7 +8639,7 @@
     {
       "id": "DX-2815EB9D50",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 442,
+      "line": 443,
       "emitter": "require",
       "expression": "\"import() alias must be an identifier\"",
       "pattern": "import() alias must be an identifier",
@@ -8650,7 +8650,7 @@
     {
       "id": "DX-0976CA6034",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 475,
+      "line": 476,
       "emitter": "require",
       "expression": "\"dynamic import alias is already bound to another library: \" + alias",
       "pattern": "dynamic import alias is already bound to another library:",
@@ -8661,7 +8661,7 @@
     {
       "id": "DX-3A0986683E",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 479,
+      "line": 480,
       "emitter": "require",
       "expression": "\"native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first\"",
       "pattern": "native AOT import() requires a native DLL/so/dylib; compile AXBIN libraries with AOT first",
@@ -8672,7 +8672,7 @@
     {
       "id": "DX-FEB783A1C4",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 482,
+      "line": 483,
       "emitter": "require",
       "expression": "\"dynamic library not found: \" + path . string ( )",
       "pattern": "dynamic library not found:",
@@ -8683,7 +8683,7 @@
     {
       "id": "DX-1976B0A435",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 490,
+      "line": 491,
       "emitter": "require",
       "expression": "\"cannot load dynamic library: \" + path . string ( )",
       "pattern": "cannot load dynamic library:",
@@ -8694,7 +8694,7 @@
     {
       "id": "DX-9129EB30EB",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 502,
+      "line": 503,
       "emitter": "require",
       "expression": "\"dynamic bool argument required\"",
       "pattern": "dynamic bool argument required",
@@ -8705,7 +8705,7 @@
     {
       "id": "DX-7408D20652",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 520,
+      "line": 521,
       "emitter": "require",
       "expression": "\"dynamic function returned a null str pointer\"",
       "pattern": "dynamic function returned a null str pointer",
@@ -8716,7 +8716,7 @@
     {
       "id": "DX-A9B8F3A4CC",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 524,
+      "line": 525,
       "emitter": "require",
       "expression": "\"dynamic str result exceeds allocation limit\"",
       "pattern": "dynamic str result exceeds allocation limit",
@@ -8727,7 +8727,7 @@
     {
       "id": "DX-095FB6BFE1",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 555,
+      "line": 556,
       "emitter": "throw std::runtime_error",
       "expression": "\"invalid dynamic native signature\"",
       "pattern": "invalid dynamic native signature",
@@ -8738,7 +8738,7 @@
     {
       "id": "DX-98FABC1A23",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 578,
+      "line": 579,
       "emitter": "require",
       "expression": "\"invalid dynamic native signature\"",
       "pattern": "invalid dynamic native signature",
@@ -8749,7 +8749,7 @@
     {
       "id": "DX-5169566CFE",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 588,
+      "line": 589,
       "emitter": "require",
       "expression": "\"dynamic shorthand symbol is not exported: \" + symbol",
       "pattern": "dynamic shorthand symbol is not exported:",
@@ -8760,7 +8760,7 @@
     {
       "id": "DX-C8855C67DD",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 607,
+      "line": 608,
       "emitter": "throw std::runtime_error",
       "expression": "\"invalid dynamic native result signature\"",
       "pattern": "invalid dynamic native result signature",
@@ -8771,7 +8771,7 @@
     {
       "id": "DX-628C49A11E",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 615,
+      "line": 616,
       "emitter": "require",
       "expression": "\"string index out of bounds\"",
       "pattern": "string index out of bounds",
@@ -8782,7 +8782,7 @@
     {
       "id": "DX-F92E7A5016",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 636,
+      "line": 637,
       "emitter": "require",
       "expression": "\"file object has no path storage\"",
       "pattern": "file object has no path storage",
@@ -8793,7 +8793,7 @@
     {
       "id": "DX-97CEDB39AB",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 639,
+      "line": 640,
       "emitter": "require",
       "expression": "\"cannot initialize file\"",
       "pattern": "cannot initialize file",
@@ -8804,7 +8804,7 @@
     {
       "id": "DX-5505949396",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 704,
+      "line": 705,
       "emitter": "require",
       "expression": "\"output failed\"",
       "pattern": "output failed",
@@ -8815,7 +8815,7 @@
     {
       "id": "DX-D72E529AB8",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 715,
+      "line": 716,
       "emitter": "require",
       "expression": "\"input failed\"",
       "pattern": "input failed",
@@ -8826,7 +8826,7 @@
     {
       "id": "DX-0792B4E7CF",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 723,
+      "line": 724,
       "emitter": "require",
       "expression": "\"int value out of range\"",
       "pattern": "int value out of range",
@@ -8837,7 +8837,7 @@
     {
       "id": "DX-C7673F5ADC",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 986,
+      "line": 989,
       "emitter": "require",
       "expression": "\"string.cut separator must contain exactly one character\"",
       "pattern": "string.cut separator must contain exactly one character",
@@ -8848,7 +8848,7 @@
     {
       "id": "DX-13BE0211EE",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1062,
+      "line": 1065,
       "emitter": "require",
       "expression": "\"string.bytes exceeds List<byte> capacity of 65536\"",
       "pattern": "string.bytes exceeds List<byte> capacity of 65536",
@@ -8859,7 +8859,7 @@
     {
       "id": "DX-DE6C02C687",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1080,
+      "line": 1083,
       "emitter": "require",
       "expression": "\"binary float argument required\"",
       "pattern": "binary float argument required",
@@ -8870,7 +8870,7 @@
     {
       "id": "DX-10AC484248",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1084,
+      "line": 1087,
       "emitter": "require",
       "expression": "\"binary bool must be 0 or 1\"",
       "pattern": "binary bool must be 0 or 1",
@@ -8881,7 +8881,7 @@
     {
       "id": "DX-B370A5F306",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1090,
+      "line": 1093,
       "emitter": "require",
       "expression": "\"byte value outside 0..255\"",
       "pattern": "byte value outside 0..255",
@@ -8892,7 +8892,7 @@
     {
       "id": "DX-751EC2BC93",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1192,
+      "line": 1195,
       "emitter": "require",
       "expression": "\"bool argument required\"",
       "pattern": "bool argument required",
@@ -8903,7 +8903,7 @@
     {
       "id": "DX-95D37FA7D5",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1307,
+      "line": 1310,
       "emitter": "fputs",
       "expression": "\"NullReferenceException: cannot use None as a value\\n\"",
       "pattern": "NullReferenceException: cannot use None as a value",
@@ -8914,7 +8914,7 @@
     {
       "id": "DX-8B3666A967",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1365,
+      "line": 1368,
       "emitter": "require",
       "expression": "\"native string object has no text member\"",
       "pattern": "native string object has no text member",
@@ -8925,7 +8925,7 @@
     {
       "id": "DX-AFF30CCDE5",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1408,
+      "line": 1411,
       "emitter": "require",
       "expression": "\"str.cut separator must contain exactly one character\"",
       "pattern": "str.cut separator must contain exactly one character",
@@ -8936,7 +8936,7 @@
     {
       "id": "DX-CB88297E46",
       "source": "src/src/cpp/runtime/native_stdlib.cpp",
-      "line": 1444,
+      "line": 1447,
       "emitter": "require",
       "expression": "\"str index out of bounds\"",
       "pattern": "str index out of bounds",
@@ -10146,7 +10146,7 @@
     {
       "id": "DX-8ADE070A5B",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 42,
+      "line": 44,
       "emitter": "throw SourceError",
       "expression": "\"native function requires an object\"",
       "pattern": "native function requires an object",
@@ -10157,7 +10157,7 @@
     {
       "id": "DX-E596E6E178",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 50,
+      "line": 52,
       "emitter": "throw SourceError",
       "expression": "\"string object required\"",
       "pattern": "string object required",
@@ -10168,7 +10168,7 @@
     {
       "id": "DX-49FFAA004B",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 117,
+      "line": 119,
       "emitter": "throw SourceError",
       "expression": "\"binary conversion requires List<byte>\"",
       "pattern": "binary conversion requires List<byte>",
@@ -10179,7 +10179,7 @@
     {
       "id": "DX-C12EAF1D9A",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 119,
+      "line": 121,
       "emitter": "throw SourceError",
       "expression": "\"byte list exceeds 65536 elements\"",
       "pattern": "byte list exceeds 65536 elements",
@@ -10190,7 +10190,7 @@
     {
       "id": "DX-909FC50F1C",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 124,
+      "line": 126,
       "emitter": "throw SourceError",
       "expression": "\"byte list values must be in 0..255\"",
       "pattern": "byte list values must be in 0..255",
@@ -10201,7 +10201,7 @@
     {
       "id": "DX-DD81CDE310",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 147,
+      "line": 149,
       "emitter": "throw SourceError",
       "expression": "\"string.bytes exceeds List<byte> capacity of 65536\"",
       "pattern": "string.bytes exceeds List<byte> capacity of 65536",
@@ -10212,7 +10212,7 @@
     {
       "id": "DX-B9A1883881",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 157,
+      "line": 159,
       "emitter": "throw SourceError",
       "expression": "\"crc32 requires List<byte>\"",
       "pattern": "crc32 requires List<byte>",
@@ -10223,7 +10223,7 @@
     {
       "id": "DX-D8EFC9558B",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 162,
+      "line": 164,
       "emitter": "throw SourceError",
       "expression": "\"crc32 requires List<byte> containing byte values\"",
       "pattern": "crc32 requires List<byte> containing byte values",
@@ -10234,7 +10234,7 @@
     {
       "id": "DX-6D2272F0CC",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 175,
+      "line": 177,
       "emitter": "throw SourceError",
       "expression": "\"file object required\"",
       "pattern": "file object required",
@@ -10245,7 +10245,7 @@
     {
       "id": "DX-18E23EC3CC",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 177,
+      "line": 179,
       "emitter": "throw SourceError",
       "expression": "\"file is not initialized\"",
       "pattern": "file is not initialized",
@@ -10256,7 +10256,7 @@
     {
       "id": "DX-5E94F79A00",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 187,
+      "line": 189,
       "emitter": "throw SourceError",
       "expression": "\"cannot initialize file: \" + self - > native_state",
       "pattern": "cannot initialize file:",
@@ -10267,7 +10267,7 @@
     {
       "id": "DX-A479C73BAC",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 193,
+      "line": 195,
       "emitter": "throw SourceError",
       "expression": "\"cannot read file\"",
       "pattern": "cannot read file",
@@ -10278,7 +10278,7 @@
     {
       "id": "DX-B07F129277",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 202,
+      "line": 204,
       "emitter": "throw SourceError",
       "expression": "\"cannot write file\"",
       "pattern": "cannot write file",
@@ -10289,7 +10289,7 @@
     {
       "id": "DX-76FE29C1A7",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 230,
+      "line": 232,
       "emitter": "throw SourceError",
       "expression": "\"byte value out of range\"",
       "pattern": "byte value out of range",
@@ -10300,7 +10300,7 @@
     {
       "id": "DX-67E0E9AFA8",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 285,
+      "line": 297,
       "emitter": "throw SourceError",
       "expression": "\"string.cut separator must contain exactly one character\"",
       "pattern": "string.cut separator must contain exactly one character",
@@ -10311,7 +10311,7 @@
     {
       "id": "DX-92E85A54E0",
       "source": "src/src/cpp/vm/vm_native.cpp",
-      "line": 368,
+      "line": 382,
       "emitter": "throw SourceError",
       "expression": "\"unsupported native function: \" + name",
       "pattern": "unsupported native function:",

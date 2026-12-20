@@ -1,6 +1,7 @@
 #include "axiom/cli.hpp"
 #include "axiom/language.hpp"
 #include "axiom/jit.hpp"
+#include "axiom/jit_profile.hpp"
 #include "axiom/library_paths.hpp"
 #include "axiom/value_display.hpp"
 #include <iostream>
@@ -106,7 +107,7 @@ bool complete_input(const std::string &source) {
            (braces <= 0 && parentheses <= 0 && brackets <= 0 && (last == ";" || last == "}"));
 }
 
-int repl(bool silent) {
+int repl(bool silent, bool vm_only) {
     using namespace axiom;
     const auto executable = detail::executable_path();
     const std::vector<std::filesystem::path> libraries = {executable.parent_path() / "std",
@@ -313,9 +314,28 @@ int repl(bool silent) {
             auto snapshot = saved;
             bool entered = false;
             VirtualMachine machine(program, std::filesystem::current_path());
+            // The program is rebuilt for each input, so native regions must share
+            // the lifetime of this specific program and its function indices.
+            std::unique_ptr<AdaptiveJit> adaptive;
+            VirtualMachine::ExecutionHooks jit_hooks;
+            if (!vm_only) {
+                adaptive = std::make_unique<AdaptiveJit>(program);
+                jit_hooks = adaptive->hooks();
+            }
             VirtualMachine::ExecutionHooks hooks;
+            const auto eligible = [&](std::uint32_t fi) {
+                return fi != main_index || echoes.empty();
+            };
+            hooks.frame = [&](std::uint32_t fi, bool enter) {
+                if (jit_hooks.frame && eligible(fi))
+                    jit_hooks.frame(fi, enter);
+            };
+            hooks.branch = [&](std::uint32_t fi, std::uint32_t pc, bool taken) {
+                if (jit_hooks.branch && eligible(fi))
+                    jit_hooks.branch(fi, pc, taken);
+            };
             hooks.region = [&](std::uint32_t fi, std::uint32_t &pc, std::vector<Value> &locals,
-                               std::vector<Value> &) {
+                               std::vector<Value> &stack) {
                 if (program.functions[fi].name == "__axiom_repl_dir" &&
                     pc == program.functions[fi].code_offset) {
                     if (program.functions[fi].parameter_count == 0)
@@ -324,14 +344,19 @@ int repl(bool silent) {
                         std::cout << type_information.at(program.functions[fi].symbol)
                                   << "\nvalue: " << show_value(program, locals.at(0)) << '\n';
                 }
-                if (fi != main_index)
+                if (fi != main_index) {
+                    if (jit_hooks.region && eligible(fi))
+                        jit_hooks.region(fi, pc, locals, stack);
                     return;
+                }
                 if (!entered) {
                     std::copy_n(saved.begin(), std::min(saved.size(), locals.size()),
                                 locals.begin());
                     pc = start;
                     entered = true;
                 }
+                if (jit_hooks.region && eligible(fi))
+                    jit_hooks.region(fi, pc, locals, stack);
                 snapshot = locals;
             };
             hooks.instruction =
@@ -412,7 +437,7 @@ int main(int argc, char **argv) {
             if (!path.empty() || jit_only)
                 throw std::runtime_error(
                     "--code cannot be combined with an input file or --jit-only");
-            return repl(silent);
+            return repl(silent, vm_only);
         }
         if (path.empty()) {
             std::cerr

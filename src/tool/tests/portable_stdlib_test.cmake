@@ -11,6 +11,16 @@ file(COPY ${sources} DESTINATION "${WORK}/std")
 file(GLOB artifacts "${STD_DIR}/*.axbin" "${STD_DIR}/*.symbol")
 file(COPY ${artifacts} DESTINATION "${WORK}/std")
 if(DEFINED AOT)
+    # Refresh the runtime in this isolated test directory before linking.
+    # A previous AOT test may have deployed an older ABI beside native.asm.
+    get_filename_component(sdk_bin "${RUNTIME}" DIRECTORY)
+    if(WIN32)
+        file(COPY "${sdk_bin}/AxiomStd.dll" "${sdk_bin}/AxiomStd.lib" DESTINATION "${WORK}")
+    elseif(APPLE)
+        file(COPY "${sdk_bin}/libAxiomStd.dylib" DESTINATION "${WORK}")
+    else()
+        file(COPY "${sdk_bin}/libAxiomStd.so" DESTINATION "${WORK}")
+    endif()
     execute_process(COMMAND "${COMPILER}" "${SOURCE}" -I "${WORK}/std"
                     --source-first --lto -o "${WORK}/native.axbin"
                     RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
