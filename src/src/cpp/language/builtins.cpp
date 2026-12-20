@@ -356,6 +356,7 @@ void install_core(ModuleAst &module) {
             function.parameters.push_back({"arg" + std::to_string(n), parameters[n]});
         module.functions.push_back(std::move(function));
     };
+    scalar("$implicit_byte", Type::byte, {Type::integer}, "object.convert.int.byte");
     scalar("$str_upper", Type::string, {Type::string}, "str.upper");
     scalar("$str_lower", Type::string, {Type::string}, "str.lower");
     scalar("$str_cut", Type::list(Type::string), {Type::string, Type::string}, "str.cut");

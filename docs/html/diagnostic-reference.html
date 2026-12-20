@@ -40,7 +40,7 @@
 <p>先按 <a class="reference internal" href="errors.html"><span class="doc">错误与异常</span></a> 识别失败阶段，再用本章的英文原文片段搜索。每条包含来源、原因和处理方法；
 动态名称、数值和路径在实际输出中会变化，<code class="docutils literal notranslate"><span class="pre">…</span></code> 表示消息由多段文本或表达式组成。
 <code class="docutils literal notranslate"><span class="pre">DX-</span></code> 是本教程的稳定索引编号，不是 SDK 已实现的错误码。</p>
-<p>当前索引包含 993 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、
+<p>当前索引包含 994 个去重后的显式诊断发出点。覆盖编译器、VM、JIT、AOT、
 字节码/汇编工具、公开 SDK 头文件和实体标准库中的 throw、error、binary_error、fail、require、write_error，
 系统 C ABI 的 error_text 赋值，
 以及直接输出的原生错误文本；重复的同文件、同发出方式和同消息表达式合并。
@@ -376,7 +376,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native string/object arithmetic is not yet supported
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1225``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1227``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
 <p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <p><strong>DX-76735F17C8</strong></p>
@@ -467,21 +467,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>@agree target must be a function accepting  … :
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:627``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:677``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
 <p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <p><strong>DX-31BDE438E1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsigned values cannot be negated
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2182``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2329``（``binary_error</span></code>）。</p>
 <p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
 <p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <p><strong>DX-C675B1C4C7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>operation is unavailable for unsigned operands
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2345``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2492``（``binary_error</span></code>）。</p>
 <p>原因：该位置拒绝了不满足约束的输入或内部状态，具体约束见原文。</p>
 <p>处理：结合相邻源码判断触发条件；从最小可复现输入开始，核对对应类型、资源和工具版本；合法输入仍失败时保留产物与调用链。</p>
 <p><strong>DX-6482342364</strong></p>
@@ -533,21 +533,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>signature and return type disagree
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:467``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:469``（``fail</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-11C3B3C950</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>return type does not match native signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:958``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:960``（``fail</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-733053B28A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>executable main must take no parameters and return int or void
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2952``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2954``（``fail</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-40B2F0DBFC</strong></p>
@@ -603,28 +603,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>missing main function
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:566``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:616``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-B1D4BF4D77</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>void function cannot return a value:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2928``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3059``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-1BECA2E971</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>return type mismatch:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2931``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3062``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-5E92BE2DFB</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>function requires return:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3159``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3290``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：入口、返回路径、返回类型或进程退出值不符合要求。</p>
 <p>处理：为可执行程序提供唯一无参数 main；完成非 void 函数的返回路径，运行器入口返回 int、byte 或 void。</p>
 <p><strong>DX-7408D20652</strong></p>
@@ -760,98 +760,98 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported native signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:310``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:312``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-CF428A9C95</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>incompatible native slot types
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:676``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:678``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-FA4BB9F9C0</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>inconsistent native member type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:888``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:890``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-25BE55AE97</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native member type cannot be inferred from reachable member stores
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:902``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:904``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-77A2AC0C47</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>call argument type does not match native signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:926``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:928``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-D750AE801C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: logical operands must be bool
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1295``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1297``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-58349C75F5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: unsupported bool operands
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1302``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1304``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-C694615CAD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: unsupported floating operation
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1328``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1330``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-DF2094D977</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: unsupported integer operation
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1387``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1389``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-E57FED5BF4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>static value has no known initialized native type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1971``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1973``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-EB0FFFF6D7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT currently requires an x86-64 compiler target
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2528``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2530``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-F5F3D46FA4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT requires a function
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2576``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2578``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-75FB14B4AD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native/external library function is not yet supported by native AOT
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2617``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2619``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-1D3D06C3D2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native member slot limit exceeded
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2650``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2652``（``fail</span></code>）。</p>
 <p>原因：当前原生后端、宿主签名或存储布局不能安全执行该操作。</p>
 <p>处理：逐项核对原生支持范围、完整签名与参数标签；先验证 VM 结果，再按 ABI 编写扩展，不把后端未支持误当作源码必然非法。</p>
 <p><strong>DX-DF7597D48C</strong></p>
@@ -1148,14 +1148,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid conversion target:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2106``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2253``（``binary_error</span></code>）。</p>
 <p>原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。</p>
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong>DX-CEE9F81C76</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no matching conversion from  …  to
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2177``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2324``（``binary_error</span></code>）。</p>
 <p>原因：字节码/调试文件不完整、版本不兼容，或元数据与内容不一致。</p>
 <p>处理：用同一套 SDK 重新生成产物；不要手改版本号或将占位工具输出当作真实二进制，使用 dump 验证输入。</p>
 <p><strong>DX-AB274604D0</strong></p>
@@ -1630,28 +1630,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>dynamic imports support at most four scalar parameters
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2387``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2389``（``fail</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-095090E30E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid dynamic function signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2557``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2559``（``fail</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-38D47F8B56</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported native export symbol:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2600``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2602``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-6099214EDC</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native gc does not support calls into the native standard library
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2795``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2797``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：声明、搜索路径、导出符号、完整签名或动态别名与实际库不一致。</p>
 <p>处理：核对 from local/std/file、-I 和运行目录；AXI/dimport 可延迟检查，但运行时仍需正确库及公开签名；保持调用端与库版本一致。</p>
 <p><strong>DX-8D0B11D3AC</strong></p>
@@ -2122,11 +2122,18 @@
 <p>来源：<code class="docutils literal notranslate"><span class="pre">src/include/axiom/crc32.hpp:39``（``throw</span> <span class="pre">std::invalid_argument</span></code>）。</p>
 <p>原因：输入不能表示为一个有效字节。</p>
 <p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
-<p><strong>DX-D26B26C147</strong></p>
+<p><strong>DX-660AF55019</strong></p>
+<div class="highlight-text notranslate"><div class="highlight"><pre><span></span>byte value outside 0..255
+</pre></div>
+</div>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:536``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>原因：输入不能表示为一个有效字节。</p>
+<p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
+<p><strong>DX-F48BA144D5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>byte literal is out of range:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2524``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:336``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不能表示为一个有效字节。</p>
 <p>处理：先确认输入是整数且在 0 到 255 之间，再进行 byte 转换；不要将数值字节与文本字符混为一谈。</p>
 <p><strong>DX-5CAE8C4A72</strong></p>
@@ -2223,28 +2230,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: bitwise operands must be integers
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:597``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:599``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong>DX-256EE07E30</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>shift count must be integer
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:981``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:983``（``fail</span></code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong>DX-1791467808</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>shift input type does not match encoded kind
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:983``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:985``（``fail</span></code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong>DX-9C4F3E2905</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>! operand must be integer
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1011``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1013``（``fail</span></code>）。</p>
 <p>原因：位取反输入不是已初始化的整数或 byte。</p>
 <p>处理：逻辑取反使用 not；! 用于整数/字节位模式，先完成初始化并核对实际类型。</p>
 <p><strong>DX-A523F27517</strong></p>
@@ -2307,35 +2314,35 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>! operand must be int or byte
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:488``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:489``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：位取反输入不是已初始化的整数或 byte。</p>
 <p>处理：逻辑取反使用 not；! 用于整数/字节位模式，先完成初始化并核对实际类型。</p>
 <p><strong>DX-88E8FC9A70</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>! operand must be int or byte or have a matching overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2192``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2339``（``binary_error</span></code>）。</p>
 <p>原因：位取反输入不是已初始化的整数或 byte。</p>
 <p>处理：逻辑取反使用 not；! 用于整数/字节位模式，先完成初始化并核对实际类型。</p>
 <p><strong>DX-5E3B93385C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>shift count must be int or byte
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2355``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2502``（``binary_error</span></code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong>DX-ABC5AEDD5F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>shift operand must be int, byte, float, bool or str
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2358``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2505``（``binary_error</span></code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong>DX-E119B5DA21</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>shift count cannot be negative
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2369``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2516``（``binary_error</span></code>）。</p>
 <p>原因：操作数类别、位宽标记或移位计数不符合指令约定。</p>
 <p>处理：核对整数/字节与浮点位模式的区别；移位计数使用非负整数，逻辑取反使用 not，位取反使用 !。</p>
 <p><strong>DX-2EE1E41472</strong></p>
@@ -2536,14 +2543,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>object member count exceeds native arena capacity
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:873``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:875``（``fail</span></code>）。</p>
 <p>原因：请求超过内存、容量、递归深度或执行预算。</p>
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong>DX-413A0ED539</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native static slot limit exceeded
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2646``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2648``（``fail</span></code>）。</p>
 <p>原因：请求超过内存、容量、递归深度或执行预算。</p>
 <p>处理：减少单次数据规模或递归，分批处理；检查死循环与意外增长，保留安全上限。</p>
 <p><strong>DX-7A0F2B63A3</strong></p>
@@ -2595,21 +2602,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native indexing requires int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:818``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:820``（``fail</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-C65DE7411E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native indexing requires List/array or string
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:827``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:829``（``fail</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-17304E8601</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native indexed assignment type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:840``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:842``（``fail</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-AEA537FF77</strong></p>
@@ -2700,63 +2707,63 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const slice bounds are out of range
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:595``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:603``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-4D51033C64</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const index body is unavailable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:605``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:613``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-2A4F730624</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const array index is out of bounds
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:611``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:619``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-AD58C2F1E1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>List.delete index must be int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1692``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1839``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-5D6D2BFC2C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>slice bounds must be int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1805``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1952``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-08FADDA778</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>index must be int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1887``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2034``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-06E0E7C98D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>index update requires an array or List
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2588``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2727``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-7BBC0CEE53</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>index assignment requires an array
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2821``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2960``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-9B80AAB327</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>array index must be int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2828``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2967``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：下标、槽索引或目标位置不在当前对象/表的有效范围内。</p>
 <p>处理：采用从零开始的索引；读写前检查 index &lt; size，元数据索引还须小于相应表项数量。</p>
 <p><strong>DX-628C49A11E</strong></p>
@@ -2822,7 +2829,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported or ambiguous native type signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:442``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:444``（``fail</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-19DAA0ECB7</strong></p>
@@ -2885,224 +2892,224 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>auto member requires an initializer:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:401``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:451``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-F9A82A5CD2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>auto member type is outside its allowed set:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:416``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:466``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-3CBF29222F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>auto global type is outside its allowed set:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:463``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:513``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-F4489C4A9E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>free operator overload requires exactly two typed value parameters:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:507``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:557``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-4501EDDA7C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>operator marker and self parameter are only valid for operator overloads:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:521``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:571``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-081C373DCD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>duplicate function overload:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:557``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:607``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-6B0E9B44F6</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>main must have exactly one zero-parameter overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:568``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:618``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-E6A933BAE1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous variable reference:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:801``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:851``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-920C5790BE</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic null operator for type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:852``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:902``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-7D2100B1C4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous null operator for type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:859``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:909``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-300E681849</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous function reference:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1345``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1486``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-2CB149D935</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic init overload:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1382``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1524``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-F06ECE0FB3</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous init overload:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1388``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1530``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-5E560FBB72</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic function reference:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1440``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1582``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-49C9B9195A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic method call:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1504``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1646``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-2807FF437F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous method call:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1510``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1652``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-ED334A352E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic method call:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1726``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1873``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-A1AED9C30D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous method call:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1733``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1880``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-8120E5AC8A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous index operator overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1846``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1993``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-799158B892</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>indexing requires an array, List, string, or matching [] overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1884``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2031``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-47DB6C50A1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous  …  operator overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2159``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2306``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-11A8E7A2BF</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>sign operand must be int, float or byte or have a matching overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2186``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2333``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-B48A3CEAC6</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>not operand must be bool or have a matching overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2197``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2344``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-3027A1EDFD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous operator overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2234``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2381``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-9EFADE2884</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous operator overload between a member and a free function
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2288``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2435``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-832AF07868</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic operator overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2297``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2444``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-5805B2E3C1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous generic operator overload between a member and a free function
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2299``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2446``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-2A2DE26428</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no matching operator overload for -&gt;:  …  and
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2330``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2477``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-6359AA1796</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>logical operands must be bool or have a matching overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2349``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2496``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-E1BB622FE8</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>bitwise operands must be int or byte, or have a matching overload
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2408``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2555``（``binary_error</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-1E77F1BF9E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>auto variable requires an initializer:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2700``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2839``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-9FCE13D08A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>auto variable type is outside its allowed set:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2708``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2847``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前实参无法选出唯一匹配项，或泛型约束与实例化类型不一致。</p>
 <p>处理：对照 selected 与 candidates 逐一检查参数数量、实际类型和约束；使用限定名称消除二义性，避免只靠返回类型区分重载。</p>
 <p><strong>DX-2F20B14DDA</strong></p>
@@ -3133,49 +3140,49 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: function  …  ( … ), instruction  … :
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:284``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:286``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-E343DB2F01</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>control flow escapes function
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:648``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:650``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-EF48926B48</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>branch requires bool
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:942``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:944``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-74440E0905</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>branch requires initialized bool slot
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:950``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:952``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-80973787AE</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported opcode  … ; native AOT never falls back to VM execution
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1034``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1036``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-B47ED498CE</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid or excessive native local slot count
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2621``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2623``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-7762DE08EA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>local slot is outside function frame
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2629``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2631``（``fail</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-8BD7702269</strong></p>
@@ -3280,7 +3287,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>in function  … ,  … unary … binary …  instruction ' … ':
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2085``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2232``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：指令名、操作数、代码块目标或局部槽布局不满足校验规则。</p>
 <p>处理：使用 axbin-as 的命名代码块和规定的操作数；检查目标是否在同一函数内，槽号、指令范围和分支栈状态是否正确。</p>
 <p><strong>DX-7D3CED28BE</strong></p>
@@ -3304,21 +3311,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid class method owner/self parameter
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:334``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:336``（``fail</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-FF09788ACD</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const  …  operator body is unavailable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:492``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:493``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-26C1C13EA4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const operator body is unavailable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:505``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:506``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-AEF6DBF584</strong></p>
@@ -3416,42 +3423,42 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>assignment operator must be a class instance method
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:485``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:535``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-FE70734BA6</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>null return type must include the operator marker
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:492``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:542``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-AC3CE321EF</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>null operator must be a zero-parameter function with a value result
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:496``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:546``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-8C299DFCD9</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>operator return type must include the operator marker:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:503``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:553``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-7BBC81E6E6</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>free  …  operator requires exactly one typed parameter
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:517``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:567``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 <p><strong>DX-F6CE5BD95B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no null operator for type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:876``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:926``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：操作符的返回标记、参数数量、self 位置或 null 生成约定不符合声明规则。</p>
 <p>处理：检查 operator 标记和所需参数个数；成员 self 的位置要与运算方向一致，null 生成函数不读取 self。</p>
 </section>
@@ -3461,28 +3468,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>incompatible operand slots at control-flow merge
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:657``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:659``（``fail</span></code>）。</p>
 <p>原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。</p>
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong>DX-7E7573A5B1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>incompatible protection stack types at control-flow merge
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:660``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:662``（``fail</span></code>）。</p>
 <p>原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。</p>
 <p>处理：对照字节码教程逐条核算入栈/出栈；所有合流路径保持相同深度，push/pop 局部槽成对并遵守函数边界。</p>
 <p><strong>DX-2BFA25C76D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>operand stack underflow
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:696``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:698``（``fail</span></code>）。</p>
 <p>原因：操作数栈或保护栈在读写、分支合流或元数据容量方面不一致。</p>
 <p>处理：对照字节码教程逐条核算入栈/出栈；所有合流路径保持相同深度，push/pop 局部槽成对并遵守函数边界。</p>
 <p><strong>DX-59E067277F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native stack frame exceeds 4096 bytes
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1482``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1484``（``fail</span></code>）。</p>
 <p>原因：指令的局部槽、栈深度或控制流布局不满足后端或校验器约束。</p>
 <p>处理：逐条核算槽号和栈效果；分支合流使用一致的类型与深度，目标位于当前函数内，避免超出帧或 16 槽指令窗口。</p>
 <p><strong>DX-C14AC43B62</strong></p>
@@ -3660,21 +3667,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>protection push reads an uninitialized local
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:706``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:708``（``fail</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-39ADA1F47E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native AOT: use of uninitialized or void operand
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1222``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1224``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-37AD57F302</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>use of uninitialized local variable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1739``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1741``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-0C4C44DF97</strong></p>
@@ -3688,35 +3695,35 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>use of uninitialized variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:795``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:845``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-4135D5FEF5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>undefined variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:809``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:859``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-B4320FB99D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>use of uninitialized array element:  … [ … ]
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1896``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2043``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-2A8C598903</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>array may contain uninitialized elements:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1901``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2048``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-A8E6A81946</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot free undefined variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2784``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2923``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域没有可用、已初始化且尚未释放的值。</p>
 <p>处理：检查拼写与作用域；在所有分支先赋值再读取，free 后重新声明并初始化。</p>
 <p><strong>DX-2C39D57B36</strong></p>
@@ -3761,14 +3768,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>indirect call argument type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:726``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:728``（``fail</span></code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong>DX-B59AF27543</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>indirect call requires fhandle
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:730``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:732``（``fail</span></code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong>DX-83FD4F93E2</strong></p>
@@ -3796,28 +3803,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous function address: ::
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:931``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:981``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong>DX-F65497C6B5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>fhandle only supports .call()
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1626``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1770``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong>DX-8BD210D388</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>fhandle.call argument type mismatch at parameter  … : expected
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1642``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1790``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong>DX-F35A0114DA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>function address requires fhandle type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2454``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2602``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：函数地址、完整签名、参数或目标索引不匹配。</p>
 <p>处理：声明 fhandle&lt;返回类型,参数类型...&gt;，使用绝对函数名取得地址，并按该签名调用 call。</p>
 <p><strong>DX-28454949F6</strong></p>
@@ -3841,49 +3848,49 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported constant:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:751``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:753``（``fail</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-4BE11CD310</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>member store requires an object and initialized value
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:882``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:884``（``fail</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-28F6DEA5E5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>member load requires an object
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:898``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:900``（``fail</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-8CC082C84C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid unsigned scalar operands
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:999``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:1001``（``fail</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-BAB69DB383</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>negation requires initialized numeric operand
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2171``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2173``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-E0688219D2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported native str operation
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2186``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2188``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-DEC4B071C3</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native gc requires a standalone executable without external libraries
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2534``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2536``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-B4BC3FD3D2</strong></p>
@@ -4107,119 +4114,119 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown caller qualifier:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:782``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:832``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-DD6B28EEC5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>typed null does not match contextual type: expected  … , got
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:837``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:887``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-556F2FC2EF</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>increment/decrement requires int or float
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1190``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1336``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-14F191CA40</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class$ requires a class:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1360``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1502``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-1856B12217</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class$ requires a class:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1478``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1620``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-25DEE7E3E8</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>@withobj method requires an object:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1517``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1659``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-3CFEC32F4B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>str.init requires one value
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1568``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1712``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-5C87EB98F2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>str.init requires str or int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1571``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1715``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-FD7A24941B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown str member:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1586``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1730``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-FDD5C7DF21</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown handle member:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1622``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1766``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-A03519FBA0</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>method call requires a space object
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1700``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1847``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-6C99C0345A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>@withobj method requires an object:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1758``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1905``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-F29F0308D7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>class$ requires a class:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1966``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2113``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-A1BE96FA54</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>update requires an assignable target
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2600``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2739``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-E13EC123B0</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown caller qualifier:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2779``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2918``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-AB6FC3221F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid assignment target
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2831``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2970``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-79DBAA9FCC</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>delayed initialization requires a space variable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2855``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2994``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：输入不符合诊断中明确指出的语法、名称或接口约定。</p>
 <p>处理：逐字核对诊断中的期望项，先修正第一处错误及其前一行，再对照相应章节的完整实验缩小问题。</p>
 <p><strong>DX-EFD158B779</strong></p>
@@ -4362,42 +4369,42 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native array capacity exceeded
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:775``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:777``（``fail</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-6C4F6DEA31</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported native array element type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:794``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:796``（``fail</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-DE7077C2E9</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native array element type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:802``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:804``（``fail</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-AC8FC94E27</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native size requires List/array
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:810``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:812``（``fail</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-04036189EB</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native delete requires List and int
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:851``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:853``（``fail</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-B39D2AC538</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native append element type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:861``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:863``（``fail</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-8CB584D869</strong></p>
@@ -4488,84 +4495,84 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>List requires import cpp and a known element type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:337``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:385``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-F04432C641</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot infer empty initializer array
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:342``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:390``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-05EE21DE09</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>initializer array type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:346``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:394``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-ECC84A1C97</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>List initializer element type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:383``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:428``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-A469D6CF84</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>List.new element type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1684``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1830``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-5116527E1C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot infer empty array type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1786``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1933``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-0B935725B7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>array elements must have one type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1795``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1942``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-A043E5C0DF</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>slice requires a List or array
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1803``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1950``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-324E0F3927</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>size() requires an array
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1909``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2056``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-2E02280841</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown container member:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1949``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2096``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-A1DBA4641A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>caller qualifier cannot select container.type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1951``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2098``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-546CDFACA9</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>gc requires a class, array or List variable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2721``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2860``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：元素类型、初始化状态、长度或容器存储方式不符合约定。</p>
 <p>处理：核对元素类型与固定数组长度；读取前初始化元素，List 使用 new/delete 更新长度，并检查空集合和容量。</p>
 <p><strong>DX-0DF50AAB84</strong></p>
@@ -4645,7 +4652,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native throw requires an Error object
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:868``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:870``（``fail</span></code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong>DX-CA12391903</strong></p>
@@ -4673,28 +4680,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Error.message is only available inside catch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1917``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2064``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong>DX-954AB1DB59</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>throw expression must be Error or a derived type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2936``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3067``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong>DX-9D3A247800</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown catch error type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2956``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3087``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong>DX-AFEA4A3117</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>catch type must be Error or a derived type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2960``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3091``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：抛出值、catch 类型、消息访问位置或处理器结构不合法。</p>
 <p>处理：只抛出 Error 或其派生对象；catch 按顺序匹配，消息统一用分支内只读 Error.message；原生 AOT 的 catch 限制另行处理。</p>
 <p><strong>DX-717E52E155</strong></p>
@@ -4718,7 +4725,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>call argument count does not match native signature
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:921``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:923``（``fail</span></code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong>DX-355E147ED7</strong></p>
@@ -4732,7 +4739,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const argument count mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:399``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:400``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong>DX-AC21B0B2FA</strong></p>
@@ -4753,14 +4760,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>str method argument count mismatch:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1590``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1734``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong>DX-E5A9DAC4C1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>fhandle.call argument count mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1628``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1772``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：调用参数数量或汇编声明的完整签名与目标函数元数据不一致。</p>
 <p>处理：逐项核对返回类型、形参顺序与数量；.signature 紧跟对应 .function，成员调用还需计入接收者。</p>
 <p><strong>DX-A768885A04</strong></p>
@@ -4812,14 +4819,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[动态消息] error . message ( )
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2252``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2254``（``fail</span></code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong>DX-89E10B613D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[动态消息] error . what ( )
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2572``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/aot/aot_native.cpp:2574``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong>DX-9A882663A6</strong></p>
@@ -4889,14 +4896,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[动态消息] overload_message ( source_name , x - &gt; arguments , named_candidates )
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1468``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1610``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong>DX-D894999DBB</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[动态消息] error . message ( ) + "\n  " + e . using_hint
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2443``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2590``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：此处接收上游生成的错误文本，而不是一条固定消息。</p>
 <p>处理：沿调用链查找最早的具体原因；同时保留系统/扩展返回的原始文本和完整输入，固定错误可在本章其他条目中检索。</p>
 <p><strong>DX-362B47C192</strong></p>
@@ -5147,28 +5154,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>duplicate global variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:434``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:484``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：同一位置出现重复或相互冲突的声明、标志或名称。</p>
 <p>处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。</p>
 <p><strong>DX-0A74202201</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>global variable conflicts with space:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:437``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:487``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：同一位置出现重复或相互冲突的声明、标志或名称。</p>
 <p>处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。</p>
 <p><strong>DX-2E0FD40F4A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>duplicate parameter:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:733``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:783``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：同一位置出现重复或相互冲突的声明、标志或名称。</p>
 <p>处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。</p>
 <p><strong>DX-E6BB5F6928</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>duplicate variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2693``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2832``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：同一位置出现重复或相互冲突的声明、标志或名称。</p>
 <p>处理：保留一份明确的声明；检查导入重复、修饰符重复及 public/private/override 等互斥组合。</p>
 <p><strong>DX-0976CA6034</strong></p>
@@ -5262,119 +5269,119 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no matching accessible init:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1397``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1539``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-957D2C90E8</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>private method access:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1523``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1665``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-966F01DD14</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>null … null operator cannot access self or instance members … member$ requires an instance space method
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1548``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1692``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-F2C5A7EF42</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>str method requires the correct instance or type access
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1582``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1726``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-C755F353D2</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>space access requires '::' … instance access requires '.'
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1697``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1844``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-548BD796E7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>private method access:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1762``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1909``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-DD1A5EA07A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>instance method requires an object:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1766``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1913``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-E2F0DD7746</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>static or non-type method requires space access:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1769``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1916``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-3195F9B8C9</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>private index operator access:  … .[]
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1870``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2017``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-9859E110E5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>container.type requires instance access
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1947``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2094``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-FB9A8A5A84</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>member access requires a space object
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1959``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2106``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-77625331E4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>private member access:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1978``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2125``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-AA8F286B48</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>instance member requires an object:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1980``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2127``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-A5BCFE27E0</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>static member requires space access:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1983``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2130``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-07F66DD83B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>private operator access:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2165``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2312``（``binary_error</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-A51B83CC6E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>private operator access:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2315``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2462``（``binary_error</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 <p><strong>DX-1BE1EBAD9F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no matching accessible init:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2886``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3016``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：可见性、实例/静态访问方式或友元声明与目标不匹配。</p>
 <p>处理：检查声明的访问范围；实例使用点号，空间使用 ::；友元使用从根开始的绝对名称，不通过删除权限检查规避问题。</p>
 </section>
@@ -5468,105 +5475,105 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>member initializer type mismatch:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:421``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:471``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-5BE9920BA4</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown global variable type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:449``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:499``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-515CA21040</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown function result type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:529``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:579``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-B14722A11E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>null requires a concrete contextual type or null:&lt;type&gt;
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:840``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:890``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-945FD6FEA7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>null requires a contextual type or null:&lt;type&gt;
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1221``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1367``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-29B5807C2C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsigned conversion requires the corresponding numeric type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1267``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1413``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-DBE07ED64A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>str method argument type mismatch:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1594``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1738``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-5F84D2FB1F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown space type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1703``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1850``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-C4F9987EF7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown member:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1973``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2120``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-9BAB1E2F95</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsigned arithmetic requires matching operand types
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2337``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2484``（``binary_error</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-95B1680E81</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>invalid operand types:  …  and
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2435``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2582``（``binary_error</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-392389F5C7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown variable type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2697``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2836``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-F02E5E9C5B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>initializer type mismatch:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2730``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2869``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-D7B2114C1B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>assignment type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2895``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3026``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 <p><strong>DX-112B3BC99A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>switch case type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3137``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3268``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：名称、参数、赋值或运算的实际类型与声明不一致。</p>
 <p>处理：先确认类型已声明或导入，再按报错位置检查左右两侧；使用显式且受支持的转换，不将不同静态类型直接互赋。</p>
 </section>
@@ -5649,21 +5656,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>checked read requires nullable type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1180``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1326``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
 <p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
 <p><strong>DX-0C63C35D9B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>nullable equality requires matching value types
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2030``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2177``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
 <p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
 <p><strong>DX-EE71C743AF</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>nullable properties are read-only
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2578``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2717``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：空值上下文、可空赋值方向或空值读取不合法。</p>
 <p>处理：使用 T? 保存 None；读取前检查 has_value 或与 None 比较，再按需要显式读取 value；T? 不能直接传给 T。</p>
 <p><strong>DX-95D37FA7D5</strong></p>
@@ -5760,14 +5767,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>interpolation requires exactly one expression
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:311``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:359``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：内插的表达式、花括号或文本容量不符合要求。</p>
 <p>处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。</p>
 <p><strong>DX-CA2E3523E9</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unsupported interpolation value type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:316``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:364``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：内插的表达式、花括号或文本容量不符合要求。</p>
 <p>处理：先用 {{/}} 表示文字花括号；每对单花括号只放一个表达式，插入支持的类型，并核对实际后端的内存预算。</p>
 </section>
@@ -5843,21 +5850,21 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>enum value must be an integer literal
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:410``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:460``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：枚举取值、比较类型或继承方式不符合枚举规则。</p>
 <p>处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。</p>
 <p><strong>DX-B5B7296B1D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>enum operands must have the same type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2416``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2563``（``binary_error</span></code>）。</p>
 <p>原因：枚举取值、比较类型或继承方式不符合枚举规则。</p>
 <p>处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。</p>
 <p><strong>DX-CCFEDDB060</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>enum values only support comparison
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2421``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2568``（``binary_error</span></code>）。</p>
 <p>原因：枚举取值、比较类型或继承方式不符合枚举规则。</p>
 <p>处理：使用合法枚举成员和整数取值范围；比较同一枚举类型，不把枚举当作可继承类或普通算术数值。</p>
 </section>
@@ -5923,147 +5930,147 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const function may only call const functions; external resources are forbidden
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:330``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:331``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-36E5002796</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle is not available in const functions
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:333``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:334``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-A3B6703075</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>in const function  … :
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:337``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:338``（``fail</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-C8E3F100A5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const function cannot use free, throw or try
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:373``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:374``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-FAC23A997A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const evaluation cannot call non-const functions or external resources:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:398``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:399``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-8E8B5F111C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const function did not return a value
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:413``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:414``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-5E158F79BA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const evaluation:  …  [auto= … ] …
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:425``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:426``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-11ED25EA88</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>ambiguous compile-time constructor
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:443``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:444``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-75A5A7608C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>compile-time constructor is unavailable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:447``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:448``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-D3DA8D127F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>native string construction is not compile-time computable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:459``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:460``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-68DC597780</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>value is not known at compile time:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:475``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:476``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-F82EE02B96</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const function may only call const functions
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:537``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:545``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-67BEC2741B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const function body is unavailable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:541``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:549``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-F79257DCC5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const method body is unavailable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:552``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:560``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。</p>
 <p>处理：提供可用源码与可确定的实例/参数；const 只读已有状态，init 不能声明为 const，运行时资源交给普通函数。</p>
 <p><strong>DX-7A74CFE320</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const member receiver is not a known instance
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:567``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:575``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。</p>
 <p>处理：提供可用源码与可确定的实例/参数；const 只读已有状态，init 不能声明为 const，运行时资源交给普通函数。</p>
 <p><strong>DX-3B3318C2C8</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>instance member is not known at compile time:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:572``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:580``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-D9769A05A9</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown compile-time member:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:581``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:589``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-D162B82460</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const null body is unavailable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:621``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:629``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。</p>
 <p>处理：提供可用源码与可确定的实例/参数；const 只读已有状态，init 不能声明为 const，运行时资源交给普通函数。</p>
 <p><strong>DX-B2BC7F6E5C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>expression is not compile-time computable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:629``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:637``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-A6CCB9056F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>statement is not compile-time computable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:704``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:712``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-72AE2FBD59</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const call must be computable at compile time:  …   …    processing function:  …
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:730``（``fail</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:738``（``fail</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-345C1AFCC2</strong></p>
@@ -6091,28 +6098,28 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const function cannot modify str storage
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1573``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1717``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-AFFED8696D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot assign const member:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2581``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2720``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。</p>
 <p>处理：提供可用源码与可确定的实例/参数；const 只读已有状态，init 不能声明为 const，运行时资源交给普通函数。</p>
 <p><strong>DX-784C855A56</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>inline asm is not allowed in const functions
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2748``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2887``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：计算依赖运行时状态、外部资源、不受支持的操作，或超出编译期预算。</p>
 <p>处理：使参数和读取的状态在编译期可确定；仅调用 const 函数，避免修改引用状态；运行时逻辑改用普通或 inline 函数。</p>
 <p><strong>DX-C643675E47</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot assign const member:  … .
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2816``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2955``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：编译期调用的参数、接收者、函数体或可计算性不满足要求。</p>
 <p>处理：提供可用源码与可确定的实例/参数；const 只读已有状态，init 不能声明为 const，运行时资源交给普通函数。</p>
 </section>
@@ -6136,7 +6143,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>floor division requires int operands
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2095``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2242``（``binary_error</span></code>）。</p>
 <p>原因：除数为零，或整除/余数操作数不符合数值要求。</p>
 <p>处理：运算前检查除数；整除和余数使用整数。对输入边界作显式校验，不依赖捕获原生保护信号继续执行。</p>
 <p><strong>DX-F1785ABC4F</strong></p>
@@ -6167,7 +6174,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>const evaluation exceeded recursion depth 32
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:392``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:393``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：函数递归深度超过执行器允许的上限。</p>
 <p>处理：检查终止条件和输入递减是否有效；必要时改为循环或显式工作列表，跨库递归也受相同预算约束。</p>
 <p><strong>DX-488AC024BA</strong></p>
@@ -6184,14 +6191,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cyclic compile-time global initializer:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:466``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:467``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-F66C9D16D3</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>global const initializer:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:844``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/compile_time.hpp:852``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-AC869B45A2</strong></p>
@@ -6219,42 +6226,42 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>initializer must be a self-contained expression
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:360``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:408``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-28B5EF6F71</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>global variable must be const:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:440``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:490``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-9BDC1E44B8</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>global const requires initializer:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:457``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:507``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-E5E33939D1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>global initializer type mismatch:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:475``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:525``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-F9C192C555</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot assign global const:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2562``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2701``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 <p><strong>DX-1BB51E4A00</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot free global const:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2776``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2915``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：全局声明的只读性、初始化方式或初始化表达式不符合规则。</p>
 <p>处理：使用 value 名称:const 类型并立即初始化；不修改或 free 全局常量，初始化只依赖允许的自包含/编译期表达式。</p>
 </section>
@@ -6313,98 +6320,98 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle cannot be stored as a global:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:446``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:496``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-3CE1DF20A1</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle cannot be a function return type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:526``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:576``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-9B83EAAEDF</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>@agree requires an owned local handle declaration
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:606``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:656``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：局部引用的创建或释放位置不符合生命周期约束。</p>
 <p>处理：使用 handle&lt;T&gt;(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。</p>
 <p><strong>DX-B6D9273752</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle requires a known target type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1239``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1385``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-DAAB15BDC3</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle target type mismatch: expected
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1241``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1387``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-D9997A28A5</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>dereference requires a handle
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1248``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1394``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-11DD723867</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>is restricted to the handle operator
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1603``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1747``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-94FCBA82CE</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle.agree was removed; use @agree(function) before the handle declaration
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1605``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1749``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-2658AFDF08</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle.free takes no arguments
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1610``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1754``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-04E1DA8CCA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle.point requires one object
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1616``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1760``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-994B116C33</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>handle.point target type mismatch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1618``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1762``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-BD5B3D6774</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>function is not allowed to write through handle:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2557``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2696``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：handle 的目标、操作者、写授权或存储位置违反引用规则。</p>
 <p>处理：目标类型保持一致；仅由操作者执行 point/free；通过 agree 授权实际写函数，避免返回或非法保存 handle。</p>
 <p><strong>DX-938ED49D5D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>local handle must be created with handle&lt;T&gt;(value):
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2725``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2864``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：局部引用的创建或释放位置不符合生命周期约束。</p>
 <p>处理：使用 handle&lt;T&gt;(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。</p>
 <p><strong>DX-E3682AFE7A</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot free a member variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2773``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2912``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：局部引用的创建或释放位置不符合生命周期约束。</p>
 <p>处理：使用 handle&lt;T&gt;(value) 创建局部 handle；成员由对象生命周期管理，free 的目标应符合语言允许的局部存储规则。</p>
 </section>
@@ -6818,98 +6825,98 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>global variable cannot have void type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:443``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:493``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-5AFBA3FF77</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>non-type space cannot be used as a global value type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:453``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:503``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-7B65F6E134</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>type$ names a type and cannot be called:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1299``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1445``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-E78FE373CA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>enum$ names an enum and cannot be called:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1301``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1447``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-4EB65EA57D</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>space is not a constructible type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1362``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1504``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-800924E3DE</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>array element cannot have void type
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1789``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1936``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-1B8788C41E</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>type$ cannot select a member:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1964``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2111``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-D51193A2D8</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>enum$ requires an enum:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1968``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2115``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-5C4F21BDFB</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>unknown type qualifier:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1970``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2117``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-128C097900</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>void expression cannot be used as an operand
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2100``（``binary_error</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2247``（``binary_error</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-DBD9AC9A95</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>variable cannot have void type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2695``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2834``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-C71733F5BA</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>void expression cannot initialize auto variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2704``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2843``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-5FC2E84617</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>non-type space cannot be used as a value type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2715``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2854``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 <p><strong>DX-B4ECF5643F</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>switch value cannot be void
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3099``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3230``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：void、非类型空间或类型限定符被用于不合适的位置。</p>
 <p>处理：变量和形参使用可存储的具体类型；void 用于无返回值函数；type$/class$/enum$ 必须匹配内置类型、类或枚举。</p>
 </section>
@@ -6919,14 +6926,14 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>$ does not name a  … argv … parameter:  … local variable:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:790``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:840``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：限定符选择的名称不属于所指定的参数表、局部、成员或库范围。</p>
 <p>处理：根据实际声明选择 local$/argv$/member$/namespace$/static$/lib_名称$，不要用变量限定符选择错误类别的函数。</p>
 <p><strong>DX-4E2EECEA8C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>$ cannot select a function:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1305``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1451``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：限定符选择的名称不属于所指定的参数表、局部、成员或库范围。</p>
 <p>处理：根据实际声明选择 local$/argv$/member$/namespace$/static$/lib_名称$，不要用变量限定符选择错误类别的函数。</p>
 </section>
@@ -6936,35 +6943,35 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no matching function address: :: …  for  …
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:936``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:986``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域或限定空间中没有匹配的函数/方法签名。</p>
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <p><strong>DX-8016131750</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>$ … no matching function for qualifier
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1347``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1488``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域或限定空间中没有匹配的函数/方法签名。</p>
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <p><strong>DX-DAF5C0FDB7</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>no matching method:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1519``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1661``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域或限定空间中没有匹配的函数/方法签名。</p>
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <p><strong>DX-D36BACEB21</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>undefined function:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1541``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1685``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域或限定空间中没有匹配的函数/方法签名。</p>
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <p><strong>DX-951330E6ED</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>. … no matching method:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1751``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1898``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：当前作用域或限定空间中没有匹配的函数/方法签名。</p>
 <p>处理：检查函数是否声明、导入以及可访问；核对完整参数数量和类型，并使用正确的调用来源限定符。</p>
 <p><strong>DX-4474F14CD2</strong></p>
@@ -6981,7 +6988,7 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>compound update result must match target type:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1201``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1347``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：运算的实际值类别或复合赋值结果与目标类型不一致。</p>
 <p>处理：核对数值/布尔/文本类别及操作符返回值；复合赋值的结果必须能保存在原目标类型中。</p>
 <p><strong>DX-E23B3B6493</strong></p>
@@ -7012,42 +7019,42 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot mutate const List:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1658``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:1808``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：代码尝试修改只读变量、属性或受保护状态。</p>
 <p>处理：保留 const 和只读约束；创建可变副本，或通过类型公开的合法写接口更新。</p>
 <p><strong>DX-999EB84F91</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot assign const:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2565``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2704``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：代码尝试修改只读变量、属性或受保护状态。</p>
 <p>处理：保留 const 和只读约束；创建可变副本，或通过类型公开的合法写接口更新。</p>
 <p><strong>DX-C9047720A6</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>Error.message is read-only inside catch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2572``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2711``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：代码尝试修改只读变量、属性或受保护状态。</p>
 <p>处理：保留 const 和只读约束；创建可变副本，或通过类型公开的合法写接口更新。</p>
 <p><strong>DX-89C02AC2D3</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>container.type is read-only
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2575``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2714``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：代码尝试修改只读变量、属性或受保护状态。</p>
 <p>处理：保留 const 和只读约束；创建可变副本，或通过类型公开的合法写接口更新。</p>
 <p><strong>DX-856DE4BE79</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot modify const array:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2593``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2732``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：代码尝试修改只读变量、属性或受保护状态。</p>
 <p>处理：保留 const 和只读约束；创建可变副本，或通过类型公开的合法写接口更新。</p>
 <p><strong>DX-4CB1C51E3B</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>cannot modify const array:
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2826``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2965``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：代码尝试修改只读变量、属性或受保护状态。</p>
 <p>处理：保留 const 和只读约束；创建可变副本，或通过类型公开的合法写接口更新。</p>
 </section>
@@ -7057,42 +7064,42 @@
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>compif condition is not compile-time computable
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2685``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:2824``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。</p>
 <p>处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。</p>
 <p><strong>DX-7B3DF4763C</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>compif condition must be bool
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3020``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3151``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。</p>
 <p>处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。</p>
 <p><strong>DX-E7E997E141</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>if condition must be bool
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3051``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3182``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。</p>
 <p>处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。</p>
 <p><strong>DX-78F7ED8291</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>while condition must be bool
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3074``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3205``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。</p>
 <p>处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。</p>
 <p><strong>DX-76D96479AB</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>break outside loop or switch
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3092``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3223``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。</p>
 <p>处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。</p>
 <p><strong>DX-39F3486491</strong></p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>continue outside loop
 </pre></div>
 </div>
-<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3095``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
+<p>来源：<code class="docutils literal notranslate"><span class="pre">src/src/cpp/language/type_checker.cpp:3226``（``throw</span> <span class="pre">SourceError</span></code>）。</p>
 <p>原因：条件不是 bool，或跳出/继续语句不在允许的控制结构内。</p>
 <p>处理：显式产生布尔条件；把 break 放在循环或 switch 中，把 continue 放在循环中，并检查花括号范围。</p>
 </section>

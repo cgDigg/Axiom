@@ -96,5 +96,13 @@ func main:int() {
     return copy[0] + copy[1];
 }</code></pre>
 <p>非空字面量可以推导出统一的元素类型，例如 [20, 22] 为 List&lt;int&gt;。声明、赋值、返回值或已确定的 List 形参可提供元素类型，空字面量 [] 必须有这样的上下文。多个不同 List 类型的重载都能接受空列表时报告二义性。元素必须符合列表的元素类型，嵌套 List 仍然禁止。固定长度数组使用花括号初始化。</p>
+<h3>List&lt;byte&gt; 的上下文转换</h3>
+<p>当上下文要求 List&lt;byte&gt; 时，方括号字面量中的 int 元素可逐个转为 byte。元素按源码顺序求值，每项都检查 0 至 255 的范围。</p>
+<pre><code>value n:int = 42;
+value bytes:List&lt;byte&gt; = [4, 2, n];
+bytes.new(n);
+bytes.new([n, 0]);
+bytes[0] = n;</code></pre>
+<p>此规则也适用于 List&lt;byte&gt; 形参与返回值。已经构造的 List&lt;int&gt; 保持自身的元素类型，需要逐项构造新列表。</p>
 </body>
 </html>

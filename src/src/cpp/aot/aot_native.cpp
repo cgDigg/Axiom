@@ -199,6 +199,8 @@ bool supported_builtin(const bytecode::Function &function) {
         return std::find(symbols[id].begin(), symbols[id].end(), function.symbol) !=
                symbols[id].end();
     }
+    if (id == 29 && function.symbol == "_F$implicit_byteiy")
+        return true;
     if (id < 56) {
         static constexpr std::string_view types[]{"int", "float", "str", "bool", "byte", "string"};
         static constexpr std::string_view codes[]{"i", "f", "s", "b", "y", "string"};

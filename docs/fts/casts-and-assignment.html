@@ -100,5 +100,15 @@ func main:int(){
 <code>object::bytes_int(data)</code> 改为 <code>(int)data</code>，<br>
 <code>object::int_bytes(x)</code> 改为 <code>(List&lt;byte&gt;)x</code>。<br>
 原生函数编号保持不变，已有带符号字节码中的旧转换入口继续可执行。</p>
+<h3>受检查的隐式 byte 转换</h3>
+<p>在要求 byte 的上下文中，int 可隐式转为 byte，无需显式转换或导入标准库。编译器优先使用精确匹配的函数重载，随后考虑受检查的 int 到 byte 转换。</p>
+<pre><code>func choose:int(n:int) { return n; }
+func choose:int(n:byte) { return 0; }
+func main:int() {
+    value n:int = 42;
+    value b:byte = n;
+    return choose(n);
+}</code></pre>
+<p>编译期已知的越界值报编译错误，运行期越界产生 Error；即使转换结果未使用或者开启 AOT -O，检查仍会执行。</p>
 </body>
 </html>

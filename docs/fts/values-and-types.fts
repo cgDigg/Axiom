@@ -253,3 +253,22 @@ func main:int() {
 }
 
 初始化列表提供时，其表达式数必须等于变量名数，名称不得重复。未提供初始值时，各变量遵循原有类型初始化规则。类成员可以共用可见性、类型和 const；文件级批量声明仍要求 const 且每项都有初始值。
+
+隐式 int 到 byte 转换
+++++++++++++++++
+
+在声明、赋值、形参和返回值要求 byte 时，可以提供 int 表达式。编译期可确定的整数字面量或常量表达式必须在 0 至 255 内；其他 int 表达式在执行时检查范围，超出范围抛出 Error。bool、float 和 unsigned int 不适用此转换。
+
+:: codebox{
+func take:byte(n:int) { return n; }
+func main:int() {
+    value n:int = 42;
+    value b:byte = n;
+    b = take(n);
+    value expected:byte = 42;
+    if b == expected; { return 42; }
+    return 0;
+}
+}
+
+无需导入 std 或 cpp。编译器在需要转换的位置插入现有受检查的字节转换调用；精确匹配的重载优先。VM、混合 JIT、AOT 及 -O 均保留越界保护。

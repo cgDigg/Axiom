@@ -202,6 +202,67 @@ int main(int argc, char **argv) {
                 require(!axiom::generate_aot(program).assembly.empty(),
                         "LTO operators failed native lowering");
         }
+        check(R"AX(func to_byte:byte(n:int){return n;}
+            func take:int(n:byte){value expected:byte=42;if n==expected;{return 42;}return 0;}
+            func main:int(){value n:int=42;value b:byte=n;b=n;return take(to_byte(n));})AX");
+        check(R"AX(func take:int(n:byte){value expected:byte=42;if n==expected;{return 42;}return 0;}
+            func main:int(){value n:int=42;return take(n);})AX");
+        check(R"AX(func take:int(items:List<byte>){value expected:byte=42;
+            if items.size()==2 and items[0]==expected;{return 42;}return 0;}
+            func main:int(){value n:int=42;return take([n,2]);})AX");
+        check(R"AX(func main:int(){value n:int=42;value values:List<byte>=[4,2];
+            values[0]=n;values.new(n);values.new([n,2]);value expected:byte=42;
+            if values.size()==5 and values[0]==expected and values[2]==expected;{return 42;}return 0;})AX");
+        check(R"AX(func choose:int(n:byte){return 1;}func choose:int(n:int){return n;}
+            func main:int(){value n:int=42;return choose(n);})AX");
+        check(R"AX(func choose:int(items:List<byte>){return 1;}
+            func choose:int(items:List<int>){return items[0];}
+            func main:int(){return choose([42,2]);})AX");
+        check(R"AX(class Box{value b:public byte=20+22;func init:void(n:byte){self.b=n;}
+            func set:void(n:byte){self.b=n;}func same:bool(n:byte){return self.b==n;}}
+            func main:int(){value n:int=42;value b:Box=Box(n);b.set(n);
+            if b.same(n);{return 42;}return 0;})AX");
+        check(R"AX(func main:int(){value n:int=42;value x:byte?=n;value expected:byte=42;
+            if x.value==expected;{return 42;}return 0;})AX");
+        reject("func main:int(){value b:byte=256;return 0;}", "byte literal is out of range");
+        reject("func main:int(){value b:byte=-1;return 0;}", "byte literal is out of range");
+        reject("func main:int(){value b:List<byte>=[4,256];return 0;}", "byte literal is out of range");
+        reject("func only:void(n:byte){}func main:int(){only(256);return 0;}", "byte literal is out of range");
+        reject("func main:int(){value b:byte=true;return 0;}", "initializer type mismatch");
+        reject("func main:int(){value b:List<byte>=[4,2.0];return 0;}", "initializer type mismatch");
+        for (const auto *operation : {"value b:byte=n;", "take(n);",
+                                      "value items:List<byte>=[n,2];",
+                                      "value items:List<byte>=[];items.new(n);",
+                                      "value items:List<byte>=[1];items[0]=n;"}) {
+            for (const auto invalid : {-1, 256}) {
+                auto source = std::string("func take:void(b:byte){}func main:int(){value n:int=") +
+                              std::to_string(invalid) + ";try{" + operation +
+                              "}catch(Error){return 42;}return 0;}";
+                const auto program = axiom::compile_source(source);
+                require(std::get<std::int64_t>(axiom::VirtualMachine(program).call("main")) == 42,
+                        "implicit byte VM bounds check failed");
+                require(std::get<std::int64_t>(axiom::ExecutionEngine(program, directory).call("main")) == 42,
+                        "implicit byte mixed JIT bounds check failed");
+            }
+        }
+        check(R"AX(func narrow:const byte(n:int){return n;}
+            func main:int(){value b:byte=narrow(42);value expected:byte=42;
+            if b==expected;{return 42;}return 0;})AX");
+        if (tools) {
+            auto invalid = axiom::compile_source(
+                "func main:int(){value n:int=256;value unused:byte=n;return 42;}");
+            for (bool unchecked : {false, true}) {
+                auto base = directory / ("byte_guard_" + std::to_string(unchecked));
+                auto binary = base.string() + ".axbin";
+                auto assembly = base.string() + std::string(axiom::assembly_file_extension(
+                                                   axiom::configured_assembly_syntax()));
+                auto object = base.string() + std::string(axiom::object_file_extension());
+                auto executable = base.string() + ".exe";
+                axiom::bytecode::write_file(invalid, binary);
+                axiom::build_aot(binary, assembly, object, executable, *tools, false, unchecked);
+                require(execute(executable) != 42, "native byte overflow guard was removed");
+            }
+        }
         check("import std;func main:int(){return ioput::byte_int(ioput::int_byte(42));}");
         check("import std;func main:int(){return std::ioput::byte_int((byte)42);}");
         reject("import std;func main:int(){return object::int_byte(42);}","object");

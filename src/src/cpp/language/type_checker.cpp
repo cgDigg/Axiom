@@ -305,6 +305,54 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 static_slots.emplace(space.name + "." + space.members[index].name,
                                      next_static_slot++);
     }
+    // Only evaluate self-contained scalar expressions or resolved global constants.
+    // A local can shadow a global with the same spelling.
+    std::function<bool(const Expr &)> byte_constant = [&](const Expr &expression) {
+        if (dynamic_cast<const LiteralExpr *>(&expression))
+            return true;
+        if (const auto *name = dynamic_cast<const NameExpr *>(&expression))
+            return name->global;
+        if (const auto *binary = dynamic_cast<const BinaryExpr *>(&expression))
+            return !binary->overloaded && binary->left && binary->right &&
+                   byte_constant(*binary->left) && byte_constant(*binary->right);
+        return false;
+    };
+    // Insert the existing checked scalar conversion, even without importing std.
+    auto narrow_byte = [&](ExprPtr &source) {
+        if (source->inferred == Type::byte)
+            return;
+        std::optional<std::int64_t> constant;
+        if (byte_constant(*source)) {
+            try {
+                CompileTimeEngine::Environment environment;
+                auto value = compile_time.evaluate(*source, environment);
+                if (const auto *integer = std::get_if<std::int64_t>(&value))
+                    constant = *integer;
+            } catch (const SourceError &) {
+                // Runtime expressions retain the checked conversion call.
+            }
+        }
+        if (constant && (*constant < 0 || *constant > 255))
+            throw SourceError("byte literal is out of range: " + std::to_string(*constant),
+                              source->line, source->column);
+        if (constant) {
+            auto literal = std::make_unique<LiteralExpr>();
+            literal->value = *constant;
+            literal->inferred = Type::byte;
+            literal->line = source->line;
+            literal->column = source->column;
+            source = std::move(literal);
+            return;
+        }
+        auto conversion = std::make_unique<CallExpr>();
+        conversion->name = "$implicit_byte";
+        conversion->resolved_symbol = function_symbol("$implicit_byte", {Type::integer}, Type::byte);
+        conversion->inferred = Type::byte;
+        conversion->line = source->line;
+        conversion->column = source->column;
+        conversion->arguments.push_back(std::move(source));
+        source = std::move(conversion);
+    };
     std::function<Type(Expr &)> initializer_type = [&](Expr &e) -> Type {
         if (auto *call = dynamic_cast<CallExpr *>(&e); call && call->name == "$interpolate") {
             if (call->arguments.size() != 1)
@@ -360,11 +408,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         throw SourceError("initializer must be a self-contained expression");
     };
     // A declared List provides an element type even for an empty literal.
-    auto contextual_initializer = [&](const Type &target, Expr &source) {
-        if (unsigned_literal(target, source))
+    auto contextual_initializer = [&](const Type &target, ExprPtr &source) {
+        if (unsigned_literal(target, *source))
             return target;
         const auto expected = target.is_nullable() ? target.element_type() : target;
-        if (auto *array = dynamic_cast<ArrayLiteralExpr *>(&source);
+        if (auto *array = dynamic_cast<ArrayLiteralExpr *>(source.get());
             array && array->list_literal && expected.is_list()) {
             const auto element = expected.element_type();
             for (auto &item : array->values) {
@@ -373,18 +421,20 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 const auto actual = initializer_type(*item);
                 if (actual == element)
                     continue;
-                if (element == Type::byte && actual == Type::integer)
-                    if (auto *literal = dynamic_cast<LiteralExpr *>(item.get()))
-                        if (auto *value = std::get_if<std::int64_t>(&literal->value);
-                            value && *value >= 0 && *value <= 255) {
-                            item->inferred = Type::byte;
-                            continue;
-                        }
+                if (element == Type::byte && actual == Type::integer) {
+                    narrow_byte(item);
+                    continue;
+                }
                 throw SourceError("List initializer element type mismatch");
             }
-            return source.inferred = expected;
+            return source->inferred = expected;
         }
-        return initializer_type(source);
+        const auto actual = initializer_type(*source);
+        if (expected == Type::byte && actual == Type::integer) {
+            narrow_byte(source);
+            return Type::byte;
+        }
+        return actual;
     };
     auto container_accepts_concrete = [](const Type &target, const Type &actual) {
         if (target.is_nullable())
@@ -410,7 +460,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             throw SourceError("enum value must be an integer literal");
                         member.initializer->inferred = member.type;
                     } else {
-                        auto actual = contextual_initializer(member.type, *member.initializer);
+                        auto actual = contextual_initializer(member.type, member.initializer);
                         if (member.type.is_generic()) {
                             if (!generic_accepts(member.type, actual))
                                 throw SourceError("auto member type is outside its allowed set: " +
@@ -457,7 +507,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             throw SourceError("global const requires initializer: " + global.name, global.line,
                               global.column);
         try {
-            auto actual = contextual_initializer(global.type, *global.initializer);
+            auto actual = contextual_initializer(global.type, global.initializer);
             if (global.type.is_generic()) {
                 if (!generic_accepts(global.type, actual))
                     throw SourceError("auto global type is outside its allowed set: " +
@@ -942,10 +992,11 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
         std::size_t catch_depth{};
         std::function<Type(Expr &)> update_target;
         auto accepts_type = [](const Type &expected, const Type &actual) {
-            if (expected == actual)
+            if (expected == actual || (expected == Type::byte && actual == Type::integer))
                 return true;
             if (expected.is_nullable())
-                return actual == expected.element_type() || actual.name == "$None";
+                return actual == expected.element_type() || actual.name == "$None" ||
+                       (expected.element_type() == Type::byte && actual == Type::integer);
             if (actual.is_nullable() || actual.name == "$None")
                 return false;
             if (!expected.is_container() || actual == Type::void_type || actual.is_handle())
@@ -970,6 +1021,44 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             const auto *array = dynamic_cast<ArrayLiteralExpr *>(expression);
             return array && array->list_literal && array->values.empty();
         };
+        auto byte_list_literal = [&](const Type &type, ExprPtr &argument) {
+            const auto expected = type.is_nullable() ? type.element_type() : type;
+            const auto *array = dynamic_cast<ArrayLiteralExpr *>(argument.get());
+            return expected.is_list() && expected.element_type() == Type::byte &&
+                   array && array->list_literal;
+        };
+        auto byte_argument = [&](const Type &type, ExprPtr &argument) {
+            const auto expected = type.is_nullable() ? type.element_type() : type;
+            if (expected == Type::byte) {
+                const auto actual = expr(*argument);
+                return actual == Type::integer ? 1 : actual == Type::byte ? 0 : -1;
+            }
+            if (byte_list_literal(expected, argument)) {
+                auto *array = static_cast<ArrayLiteralExpr *>(argument.get());
+                int cost{};
+                for (auto &item : array->values) {
+                    const auto actual = expr(*item);
+                    if (actual != Type::byte && actual != Type::integer)
+                        return -1;
+                    if (actual == Type::integer)
+                        cost = 1;
+                }
+                return cost;
+            }
+            return -1;
+        };
+        auto apply_byte_argument = [&](const Type &type, ExprPtr &argument) {
+            const auto expected = type.is_nullable() ? type.element_type() : type;
+            if (expected == Type::byte && expr(*argument) == Type::integer)
+                narrow_byte(argument);
+            else if (byte_list_literal(expected, argument)) {
+                auto *array = static_cast<ArrayLiteralExpr *>(argument.get());
+                for (auto &item : array->values)
+                    if (expr(*item) == Type::integer)
+                        narrow_byte(item);
+                argument->inferred = expected;
+            }
+        };
         auto match_arguments = [&](FunctionAst &candidate, std::vector<ExprPtr> &arguments,
                                    GenericBindings &bindings,
                                    const Type *explicit_binding = nullptr) {
@@ -981,6 +1070,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             if (explicit_binding)
                 model_binding = *explicit_binding;
             bindings.parameters.resize(candidate.parameters.size());
+            bool narrowed{};
             for (std::size_t n = 0; n < arguments.size(); ++n) {
                 Type actual;
                 if (auto *null_value = dynamic_cast<NullExpr *>(arguments[n].get())) {
@@ -1002,8 +1092,29 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                            address && address->function_address &&
                            candidate.parameters[n].type.is_fhandle())
                     actual = resolve_address(*address, &candidate.parameters[n].type);
-                else
-                    actual = expr(*arguments[n]);
+                else if (!candidate.generic_template &&
+                         byte_list_literal(candidate.parameters[n].type, arguments[n])) {
+                    const auto cost = byte_argument(candidate.parameters[n].type, arguments[n]);
+                    if (cost < 0)
+                        return false;
+                    narrowed = narrowed || cost > 0;
+                    actual = candidate.parameters[n].type.is_nullable()
+                                 ? candidate.parameters[n].type.element_type()
+                                 : candidate.parameters[n].type;
+                } else {
+                    try {
+                        actual = expr(*arguments[n]);
+                    } catch (const SourceError &) {
+                        if (auto *array = dynamic_cast<ArrayLiteralExpr *>(arguments[n].get());
+                            array && array->list_literal)
+                            return false;
+                        throw;
+                    }
+                    const auto &parameter = candidate.parameters[n].type;
+                    narrowed = narrowed || (actual == Type::integer &&
+                        (parameter == Type::byte ||
+                         (parameter.is_nullable() && parameter.element_type() == Type::byte)));
+                }
                 if (candidate.generic_template) {
                     const auto &pattern = candidate.parameters[n].type;
                     const bool named = !candidate.model_parameter.empty() &&
@@ -1054,6 +1165,37 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (expected.is_generic())
                         return false;
                 }
+            if (!candidate.generic_template && narrowed) {
+                // Prefer an exact signature to a checked narrowing conversion.
+                const auto &family = candidate.owner.empty()
+                                         ? module.functions
+                                         : spaces.at(candidate.owner)->methods;
+                for (const auto &other : family) {
+                    if (&other == &candidate || other.name != candidate.name ||
+                        other.origin != candidate.origin || other.generic_template ||
+                        other.parameters.size() != arguments.size() ||
+                        (!candidate.owner.empty() && other.visibility == Visibility::private_access &&
+                         !has_private_access(*spaces.at(candidate.owner), f)))
+                        continue;
+                    bool exact = true;
+                    for (std::size_t n = 0; n < arguments.size(); ++n) {
+                        if (dynamic_cast<NullExpr *>(arguments[n].get()) ||
+                            empty_list_literal(arguments[n].get())) {
+                            exact = false;
+                            break;
+                        }
+                        try {
+                            exact = other.parameters[n].type == expr(*arguments[n]);
+                        } catch (const SourceError &) {
+                            exact = false;
+                        }
+                        if (!exact)
+                            break;
+                    }
+                    if (exact)
+                        return false;
+                }
+            }
             if (!candidate.generic_template) {
                 // An exact signature takes precedence over lifting T arguments to T?.
                 bool lifted{};
@@ -1061,6 +1203,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                     if (!dynamic_cast<NullExpr *>(arguments[n].get()) &&
                         candidate.parameters[n].type.is_nullable() &&
                         (empty_list_literal(arguments[n].get()) ||
+                         byte_list_literal(candidate.parameters[n].type, arguments[n]) ||
                          expr(*arguments[n]) == candidate.parameters[n].type.element_type()))
                         lifted = true;
                 if (lifted) {
@@ -1070,7 +1213,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             other.parameters.size() != arguments.size())
                             return false;
                         for (std::size_t n = 0; n < arguments.size(); ++n) {
-                            if (empty_list_literal(arguments[n].get())) {
+                            if (empty_list_literal(arguments[n].get()) ||
+                                byte_list_literal(candidate.parameters[n].type, arguments[n])) {
                                 const auto &parameter = candidate.parameters[n].type;
                                 const auto expected = parameter.is_nullable() ? parameter.element_type() : parameter;
                                 if (other.parameters[n].type != expected)
@@ -1145,6 +1289,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 else if (auto *literal = dynamic_cast<LiteralExpr *>(arguments[n].get());
                          literal && !literal->wide_integer_spelling.empty())
                     (void)unsigned_literal(expected, *literal);
+                else
+                    apply_byte_argument(expected, arguments[n]);
             }
         };
         auto checked_read = [&](ExprPtr &value) -> Type {
@@ -1305,19 +1451,14 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         throw SourceError(q + "$ cannot select a function: " + source_name);
                     if (q != "namespace" && q != "static" && !q.starts_with("lib_"))
                         throw SourceError("unknown caller qualifier: " + q);
-                    std::vector<Type> argument_types;
-                    for (auto &argument : x->arguments)
-                        argument_types.push_back(expr(*argument));
                     std::vector<FunctionAst *> candidates;
                     std::vector<FunctionAst *> registered;
                     auto consider = [&](FunctionAst *candidate) {
                         registered.push_back(candidate);
-                        if (candidate->parameters.size() != argument_types.size())
-                            return;
-                        for (std::size_t n = 0; n < argument_types.size(); ++n)
-                            if (!accepts_type(candidate->parameters[n].type, argument_types[n]))
-                                return;
-                        candidates.push_back(candidate);
+                        GenericBindings bindings;
+                        if (!candidate->generic_template &&
+                            match_arguments(*candidate, x->arguments, bindings))
+                            candidates.push_back(candidate);
                     };
                     if (q == "namespace") {
                         auto wanted = namespace_name(source_name);
@@ -1348,6 +1489,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                                            registered,
                                                            "no matching function for qualifier "));
                     auto *selected = candidates.front();
+                    resolve_null_arguments(*selected, x->arguments, std::nullopt);
                     x->name = selected->name;
                     x->resolved_origin = selected->origin;
                     x->resolved_symbol = ast_function_symbol(*selected);
@@ -1521,6 +1663,8 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         if (selected->visibility == Visibility::private_access &&
                             !has_private_access(*owner->second, f))
                             throw SourceError("private method access: " + source_name);
+                        resolve_null_arguments(*selected, x->arguments,
+                                               selected->generic_template ? generic_binding : std::nullopt);
                         if (selected->generic_template) {
                             auto [symbol, result] = instantiate(*selected, *generic_binding);
                             x->resolved_symbol = std::move(symbol);
@@ -1638,10 +1782,16 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                   (expected.is_nullable() && expected.element_type().is_list())))
                             x->arguments[n]->inferred = expected.is_nullable()
                                                            ? expected.element_type() : expected;
-                        else if (!accepts_type(expected, expr(*x->arguments[n])))
-                            throw SourceError("fhandle.call argument type mismatch at parameter " +
-                                              std::to_string(n + 1) + ": expected " +
-                                              expected.display());
+                        else if (byte_list_literal(expected, x->arguments[n]) &&
+                                 byte_argument(expected, x->arguments[n]) >= 0)
+                            apply_byte_argument(expected, x->arguments[n]);
+                        else {
+                            if (!accepts_type(expected, expr(*x->arguments[n])))
+                                throw SourceError("fhandle.call argument type mismatch at parameter " +
+                                                  std::to_string(n + 1) + ": expected " +
+                                                  expected.display());
+                            apply_byte_argument(expected, x->arguments[n]);
+                        }
                     }
                     x->resolved_symbol = "$fhandle.call";
                     return e.inferred = owner.signature.front();
@@ -1665,23 +1815,20 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         x->resolved_symbol = "$list.extend";
                         return e.inferred = Type::integer;
                     }
+                    if (byte_list_literal(owner, x->arguments.front()) &&
+                        byte_argument(owner, x->arguments.front()) >= 0) {
+                        apply_byte_argument(owner, x->arguments.front());
+                        x->resolved_symbol = "$list.extend";
+                        return e.inferred = Type::integer;
+                    }
                     auto actual = expr(*x->arguments.front()), element = owner.element_type();
                     if (actual == owner) {
                         x->resolved_symbol = "$list.extend";
                         return e.inferred = Type::integer;
                     }
-                    if (actual != element) {
-                        if (element == Type::byte)
-                            if (auto *literal =
-                                    dynamic_cast<LiteralExpr *>(x->arguments.front().get()))
-                                if (auto *value = std::get_if<std::int64_t>(&literal->value);
-                                    value && *value >= 0 && *value <= 255) {
-                                    literal->inferred = Type::byte;
-                                    actual = Type::byte;
-                                }
-                    }
                     if (!accepts_type(element, actual))
                         throw SourceError("List.new element type mismatch");
+                    apply_byte_argument(element, x->arguments.front());
                     x->resolved_symbol = "$list.new";
                     return e.inferred = Type::integer;
                 }
@@ -2445,8 +2592,9 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                   error.has_location() ? error.column() : e.column);
             }
         };
-        std::function<bool(const Type &, Expr &)> assignable = [&](const Type &target,
-                                                                   Expr &source) {
+        std::function<bool(const Type &, ExprPtr &)> assignable = [&](const Type &target,
+                                                                      ExprPtr &input) {
+            auto &source = *input;
             if (auto *address = dynamic_cast<NameExpr *>(&source);
                 address && address->function_address) {
                 const auto expected = target.is_nullable() ? target.element_type() : target;
@@ -2465,7 +2613,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                 const auto expected = target.is_nullable() ? target.element_type() : target;
                 if (expected.is_list()) {
                     for (auto &value : array->values)
-                        if (!assignable(expected.element_type(), *value))
+                        if (!assignable(expected.element_type(), value))
                             return false;
                     source.inferred = expected;
                     return true;
@@ -2479,7 +2627,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
             if (target.is_nullable()) {
                 if (dynamic_cast<NoneExpr *>(&source))
                     return true;
-                return target.element_type() == Type::byte ? assignable(Type::byte, source)
+                return target.element_type() == Type::byte ? assignable(Type::byte, input)
                                                            : actual == target.element_type();
             }
             if (actual.is_nullable() || dynamic_cast<NoneExpr *>(&source))
@@ -2514,25 +2662,16 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                         }
                 return false;
             }
-            if (target == Type::byte) {
-                if (auto *literal = dynamic_cast<LiteralExpr *>(&source)) {
-                    if (auto *value = std::get_if<std::int64_t>(&literal->value)) {
-                        if (*value >= 0 && *value <= 255) {
-                            source.inferred = Type::byte;
-                            return true;
-                        }
-                        throw SourceError("byte literal is out of range: " +
-                                          std::to_string(*value));
-                    }
-                }
-                return false;
+            if (target == Type::byte && actual == Type::integer) {
+                narrow_byte(input);
+                return true;
             }
             if (target.is_array() && target.element_type() == Type::byte) {
                 if (auto *array = dynamic_cast<ArrayLiteralExpr *>(&source)) {
                     if (target.length && *target.length != array->values.size())
                         return false;
                     for (auto &value : array->values)
-                        if (!assignable(Type::byte, *value))
+                        if (!assignable(Type::byte, value))
                             return false;
                     source.inferred =
                         Type::array(Type::byte, static_cast<std::uint32_t>(array->values.size()));
@@ -2726,7 +2865,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                 "local handle must be created with handle<T>(value): " +
                                 cast_21->name);
                         if (cast_21->initializer &&
-                            !assignable(cast_21->type, *cast_21->initializer))
+                            !assignable(cast_21->type, cast_21->initializer))
                             throw SourceError("initializer type mismatch: " + cast_21->name);
                         env.emplace(cast_21->name, std::pair{cast_21->type, cast_21->constant});
                         if (cast_21->initializer && shift_scalar_type(cast_21->type)) {
@@ -2856,10 +2995,6 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                     "delayed initialization requires a space variable");
                             }
                             auto &space = *spaces.at(target_type.name);
-                            std::vector<Type> types;
-                            for (auto &argument : init->arguments) {
-                                types.push_back(expr(*argument));
-                            }
                             FunctionAst *selected{};
                             for (auto &method : space.methods) {
                                 const auto accessible_init =
@@ -2867,15 +3002,10 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                                     (method.visibility == Visibility::private_access &&
                                      has_private_access(space, f));
                                 if (method.name != "init" || !accessible_init ||
-                                    method.parameters.size() != types.size()) {
+                                    method.generic_template)
                                     continue;
-                                }
-                                bool matches = true;
-                                for (std::size_t index = 0; index < types.size(); ++index) {
-                                    matches =
-                                        matches && method.parameters[index].type == types[index];
-                                }
-                                if (matches) {
+                                GenericBindings bindings;
+                                if (match_arguments(method, init->arguments, bindings)) {
                                     if (selected) {
                                         throw SourceError("ambiguous init overload: " + space.name);
                                     }
@@ -2885,13 +3015,14 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             if (!selected) {
                                 throw SourceError("no matching accessible init: " + space.name);
                             }
+                            resolve_null_arguments(*selected, init->arguments, std::nullopt);
                             init->space_name = space.name;
                             init->member_count =
                                 static_cast<std::uint32_t>(physical_members(space).size());
                             init->resolved_symbol = ast_function_symbol(*selected);
                             init->inferred = target_type;
                         } else {
-                            if (!assignable(target_type, *x->value))
+                            if (!assignable(target_type, x->value))
                                 throw SourceError("assignment type mismatch");
                         }
                         if (auto *assigned_name = dynamic_cast<NameExpr *>(x->target.get())) {
@@ -2927,7 +3058,7 @@ void TypeChecker::check(ModuleAst &module, bool require_main) {
                             if (cast_23->value)
                                 throw SourceError("void function cannot return a value: " + f.name);
                         } else {
-                            if (!cast_23->value || !assignable(f.result, *cast_23->value))
+                            if (!cast_23->value || !assignable(f.result, cast_23->value))
                                 throw SourceError("return type mismatch: " + f.name);
                         }
                         returned = true;

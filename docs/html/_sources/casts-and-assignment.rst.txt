@@ -129,3 +129,20 @@ SDK 1.28.0 恢复 ``ioput``（包括 ``std::ioput`` 限定形式），
 ``object::bytes_int(data)`` 改为 ``(int)data``，
 ``object::int_bytes(x)`` 改为 ``(List<byte>)x``。
 原生函数编号保持不变，已有带符号字节码中的旧转换入口继续可执行。
+
+受检查的隐式 byte 转换
+-------------------------
+
+在要求 byte 的上下文中，int 可隐式转为 byte，无需显式转换或导入标准库。编译器优先使用精确匹配的函数重载，随后考虑受检查的 int 到 byte 转换。
+
+.. code-block:: text
+
+   func choose:int(n:int) { return n; }
+   func choose:int(n:byte) { return 0; }
+   func main:int() {
+       value n:int = 42;
+       value b:byte = n;
+       return choose(n);
+   }
+
+编译期已知的越界值报编译错误，运行期越界产生 Error；即使转换结果未使用或者开启 AOT -O，检查仍会执行。

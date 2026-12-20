@@ -324,7 +324,8 @@ private:
                 auto* callee = target(expression);
                 const auto* interpolation = dynamic_cast<CallExpr*>(&expression);
                 const bool builtin = interpolation && (interpolation->name == "$interpolate" ||
-                    interpolation->name == "$unsigned_int" || interpolation->name == "$unsigned_float");
+                    interpolation->name == "$unsigned_int" || interpolation->name == "$unsigned_float" ||
+                    interpolation->name == "$implicit_byte");
                 if (!builtin &&
                     (!callee || !callee->const_function || !callee->native_name.empty() || !callee->external_library.empty()))
                     throw SourceError("const function may only call const functions; external resources are forbidden");
@@ -528,6 +529,13 @@ private:
             return update_expr->postfix ? previous : result;
         }
         if (auto* call_expr = dynamic_cast<CallExpr*>(&expression)) {
+            if (call_expr->name == "$implicit_byte") {
+                auto input = eval(*call_expr->arguments.at(0), environment, caller, constructing);
+                const auto* integer = std::get_if<std::int64_t>(&input);
+                if (!integer || *integer < 0 || *integer > 255)
+                    throw SourceError("byte value outside 0..255");
+                return *integer;
+            }
             if (call_expr->name == "$unsigned_int" || call_expr->name == "$unsigned_float")
                 return evaluate_unsigned(bytecode::OpCode::nop, call_expr->name == "$unsigned_float",
                                          {}, eval(*call_expr->arguments.front(), environment, caller, constructing));
